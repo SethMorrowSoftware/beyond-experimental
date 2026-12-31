@@ -1,5 +1,7 @@
 Name: oxtUnixFromMacPath
 
+Synonyms: revUnixFromMacPath
+
 Type: function
 
 Syntax: oxtUnixFromMacPath(<macPathname> [, <convertOSX>])
@@ -82,6 +84,12 @@ OpenXTalk does it for you.
 > <handler|handlers> in the <main stack>. Once the <application> has
 > finished starting up, the <library> is available and the
 > <oxtUnixFromMacPath> <function> can be used in any <handler>.
+
+>*Note:* The word <oxtUnixFromMacPath> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 Changes:
 The convertOSX parameter was introduced in version 2.1.1. In previous

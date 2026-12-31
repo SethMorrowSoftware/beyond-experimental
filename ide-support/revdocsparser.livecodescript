@@ -1330,7 +1330,12 @@ function revDocsParseElements pExtractedA, pBlocksA, pFilename
             local tCount
             put 1 into tCount
             repeat for each item tItem in tElementA["content"]
-               put tolower(word 1 to -1 of tItem) into tParsedA[tKey][tCount]
+               # OXT-Beyond: a synonym is shown as it is written (revCopyFile)
+               if tKey is "synonyms" then
+                  put word 1 to -1 of tItem into tParsedA[tKey][tCount]
+               else
+                  put tolower(word 1 to -1 of tItem) into tParsedA[tKey][tCount]
+               end if
                add 1 to tCount
             end repeat
             break

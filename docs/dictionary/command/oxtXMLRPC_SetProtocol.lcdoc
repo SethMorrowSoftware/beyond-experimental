@@ -1,5 +1,7 @@
 Name: oxtXMLRPC_SetProtocol
 
+Synonyms: revXMLRPC_SetProtocol
+
 Type: command
 
 Syntax: oxtXMLRPC_SetProtocol <XMLRPCdocumentID>, <connProtocol>
@@ -36,6 +38,12 @@ Description:
 Use the <oxtXMLRPC_SetProtocol> <command> to set the protocol that is
 used for the connection during the execution of an <XML-RPC> request.
 
+>*Note:* The word <oxtXMLRPC_SetProtocol> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: result (function), oxtXMLRPC_GetProtocol (function),
 oxtXMLRPC_CreateRequest (function),

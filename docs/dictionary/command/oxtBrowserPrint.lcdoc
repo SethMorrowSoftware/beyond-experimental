@@ -1,6 +1,6 @@
 Name: oxtBrowserPrint
 
-Synonyms: xbrowser_print
+Synonyms: revBrowserPrint, xbrowser_print
 
 Type: command
 
@@ -39,6 +39,12 @@ printer options and confirm that the page should be printed.
 
 >*Note:* For general information on using the browser library, see the
 > notes in the <oxtBrowserOpen> <function> reference.
+
+>*Note:* The word <oxtBrowserPrint> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtBrowserSnapshot (command), print (command),
 open printing (command), oxtBrowserOpen (function),

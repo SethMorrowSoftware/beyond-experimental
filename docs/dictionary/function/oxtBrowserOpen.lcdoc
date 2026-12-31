@@ -1,6 +1,6 @@
 Name: oxtBrowserOpen
 
-Synonyms: xbrowser_open
+Synonyms: revBrowserOpen, xbrowser_open
 
 Type: function
 
@@ -114,6 +114,12 @@ prefixed by "XBrowser_" are used.
 It is currently possible to cancel browser operations by setting the
 browserCancel global variable to true. If using the XBrowser functions,
 then the global variable XBrowserCancel should be used instead.
+
+>*Note:* The word <oxtBrowserOpen> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtBrowserStop (command), oxtBrowserPrint (command),
 oxtBrowserSet (command), oxtBrowserMakeTextBigger (command),

@@ -1,6 +1,6 @@
 Name: oxtXMLRPC_DeleteDocument
 
-Synonyms: revxmlrpc_free
+Synonyms: revXMLRPC_DeleteDocument, revxmlrpc_free
 
 Type: command
 
@@ -45,6 +45,13 @@ you're finished using an <XML-RPC document>.
 > <standalone application|standalone>. In the Inclusions pane of the
 > <Standalone Application Settings> window, make sure the "XML-RPC"
 > library checkbox is checked.
+
+>*Note:* The word <oxtXMLRPC_DeleteDocument> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: result (function), OpenXTalk custom library (glossary),
 Standalone Application Settings (glossary), standalone application (glossary),

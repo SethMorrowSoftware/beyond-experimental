@@ -1,5 +1,7 @@
 Name: oxtXMLRootNode
 
+Synonyms: revXMLRootNode
+
 Type: function
 
 Syntax: oxtXMLRootNode(<treeID>)
@@ -49,6 +51,13 @@ If the <oxtXMLRootNode> <function> encounters an error, it
 > <standalone application|standalone>. In the Inclusions pane of the 
 > <Standalone Application Settings> window, make sure the "XML" 
 > checkbox is checked.
+
+>*Note:* The word <oxtXMLRootNode> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtXMLDeleteNode (command), function (control structure),
 oxtXMLCreateTree (function), oxtXMLCreateTreeFromFile (function),

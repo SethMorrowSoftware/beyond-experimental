@@ -1,5 +1,7 @@
 Name: oxtVideoFrameImage
 
+Synonyms: revVideoFrameImage
+
 Type: command
 
 Syntax: oxtVideoFrameImage <frameWidth>, <frameHeight>, <dataVariable>
@@ -68,6 +70,12 @@ x 100 <pixels>, but you specify 200 as the <frameWidth> and 100 as the
 > <Standalone Application Settings> window, make sure the
 > "Video Grabber" 
 > library checkbox is checked.
+
+>*Note:* The word <oxtVideoFrameImage> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 Changes:
 Support for the "Video Grabber" library on Mac OS X ended in OpenXTalk

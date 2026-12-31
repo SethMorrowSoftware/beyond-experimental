@@ -1,5 +1,7 @@
 Name: oxtXMLRPC_SetHost
 
+Synonyms: revXMLRPC_SetHost
+
 Type: command
 
 Syntax: oxtXMLRPC_SetHost <XMLRPCdocumentID>, <RPChost> [, <RPCport>]
@@ -45,6 +47,12 @@ Description:
 Use the <oxtXMLRPC_SetHost> <command> to set the host and optionally the
 port that is the target of the execution of an <XML-RPC> request.
 
+>*Note:* The word <oxtXMLRPC_SetHost> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtXMLRPC_SetPort (command), result (function),
 oxtXMLRPC_GetHost (function), OpenXTalk custom library (glossary),

@@ -1,5 +1,7 @@
 Name: oxtXMLRPC_GetSocket
 
+Synonyms: revXMLRPC_GetSocket
+
 Type: function
 
 Syntax: oxtXMLRPC_GetSocket(<XMLRPCdocumentID>)
@@ -40,6 +42,12 @@ used in the execution of an <XML-RPC> request.
 If the <oxtXMLRPC_GetSocket> <function> encounters an error, it
 <return|returns> an error message starting with "xmlrpcerr" ..
 
+>*Note:* The word <oxtXMLRPC_GetSocket> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtXMLRPC_SetSocket (command), post command (command),
 function (control structure), return (glossary), host (glossary),

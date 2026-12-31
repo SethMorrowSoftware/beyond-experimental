@@ -1,5 +1,7 @@
 Name: oxtXMLRPC_GetParam
 
+Synonyms: revXMLRPC_GetParam
+
 Type: function
 
 Syntax: oxtXMLRPC_GetParam(<XMLRPCdocumentID>,<paramNumber>[, <dataType>])
@@ -45,6 +47,12 @@ Description:
 Use <oxtXMLRPC_GetParam> to get the value of a single parameter from within
 an <XML-RPC> document structure.
 
+>*Note:* The word <oxtXMLRPC_GetParam> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtXMLRPC_AddParam (command), oxtXMLRPC_CreateRequest (function),
 oxtXMLRPC_Execute (function), XML-RPC (glossary), XML-RPC library (library)

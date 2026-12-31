@@ -528,7 +528,7 @@ class TheIdeOpensIt(unittest.TestCase):
         self.assertEqual(url, 'https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/dictionary/')
         handler = menubar.split('on mbOpenOnlineDict', 1)[1].split('end mbOpenOnlineDict', 1)[0]
         live = [l.strip() for l in handler.splitlines() if l.strip() and not l.strip().startswith('--')]
-        self.assertEqual(live, ['revGoURL kOnlineDictionaryURL'])
+        self.assertEqual(live, ['oxtGoURL kOnlineDictionaryURL'])
         self.assertIn('case "Dictionary Online"\n         send "mbOpenOnlineDict" to this stack', menubar)
         self.assertIn('put "Dictionary Online" & return after tHelp', menubar)
 

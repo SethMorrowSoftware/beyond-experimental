@@ -1,5 +1,7 @@
 Name: oxtSpeak
 
+Synonyms: revSpeak
+
 Type: command
 
 Syntax: oxtSpeak <phraseToSpeak>
@@ -62,6 +64,12 @@ settings are used.
 > <standalone application|standalone>. In the Inclusions pane of the 
 > <Standalone Application Settings> window, make sure the "Speech" 
 > library checkbox is checked.
+
+>*Note:* The word <oxtSpeak> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtSetSpeechSpeed (command), oxtUnloadSpeech (command),
 oxtSetSpeechVoice (command), oxtSetSpeechPitch (command),

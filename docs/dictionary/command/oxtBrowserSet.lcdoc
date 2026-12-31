@@ -1,6 +1,6 @@
 Name: oxtBrowserSet
 
-Synonyms: xbrowser_set
+Synonyms: revBrowserSet, xbrowser_set
 
 Type: command
 
@@ -153,6 +153,12 @@ both platforms is like this:
 
 >*Note:*  For general information on using the browser library, see the
 > notes in the <oxtBrowserOpen> <function> reference.
+
+>*Note:* The word <oxtBrowserSet> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 Changes:
 There is a long standing issue with revBrowser that causes browser

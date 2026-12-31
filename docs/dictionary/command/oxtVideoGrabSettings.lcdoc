@@ -1,5 +1,7 @@
 Name: oxtVideoGrabSettings
 
+Synonyms: revVideoGrabSettings
+
 Type: command
 
 Syntax: oxtVideoGrabSettings <dataVariable>
@@ -42,6 +44,12 @@ return a meaningful value.
 > <Standalone Application Settings> window, make sure the
 > "Video Grabber" 
 > library checkbox is checked.
+
+>*Note:* The word <oxtVideoGrabSettings> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 Changes:
 The use of <QuickTime> was deprecated in version 8.1 with

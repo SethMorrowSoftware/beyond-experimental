@@ -1,5 +1,7 @@
 Name: oxtSetSpeechVolume
 
+Synonyms: revSetSpeechVolume
+
 Type: command
 
 Syntax: oxtSetSpeechVolume <volume>
@@ -48,6 +50,12 @@ volume to 100 will result in the maximum possible speech loudness
 > <standalone application|standalone>. In the Inclusions pane of the 
 > <Standalone Application Settings> window, make sure the "Speech" 
 > library checkbox is checked.
+
+>*Note:* The word <oxtSetSpeechVolume> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtSpeak (command), oxtSetSpeechProvider (command),
 oxtGetSpeechVolume (function), Standalone Application Settings (glossary),

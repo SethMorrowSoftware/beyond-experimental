@@ -1,5 +1,7 @@
 Name: oxtBrowserInstances
 
+Synonyms: revBrowserInstances
+
 Type: function
 
 Syntax: oxtBrowserInstances()
@@ -32,6 +34,12 @@ all the open browser objects.
 
 >*Note:* For general information on using the browser library, see the
 > notes in the <oxtBrowserOpen> <function> reference.
+
+>*Note:* The word <oxtBrowserInstances> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtBrowserClose (command), oxtBrowserSet (command),
 oxtBrowserOpen (function), function (glossary)

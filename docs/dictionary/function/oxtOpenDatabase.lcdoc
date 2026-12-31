@@ -1,6 +1,6 @@
 Name: oxtOpenDatabase
 
-Synonyms: revdb_connect
+Synonyms: revOpenDatabase, revdb_connect
 
 Type: function
 
@@ -275,6 +275,13 @@ only requires a minimum of 2.
 The PostgreSQL driver's client library is libpq from PostgreSQL 17, from
 OXT-Beyond 0.2.8-dp.1: 17.11 in 0.2.8-dp.1 to 0.2.8-dp.3, and 17.12 after
 0.2.8-dp.3. LiveCode 8.0 to OXT-Beyond 0.2.7 have libpq 9.4.5.
+
+>*Note:* The word <oxtOpenDatabase> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 Changes:
 LiveCode 6.6 added the "binary" and "extensions" SQLite options and the

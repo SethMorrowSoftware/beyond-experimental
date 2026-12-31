@@ -1,5 +1,7 @@
 Name: oxtMoveFolder
 
+Synonyms: revMoveFolder
+
 Type: command
 
 Syntax: oxtMoveFolder <folderToMove>, <destinationFolder>
@@ -57,6 +59,12 @@ location.
 > <handler|handlers> in the <main stack>. Once the <application> has
 > finished starting up, the <library> is available and the
 > <oxtMoveFolder> <command> can be used in any <handler>.
+
+>*Note:* The word <oxtMoveFolder> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: create alias (command), delete folder (command),
 oxtDeleteFolder (command), function (control structure),

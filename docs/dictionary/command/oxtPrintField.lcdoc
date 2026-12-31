@@ -1,5 +1,7 @@
 Name: oxtPrintField
 
+Synonyms: revPrintField
+
 Type: command
 
 Syntax: oxtPrintField <fieldDescriptor>
@@ -69,6 +71,12 @@ To show the standard print dialog box, use the oxtShowPrintDialog
 > <standalone application|standalone>. In the Inclusions pane of the 
 > <Standalone Application Settings> window, make sure the "Printing" 
 > library checkbox is checked.
+
+>*Note:* The word <oxtPrintField> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: oxtPrintReport (command), answer printer (command),
 application (glossary), standalone application (glossary),

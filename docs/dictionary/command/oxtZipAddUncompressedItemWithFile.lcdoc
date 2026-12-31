@@ -1,5 +1,7 @@
 Name: oxtZipAddUncompressedItemWithFile
 
+Synonyms: revZipAddUncompressedItemWithFile
+
 Type: command
 
 Syntax: oxtZipAddUncompressedItemWithFile <archivePath>, <itemName>, <filePath>
@@ -41,6 +43,13 @@ disk into a currently open zip archive with compressing it. The archive
 must have first been opened with <oxtZipOpenArchive>. Adding a file to
 an archive using <oxtZipAddUncompressedItemWithFile> is generally faster
 than using <oxtZipAddItemWithFile>.
+
+>*Note:* The word <oxtZipAddUncompressedItemWithFile> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtZipAddUncompressedItemWithData (command),
 oxtZipOpenArchive (command), oxtZipAddItemWithFile (command),

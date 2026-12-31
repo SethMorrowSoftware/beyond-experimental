@@ -1,5 +1,7 @@
 Name: oxtAppVersion
 
+Synonyms: revAppVersion
+
 Type: function
 
 Syntax: oxtAppVersion()
@@ -46,6 +48,12 @@ the <OpenXTalk> language depend on the <engine> <version>.
 > Once the <application> has finished starting up, the <library> is
 > available and the <oxtAppVersion> <function> can be used in any
 > <handler>. 
+
+>*Note:* The word <oxtAppVersion> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: function (control structure), version (function),
 libURLVersion (function), buildNumber (function), OpenXTalk (glossary),

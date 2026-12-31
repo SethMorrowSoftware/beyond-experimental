@@ -1,5 +1,7 @@
 Name: oxtXMLDataFromXPathQuery
 
+Synonyms: revXMLDataFromXPathQuery
+
 Type: function
 
 Syntax: oxtXMLDataFromXPathQuery(pDocID, pXPathExpression [, charDelimiter [, lineDelimiter ] ] )
@@ -68,6 +70,13 @@ then
     put oxtXMLDataFromXPathQuery(pDocID, pXPathExpression)
 
 gives you "Harry Potter"
+
+>*Note:* The word <oxtXMLDataFromXPathQuery> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtXMLCreateTreeFromFile (function),
 oxtXMLEvaluateXPath (function), oxtXMLCreateTree (function)

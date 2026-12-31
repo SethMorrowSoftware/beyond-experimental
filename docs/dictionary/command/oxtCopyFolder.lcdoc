@@ -1,5 +1,7 @@
 Name: oxtCopyFolder
 
+Synonyms: revCopyFolder
+
 Type: command
 
 Syntax: oxtCopyFolder <folderToCopy>, <destinationFolder>
@@ -65,6 +67,12 @@ the new location.
 > (~) character, referring to the current user's home directory. Using
 > these chars is not supported by oxtCopyFolder, and it is necessary to
 > replace the tilde with its literal value (eg /home/userName)
+
+>*Note:* The word <oxtCopyFolder> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: create alias (command), oxtDeleteFolder (command),
 oxtCopyFile (command), function (control structure), result (function)

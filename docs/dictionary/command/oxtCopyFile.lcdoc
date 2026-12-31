@@ -1,5 +1,7 @@
 Name: oxtCopyFile
 
+Synonyms: revCopyFile
+
 Type: command
 
 Syntax: oxtCopyFile <fileToCopy>, <folderToCopyTo>
@@ -69,6 +71,12 @@ extremely large <file(function)|files> can be copied.
 > Once the <application> has finished starting up, the <library> is
 > available and the <oxtCopyFile> <command> can be used in any
 > <handler>. 
+
+>*Note:* The word <oxtCopyFile> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: rename (command), answer file (command),
 create alias (command), function (control structure), result (function),

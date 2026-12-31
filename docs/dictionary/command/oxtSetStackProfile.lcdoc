@@ -1,5 +1,7 @@
 Name: oxtSetStackProfile
 
+Synonyms: revSetStackProfile
+
 Type: command
 
 Syntax: oxtSetStackProfile <profileName> [, <stackName>]
@@ -56,6 +58,13 @@ profile|profile> with the specified <profileName>, the <object|object's>
 > <standalone application>, in the Profiles section on the General 
 > screen of the <Standalone Application Settings> window, make sure you
 > choose to include profiles in your application.
+
+>*Note:* The word <oxtSetStackProfile> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, another xTalk
+> engine, and the 9.6.3 engine of an Android app that is not set to the
+> OXT-Beyond engine know only the older one: use that in a script that
+> has to run there too.
 
 References: oxtSetStackFileProfile (command), object (glossary),
 property (glossary), Standalone Application Settings (glossary),

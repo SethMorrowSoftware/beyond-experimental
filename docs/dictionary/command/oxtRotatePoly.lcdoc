@@ -1,5 +1,7 @@
 Name: oxtRotatePoly
 
+Synonyms: revRotatePoly
+
 Type: command
 
 Syntax: oxtRotatePoly <graphicReference>, <angleInDegrees>
@@ -63,6 +65,12 @@ If the <angleInDegrees> is negative, the image rotates clockwise.
 > <handler|handlers> in the <main stack>. Once the <application> has
 > finished starting up, the <library> is available and the
 > <oxtRotatePoly> <command> can be used in any <handler>.
+
+>*Note:* The word <oxtRotatePoly> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of the word that is its
+> synonym here, and both do the same. An earlier version, or another
+> xTalk engine, knows only the older one: use that in a script that has
+> to run there too.
 
 References: flip (command), rotate (command), command (glossary),
 evaluate (glossary), main stack (glossary), handler (glossary),
