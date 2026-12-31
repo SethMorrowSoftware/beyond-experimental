@@ -435,6 +435,9 @@ void OXTScreenDC::DnDClientEvent(GdkEvent* p_event)
             // window.
             if (!OXTDragDropIsSource())
                 t_dragboard->SetClipboardWindow(p_event->dnd.window);
+            // Restore modifier state
+            OXTInputSetModifiers(t_old_modstate);
+            
             
             // Handle the event
             OXTdispatcher->wmdragenter(p_event->dnd.window);

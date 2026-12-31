@@ -1736,7 +1736,7 @@ bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_ar
                     t_object = true;
                     break;
 				case kOXTJavaTypeFloat:
-					t_value . f = va_arg(p_args, float);
+					t_value . f = (float)va_arg(p_args, double);
 					t_delete = false;
 					break;
 				case kOXTJavaTypeDouble:

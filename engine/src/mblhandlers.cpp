@@ -2871,13 +2871,10 @@ Exec_stat OXTHandleSetKeyboardType (void *context, OXTParameter *p_parameters)
     bool t_success = true;
     
     OXTAutoStringRef t_keyboard_type_string;
-    OXTInterfaceKeyboardType t_keyboard_type;
     
-    t_success = OXTParseParameters(p_parameters, "x", &(&t_keyboard_type_string));
-    
-    t_keyboard_type = OXTInterfaceKeyboardTypeFromString(*t_keyboard_type_string);
-    
-    OXTMiscSetKeyboardType(ctxt, t_keyboard_type);
+    // Without a type there is nothing to set (there was no string to read then)
+    if (OXTParseParameters(p_parameters, "x", &(&t_keyboard_type_string)))
+        OXTMiscSetKeyboardType(ctxt, OXTInterfaceKeyboardTypeFromString(*t_keyboard_type_string));
     
     if (!ctxt.HasError())
         return ES_NORMAL;
