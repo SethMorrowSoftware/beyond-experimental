@@ -27,14 +27,17 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysunxsocketwatch.h"
 
 #include <arpa/inet.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/syscall.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -555,12 +558,59 @@ namespace
 
 volatile sig_atomic_t s_signals = 0;
 volatile sig_atomic_t s_signals_elsewhere = 0;
+volatile sig_atomic_t s_signals_of_others = 0;
 pthread_t s_main;
+
+#if defined(__linux__)
+
+// The threads that were there before the watcher's. A library of the system can
+// keep one that takes signals: a newer Pango does, once a text was laid
+// out, and the tests before these can have done that.
+std::vector<pid_t> s_others;
+
+void FindOtherThreads(void)
+{
+	s_others.clear();
+	DIR *t_threads = opendir("/proc/self/task");
+	ASSERT_NE(t_threads, nullptr);
+	while (struct dirent *t_thread = readdir(t_threads))
+	{
+		pid_t t_id = (pid_t)atoi(t_thread->d_name);
+		if (t_id > 0 && t_id != getpid())
+			s_others.push_back(t_id);
+	}
+	closedir(t_threads);
+}
+
+bool IsOtherThread(void)
+{
+	pid_t t_id = (pid_t)syscall(SYS_gettid);
+	for (size_t i = 0; i < s_others.size(); i++)
+		if (s_others[i] == t_id)
+			return true;
+	return false;
+}
+
+#else
+
+// (The main thread of macOS never blocks a signal, so it gets them all)
+void FindOtherThreads(void)
+{
+}
+
+bool IsOtherThread(void)
+{
+	return false;
+}
+
+#endif
 
 void HandleSignal(int)
 {
 	if (pthread_equal(s_main, pthread_self()))
 		s_signals = s_signals + 1;
+	else if (IsOtherThread())
+		s_signals_of_others = s_signals_of_others + 1;
 	else
 		s_signals_elsewhere = s_signals_elsewhere + 1;
 }
@@ -574,7 +624,8 @@ public:
 	SignalCounter(void)
 	{
 		s_main = pthread_self();
-		s_signals = s_signals_elsewhere = 0;
+		s_signals = s_signals_elsewhere = s_signals_of_others = 0;
+		FindOtherThreads();
 		struct sigaction t_action;
 		memset(&t_action, 0, sizeof(t_action));
 		t_action.sa_handler = HandleSignal;
@@ -600,7 +651,7 @@ public:
 
 	static int Count(void)
 	{
-		return s_signals + s_signals_elsewhere;
+		return s_signals + s_signals_elsewhere + s_signals_of_others;
 	}
 
 	// False when p_count of them have not come after a second
@@ -657,15 +708,17 @@ TEST_F(socket_watcher, leaves_signals_to_the_main_thread)
 	EXPECT_EQ(s_signals_elsewhere, 0);
 
 #if defined(__linux__)
-	// Nor does the other thread take one when that one does not. (macOS would
-	// give it to a thread of the system's own, unixthread.h)
+	// Nor does the watcher's thread take one when that one does not: it waits,
+	// or one of the others takes it. (macOS would give it to a thread of the
+	// system's own, unixthread.h)
 	SignalCounter::Set(SIG_BLOCK);
 	ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
 	usleep(50000);
-	EXPECT_EQ(SignalCounter::Count(), 100);
+	EXPECT_EQ(s_signals, 100);
+	EXPECT_EQ(s_signals_elsewhere, 0);
 	SignalCounter::Set(SIG_UNBLOCK);
 	EXPECT_TRUE(SignalCounter::WaitFor(101));
-	EXPECT_EQ(s_signals, 101);
+	EXPECT_EQ(s_signals + s_signals_of_others, 101);
 	EXPECT_EQ(s_signals_elsewhere, 0);
 #endif
 }
