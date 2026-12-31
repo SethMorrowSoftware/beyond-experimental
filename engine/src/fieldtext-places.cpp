@@ -281,13 +281,14 @@ OXTRectangle OXTField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 	int4 t_line_index;
 	OXTParagraph *sptr;
 	sptr = indextoparagraph(pgptr, t_si, t_ei, &t_line_index);
+	const int32_t t_paragraph_start = si - t_si;
 	
 	// Restrict the range to the line t_si starts on.
 	sptr -> restricttoline(t_si, t_ei);
 	
 	// Now update the output range (the indices get munged in what follows)
-	si = si + t_si;
-	ei = si + t_ei;
+	si = t_paragraph_start + t_si;
+	ei = t_paragraph_start + t_ei;
 	
 	// Get the x, y of the initial index.
 	coord_t x, y;
@@ -296,8 +297,10 @@ OXTRectangle OXTField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 	// Get the offset for computing card coords.
 	int4 yoffset = getcontenty() + paragraphtoy(sptr);
 	
-	// Get the extent of the range.
+	// Get the extent of the range. (It gives none for a place behind the last letter,
+	// which is where one writes: that is as wide as nothing)
 	coord_t minx, maxx;
+	minx = maxx = x;
 	sptr -> getxextents(t_si, t_ei, minx, maxx);
 	
 	OXTRectangle t_rect;

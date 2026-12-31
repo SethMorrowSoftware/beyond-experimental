@@ -860,41 +860,21 @@ Boolean OXTParagraph::pagerange(uint2 fixedheight, uint2 &theight,
 	return True;
 }
 
+// The part of the range that is in the line that it begins in. (OXT-Beyond: both of these
+// asked whether the line begins behind the place, and not before it. So they went on to
+// the next line or found none, and the window of an input method opened at the start of
+// the paragraph)
 void OXTParagraph::restricttoline(findex_t& si, findex_t& ei)
 {
-	OXTLine *t_line;
-	t_line = lines;
-	do
-	{
-		findex_t i, l;
-		t_line -> GetRange(i, l);
-		if (i >= si && si < (i + l))
-		{
-			si = i;
-			ei = i + l;
-			return;
-		}
-		t_line = t_line -> next();
-	}
-	while(t_line != lines);
-
-	si = ei = 0;
+	findex_t i, l;
+	indextoline(si) -> GetRange(i, l);
+	si = OXTMax(si, i);
+	ei = OXTMax(si, OXTMin(ei, i + l));
 }
 
 uint2 OXTParagraph::heightoflinewithindex(findex_t si, uint2 fixedheight)
 {
-	OXTLine *t_line;
-	t_line = lines;
-	do
-	{
-		findex_t i, l;
-		t_line -> GetRange(i, l);
-		if (i >= si && si < (i + l))
-			return fixedheight == 0 ? ceilf(t_line->GetHeight()) : fixedheight;
-		t_line = t_line -> next();
-	}
-	while(t_line != lines);
-	return 0;
+	return fixedheight == 0 ? ceilf(indextoline(si) -> GetHeight()) : fixedheight;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
