@@ -1194,7 +1194,7 @@ jobs:
             --engine "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --log "$RUNNER_TEMP/logs/fontfile-check-pango-26.04.log"
 
       - name: Save Ubuntu 26.04's Pango packages to the cache
-        if: ${{ !cancelled() && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && matrix.part == 'system' && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@v6
         with:

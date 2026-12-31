@@ -137,6 +137,7 @@ on:
       - 'config/emscripten-version'
       - 'tools/ci/i386-container.sh'
       - 'tools/ci/build-web.sh'
+      - 'tools/ci/ubuntu_pango.py'
       - 'tools/oxt/external-assets.json'
       - 'tools/oxt/xtalk-extensions.json'
   # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
@@ -2984,7 +2985,7 @@ jobs:
             --engine "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --log "$RUNNER_TEMP/logs/fontfile-check-pango-26.04.log"
 
       - name: Save Ubuntu 26.04's Pango packages to the cache
-        if: ${{ !cancelled() && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && contains(matrix.checks, ' system ') && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
