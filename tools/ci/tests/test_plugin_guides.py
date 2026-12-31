@@ -124,6 +124,13 @@ class PluginGuideTests(unittest.TestCase):
         named = dict(re.findall(r'(\w+) `([a-z][a-z0-9]*)`(?= |,|\.)', block[block.index("The xTalk Suite's libraries"):]))
         self.assertEqual(named, expected)
 
+    def test_the_guide_has_room_for_its_last_line(self):
+        # tests/lcs/xtalkassistant/guide.livecodescript measures it on an
+        # engine, which adds the last line: this finds a guide that is too
+        # long without one, as when a library is added to the paragraph
+        text = '\n'.join(line for line in read(ASSISTANT, 'xtalk-guide.md').split('\n') if line not in (FROM, TO))
+        self.assertLess(len(text), 32768 - 90, 'shorten it: %d characters' % len(text))
+
     def test_what_the_guide_calls_new_is_marked_so_in_the_dictionary(self):
         block = flat(self.block())
         for phrase, entry in (('matches wildcard', ('operator', 'matches.lcdoc')),

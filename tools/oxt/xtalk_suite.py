@@ -489,7 +489,8 @@ BY_HAND = (
     ('tools/oxt/components.py', 'MEMBER_ABOUT: the sentence the Components window shows'),
     ('README.md', '"xTalk Suite extensions": its row in the table'),
     ('THIRD-PARTY-NOTICES.md', '"xTalk Suite extensions": its row, from its LICENSE and THIRD-PARTY-LICENSES.md'),
-    ('ide/Extensions/org.openxtalk.plugin.xtalkassistant/xtalk-guide.md', 'the start of its handlers\' names'),
+    ('ide/Extensions/org.openxtalk.plugin.xtalkassistant/xtalk-guide.md',
+     'the start of its handlers\' names (the guide is almost as long as it may be: shorten something for it)'),
     ('tools/pages/build_pages.py', 'EXTENSIONS: its card on the website\'s extensions page'),
     ('tools/ci/android_check.py', 'for one with Android libraries, its functional test (XTALK_TESTS), written in '
                                   'tools/ci/android-xtalk-tests.livecodescript'),
