@@ -1423,7 +1423,6 @@ void revZipExtractItemToFile(char *p_arguments[], int p_argument_count, char **r
 	{
 		char t_buffer[REVZIP_READ_BUFFER_SIZE];
 		zip_int64_t t_read;
-		t_read = 0;
 		zip_uint64_t t_total_read;
 		t_total_read = 0;
 		

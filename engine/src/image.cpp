@@ -1489,7 +1489,6 @@ bool OXTImage::setrlebitmap(OXTImageBitmap *p_bitmap)
 bool OXTImage::lockbitmap(bool p_premultiplied, bool p_update_transform, const OXTGIntegerSize *p_size, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
-	t_success = true;
 	
 	if (p_update_transform)
 		apply_transform();
@@ -1669,7 +1668,6 @@ bool OXTImage::lockbitmap(bool p_premultiplied, bool p_update_transform, const O
 bool OXTImage::copybitmap(bool p_premultiplied, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;

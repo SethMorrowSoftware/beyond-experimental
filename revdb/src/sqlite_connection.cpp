@@ -187,7 +187,6 @@ Bool DBConnection_SQLITE::sqlExecute(char *query, DBString *args, int numargs, u
 		{
 			int newsize;
 			newquery = BindVariables(query, qlength, args, numargs, newsize);
-			qlength = newsize;
 		}
 
 		int rv = basicExec(newquery, &affectedrows);
@@ -246,7 +245,6 @@ DBCursor *DBConnection_SQLITE::sqlQuery(char *query, DBString *args, int numargs
 	if(numargs) {
 		int newsize;
 		newquery = BindVariables(query, qlength, args, numargs, newsize);
-		qlength = newsize;
 	}
 
 	try {

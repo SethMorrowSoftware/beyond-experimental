@@ -77,7 +77,6 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 		t_port = atoi(t_port_string);
 
 	int t_use_ssl;
-	t_use_ssl = 0;
 
 	if (t_use_ssl_string != NULL && (strlen(t_use_ssl_string) != 0))
 		if (strcasecmp(t_use_ssl_string, "true") == 0)
@@ -414,12 +413,8 @@ bool DBConnection_MYSQL::ExecuteQuery(char *p_query, DBString *p_arguments, int 
 		t_parsed_query = t_query_buffer . grab();
 	}
 
-	int t_error_code;
 	if (t_success)
-	{
-		if ((t_error_code = mysql_real_query(getMySQL(), t_parsed_query, t_query_length)))
-			t_success = false;
-	}
+		t_success = mysql_real_query(getMySQL(), t_parsed_query, t_query_length) == 0;
 
 	if (p_argument_count != 0)
 		free(t_parsed_query);

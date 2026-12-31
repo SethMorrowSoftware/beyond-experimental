@@ -1550,9 +1550,6 @@ bool OXTStringFormatV(OXTStringRef& r_string, const char *p_format, va_list p_ar
 			else
 				t_success = OXTStringAppendSubstring(t_buffer, *t_string, *t_range);
 		}
-        
-        // Process another chunk of the formatting string
-        t_is_valueref = false;
 	}
 
 	if (t_success)

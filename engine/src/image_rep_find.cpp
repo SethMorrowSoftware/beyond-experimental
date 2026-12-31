@@ -70,7 +70,6 @@ bool OXTImageGetRepForReferenceWithStackContext(OXTStringRef p_reference, OXTSta
 bool OXTImageGetRepForFileWithStackContext(OXTStringRef p_filename, OXTStack *p_stack, OXTImageRep *&r_rep)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTImageRep *t_rep;
 	t_rep = nil;

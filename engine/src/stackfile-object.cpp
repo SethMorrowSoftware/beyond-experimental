@@ -1591,7 +1591,6 @@ IO_stat OXTObject::savearraypropsets_legacy(OXTObjectOutputStream& p_stream)
 	// Start the prop index at one - this is because the first custom property set
 	// is the no-name one and it is always created.
 	OXTObjectPropertySet *t_prop;
-	t_prop = props;
 	uint32_t t_prop_index;
 	t_prop_index = 1;
 

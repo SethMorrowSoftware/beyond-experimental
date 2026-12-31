@@ -213,7 +213,6 @@ void OXTImage::drawme(OXTDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, 
             }
             
 			OXTGFloat t_device_scale;
-			t_device_scale = 1.0;
 			
 			OXTGAffineTransform t_device_transform;
 			t_device_transform = dc->getdevicetransform();

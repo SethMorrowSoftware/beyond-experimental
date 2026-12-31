@@ -868,7 +868,6 @@ void OXTExport::exec_ctxt(OXTExecContext &ctxt)
         return;
     
     bool t_success;
-    t_success = true;
     if (sformat == EX_SNAPSHOT)
     {
         OXTRectangle *t_rect_ptr;

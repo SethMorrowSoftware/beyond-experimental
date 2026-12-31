@@ -1425,7 +1425,6 @@ static bool read_le_bignum(uint8_t*& x_data, uint32_t p_bytes, BIGNUM*& r_bignum
 bool OXTDeploySignLoadPVK(OXTStringRef p_filename, OXTStringRef p_passphrase, EVP_PKEY*& r_key)
 {
 	bool t_success;
-	t_success = true;
 
     // SN-2014-01-10: The private key filename can be in unicode.
     // As a char* is required, the conversion must be done.

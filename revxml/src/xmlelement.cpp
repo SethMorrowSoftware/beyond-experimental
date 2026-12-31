@@ -738,7 +738,7 @@ Bool CXMLElement::SetAttribute(char *attname,char *tdata)
 		else
 		{
 			// No namespace exists, so we just create one.
-			t_namespace = xmlNewNs(element, (xmlChar *)tdata, NULL);
+			xmlNewNs(element, (xmlChar *)tdata, NULL);
 		}
 
 		return True;

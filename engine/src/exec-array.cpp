@@ -361,7 +361,6 @@ void OXTArraysExecCombineAsSet(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStr
     while (OXTArrayIterate(p_array, t_iterator, t_key, t_value_ignored))
     {
         bool t_success;
-        t_success = true;
         if (*t_string == nil)
             t_success = OXTStringMutableCopy(OXTNameGetString(t_key), &t_string);
         else

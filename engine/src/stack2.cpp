@@ -1976,8 +1976,6 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 		if (m_is_menu && menuheight == 0)
 			menuheight = trect.height ;
 		
-		int2 oldy = rect.y;
-
 		// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 		// Find the middle of the menu (in absolute screen co-ords)
 		bool t_fullscreen_menu ;
@@ -1994,7 +1992,7 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 		
 		// Make sure that we are not starting our menu off the top of the screen.
 		if (rect . y < t_workarea . y + MENU_SPACE)
-			rect . y = t_workarea . y + MENU_SPACE, oldy = rect . y;
+			rect . y = t_workarea . y + MENU_SPACE;
 
 		// Make sure that the length of the menu does not make it drop of the bottom of the screen.
 		if (rect . y + rect . height > t_workarea . y + t_workarea . height - MENU_SPACE)
@@ -2008,7 +2006,6 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 			else
 			{
 				rect . y = t_workarea . y + t_workarea . height - MENU_SPACE - rect . height ;
-				oldy = rect . y;
 			}
 		}
 		
@@ -2063,7 +2060,7 @@ Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *
 			trect = rel;
 			trect.x += DEFAULT_BORDER << 1;
 			trect.y -= DEFAULT_BORDER << 1;
-			oldy = rect.y;
+			const int2 oldy = rect.y;
 			positionrel(trect, OP_LEFT, OP_ALIGN_TOP);
 			rect.y = oldy;
 
@@ -2684,16 +2681,14 @@ void OXTStack::updatewindow(OXTRegionRef p_region)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
+// IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within max width & height
+// (Not within the smallest ones: a script may make a stack smaller than a person can)
 OXTRectangle OXTStack::constrainstackrect(const OXTRectangle &p_rect) const
 {
 	if (!getflag(F_RESIZABLE))
 		return p_rect;
 		
 	uint32_t t_width, t_height;
-	t_width = OXTMax(p_rect.width, minwidth);
-	t_height = OXTMax(p_rect.height, minheight);
-	
 	t_width = OXTMin(p_rect.width, maxwidth);
 	t_height = OXTMin(p_rect.height, maxheight);
 	

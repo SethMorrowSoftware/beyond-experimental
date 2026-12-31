@@ -399,7 +399,6 @@ bool IO_too_long_to_read(uint32_t p_length, IO_handle p_stream)
 IO_stat IO_read_uint2or4(uint4 *dest, IO_handle stream)
 {
 	IO_stat t_stat;
-	t_stat = IO_NORMAL;
 	
 	// Read in the first 2-byte word.
 	uint16_t t_first;

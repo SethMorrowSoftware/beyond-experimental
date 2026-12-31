@@ -458,13 +458,7 @@ OXTControl *OXTPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 //   and state.
 void OXTPlayer::syncbuffering(OXTContext *p_dc)
 {
-	bool t_should_buffer;
-	
-	// MW-2011-09-13: [[ Layers ]] If the layer is dynamic then the player must be buffered.
-	t_should_buffer = getstate(CS_SELECTED) || getflag(F_ALWAYS_BUFFER) || getstack() -> getstate(CS_EFFECT) || (p_dc != nil && p_dc -> gettype() != CONTEXT_TYPE_SCREEN) || layer_issprite();
-    
-    // MW-2014-04-24: [[ Bug 12249 ]] If we are not in browse mode for this object, then it should be buffered.
-    t_should_buffer = t_should_buffer || getstack() -> gettool(this) != T_BROWSE;
+	// (A player of this kind draws itself the same way, buffered or not)
 }
 
 // MW-2007-08-14: [[ Bug 1949 ]] On Windows ensure we load and unload QT if not
@@ -670,7 +664,6 @@ Boolean OXTPlayer::playpause(Boolean on)
 		return False;
 	
 	Boolean ok;
-	ok = False;
     
 #if defined(X11)
 	ok = x11_playpause(on);
@@ -686,6 +679,8 @@ Boolean OXTPlayer::playpause(Boolean on)
 		else if (!getstate(CS_PAUSED) && on)
 			timer(OXTM_play_paused, nil);
 	}
+#else
+	ok = False;
 #endif
 	
 	if (ok)

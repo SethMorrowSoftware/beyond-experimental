@@ -428,7 +428,6 @@ static bool get_link_size(const char *p_path, uint32_t &r_size)
 static bool get_link_path(const char *p_link, char *&r_path)
 {
     bool t_success;
-    t_success = true;
     
     char *t_buffer;
     t_buffer = nil;
@@ -1908,7 +1907,6 @@ bool OXTCefBrowserBase::GetMessageResult(CefProcessId p_target, CefRefPtr<CefPro
 bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefString &r_result)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -1924,7 +1922,6 @@ bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefRefPtr<OXTCefMessageResult> &r_result)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_EXECUTE_SCRIPT);
@@ -1948,7 +1945,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefRefPtr<OXTC
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_value)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -1963,7 +1959,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_v
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, int &r_value)
 {
 	bool t_success;
-	t_success = true;
 	
 	CefRefPtr<OXTCefMessageResult> t_result;
 	
@@ -2118,7 +2113,6 @@ bool OXTCefBrowserBase::GetOverflowHidden(OXTCefScrollbarDirection p_direction)
 {
 	// property available through JavaScript
 	bool t_success;
-	t_success = true;
 	
 	CefString t_value;
 	
@@ -2137,7 +2131,6 @@ void OXTCefBrowserBase::SetOverflowHidden(OXTCefScrollbarDirection p_direction, 
 	// property available through JavaScript
 	
 	bool t_success;
-	t_success = true;
 	
 	char *t_overflow_script;
 	t_overflow_script = nil;
@@ -2273,7 +2266,6 @@ void OXTCefBrowserBase::SetAllowUserInteraction(bool p_value)
 bool OXTCefBrowserBase::EvaluateJavaScript(const char *p_script, char *&r_result)
 {
 	bool t_success;
-	t_success = true;
 
 	CefString t_script;
 	t_success = OXTCefStringFromUtf8String(p_script, t_script);

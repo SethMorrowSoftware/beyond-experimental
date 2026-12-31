@@ -688,8 +688,6 @@ static bool export_rtf_emit_paragraphs(void *p_context, OXTFieldExportEventType 
 		// Compute the left / first indent depending on whether the paragraph has a list
 		// style or not.
 		int32_t t_left_indent, t_first_indent;
-		t_left_indent = 0;
-		t_first_indent = 0;
 		if (p_event_data . paragraph_style . list_style == kOXTParagraphListStyleNone)
 		{
 			// If no list style, then just use the (effective) settings.

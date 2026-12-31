@@ -141,7 +141,6 @@ static uint32_t pivot_pixels(OXTWeightedPixel *p_pixels, uint32_t p_channel, uin
 static uint32_t nth_vbox_element(OXTWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_start, uint32_t p_end, uint32_t p_midpoint)
 {
 	uint32_t t_pivot_point, t_start, t_end;
-	t_pivot_point = p_midpoint;
 	t_start = p_start;
 	t_end = p_end;
 	uint32_t t_weight = 0;

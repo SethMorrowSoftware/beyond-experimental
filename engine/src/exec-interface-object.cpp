@@ -4768,7 +4768,6 @@ static bool get_message_path_object_list_for_object(OXTObject* p_object, OXTObje
 {
     
     bool t_success;
-    t_success = true;
     
     OXTObjectList *t_object_list;
     t_object_list = nil;
@@ -4804,9 +4803,6 @@ static bool get_message_path_object_list_for_object(OXTObject* p_object, OXTObje
 
 void OXTObject::GetEffectiveRevAvailableHandlers(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_handlers)
 {
-    bool t_first;
-    t_first = true;
-    
     OXTAutoArray<OXTStringRef> t_handlers;
     
     bool t_success;
@@ -4827,7 +4823,6 @@ void OXTObject::GetEffectiveRevAvailableHandlers(OXTExecContext& ctxt, uindex_t&
             // AL-2014-05-23: [[ Bug 12491 ]] The object list checks for uniqueness,
             //  so no need to check if the object is itself a frontscript.
             
-            t_first = true;
             OXTHandlerlist *t_handler_list;
             
             if (!t_object_ref -> getremoved() && t_object_ref -> getobject() -> getstack() -> iskeyed())
@@ -4841,7 +4836,7 @@ void OXTObject::GetEffectiveRevAvailableHandlers(OXTExecContext& ctxt, uindex_t&
                 t_handler_array = nil;
                 uindex_t t_count;
                 
-                t_first = t_handler_list -> enumerate(ctxt, t_object_ref->getobject() == this, t_first, t_count, t_handler_array);
+                t_handler_list -> enumerate(ctxt, t_object_ref->getobject() == this, true, t_count, t_handler_array);
             
                 for (uindex_t i = 0; i < t_count; i++)
                     t_handlers . Push(t_handler_array[i]);
@@ -5011,7 +5006,6 @@ void OXTObject::GetRevScriptDescription(OXTExecContext& ctxt, OXTValueRef& r_des
 void OXTObject::GetEffectiveRevScriptDescription(OXTExecContext& ctxt, OXTValueRef& r_descriptions)
 {
     bool t_success;
-    t_success = true;
     
     OXTAutoArrayRef t_descriptions;
     t_success = OXTArrayCreateMutable(&t_descriptions);

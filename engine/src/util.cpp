@@ -770,7 +770,6 @@ bool OXTU_roundrect(OXTPoint *&r_points, uindex_t &r_point_count,
 	
 	uint2 origin_horiz, origin_vert;
 	int2 arc, arclength;
-    arc = 0;
     arclength = 0;
 	origin_horiz = tr.x + rr_width;
 	origin_vert = tr.y + rr_height;

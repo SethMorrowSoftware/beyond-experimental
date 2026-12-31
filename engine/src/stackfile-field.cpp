@@ -1149,7 +1149,6 @@ uint32_t OXTParagraph::measureattrs(uint32_t p_version)
 		return 0;
 
 	uint32_t t_size;
-	t_size = 0;
 	
 	// The flags field.
 	t_size = 2;
@@ -1634,7 +1633,6 @@ uint32_t OXTBlock::measureattrs(uint32_t p_version)
 		return 0;
 
 	uint32_t t_size;
-	t_size = 0;
 	
 	// The flags field.
 	t_size = 4;

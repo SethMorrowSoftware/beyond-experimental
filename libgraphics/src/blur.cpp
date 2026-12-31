@@ -517,10 +517,10 @@ bool OXTGBlurBox(const SkMask& p_src, SkScalar p_x_radius, SkScalar p_y_radius, 
 			sry = r;
 			ry_lo = ry_hi = sry;
 			
-			h = boxBlur(tp, h, dp, ry_hi, ry_hi, h, w, true);
+			boxBlur(tp, h, dp, ry_hi, ry_hi, h, w, true);
 		}
 		else
-			h = boxBlur(tp, h, dp, ry, ry, h, w, true);
+			boxBlur(tp, h, dp, ry, ry, h, w, true);
 	}
 	else
 	{
@@ -542,10 +542,11 @@ bool OXTGBlurBox(const SkMask& p_src, SkScalar p_x_radius, SkScalar p_y_radius, 
 			
 			sry = r;
 			
-			h = boxBlurInterp(tp, h, dp, sry, h, w, true, wy);
+			boxBlurInterp(tp, h, dp, sry, h, w, true, wy);
 		}
 		else
-			w = boxBlurInterp(tp, h, dp, rx, h, w, true, wy);
+			// OXT-Beyond: the radius of this direction (it was the other one's)
+			boxBlurInterp(tp, h, dp, ry, h, w, true, wy);
 	}
 	
 	SkMask::FreeImage(tp);

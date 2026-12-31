@@ -1415,7 +1415,6 @@ void OXTSegment::Draw(OXTDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_
     OXTBlock *bptr = m_FirstBlock;
     
     uint32_t t_flags;
-    t_flags = 0;
     
     bool t_is_flagged;
     t_is_flagged = false;

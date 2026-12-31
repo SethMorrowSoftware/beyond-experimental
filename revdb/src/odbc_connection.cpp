@@ -229,10 +229,8 @@ Output: False on error
 Bool DBConnection_ODBC::sqlExecute(char *p_query, DBString *p_arguments, int p_argument_count, unsigned int &p_affected_rows)
 {
 	bool t_success;
-	t_success = true;
 
 	Bool t_result;
-	t_result = True;
 
 	SQLHSTMT t_statement = SQL_NULL_HSTMT;
 	SQLRETURN t_query_result = SQL_ERROR;
@@ -281,7 +279,6 @@ Output: NULL cursor on error
 DBCursor *DBConnection_ODBC::sqlQuery(char *p_query, DBString *p_arguments, int p_argument_count, int p_rows)
 {
 	bool t_success;
-	t_success = true;
 
 	SQLHSTMT t_statement = SQL_NULL_HSTMT;
 	SQLRETURN t_result = SQL_ERROR;

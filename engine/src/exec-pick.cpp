@@ -235,7 +235,6 @@ void OXTPickDoPickDateTime(OXTExecContext& ctxt, OXTStringRef p_current, OXTStri
     t_cancelled = false;
     
     bool t_success;
-    t_success = true;
     OXTAutoValueRef t_result_string;
     
     // SN-2014-12-03: [[ Bug 14120 ]] If the picker has been cancelled, we should not try to convert the uninitialised t_result.

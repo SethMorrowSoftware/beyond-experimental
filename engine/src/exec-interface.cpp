@@ -4334,14 +4334,11 @@ void OXTInterfaceExecGo(OXTExecContext& ctxt, OXTCard *p_card, OXTStringRef p_wi
 	OXTStack *oldstack = NULL;
 	if (p_window != nil || p_this_stack)
 	{
-		Window w = NULL;
 		if (p_this_stack)
-		{
 			oldstack = OXTDefaultStackGet();
-			w = oldstack->getwindow();
-		}
 		else
 		{
+			Window w = NULL;
 			uint4 win;
             // SN-2015-01-07: [[ iOS-64bit ]] Update to uinttowindow
             if (OXTU_stoui4(p_window, win) && OXTscreen->uinttowindow(win, w))

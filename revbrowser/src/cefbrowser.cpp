@@ -1321,7 +1321,6 @@ bool OXTCefBrowserBase::GetMessageResult(CefProcessId p_target, CefRefPtr<CefPro
 bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefString &r_result)
 {
 	bool t_success;
-	t_success = true;
 
 	const OXTCefMessageResult *t_result;
 	t_result = nil;
@@ -1338,7 +1337,6 @@ bool OXTCefBrowserBase::GetMessageResultString(CefProcessId p_target, CefRefPtr<
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, const OXTCefMessageResult *&r_result)
 {
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_EXECUTE_SCRIPT);
@@ -1362,7 +1360,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, const OXTCefMe
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_value)
 {
 	bool t_success;
-	t_success = true;
 
 	const OXTCefMessageResult *t_result;
 	t_result = nil;
@@ -1378,7 +1375,6 @@ bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, CefString &r_v
 bool OXTCefBrowserBase::EvalJavaScript(const CefString &p_script, int &r_value)
 {
 	bool t_success;
-	t_success = true;
 
 	const OXTCefMessageResult *t_result;
 	t_result = nil;
@@ -1441,7 +1437,6 @@ void OXTCefBrowserBase::SetMessages(bool p_value)
 char *OXTCefBrowserBase::GetSelectedText(void)
 {
 	bool t_success;
-	t_success = true;
 
 	// Need to call out to the browser subprocess
 	CefRefPtr<CefProcessMessage> t_message;
@@ -1525,7 +1520,6 @@ char *OXTCefBrowserBase::GetSource(void)
 	m_browser->GetMainFrame()->GetSource(t_visitor);
 
 	bool t_success;
-	t_success = true;
 
 	CefString t_src;
 
@@ -1588,7 +1582,6 @@ bool OXTCefBrowserBase::GetOverflowHidden()
 {
 	// property available through JavaScript
 	bool t_success;
-	t_success = true;
 	
 	CefString t_value;
 	
@@ -1607,7 +1600,6 @@ void OXTCefBrowserBase::SetOverflowHidden(bool p_hidden)
 	// property available through JavaScript
 	
 	bool t_success;
-	t_success = true;
 	
 	char *t_overflow_script;
 	t_overflow_script = nil;
@@ -1671,7 +1663,6 @@ void OXTCefBrowserBase::SetVScroll(int p_vscroll_pixels)
 	// property available through JavaScript
 
 	bool t_success;
-	t_success = true;
 
 	char *t_scroll_script;
 	t_scroll_script = nil;
@@ -1703,7 +1694,6 @@ void OXTCefBrowserBase::SetHScroll(int p_hscroll_pixels)
 	// property available through JavaScript
 
 	bool t_success;
-	t_success = true;
 
 	char *t_scroll_script;
 	t_scroll_script = nil;
@@ -1770,7 +1760,6 @@ char *OXTCefBrowserBase::GetTitle(void)
 	// Need to call out to the browser subprocess
 
 	bool t_success;
-	t_success = true;
 
 	CefRefPtr<CefProcessMessage> t_message;
 	t_message = CefProcessMessage::Create(OXT_CEFMSG_GET_TITLE);
@@ -1835,7 +1824,6 @@ void OXTCefBrowserBase::GetFormattedRect(int& r_left, int& r_top, int& r_right, 
 char *OXTCefBrowserBase::ExecuteScript(const char *p_javascript_string)
 {
 	bool t_success;
-	t_success = true;
 
 	CefString t_script;
 	t_success = OXTCefStringFromUtf8String(p_javascript_string, t_script);
@@ -1856,7 +1844,6 @@ char *OXTCefBrowserBase::ExecuteScript(const char *p_javascript_string)
 char *OXTCefBrowserBase::CallScript(const char *p_function_name, char **p_arguments, unsigned int p_argument_count)
 {
 	bool t_success;
-	t_success = true;
 
 	CefString t_function_name;
 	t_success = OXTCefStringFromUtf8String(p_function_name, t_function_name);

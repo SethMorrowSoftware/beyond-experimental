@@ -247,7 +247,6 @@ bool OXTGIFImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32
 bool OXTGIFImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success;
-	t_success = true;
 	
 	OXTImageBitmap *t_canvas;
 	t_canvas = nil;
