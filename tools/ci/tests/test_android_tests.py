@@ -145,6 +145,34 @@ class RunLines(unittest.TestCase):
         self.assertEqual(r.error, 'cannot read oxt-tests/x')
 
 
+class LastWords(unittest.TestCase):
+    """What is shown of the device's log when the app stopped"""
+
+    def crash(self, frames):
+        at_ = 'F/DEBUG   ( 8347): '
+        return ['F/libc    ( 8203): Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR)', at_ + '*** ' * 16,
+                at_ + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000018'] + \
+            [at_ + '    %s 0000000000000000  %s 00007ea495de2f90' % x for x in (('rax', 'rbx'), ('r8 ', 'r9 '), ('rip', 'rsp'))] + \
+            [at_ + 'backtrace:'] + [at_ + '      #%02d pc 00000000003191ca  librevandroid.so' % n for n in range(frames)]
+
+    def test_a_short_log_is_shown_whole(self):
+        lines = ['W/libc    ( 1): Access denied'] * 5 + self.crash(20)
+        self.assertEqual(at.crash_lines(lines), lines)
+
+    def test_a_deep_crash_shows_where_it_was(self):
+        shown = at.crash_lines(['W/libc    ( 1): Access denied'] * 90 + self.crash(20) + self.crash(200))
+        self.assertEqual(len(shown), 61)
+        self.assertIn('signal 11', shown[1])
+        self.assertTrue(any('#00 pc' in line for line in shown))
+        self.assertFalse(any(' rax ' in line or ' rip ' in line for line in shown))
+        self.assertIn('(143 lines left out)', shown)
+        self.assertIn('#199 pc', shown[-1])
+
+    def test_a_log_without_a_crash_shows_its_end(self):
+        lines = ['W/libc    ( 1): line %d' % n for n in range(100)]
+        self.assertEqual(at.crash_lines(lines), lines[-60:])
+
+
 class FakeDevice:
     """The tests' app on a stand-in device: it plays the tests (behaviour:
     {line: 'pass', 'fail', 'crash', 'hang', 'quit' (the runner cancels it,

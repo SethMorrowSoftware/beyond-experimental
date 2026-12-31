@@ -584,6 +584,23 @@ def lost_lines(run_, count):
 # ---------------------------------------------------------------------------
 # run: the device
 
+def crash_lines(lines, most=60, last=10):
+    """The lines of the device's log to show of an app's end. A crash's
+    account begins with its signal and the functions that the engine was in,
+    the innermost first, and can be longer than what is shown: then its
+    beginning is, with the last lines of all."""
+    if len(lines) <= most:
+        return lines
+    begin = max([n for n, line in enumerate(lines) if '*** *** ***' in line], default=None)
+    if begin is None or len(lines) - begin <= most:
+        return lines[-most:]
+    # (the registers and the memory around them say nothing without the engine)
+    crash = [line for line in lines[begin:] if not re.search(r'\):\s+(r[a-d]x|r[bs]p|r[0-9]+|rip|x[0-9]+|sp|lr)\s+[0-9a-f]{8}', line)]
+    if len(crash) <= most:
+        return crash
+    return crash[:most - last] + ['(%d lines left out)' % (len(crash) - most)] + crash[-last:]
+
+
 class Device:
     """The app on a device through adb: what run_tests asks of it (a stand-in
     in the tests)."""
@@ -654,7 +671,7 @@ class Device:
                     re.search(r'\b(DEBUG|libc|AndroidRuntime)\s*\(', line) or \
                     (IDENTIFIER in line and re.search(r'died|crash|ANR|has died|Killing', line)):
                 keep.append(line.rstrip())
-        return keep[-40:]
+        return crash_lines(keep)
 
     def dropped(self):
         """What the device's log says of the lines it dropped: liblog's
