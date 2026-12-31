@@ -1136,24 +1136,6 @@ RTFStatus RTFReader::ParseFontTable(RTFToken p_token, int4 p_value)
 	return t_status;
 }
 
-RTFStatus RTFReader::ParseField(RTFToken p_token, int4 p_value)
-{
-	RTFStatus t_status;
-	t_status = kRTFStatusSuccess;
-
-	switch(p_token & kRTFTokenMask)
-	{
-		case kRTFTokenSkipDestination:
-			break;
-
-		case kRTFTokenFldInst:
-			m_state . SetDestination(kRTFDestinationFldInst);
-			break;
-	}
-
-	return t_status;
-}
-
 RTFStatus RTFReader::ParseFldInst(RTFToken p_token, int4 p_value)
 {
 	RTFStatus t_status;

@@ -42,7 +42,6 @@ bool OXTValueConvertToStringForSave(OXTValueRef value, OXTStringRef& r_string);
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTStringCreateWithOldString(const OXTString&, OXTStringRef &r_string);
-bool OXTStringIsEqualToOldString(OXTStringRef string, const OXTString& oldstring, OXTCompareOptions options);
 
 // Attempt to interpret the given string as a base-10 integer. It returns false
 // if conversion fails, otherwise 'r_integer' is set to the result.
@@ -73,10 +72,6 @@ inline bool OXTStringToUInt16(OXTStringRef string, uint16_t& r_integer)
 // Attempt to interpret the given string as a double. It returns false if conversion
 // fails, otherwise 'r_real' is set to the result.
 bool OXTStringToDouble(OXTStringRef string, double& r_double);
-
-////////////////////////////////////////////////////////////////////////////////
-
-OXTString OXTDataGetOldString(OXTDataRef data);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -134,7 +129,6 @@ IO_stat OXTArraySaveToStreamLegacy(OXTArrayRef array, bool nested_only, OXTObjec
 // These are classed as 'legacy' at the moment as (ideally) they won't be
 // necessary when unicodification has happened - but we shall see...
 bool OXTListAppendCString(OXTListRef list, const char *cstring);
-bool OXTListAppendOldString(OXTListRef list, const OXTString& oldstring);
 bool OXTListAppendInteger(OXTListRef list, integer_t value);
 bool OXTListAppendUnsignedInteger(OXTListRef self, uinteger_t p_value);
 
@@ -148,7 +142,6 @@ bool OXTCStringClone(const char *s, char*& r_s);
 bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string);
 bool OXTCStringAppend(char *& x_string, const char *p_suffix);
 bool OXTCStringFormat(char*& r_string, const char *format, ...);
-bool OXTCStringFormatV(char*& r_string, const char *format, va_list args);
 bool OXTCStringAppendFormat(char*& x_string, const char *format, ...);
 
 void OXTCStringFree(char *s);
@@ -160,13 +153,10 @@ bool OXTCStringEqualSubstringCaseless(const char *x, const char *y, index_t leng
 
 bool OXTCStringBeginsWith(const char *string, const char *prefix);
 bool OXTCStringEndsWith(const char *string, const char *suffix);
-bool OXTCStringBeginsWithCaseless(const char *string, const char *prefix);
-bool OXTCStringEndsWithCaseless(const char *string, const char *suffix);
 
 uint32_t OXTCStringLength(const char *s);
 
 bool OXTCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
 void OXTCStringArrayFree(char **cstrings, uint32_t count);
 
@@ -174,7 +164,6 @@ bool OXTCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
 bool OXTCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);
 
 bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string);
-bool OXTCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring);
 
 bool OXTCStringTokenize(const char *string, char**& r_elements, uint32_t& r_element_count);
 
@@ -185,7 +174,6 @@ bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t 
 bool OXTCStringContains(const char *p_haystack, const char *p_needle);
 
 bool OXTCStringIsEmpty(const char *);
-bool OXTCStringIsInteger(const char *);
 
 ////////////////////////////////////////////////////////////////////////////////
 

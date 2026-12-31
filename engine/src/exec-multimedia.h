@@ -61,7 +61,6 @@ void OXTMultimediaExecPrepareVideoClip(OXTExecContext& ctxt, OXTStack *p_target,
 // empty, are played with the clip at p_tempo
 void OXTMultimediaExecPlayAudioClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, bool p_looping, OXTStringRef p_notes = nil, double p_tempo = 0.0);
 void OXTMultimediaExecPlayVideoClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, bool p_looping, OXTPoint *p_at, OXTStringRef p_options);
-void OXTMultimediaExecPlayStopAudio(OXTExecContext& ctxt);
 void OXTMultimediaExecPlayPlayerOperation(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_player, int p_player_chunk_type, int p_operation);
 void OXTMultimediaExecPlayVideoOperation(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, int p_operation);
 void OXTMultimediaExecPlayLastVideoOperation(OXTExecContext& ctxt, int p_operation);

@@ -70,92 +70,11 @@ typedef OXT_jpegsrc *OXT_jpegsrc_ptr;
 typedef struct OXT_jpegerr *OXT_jpegerr_ptr;
 typedef OXT_jpegdest *OXT_jpegdest_ptr;
 
-//extended source manager
-extern "C" void init_source(j_decompress_ptr cinfo)
-{
-}
-
-/* Fill the input buffer --- called whenever buffer is emptied.*/
-extern "C" boolean fill_input_buffer(j_decompress_ptr cinfo)
-{
-	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
-	src->pub.next_input_byte = src->buffer;
-	src->pub.bytes_in_buffer = src->buffersize;
-	return TRUE;
-}
-
-extern "C" void skip_input_data(j_decompress_ptr cinfo, long num_bytes)
-{
-	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
-	if (num_bytes > 0)
-	{
-		while (num_bytes > (long) src->pub.bytes_in_buffer)
-		{
-			num_bytes -= (long) src->pub.bytes_in_buffer;
-			(void) fill_input_buffer(cinfo);
-		}
-		src->pub.next_input_byte += (size_t) num_bytes;
-		src->pub.bytes_in_buffer -= (size_t) num_bytes;
-	}
-}
-
-extern "C" void term_source(j_decompress_ptr cinfo)
-{
-}
-
-void jpg_OXTsetsource(j_decompress_ptr cinfo, uint1 *data,uint4 datasize)
-{
-	OXT_jpegsrc_ptr src;
-	if (cinfo->src == NULL)
-	{	/* first time for this JPEG object? */
-		cinfo->src = (struct jpeg_source_mgr *)
-		             (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-		                                         sizeof(OXT_jpegsrc));
-		src = (OXT_jpegsrc_ptr) cinfo->src;
-	}
-	src = (OXT_jpegsrc_ptr) cinfo->src;
-	src->buffer = (JOCTET *)data;
-	src->buffersize = datasize;
-	src->pub.init_source = init_source;
-	src->pub.fill_input_buffer = fill_input_buffer;
-	src->pub.skip_input_data = skip_input_data;
-	src->pub.resync_to_restart = jpeg_resync_to_restart; /* use default method */
-	src->pub.term_source = term_source;
-	src->pub.bytes_in_buffer = 0; /* forces fill_input_buffer on first read */
-	src->pub.next_input_byte = NULL; /* until buffer loaded */
-}
-
 extern "C" void jpg_OXTerr_exit(j_common_ptr cinfo)
 {
 	OXT_jpegerr_ptr myerr = (OXT_jpegerr_ptr) cinfo->err;
 	/* Return control to the setjmp point */
 	longjmp(myerr->setjmp_buffer, 1);
-}
-
-bool OXTImageValidateJpeg(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
-{
-	uint4 height,width;
-	struct jpeg_decompress_struct cinfo;
-	struct OXT_jpegerr jerr;
-	cinfo.err = jpeg_std_error(&jerr.pub);
-	jerr.pub.error_exit = jpg_OXTerr_exit;
-	if (setjmp(jerr.setjmp_buffer))
-	{
-		jpeg_destroy_decompress(&cinfo);
-		return false;
-	}
-	jpeg_create_decompress(&cinfo);
-	jpg_OXTsetsource(&cinfo, (uint1 *)p_data, p_length);
-	(void) jpeg_read_header(&cinfo, TRUE);
-	cinfo.out_color_space = JCS_RGB;
-	(void) jpeg_start_decompress(&cinfo);
-	width = cinfo.output_width;
-	height = cinfo.output_height;
-
-	r_width = (uint16_t)width;
-	r_height = (uint16_t)height;
-
-	return true;
 }
 
 static boolean read_icc_profile(j_decompress_ptr cinfo, JOCTET **icc_data_ptr, unsigned int *icc_data_len);
@@ -607,6 +526,7 @@ private:
 	JOCTET *m_icc;
 	uint32_t m_icc_length;
 	uint32_t m_orientation;
+	JSAMPROW m_row_buffer;
 };
 
 OXTJPEGImageLoader::OXTJPEGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
@@ -615,6 +535,7 @@ OXTJPEGImageLoader::OXTJPEGImageLoader(IO_handle p_stream) : OXTImageLoader(p_st
 	m_icc = nil;
 	m_icc_length = 0;
 	m_orientation = 0;
+	m_row_buffer = nil;
 	
 	OXTMemoryClear(&m_jpeg, sizeof(m_jpeg));
 }
@@ -628,6 +549,9 @@ OXTJPEGImageLoader::~OXTJPEGImageLoader()
 
 	if (m_icc != nil)
 		OXTMemoryDeallocate(m_icc);
+
+	if (m_row_buffer != nil)
+		OXTMemoryDeallocate(m_row_buffer);
 }
 
 bool OXTJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
@@ -728,10 +652,9 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 {
 	bool t_success = true;
 	
-	OXTBitmapFrame *t_frame;
-	t_frame = nil;
-	
-	JSAMPROW t_row_buffer = nil;
+	// OXT-Beyond: as in OXTPNGImageLoader::LoadFrames, what must be freed after
+	// a fault in the file is not kept in a local variable.
+	r_frames = nil;
 	
 	if (setjmp(m_error.setjmp_buffer))
 	{
@@ -742,13 +665,13 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 		jpeg_start_decompress(&m_jpeg);
 
 	if (t_success)
-		t_success = OXTMemoryNew(t_frame);
+		t_success = OXTMemoryNew(r_frames);
 
 	if (t_success)
-		t_success = OXTImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, r_frames->image);
 
 	if (t_success)
-		t_success = OXTMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, t_row_buffer);
+		t_success = OXTMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, m_row_buffer);
 
 	// Read the input data scanline by scanline and convert into the bit format
 	// we need. This is ARGB or KYMC order (as bytes in a 32-bit word).
@@ -756,10 +679,10 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 	{
 		while (m_jpeg.output_scanline < m_jpeg.output_height)
 		{
-			uint32_t *t_dst_ptr = (uint32_t*) (((uint8_t*)t_frame->image->data) + m_jpeg.output_scanline * t_frame->image->stride);
+			uint32_t *t_dst_ptr = (uint32_t*) (((uint8_t*)r_frames->image->data) + m_jpeg.output_scanline * r_frames->image->stride);
 
-			jpeg_read_scanlines(&m_jpeg, &t_row_buffer, 1);
-			JSAMPROW t_src_ptr = t_row_buffer;
+			jpeg_read_scanlines(&m_jpeg, &m_row_buffer, 1);
+			JSAMPROW t_src_ptr = m_row_buffer;
 
 			if (m_jpeg.out_color_space != JCS_CMYK)
 			{
@@ -804,14 +727,14 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 		}
 
 		if ((t_transform == nil ||
-			 !OXTImageBitmapApplyColorTransform(t_frame->image, t_transform)) &&
+			 !OXTImageBitmapApplyColorTransform(r_frames->image, t_transform)) &&
 			m_jpeg . out_color_space == JCS_CMYK)
 		{
-			uint8_t *t_img_ptr = (uint8_t*)t_frame->image->data;
-			for(uint32_t y = 0; y < t_frame->image -> height; y++)
+			uint8_t *t_img_ptr = (uint8_t*)r_frames->image->data;
+			for(uint32_t y = 0; y < r_frames->image -> height; y++)
 			{
 				uint4 *dptr = (uint4 *)t_img_ptr;
-				for(uint32_t x = 0; x < t_frame->image -> width; x++)
+				for(uint32_t x = 0; x < r_frames->image -> width; x++)
 				{
 					uint32_t p, k;
 					p = *dptr;
@@ -822,7 +745,7 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 					t_b = ((255 - ((p >> 16) & 0xff)) * k / 255);
 					*dptr++ = OXTGPixelPackNative(t_r, t_g, t_b, 255);
 				}
-				t_img_ptr += t_frame->image->stride;
+				t_img_ptr += r_frames->image->stride;
 			}
 		}
 
@@ -833,21 +756,18 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 	if (t_success)
 		jpeg_finish_decompress(&m_jpeg);
 
-	if (t_row_buffer != nil)
-		OXTMemoryDeallocate(t_row_buffer);
-
     // SN-2015-07-07: [[ Bug 15569 ]] Ensure that we do not touch the image if
     //  an error occurred on decompression.
     if (t_success && m_orientation != 0)
-		apply_exif_orientation(m_orientation, t_frame->image);
+		apply_exif_orientation(m_orientation, r_frames->image);
 
 	if (t_success)
-	{
-		r_frames = t_frame;
 		r_count = 1;
-	}
 	else
-		OXTImageFreeFrames(t_frame, 1);
+	{
+		OXTImageFreeFrames(r_frames, 1);
+		r_frames = nil;
+	}
 
 	return t_success;
 }
@@ -947,21 +867,30 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 	OXTJPEGDestManager *t_dest_mgr = nil;
 	JSAMPROW t_row_buffer = nil;
 
+	OXTMemoryClear(&t_jpeg, sizeof(t_jpeg));
 	t_jpeg.err = jpeg_std_error((jpeg_error_mgr*) &t_err);
 	t_err.pub.error_exit = jpg_OXTerr_exit;
 
-	if (setjmp(t_err.setjmp_buffer))
-	{
-		t_success = false;
-	}
-
-	jpeg_create_compress(&t_jpeg);
-
+	// OXT-Beyond: both are made before the setjmp, as a local variable set
+	// after it may have lost its value when a fault jumps back, and with it
+	// the memory to free.
 	if (t_success)
 		t_success = OXTJPEGCreateDestManager(p_stream, t_dest_mgr);
 
+	//Allocate array of pixel RGB values
+	if (t_success)
+		t_success = OXTMemoryAllocate(p_image->width * 3, t_row_buffer);
+
 	if (t_success)
 	{
+		if (setjmp(t_err.setjmp_buffer))
+			t_success = false;
+	}
+
+	if (t_success)
+	{
+		jpeg_create_compress(&t_jpeg);
+
 		t_jpeg.dest = (jpeg_destination_mgr*)t_dest_mgr;
 		t_jpeg.image_width = p_image->width;
 		t_jpeg.image_height = p_image->height;
@@ -987,10 +916,6 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 
 		jpeg_start_compress(&t_jpeg, TRUE);
 	}
-
-	//Allocate array of pixel RGB values
-	if (t_success)
-		t_success = OXTMemoryAllocate(p_image->width * 3, t_row_buffer);
 
 	if (t_success)
 	{

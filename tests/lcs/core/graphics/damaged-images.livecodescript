@@ -543,3 +543,66 @@ on TestXWDNameWithNoEndIsThatName
    TestDiagnostic tOutcome
    TestAssert "and its image has that name", tOutcome is "Terminal"
 end TestXWDNameWithNoEndIsThatName
+
+-- The resident memory of this engine, in KB, as Linux tells it
+private function _Resident
+   local tStatus
+   open file "/proc/self/status" for binary read
+   if the result is not empty then return empty
+   read from file "/proc/self/status" for 4000
+   put it into tStatus
+   close file "/proc/self/status"
+   filter tStatus with "VmRSS:*"
+   return word 2 of tStatus
+end _Resident
+
+-- What reading pData many times leaves behind, in KB
+private function _LeftBehind pData, @rOutcome
+   local tBefore, tPixels
+   repeat with tTime = 1 to 80
+      if tTime is 21 then put _Resident() into tBefore
+      create image "leaves"
+      set the text of image "leaves" to pData
+      try
+         put the imageData of image "leaves" into tPixels
+         put "read" into rOutcome
+      catch tError
+         put "refused" into rOutcome
+      end try
+      put empty into tPixels
+      delete image "leaves"
+   end repeat
+   return _Resident() - tBefore
+end _LeftBehind
+
+-- A picture cut short in its pixels is refused when most of them have been read:
+-- the memory they went into must be given back
+on TestPictureCutShortLeavesNoMemoryBehind
+   if the platform is not "Linux" or _Resident() is empty then
+      TestSkip "a picture cut short leaves no memory behind", "the memory in use is read from /proc"
+      return empty
+   end if
+
+   local tPixels, tPNG, tJPEG, tOutcome, tLeft
+   repeat with tPixel = 1 to 300 * 300
+      put numToByte(0) & numToByte(tPixel * 7 mod 251) & numToByte(tPixel mod 256) & numToByte(tPixel * 13 mod 241) after tPixels
+   end repeat
+   create image "source"
+   set the rect of image "source" to 0,0,300,300
+   set the imageData of image "source" to tPixels
+   export image "source" to tPNG as PNG
+   export image "source" to tJPEG as JPEG
+   delete image "source"
+
+   -- (each has 350 KB of pixels, so 60 of them would be 21 MB)
+   put _LeftBehind(tPNG, tOutcome) into tLeft
+   TestAssertIs "the whole PNG", tOutcome, "read"
+   put _LeftBehind(byte 1 to -1000 of tPNG, tOutcome) into tLeft
+   TestAssertIs "the PNG cut short", tOutcome, "refused"
+   TestDiagnostic "PNG:" && tLeft && "KB"
+   TestAssert "the PNG cut short leaves no memory behind", tLeft < 5000
+   put _LeftBehind(byte 1 to -1000 of tJPEG, tOutcome) into tLeft
+   TestAssertIs "the JPEG cut short", tOutcome, "refused"
+   TestDiagnostic "JPEG:" && tLeft && "KB"
+   TestAssert "the JPEG cut short leaves no memory behind", tLeft < 5000
+end TestPictureCutShortLeavesNoMemoryBehind

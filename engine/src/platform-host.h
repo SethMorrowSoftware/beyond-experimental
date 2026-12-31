@@ -95,7 +95,6 @@ protected:
 };
 
 void OXTPlatformSetHost(OXTPlatformHost *p_host);
-OXTPlatformHost *OXTPlatformGetHost(void);
 
 // The engine puts its own there. platform_main calls this on the Mac, as the system may tell
 // something before the engine starts, and X_clear_globals everywhere

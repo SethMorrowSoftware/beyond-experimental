@@ -273,9 +273,9 @@ HRESULT ActiveScriptDispatch::Invoke(DISPID p_member, REFIID p_interface, LCID p
 	}
 
 	for(unsigned int i = 0; i < p_parameters -> cArgs; ++i)
-		delete t_str_parameters[i];
+		delete[] t_str_parameters[i];
 
-	delete t_str_parameters;
+	delete[] t_str_parameters;
 
 	return t_result;
 }
@@ -750,7 +750,7 @@ char *OXTWindowsActiveScriptEnvironment::Call(const char *p_method, const char *
 		for(unsigned int i = 0; i < p_argument_count; ++i)
 			VariantClear(&t_ole_arguments[i]);
 
-		delete t_ole_arguments;
+		delete[] t_ole_arguments;
 	}
 
 	if (t_ole_method != NULL)

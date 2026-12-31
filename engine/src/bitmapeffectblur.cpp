@@ -132,11 +132,6 @@ static inline float _gaussian_value(int32_t i, float r)
 	return (float)exp(-x * x / 2.);
 }
 
-static inline float _gaussian_function(int32_t i, float r)
-{
-	return (float) (_gaussian_value(i, r) * 3 / (sqrt(2 * M_PI) * r));
-}
-
 static float *OXTBitmapEffectComputeGaussianKernel(uint4 r)
 {
 	uint4 t_width;

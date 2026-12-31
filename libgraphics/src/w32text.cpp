@@ -569,8 +569,8 @@ static bool __OXTGContextTracePlatformText(OXTGContextRef self, const unichar_t 
 
 		OXTGPathCopyAndRelease(r_path, r_path);
 
-		delete t_points;
-		delete t_types;
+		delete[] t_points;
+		delete[] t_types;
 	}
 
 	DeleteDC(t_gdicontext);
@@ -880,8 +880,8 @@ bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef self, const unicha
             }
         }
 
-        delete t_points;
-        delete t_types;
+        delete[] t_points;
+        delete[] t_types;
 
 		r_bounds = OXTGRectangleMake(t_bounds.left, t_bounds.top, t_bounds.right - t_bounds.left, t_bounds.bottom - t_bounds.top);
     }

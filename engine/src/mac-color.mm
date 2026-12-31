@@ -148,14 +148,6 @@ void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& p_info, OXTPlatfor
 	r_transform = t_colorxform;
 }
 
-void OXTPlatformRetainColorTransform(OXTPlatformColorTransformRef p_transform)
-{
-	if (p_transform == nil)
-		return;
-		
-	p_transform -> references += 1;
-}
-
 void OXTPlatformReleaseColorTransform(OXTPlatformColorTransformRef p_transform)
 {
 	if (p_transform == nil)

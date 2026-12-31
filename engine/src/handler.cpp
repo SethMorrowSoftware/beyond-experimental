@@ -902,16 +902,4 @@ bool OXTHandler::getvarnames(bool p_all, OXTListRef& r_list)
 	return OXTListCopy(*t_list, r_list);
 }
 
-uint4 OXTHandler::linecount()
-{
-	uint4 count = 0;
-	OXTStatement *stmp = statements;
-	while (stmp != NULL)
-	{
-		count += stmp->linecount();
-		stmp = stmp->getnext();
-	}
-	return count;
-}
-
 ////////////////////////////////////////////////////////////////////////////////

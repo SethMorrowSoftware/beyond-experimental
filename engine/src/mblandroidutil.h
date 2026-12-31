@@ -63,7 +63,6 @@ void OXTAndroidBreakWait();
 //
 void OXTAndroidEngineCall(const char *method, const char *signature, void *return_value, ...);
 void OXTAndroidEngineRemoteCall(const char *method, const char *signature, void *return_value, ...);
-void OXTAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
 void OXTAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...);
 
 bool OXTAndroidGetBuildInfo(OXTStringRef t_key, OXTStringRef &r_value);

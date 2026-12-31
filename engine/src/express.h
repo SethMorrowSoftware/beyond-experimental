@@ -177,7 +177,6 @@ public:
 	                      OXTExpression **exp2, OXTExpression **exp3,
 	                      OXTExpression **exp4, OXTExpression **exp5,
 	                      OXTExpression **exp6);
-	Parse_stat getvariableparams(OXTScriptPoint &sp, uint32_t p_min_params, uint32_t p_param_count, ...);
 	Parse_stat getparams(OXTScriptPoint &spt, OXTParameter **params);
 	void initpoint(OXTScriptPoint &);
 

@@ -39,11 +39,6 @@ void OXTRegionDestroy(OXTRegionRef p_region)
 
 //////////
 
-OXTRectangle OXTRegionGetBoundingBox(OXTRegionRef p_region)
-{
-	return OXTRectangleFromOXTGIntegerRectangle(OXTGRegionGetBounds((OXTGRegionRef)p_region));
-}
-
 //////////
 
 bool OXTRegionIsEmpty(OXTRegionRef p_region)
@@ -77,49 +72,9 @@ bool OXTRegionAddRegion(OXTRegionRef p_region, OXTRegionRef p_other)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct OXTRegionTransformContext
-{
-	OXTRegionRef region;
-	OXTGAffineTransform transform;
-};
-
-bool OXTRegionTransformCallback(void *p_context, const OXTRectangle &p_rect)
-{
-	OXTRegionTransformContext *t_context;
-	t_context = static_cast<OXTRegionTransformContext*>(p_context);
-	
-	OXTRectangle t_transformed_rect;
-	t_transformed_rect = OXTRectangleGetTransformedBounds(p_rect, t_context->transform);
-	
-	return OXTRegionIncludeRect(t_context->region, t_transformed_rect);
-}
-
 bool OXTRegionTransform(OXTRegionRef p_region, const OXTGAffineTransform &p_transform, OXTRegionRef &r_transformed_region)
 {
 	return OXTGRegionCopyWithTransform((OXTGRegionRef)p_region, p_transform, (OXTGRegionRef&)r_transformed_region);
-/*	bool t_success;
-	t_success = true;
-	
-	OXTRegionRef t_new_region;
-	t_new_region = nil;
-	
-	t_success = OXTRegionCreate(t_new_region);
-	
-	if (t_success)
-	{
-		OXTRegionTransformContext t_context;
-		t_context.region = t_new_region;
-		t_context.transform = p_transform;
-		
-		t_success = OXTRegionForEachRect(p_region, OXTRegionTransformCallback, &t_context);
-	}
-	
-	if (t_success)
-		r_transformed_region = t_new_region;
-	else
-		OXTRegionDestroy(t_new_region);
-	
-	return t_success;*/
 }
 
 //////////
@@ -144,31 +99,6 @@ bool OXTRegionForEachRect(OXTRegionRef p_region, OXTRegionForEachRectCallback p_
 	t_context.context = p_context;
 	
 	return OXTGRegionIterate((OXTGRegionRef)p_region, OXTRegionForEachRectIterator, &t_context);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// Legacy functions
-
-bool OXTRegionUnion(OXTRegionRef p_dest, OXTRegionRef p_a, OXTRegionRef p_b)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTGRegionRef t_region;
-	t_region = nil;
-	
-	if (t_success)
-		t_success = OXTGRegionCopy((OXTGRegionRef)p_a, t_region);
-	
-	if (t_success)
-		t_success = OXTGRegionAddRegion(t_region, (OXTGRegionRef)p_b);
-	
-	if (t_success)
-		t_success = OXTGRegionSetRegion((OXTGRegionRef)p_dest, t_region);
-	
-	OXTGRegionDestroy(t_region);
-	
-	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

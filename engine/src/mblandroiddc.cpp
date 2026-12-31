@@ -180,7 +180,6 @@ static void android_process(void);
 static OXTRectangle android_view_get_bounds(void);
 
 void OXTAndroidCustomFontsLoad();
-float android_font_measure_text(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode);
 
 
 static void co_enter_engine(void);
@@ -192,7 +191,6 @@ void co_yield_to_android_and_call(co_yield_callback_t callback, void *context);
 
 static void revandroid_scheduleWakeUp(JNIEnv *env, jobject object, int32_t timeout, bool breakable);
 static void revandroid_invalidate(JNIEnv *env, jobject object, int32_t left, int32_t top, int32_t right, int32_t bottom);
-static bool revandroid_getAssetOffsetAndLength(JNIEnv *env, jobject object, const char *p_filename, int32_t& r_offset, int32_t& r_length);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -746,11 +744,6 @@ void OXTScreenDC::refresh_current_window(void)
     OXTStack *t_stack = (OXTStack *)m_current_window;
     
     t_stack -> dirtyrect(t_stack -> view_getstackvisiblerect());
-}
-
-Window OXTScreenDC::get_current_window(void)
-{
-	return m_current_window;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1964,15 +1957,6 @@ void OXTAndroidStaticCallWithArgs(const char *p_class, const char *p_method, con
     OXTJavaMethodParamsFree(t_env, t_params, !p_on_engine_thread);
 }
 
-void OXTAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
-{
-	va_list args;
-
-	va_start(args, p_return_value);
-    OXTAndroidObjectCallWithArgs(p_object, p_method, p_signature, p_return_value, true, args);
-	va_end(args);
-}
-
 void OXTAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
@@ -1997,14 +1981,6 @@ void OXTAndroidEngineRemoteCall(const char *p_method, const char *p_signature, v
 
 	va_start(args, p_return_value);
     OXTAndroidObjectCallWithArgs(s_android_view, p_method, p_signature, p_return_value, false, args);
-	va_end(args);
-}
-
-void OXTAndroidStaticCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...)
-{
-	va_list args;
-	va_start(args, p_return_value);
-	OXTAndroidStaticCallWithArgs(p_class_name, p_method, p_signature, p_return_value, true, args);
 	va_end(args);
 }
 
@@ -2049,11 +2025,6 @@ void *OXTAndroidGetScriptJavaEnv(void)
 void *OXTAndroidGetEngine(void)
 {
 	return s_android_view;
-}
-
-bool OXTAndroidIsOnSystemThread(void)
-{
-    return s_android_ui_thread.IsCurrent();
 }
 
 bool OXTAndroidIsOnEngineThread(void)
@@ -2555,33 +2526,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchDataCha
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchDataChanged(JNIEnv *env, jobject object)
 {
 	/* UNCHECKED */ OXTNotificationPostLaunchDataChanged();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static jmethodID s_get_asset_info_method = 0;
-
-bool revandroid_getAssetOffsetAndLength(JNIEnv *env, jobject object, const char *p_filename, int32_t& r_offset, int32_t& r_length)
-{
-	if (s_get_asset_info_method == 0)
-		s_get_asset_info_method = env -> GetMethodID(env -> GetObjectClass(object), "getAssetInfo", "(Ljava/lang/String;I)I");
-
-	jstring t_filename_string;
-	t_filename_string = env -> NewStringUTF(p_filename);
-
-	int32_t t_offset, t_length;
-	t_offset = env -> CallIntMethod(object, s_get_asset_info_method, t_filename_string, 0);
-	t_length = env -> CallIntMethod(object, s_get_asset_info_method, t_filename_string, 1);
-
-	env -> DeleteLocalRef(t_filename_string);
-
-	if (t_offset == -1 || t_length == -1)
-		return false;
-
-	r_offset = t_offset;
-	r_length = t_length;
-
-	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

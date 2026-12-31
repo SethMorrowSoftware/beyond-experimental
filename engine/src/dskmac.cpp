@@ -1191,22 +1191,6 @@ bool OXTS_mac_is_link(OXTStringRef p_path)
 	return (lstat(*t_utf8_path, &buf) == 0 && S_ISLNK(buf.st_mode));
 }
 
-bool OXTS_mac_readlink(OXTStringRef p_path, OXTStringRef& r_link)
-{
-	struct stat t_stat;
-	ssize_t t_size;
-	OXTAutoNativeCharArray t_buffer;
-    OXTAutoStringRefAsUTF8String t_utf8_path;
-    /* UNCHECKED */ t_utf8_path.Lock(p_path);
-	if (lstat(*t_utf8_path, &t_stat) == -1 ||
-		!t_buffer.New(t_stat.st_size))
-		return false;
-    
-	t_size = readlink(*t_utf8_path, (char*)t_buffer.Chars(), t_stat.st_size);
-    
-	return (t_size == t_stat.st_size) && t_buffer.CreateStringAndRelease(r_link);
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 
 OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref)
@@ -4879,92 +4863,6 @@ uint2 OXTS_charsettolangid(uint1 charset)
 		if (scriptcodetocharsets[i].charset == charset)
 			return scriptcodetocharsets[i].scriptcode;
 	return 0;
-}
-
-void OXTS_unicodetomultibyte(const char *s, uint4 len, char *d,
-                            uint4 destbufferlength, uint4 &destlen,
-                            uint1 charset)
-{
-	ScriptCode fscript = OXTS_charsettolangid(charset);
-	//we cache unicode convertors for speed
-	if (!destbufferlength)
-	{
-		if (charset)
-			destlen = len << 1;
-		else
-			destlen = len >> 1;
-		return;
-	}
-	if (unicodeconvertors[fscript] == NULL)
-	{
-		TextEncoding scriptEncoding;
-		UpgradeScriptInfoToTextEncoding(fscript, kTextLanguageDontCare,
-		                                kTextRegionDontCare, NULL,
-		                                &scriptEncoding);
-		CreateUnicodeToTextInfoByEncoding(scriptEncoding,
-		                                  &unicodeconvertors[fscript]);
-	}
-	ByteCount processedbytes, outlength;
-	destlen = 0;
-
-	// MW-2008-06-12: [[ Bug 6313 ]] Loop through all input characters, replacing unknown
-	//   ones with ? - this mimics Windows behaviour.
-	// MW-2008-06-12: Make sure we loop until we have no pairs of bytes left otherwise
-	//   we go into an infinite loop when doing things like uniDecode("abc")
-	while(len > 1)
-	{
-		ConvertFromUnicodeToText(unicodeconvertors[fscript], len, (UniChar *)s,
-								 kUnicodeLooseMappingsMask
-								 | kUnicodeStringUnterminatedBit
-								 | kUnicodeUseFallbacksBit, 0, NULL, 0, NULL,
-								 destbufferlength, &processedbytes,
-								 &outlength, (LogicalAddress)d);
-		if (processedbytes == 0)
-		{
-			*d = '?';
-			processedbytes = 2;
-			outlength = 1;
-		}
-
-		len -= processedbytes;
-		destlen += outlength;
-		s += processedbytes;
-		d += outlength;
-	}
-}
-
-void OXTS_multibytetounicode(const char *s, uint4 len, char *d,
-                            uint4 destbufferlength,
-                            uint4 &destlen, uint1 charset)
-{
-	// MW-2012-06-14: [[ Bug ]] If used for charset 0 before any other, causes a crash.
-	static int oldcharset = -1;
-	if (!destbufferlength)
-	{
-		destlen = len << 1;
-		return;
-	}
-	if (charset != oldcharset)
-	{
-		if (texttounicodeconvertor)
-			DisposeTextToUnicodeInfo(texttounicodeconvertor);
-		texttounicodeconvertor = NULL;
-		ScriptCode fscript = OXTS_charsettolangid(charset);
-		TextEncoding scriptEncoding;
-		UpgradeScriptInfoToTextEncoding(fscript, kTextLanguageDontCare,
-		                                kTextRegionDontCare, NULL,
-		                                &scriptEncoding);
-		texttounicodeconvertor = &texttounicodeinfo;
-		CreateTextToUnicodeInfoByEncoding(scriptEncoding, texttounicodeconvertor);
-	}
-	ByteCount processedbytes, outlength;
-	ConvertFromTextToUnicode(*texttounicodeconvertor, len, (LogicalAddress) s,
-	                         kUnicodeLooseMappingsMask
-	                         | kUnicodeUseFallbacksMask, 0, NULL, 0, NULL,
-	                         destbufferlength, &processedbytes,
-	                         &outlength, (UniChar *)d);
-	destlen = outlength;
-	oldcharset = charset;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

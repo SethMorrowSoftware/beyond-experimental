@@ -31,13 +31,6 @@ structures and weak-linked functions required to use those newer features.
 
 #include "foundation.h"
 
-typedef enum __OXTWin32ProcessDpiAwareness
-{
-	kOXTWin32ProcessDpiUnaware,
-	kOXTWin32ProcessSystemDpiAware,
-	kOXTWin32ProcessPerMonitorDpiAware,
-} OXTWin32ProcessDpiAwareness;
-
 typedef enum __OXTWin32MonitorDpiType
 {
 	kOXTWin32MDTEffectiveDpi,
@@ -60,10 +53,6 @@ bool OXTWin32SetProcessDPIAware(BOOL &r_result);
 
 // Windows Vista, user32.dll
 bool OXTWin32IsProcessDPIAware(BOOL &r_result);
-
-// Windows 8.1, shcore.dll
-bool OXTWin32GetProcessDpiAwareness(HRESULT &r_result, HANDLE p_hprocess,
-								   OXTWin32ProcessDpiAwareness *r_awareness);
 
 // Windows 8.1, shcore.dll
 bool OXTWin32GetDpiForMonitor(HRESULT &r_result, HMONITOR p_monitor,

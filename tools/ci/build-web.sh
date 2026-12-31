@@ -236,9 +236,10 @@ rm -rf build-emscripten/livecode/out/Release/lean
 
 # 6. The engine: config-emscripten, then javascriptify, which links the
 # engine's object with its JavaScript libraries into the .js and .wasm and
-# writes the page (engine/engine.gyp)
+# writes the page (engine/engine.gyp). -Otarget: what a compiler prints
+# stays together, for tools/ci/compiler_warnings.py
 make config-emscripten
-BUILDTYPE=Release emmake make -C build-emscripten/livecode javascriptify -j"${JOBS}"
+BUILDTYPE=Release emmake make -C build-emscripten/livecode javascriptify -Otarget -j"${JOBS}"
 
 # 7. The runtime folder
 BUILT="${REPO}/build-emscripten/livecode/out/Release"

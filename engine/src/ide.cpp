@@ -73,7 +73,6 @@ public:
 	int1 GetCommentDelta(uint4 p_line) const;
 
 	uint4 GetCommentNesting(uint4 p_line) const;
-	uint4 GetLineCount(void) const;
 
 	static OXTIdeState *Find(OXTField *p_field);
 	static void Flush(OXTField *p_field);
@@ -216,11 +215,6 @@ uint4 OXTIdeState::GetCommentNesting(uint4 p_line) const
 	f_sum_cache_value = t_nesting;
 #endif /* OXT-TOM */
 	return t_nesting;
-}
-
-uint4 OXTIdeState::GetLineCount(void) const
-{
-	return f_line_count;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

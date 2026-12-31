@@ -121,31 +121,6 @@ int32_t OXTCustomPrinterComputeFontSize(double p_size, void *p_font)
 //  REFACTORED FROM W32CONTEXT.CPP
 //
 
-bool create_temporary_mono_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits)
-{
-	char t_info_data[sizeof(BITMAPINFOHEADER) + 2 * sizeof(RGBQUAD)];
-	BITMAPINFO *t_info = (BITMAPINFO *)t_info_data;
-	HBITMAP t_bitmap;
-	memset(t_info, 0, sizeof(BITMAPINFOHEADER));
-	t_info -> bmiHeader . biSize = sizeof(BITMAPINFOHEADER);
-	t_info -> bmiHeader . biCompression = BI_RGB;
-	t_info -> bmiColors[0] . rgbRed = t_info -> bmiColors[0] . rgbGreen = t_info -> bmiColors[0] . rgbBlue = 0;
-	t_info -> bmiColors[1] . rgbRed = t_info -> bmiColors[1] . rgbGreen = t_info -> bmiColors[1] . rgbBlue = 0xFF;
-	t_info -> bmiColors[0] . rgbReserved = 0;
-	t_info -> bmiColors[1] . rgbReserved = 0;
-	t_info -> bmiHeader . biWidth = p_width;
-	t_info -> bmiHeader . biHeight = -(int4)p_height;
-	t_info -> bmiHeader . biPlanes = 1;
-	t_info -> bmiHeader . biBitCount = 1;
-	t_info -> bmiHeader . biSizeImage = p_height * ((p_width + 31) & ~31) / 8;
-	t_bitmap = CreateDIBSection(p_dc, t_info, DIB_RGB_COLORS, (void **)&r_bits, NULL, 0);
-	if (t_bitmap == NULL)
-		return false;
-
-	r_bitmap = t_bitmap;
-	return true;
-}
-
 // MW-2006-05-26: [ Bug 3613 ] - It seems allocating a V4/V5 DIB Section causes an OS resource problem
 //   So we have reverted this to use regular dib sections.
 bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits)
@@ -183,15 +158,6 @@ static void OXTThemeDCIntialize()
 
 	s_theme_dc_initialized = true;
 	s_theme_dc = CreateCompatibleDC(NULL);
-}
-
-static void OXTThemeDCFinalize()
-{
-	if (!s_theme_dc_initialized)
-		return;
-
-	DeleteDC(s_theme_dc);
-	s_theme_dc_initialized = false;
 }
 
 typedef void (*OXTGDIDrawFunc)(HDC p_hdc, void *p_context);

@@ -103,108 +103,6 @@ bool OXTMemoryAllocateArray(uint32_t p_count, T *&r_array)
 	return true;
 }
 
-bool OXTMemoryAllocateArrayCopy(const void *p_array, uint32_t p_size, uint32_t p_count, void *&r_copy)
-{
-	return OXTMemoryAllocateCopy(p_array, p_size * p_count, r_copy);
-}
-
-template <class T>
-bool OXTMemoryAllocateArrayCopy(const T *p_array, uint32_t p_count, T *&r_copy)
-{
-	void *t_copy;
-	if (!OXTMemoryAllocateArrayCopy(p_array, sizeof(T), p_count, t_copy))
-		return false;
-	
-	r_copy = (T*)t_copy;
-	return true;
-}
-
-bool OXTArrayStoreReal(OXTArrayRef p_array, OXTNameRef p_key, real64_t p_value)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTNumberRef t_number;
-	t_number = nil;
-	
-	if (t_success)
-		t_success = OXTNumberCreateWithReal(p_value, t_number);
-	
-	if (t_success)
-		t_success = OXTArrayStoreValue(p_array, false, p_key, t_number);
-	
-	OXTValueRelease(t_number);
-	
-	return t_success;
-}
-
-bool OXTArrayFetchReal(OXTArrayRef p_array, OXTNameRef p_key, real64_t &r_value)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTValueRef t_value;
-	t_value = nil;
-	
-	if (t_success)
-		t_success = OXTArrayFetchValue(p_array, false, p_key, t_value);
-	
-	if (t_success)
-	{
-		t_success = OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeNumber;
-		// TODO - throw error on failure
-	}
-	
-	if (t_success)
-		r_value = OXTNumberFetchAsReal((OXTNumberRef)t_value);
-	
-	return t_success;
-}
-
-bool OXTArrayFetchString(OXTArrayRef p_array, OXTNameRef p_key, OXTStringRef &r_value)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTValueRef t_value;
-	t_value = nil;
-	
-	if (t_success)
-		t_success = OXTArrayFetchValue(p_array, false, p_key, t_value);
-	
-	if (t_success)
-	{
-		if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeName)
-			r_value = OXTNameGetString((OXTNameRef)t_value);
-		else if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeString)
-			r_value = (OXTStringRef)t_value;
-		else
-			t_success = false;
-	}
-	
-	return t_success;
-}
-
-bool OXTArrayFetchCanvasColor(OXTArrayRef p_array, OXTNameRef p_key, OXTCanvasColorRef &r_value)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTValueRef t_value;
-	t_value = nil;
-	
-	if (t_success)
-		t_success = OXTArrayFetchValue(p_array, false, p_key, t_value);
-	
-	if (t_success)
-		t_success = OXTValueGetTypeInfo(t_value) == kOXTCanvasColorTypeInfo;
-	
-	if (t_success)
-		r_value = (OXTCanvasColorRef)t_value;
-	
-	return t_success;
-}
-
 //////////
 
 bool OXTProperListGetNumberAtIndex(OXTProperListRef p_list, uindex_t p_index, OXTNumberRef &r_number)
@@ -378,57 +276,7 @@ inline OXTGFloat OXTGAffineTransformGetEffectiveScale(const OXTGAffineTransform 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool OXTGPointParse(OXTStringRef p_string, OXTGPoint &r_point)
-{
-	bool t_success;
-	t_success = false;
-	
-	OXTProperListRef t_items;
-	t_items = nil;
-	
-	if (t_success)
-		t_success = OXTStringSplitByDelimiter(p_string, kOXTCommaString, kOXTStringOptionCompareExact, t_items);
-	
-	if (t_success)
-		t_success = OXTProperListGetLength(t_items) == 2;
-	
-	OXTNumberRef t_x_num, t_y_num;
-	t_x_num = t_y_num = nil;
-	
-	if (t_success)
-		t_success = OXTNumberParse((OXTStringRef)OXTProperListFetchElementAtIndex(t_items, 0), t_x_num);
-	
-	if (t_success)
-		t_success = OXTNumberParse((OXTStringRef)OXTProperListFetchElementAtIndex(t_items, 1), t_y_num);
-	
-	if (t_success)
-		r_point = OXTGPointMake(OXTNumberFetchAsReal(t_x_num), OXTNumberFetchAsReal(t_y_num));
-	
-	OXTValueRelease(t_x_num);
-	OXTValueRelease(t_y_num);
-	OXTValueRelease(t_items);
-	
-	return t_success;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-bool OXTSolveQuadraticEqn(OXTGFloat p_a, OXTGFloat p_b, OXTGFloat p_c, OXTGFloat &r_x_1, OXTGFloat &r_x_2)
-{
-	OXTGFloat t_det;
-	t_det = p_b * p_b - 4 * p_a * p_c;
-	
-	if (t_det < 0)
-		return false;
-	
-	OXTGFloat t_sqrt;
-	t_sqrt = sqrtf(t_det);
-	
-	r_x_1 = (-p_b + t_sqrt) / (2 * p_a);
-	r_x_2 = (-p_b - t_sqrt) / (2 * p_a);
-	
-	return true;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -6722,11 +6570,6 @@ bool OXTCanvasGradientTypeToString(OXTGGradientFunction p_type, OXTStringRef &r_
 bool OXTCanvasEffectTypeToString(OXTCanvasEffectType p_type, OXTStringRef &r_string)
 {
 	return _mcenumtostring<OXTCanvasEffectType, _OXTCanvasEffectTypeCount>(s_effect_type_map, p_type, r_string);
-}
-
-bool OXTCanvasEffectTypeFromString(OXTStringRef p_string, OXTCanvasEffectType &r_type)
-{
-	return _mcenumfromstring<OXTCanvasEffectType, _OXTCanvasEffectTypeCount>(s_effect_type_map, p_string, r_type);
 }
 
 bool OXTCanvasEffectPropertyToString(OXTCanvasEffectProperty p_property, OXTStringRef &r_string)

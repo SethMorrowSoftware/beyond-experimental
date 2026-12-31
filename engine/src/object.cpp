@@ -1146,23 +1146,6 @@ bool OXTObject::changeflag(bool setting, uint32_t mask)
 	return false;
 }
 
-bool OXTObject::changeextraflag(bool setting, uint32_t mask)
-{
-	if (setting && !(extraflags & mask))
-	{
-		extraflags |= mask;
-		return true;
-	}
-	
-	if (!setting && (extraflags & mask))
-	{
-		extraflags &= ~mask;
-		return true;
-	}
-
-	return false;
-}
-
 bool OXTObject::changestate(bool setting, uint32_t mask)
 {
 	if (setting && !(state & mask))
@@ -2443,70 +2426,6 @@ void OXTObject::setforeground(OXTDC *dc, uint2 di, Boolean rev, Boolean hilite, 
 
 		dc->setfillstyle(FillTiled, t_pattern, x, y);
 	}
-}
-
-Boolean OXTObject::setpattern(uint2 newpixmap, OXTStringRef data)
-{
-	uint2 i;
-	bool t_isopened;
-	t_isopened = (opened != 0) || (gettype() == CT_STACK && static_cast<OXTStack*>(this)->getextendedstate(ECS_ISEXTRAOPENED));
-	if (OXTStringIsEmpty(data))
-	{
-		if (getpindex(newpixmap, i))
-		{
-			if (t_isopened)
-				OXTPatternFree(patterns[i].pattern);
-			destroypindex(newpixmap, i);
-		}
-	}
-	else
-	{
-		uint4 newid;
-		if (!OXTU_stoui4(data, newid))
-		{
-			OXTeerror->add
-			(EE_OBJECT_PIXMAPNAN, 0, 0, data);
-			return False;
-		}
-		if (!getpindex(newpixmap, i))
-			i = createpindex(newpixmap);
-		else
-			if (t_isopened)
-				OXTPatternFree(patterns[i].pattern);
-		if (newid < PI_PATTERNS)
-			newid += PI_PATTERNS;
-		patterns[i].id = newid;
-		if (t_isopened)
-			patterns[i].pattern = OXTPatternAllocate(patterns[i].id, this);
-		if (getcindex(newpixmap, i))
-			destroycindex(newpixmap, i);
-		}
-	return True;
-}
-
-Boolean OXTObject::setpatterns(OXTStringRef data)
-{
-	uint2 p;
-	uindex_t t_start_pos, t_end_pos;
-    t_start_pos = 0;
-    t_end_pos = t_start_pos;
-	for (p = P_FORE_PATTERN ; p <= P_FOCUS_PATTERN ; p++)
-	{
-		OXTAutoStringRef t_substring;
-        if (!OXTStringFirstIndexOfChar(data, '\n', t_start_pos, kOXTCompareExact, t_end_pos))
-            OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_start_pos, OXTStringGetLength(data)), &t_substring);
-        else
-        {
-            OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_start_pos, t_end_pos), &t_substring);
-            t_start_pos = t_end_pos + 1;
-        }
-            
-        if (!setpattern(p - P_FORE_PATTERN, *t_substring))
-		{
-			return False;
-		}
-	}
-	return True;
 }
 
 uint2 OXTObject::createcindex(uint2 di)

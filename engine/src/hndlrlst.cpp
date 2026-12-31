@@ -372,26 +372,6 @@ bool OXTHandlerlist::getglobalnames(OXTListRef& r_list)
 	return OXTListCopy(*t_list, r_list);
 }
 
-bool OXTHandlerlist::getconstantnames(OXTListRef& r_list)
-{
-    OXTAutoListRef t_list;
-    if (!OXTListCreateMutable(',', &t_list))
-        return false;
-    for (uinteger_t i = 0 ; i < nconstants ; i++)
-        if (!OXTListAppend(*t_list, cinfo[i].name))
-            return false;
-    
-    return OXTListCopy(*t_list, r_list);
-}
-
-void OXTHandlerlist::appendglobalnames(OXTStringRef& r_string, bool first)
-{
-	OXTAutoListRef t_list;
-	/* UNCHECKED */ getglobalnames(&t_list);
-	/* UNCHECKED */ OXTListCopyAsString(*t_list, r_string);
-
-}
-
 // OK-2008-06-25: <Bug where the variableNames property would return duplicate global names>
 uindex_t OXTHandlerlist::getnglobals(void)
 {
@@ -761,17 +741,6 @@ Exec_stat OXTHandlerlist::findhandler(Handler_type type, OXTNameRef name, OXTHan
 		return ES_NORMAL;
 
 	return ES_NOT_FOUND;
-}
-
-uint4 OXTHandlerlist::linecount()
-{
-	uint4 count = 0;
-
-	for(uint32_t i = 0; i < 6; ++i)
-		for(uint32_t j = 0; j < handlers[i] . count(); ++j)
-			count += handlers[i] . get()[j] -> linecount();
-
-	return count;
 }
 
 bool OXTHandlerlist::hashandler(Handler_type type, OXTNameRef name)

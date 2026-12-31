@@ -95,28 +95,6 @@ bool OXTCStringFormat(char*& r_string, const char *p_format, ...)
 	return true;
 }
 
-bool OXTCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
-{
-	int t_count;
-#if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
-	t_count = _vscprintf(p_format, p_args);
-#elif defined(_MACOSX) || defined(_LINUX) || defined(TARGET_SUBPLATFORM_ANDROID) || defined(_MAC_SERVER) || defined(_LINUX_SERVER) || defined(__EMSCRIPTEN__)
-	t_count = vsnprintf(nil, 0, p_format, p_args);
-#else
-#error "Implement OXTCStringFormat"
-#endif
-
-	char *t_new_string;
-	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
-		return false;
-
-	vsprintf(t_new_string, p_format, p_args);
-
-	r_string = t_new_string;
-
-	return true;
-}
-
 bool OXTCStringAppendFormat(char*& x_string, const char *p_format, ...)
 {
 	va_list t_args;
@@ -191,19 +169,9 @@ bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 	return strlen(p_string) >= strlen(p_prefix) && strncmp(p_string, p_prefix, strlen(p_prefix)) == 0;
 }
 
-bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
-{
-	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
-}
-
 bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)
 {
 	return strlen(p_string) >= strlen(p_suffix) && strcmp(p_string + strlen(p_string) - strlen(p_suffix), p_suffix) == 0;
-}
-
-bool OXTCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
-{
-	return strlen(p_string) >= strlen(p_suffix) && OXTCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
 }
 
 bool OXTCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
@@ -642,11 +610,6 @@ bool OXTStringCreateWithOldString(const OXTString& p_old_string, OXTStringRef& r
 	return OXTStringCreateWithNativeChars((const char_t *)p_old_string . getstring(), p_old_string . getlength(), r_string);
 }
 
-bool OXTStringIsEqualToOldString(OXTStringRef p_string, const OXTString& p_oldstring, OXTCompareOptions p_options)
-{
-	return OXTStringIsEqualToNativeChars(p_string, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength(), p_options);
-}
-
 bool OXTStringToInteger(OXTStringRef p_string, integer_t& r_integer)
 {
 	// OXT-Beyond: The number is read from a native copy of the string.
@@ -693,40 +656,6 @@ bool OXTStringToDouble(OXTStringRef p_string, double& r_real)
 	r_real = t_value;
 	return true;
 }
-
-OXTString OXTDataGetOldString(OXTDataRef p_data)
-{
-	return OXTString((const char *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data));
-}
-
-#if defined(_LINUX) || defined (_LINUX_SERVER)
-bool OXTCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring)
-{
-	char *t_native;
-	if (!OXTMemoryNewArray(p_length * 2 + 1, t_native))
-		return false;
-
-	const uint8_t *t_string;
-	t_string = (const uint8_t *)p_string;
-
-	uint32_t j;
-	j = 0;
-	for(uint32_t i = 0; i < p_length; i++)
-		if (t_string[i] < 128)
-			t_native[j++] = t_string[i];
-		else
-		{
-			t_native[j++] = 0xc0 | (t_string[i] >> 6);
-			t_native[j++] = 0x80 | (t_string[i] & 0x3f);
-		}
-
-	t_native[j] = '\0';
-
-	r_cstring = t_native;
-
-	return true;
-}
-#endif
 
 bool OXTCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
 {
@@ -872,53 +801,9 @@ bool OXTCStringContains(const char *p_haystack, const char *p_needle)
 	return strstr(p_haystack, p_needle) != nil;
 }
 
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
-{
-	uint32_t t_length;
-	t_length = 0;
-	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += OXTCStringLength(p_elements[i]) + 1;
-	
-	char *t_string;
-	if (!OXTMemoryNewArray(t_length, t_string))
-		return false;
-	
-	char *t_ptr;
-	t_ptr = t_string;
-	for(uint32_t i = 0; i < p_element_count; i++)
-	{
-		if (i > 0)
-			*t_ptr++ = p_separator;
-		
-		uint32_t t_element_length;
-		t_element_length = OXTCStringLength(p_elements[i]);
-		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
-		t_ptr += t_element_length;
-	}
-	*t_ptr = '\0';
-	
-	r_string = t_string;
-    
-	return true;
-}
-
 bool OXTCStringIsEmpty(const char *p_string)
 {
 	return p_string == nil || *p_string == '\0';
-}
-
-bool OXTCStringIsInteger(const char *p_string)
-{
-	if (p_string == nil)
-		return false;
-	
-	while(isdigit(*p_string++))
-		;
-	
-	if (*p_string == '\0')
-		return true;
-	
-	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1098,11 +983,6 @@ bool OXTArrayListKeys(OXTArrayRef self, char p_delimiter, OXTStringRef& r_list)
 bool OXTListAppendCString(OXTListRef self, const char *p_cstring)
 {
 	return OXTListAppendNativeChars(self, (const char_t *)p_cstring, OXTCStringLength(p_cstring));
-}
-
-bool OXTListAppendOldString(OXTListRef self, const OXTString& p_oldstring)
-{
-	return OXTListAppendNativeChars(self, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength());
 }
 
 bool OXTListAppendInteger(OXTListRef self, integer_t p_value)

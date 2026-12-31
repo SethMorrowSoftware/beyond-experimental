@@ -44,21 +44,6 @@ void OXTCustomFontListFinalize()
 	s_custom_font_list = nil;
 }
 
-bool OXTCustomFontCreate(OXTStringRef p_path, OXTStringRef p_name, OXTStringRef p_family, OXTCustomFontStyle p_style, OXTCustomFont* &r_font)
-{
-	if (!OXTMemoryNew(r_font))
-		return false;
-
-	r_font->path = OXTValueRetain(p_path);
-	r_font->name = OXTValueRetain(p_name);
-	r_font->family = OXTValueRetain(p_family);
-	r_font->style = p_style;
-
-	r_font->next = nil;
-
-	return true;
-}
-
 void OXTCustomFontDelete(OXTCustomFont *p_font)
 {
 	if (p_font != nil)

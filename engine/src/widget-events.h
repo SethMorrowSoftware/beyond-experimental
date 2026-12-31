@@ -74,13 +74,6 @@ public:
     bool event_touch(OXTWidget*, uint32_t p_id, OXTEventTouchPhase, int2 p_x, int2 p_y);
     void event_cancel_touches(OXTWidgetRef widget);
     
-    // Non-OXTControl events called by platform-specific gesture recognition
-    void event_gesture_begin(OXTWidget*);    // Suppress touch events until end
-    void event_gesture_end(OXTWidget*);      // Unlock touch events
-    void event_gesture_magnify(OXTWidget*, real32_t p_factor);
-    void event_gesture_swipe(OXTWidget*, real32_t p_delta_x, real32_t p_delta_y);
-    void event_gesture_rotate(OXTWidget*, real32_t p_radians);
-    
     // Non-OXTControl events for drag-and-drop handling
     void event_dnd_end(OXTWidget*);
     void event_dnd_drop(OXTWidget*);
@@ -90,10 +83,6 @@ public:
     void widget_appearing(OXTWidgetRef widget);
     void widget_disappearing(OXTWidgetRef widget);
     
-    // Tell the event manager to sync widget state.
-    void widget_sync(void);
-    
-    OXTWidgetRef GetGrabbedWidget(void) const;
     OXTWidgetRef GetTargetWidget(void) const;
     OXTWidgetRef SetTargetWidget(OXTWidgetRef target);
     

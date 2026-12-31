@@ -54,7 +54,6 @@ public:
 	//virtual Exec_stat eval(OXTExecPoint &);
     virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
     virtual void set(OXTExecContext& ctxt, OXTExecValue p_value);
-    OXTObject *getobj(OXTExecContext &ctxt);
     
     const OXTPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
 

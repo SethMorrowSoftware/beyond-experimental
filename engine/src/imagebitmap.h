@@ -62,8 +62,6 @@ void OXTImageBitmapClearRegion(OXTImageBitmap *p_bitmap, OXTRectangle p_region);
 void OXTImageBitmapSet(OXTImageBitmap *p_bitmap, uint32_t p_pixel_value);
 void OXTImageBitmapCopyRegionToBitmap(OXTImageBitmap *p_src, OXTImageBitmap *p_dst, int32_t sx, int32_t sy, int32_t dx, int32_t dy, uint32_t sw, uint32_t sh);
 void OXTImageBitmapCopyRegionToBitmap(OXTImageBitmap *p_dst, OXTImageBitmap *p_src, OXTPoint p_dst_offset, OXTRectangle p_src_rect);
-void OXTImageBitmapCopyRegionToBuffer(OXTImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uindex_t p_buffer_stride, uint8_t *p_buffer);
-void OXTImageBitmapCopyRegionFromBuffer(OXTImageBitmap *p_bitmap, OXTRectangle &p_region, const uint8_t *p_buffer, uindex_t p_buffer_stride);
 
 void OXTImageBitmapCheckTransparency(OXTImageBitmap *p_bitmap);
 bool OXTImageBitmapHasTransparency(OXTImageBitmap *p_bitmap);
@@ -74,8 +72,6 @@ void OXTImageBitmapSetPixel(OXTImageBitmap *p_bitmap, uindex_t x, uindex_t y, ui
 void OXTImageBitmapPremultiply(OXTImageBitmap *p_bitmap);
 void OXTImageBitmapPremultiplyRegion(OXTImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uint32_t p_pixel_stride, uint32_t *p_pixel_ptr);
 void OXTImageBitmapUnpremultiply(OXTImageBitmap *p_bitmap);
-void OXTImageBitmapUnpremultiplyChecking(OXTImageBitmap *p_bitmap);
-void OXTImageBitmapFixPremultiplied(OXTImageBitmap *p_bitmap);
 
 //////////
 
@@ -123,7 +119,6 @@ bool OXTImageDataIsBMP(OXTDataRef p_data);
 // IM-2014-04-14: [[ ImageRepUpdate ]] Legacy bitmap conversion
 OXTGRaster OXTImageBitmapGetOXTGRaster(OXTImageBitmap *p_bitmap, bool p_is_premultiplied);
 OXTImageBitmap OXTImageBitmapFromOXTGRaster(const OXTGRaster &p_raster);
-bool OXTImageBitmapCopyAsOXTGImage(OXTImageBitmap *p_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image);
 bool OXTImageBitmapCopyAsOXTGImageAndRelease(OXTImageBitmap *&x_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image);
 // IM-2014-09-02: [[ Bug 13295 ]] Add optional target size param.
 bool OXTImageBitmapCreateWithTransformedOXTGImage(OXTGImageRef p_src, OXTGAffineTransform p_transform, OXTGImageFilter p_quality, const OXTGIntegerSize *p_target_size, OXTImageBitmap *&r_bitmap);

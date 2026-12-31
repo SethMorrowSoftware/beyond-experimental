@@ -540,13 +540,6 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const char *strchr_limit(const char *s, const char *l, char c)
-{
-	while(s < l && *s != c)
-		s++;
-	return s;
-}
-
 static int convxdigit(char c)
 {
 	c = OXTS_tolower(c);
@@ -1291,14 +1284,6 @@ static bool cgi_context_is_form_data(cgi_multipart_context_t *p_context)
 static bool cgi_context_is_file(cgi_multipart_context_t *p_context)
 {
 	return (p_context->disposition == kOXTDispositionFile || p_context->disposition == kOXTDispositionFormData) && p_context->file_name != NULL;
-}
-
-static void inline grab_string(char *&x_dest, char *&x_src)
-{
-	if (x_dest != NULL)
-		OXTCStringFree(x_dest);
-	x_dest = x_src;
-	x_src = NULL;
 }
 
 static bool cgi_multipart_header_callback(void *p_context, OXTMultiPartHeader *p_header)

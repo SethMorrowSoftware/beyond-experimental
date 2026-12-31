@@ -57,42 +57,6 @@ bool OXTImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, OXTImageBitmap *&r_bi
     return true;
 }
 
-bool OXTGImageToX11Bitmap(OXTGImageRef p_image, OXTBitmap *&r_bitmap)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTBitmap *t_bitmap;
-	t_bitmap = nil;
-	
-	OXTGRaster t_raster;
-	
-	if (t_success)
-		t_success = OXTGImageGetRaster(p_image, t_raster);
-		
-	if (t_success)
-		t_success = nil != (t_bitmap = ((OXTScreenDC*)OXTscreen)->createimage(32, t_raster.width, t_raster.height, false, 0));
-		
-	if (t_success)
-	{
-		const uint8_t *t_src_ptr;
-		t_src_ptr = (uint8_t*)t_raster.pixels;
-		uint8_t *t_dst_ptr;
-		t_dst_ptr = (uint8_t*)gdk_pixbuf_get_pixels(t_bitmap);
-		
-		for (uint32_t i = 0; i < t_raster.height; i++)
-		{
-			OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_raster.width * sizeof(uint32_t));
-			t_src_ptr += t_raster.stride;
-			t_dst_ptr += gdk_pixbuf_get_rowstride(t_bitmap);
-		}
-		
-		r_bitmap = t_bitmap;
-	}
-	
-	return t_success;
-}
-
 bool OXTX11BitmapToX11Pixmap(OXTBitmap *p_bitmap, Pixmap &r_pixmap)
 {
 	bool t_success;
@@ -120,23 +84,6 @@ bool OXTX11BitmapToX11Pixmap(OXTBitmap *p_bitmap, Pixmap &r_pixmap)
 #endif
 		r_pixmap = t_pixmap;
 	}
-	
-	return t_success;
-}
-
-bool OXTGImageToX11Pixmap(OXTGImageRef p_image, Pixmap &r_pixmap)
-{
-	OXTBitmap *t_bitmap;
-	t_bitmap = nil;
-	
-	bool t_success;
-	t_success = true;
-	
-	if (t_success)
-		t_success = OXTGImageToX11Bitmap(p_image, t_bitmap) && OXTX11BitmapToX11Pixmap(t_bitmap, r_pixmap);
-		
-	if (t_bitmap != nil)
-		((OXTScreenDC*)OXTscreen)->destroyimage(t_bitmap);
 	
 	return t_success;
 }

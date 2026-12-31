@@ -43,14 +43,6 @@ public:
 	uint32_t GetIncludeDepth(void);
 	bool Include(OXTExecContext& context, OXTStringRef p_filename, bool p_require);
 
-	uint4 GetFileIndexForContext(OXTExecContext &ctxt);
-	
-    bool GetFileForContext(OXTExecContext &ctxt, OXTStringRef &r_file);
-	
-	// Lookup the file index for the given filename. If <p_add> is true then
-	// add new entry and return its index.
-	uint4 FindFileIndex(OXTStringRef p_filename, bool p_add);
-    
     // SN-2014-09-05: [[ Bug 13378 ]] Added forgotten function GetIt
     OXTVarref* GetIt();
 	

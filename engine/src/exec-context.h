@@ -342,7 +342,6 @@ public:
 	// This method should be used in cases where a string is required and
 	// we want to silently convert non-stringables to empty.
 	bool ForceToString(OXTValueRef value, OXTStringRef& r_string);
-	bool ForceToBoolean(OXTValueRef value, OXTBooleanRef& r_boolean);
 
 	// These attempt to convert the value as specified, returning 'true' if successeful.
 	// These will raise an appropriate error if the conversion fails and
@@ -388,11 +387,8 @@ public:
 	
 	bool CopyElementAsBoolean(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTBooleanRef &r_boolean);
 	bool CopyElementAsString(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_string);
-	bool CopyElementAsNumber(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTNumberRef &r_number);
 	bool CopyElementAsInteger(OXTArrayRef, OXTNameRef key, bool case_sensitive, integer_t &r_integer);
 	bool CopyElementAsUnsignedInteger(OXTArrayRef, OXTNameRef key, bool case_sensitive, uinteger_t &r_integer);
-	bool CopyElementAsReal(OXTArrayRef, OXTNameRef key, bool case_sensitive, real64_t &r_real);
-	bool CopyElementAsArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_array);
 	
 	bool CopyElementAsStringArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_string_array);
 	bool CopyElementAsFilepath(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_path);
@@ -404,7 +400,6 @@ public:
 	
 	bool CopyOptElementAsBoolean(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTBooleanRef &r_boolean);
 	bool CopyOptElementAsString(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_string);
-	bool CopyOptElementAsStringArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_string_array);
 	bool CopyOptElementAsFilepath(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTStringRef &r_path);
 	bool CopyOptElementAsFilepathArray(OXTArrayRef, OXTNameRef key, bool case_sensitive, OXTArrayRef &r_path_array);
 	bool CopyOptElementAsArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_array);
@@ -559,7 +554,6 @@ public:
 	void SetTheResultToValue(OXTValueRef p_value);
 	void SetTheResultToStaticCString(const char *p_cstring);
     void SetTheResultToNumber(real64_t p_value);
-    void GiveCStringToResult(char *p_cstring);
     void SetTheResultToCString(const char *p_string);
     void SetTheResultToBool(bool p_bool);
     
@@ -582,7 +576,6 @@ public:
 	bool EvalOptionalExprAsValueRef(OXTExpression *expr, OXTValueRef default_value, Exec_errors error, OXTValueRef& r_value);
 	
     bool EvalExprAsBooleanRef(OXTExpression *expr, Exec_errors error, OXTBooleanRef& r_value);
-	bool EvalOptionalExprAsBooleanRef(OXTExpression *expr, OXTBooleanRef default_value, Exec_errors error, OXTBooleanRef& r_value);
     
     bool EvalExprAsStringRef(OXTExpression *expr, Exec_errors error, OXTStringRef& r_value);
     bool EvalOptionalExprAsStringRef(OXTExpression *expr, OXTStringRef default_value, Exec_errors error, OXTStringRef& r_value);
@@ -594,15 +587,12 @@ public:
     bool EvalOptionalExprAsNullableNameRef(OXTExpression *p_expr, Exec_errors p_error, OXTNameRef& r_value);
     
     bool EvalExprAsDataRef(OXTExpression *expr, Exec_errors error, OXTDataRef& r_value);
-	bool EvalOptionalExprAsDataRef(OXTExpression *expr, OXTDataRef default_value, Exec_errors error, OXTDataRef& r_value);
-    bool EvalOptionalExprAsNullableDataRef(OXTExpression *p_expr, Exec_errors p_error, OXTDataRef& r_value);
     
     bool EvalExprAsArrayRef(OXTExpression *expr, Exec_errors error, OXTArrayRef& r_value);
 	bool EvalOptionalExprAsArrayRef(OXTExpression *expr, OXTArrayRef default_value, Exec_errors error, OXTArrayRef& r_value);
     bool EvalOptionalExprAsNullableArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef& r_value);
     
     bool EvalExprAsNumberRef(OXTExpression *expr, Exec_errors error, OXTNumberRef& r_value);
-	bool EvalOptionalExprAsNumberRef(OXTExpression *expr, OXTNumberRef default_value, Exec_errors error, OXTNumberRef& r_value);
     
 	bool EvalExprAsUInt(OXTExpression *expr, Exec_errors error, uinteger_t& r_uint);
 	bool EvalOptionalExprAsUInt(OXTExpression *expr, uinteger_t default_value, Exec_errors error, uinteger_t& r_uint);
@@ -611,7 +601,6 @@ public:
 	bool EvalOptionalExprAsInt(OXTExpression *expr, integer_t default_value, Exec_errors error, integer_t& r_int);
     
     bool EvalExprAsBool(OXTExpression *expr, Exec_errors error, bool& r_bool);
-	bool EvalOptionalExprAsBool(OXTExpression *expr, bool default_value, Exec_errors error, bool& r_bool);
 	
     bool EvalExprAsNonStrictBool(OXTExpression *expr, Exec_errors error, bool& r_bool);
     
@@ -619,13 +608,11 @@ public:
 	bool EvalOptionalExprAsDouble(OXTExpression *expr, double default_value, Exec_errors error, double& r_double);
     
     bool EvalExprAsChar(OXTExpression *expr, Exec_errors error, char_t& r_char);
-	bool EvalOptionalExprAsChar(OXTExpression *expr, char_t default_value, Exec_errors error, char_t& r_char);
     
     bool EvalExprAsPoint(OXTExpression *expr, Exec_errors error, OXTPoint& r_point);
     bool EvalOptionalExprAsPoint(OXTExpression *expr, OXTPoint *default_value, Exec_errors error, OXTPoint *&r_point);
     
     bool EvalExprAsColor(OXTExpression *expr, Exec_errors error, OXTColor& r_color);
-    bool EvalOptionalExprAsColor(OXTExpression *expr, OXTColor* default_value, Exec_errors error, OXTColor*& r_color);
 	
 	bool EvalExprAsRectangle(OXTExpression *expr, Exec_errors error, OXTRectangle& r_rectangle);
     bool EvalOptionalExprAsRectangle(OXTExpression *expr, OXTRectangle *default_value, Exec_errors error, OXTRectangle *&r_rectangle);

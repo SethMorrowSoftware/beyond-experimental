@@ -298,7 +298,7 @@ bool OXTNameCreate(OXTStringRef p_string, OXTNameRef& r_name)
 
 	// Now search within the equivalence class for one with the same string and
 	// return immediately if we find a match.
-	__OXTName *t_name;
+	__OXTName *t_name = nil;
 	for(t_name = t_key_name; t_name != nil && __OXTNameGetKey(t_name) == t_key_name; t_name = __OXTNameGetNext(t_name))
 		if (OXTStringIsEqualTo(p_string, t_name -> string, kOXTStringOptionCompareExact))
 		{
@@ -441,7 +441,7 @@ static bool __OXTNameCreateWithIndexUncached(index_t p_index, OXTNameRef& r_name
     t_success = true;
     
     // Allocate a name record.
-    __OXTName *t_name;
+    __OXTName *t_name = nil;
     if (t_success)
         t_success = __OXTValueCreate(kOXTValueTypeCodeName, t_name);
     

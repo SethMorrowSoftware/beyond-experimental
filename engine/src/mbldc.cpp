@@ -294,12 +294,6 @@ void OXTScreenDC::process_touch(OXTEventTouchPhase p_phase, void *p_touch_handle
 	
 }
 
-void OXTScreenDC::cancel_touches(void)
-{
-	while(m_active_touches != nil)
-		process_touch(kOXTEventTouchPhaseCancelled, m_active_touches -> touch, m_active_touches -> timestamp, m_active_touches -> x, m_active_touches -> y);
-}
-
 void OXTScreenDC::clear_touches(void)
 {
 	while(m_active_touches != nil)
@@ -530,40 +524,7 @@ void OXTScreenDC::refresh_window(Window p_window)
 	}
 }
 
-void OXTScreenDC::redraw_current_window(void)
-{
-	OXTStack *t_stack;
-	t_stack = (OXTStack *)m_current_window;
-	if (t_stack != nil)
-		t_stack -> dirtyall();
-}
-
-void OXTScreenDC::unfocus_current_window(void)
-{
-	OXTStack *t_stack;
-	t_stack = (OXTStack *)m_current_window;
-	if (t_stack != nil)
-		t_stack -> getcard() -> kunfocus();
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-OXTMobileBitmap *OXTMobileBitmapCreate(uint32_t width, uint32_t height, bool mono)
-{
-	OXTMobileBitmap *t_bitmap;
-	t_bitmap = new (nothrow) OXTMobileBitmap;
-	t_bitmap -> width = width;
-	t_bitmap -> height = height;
-	if (mono)
-		t_bitmap -> stride = ((width + 31) & ~31) / 8;
-	else
-		t_bitmap -> stride = width * 4;
-	t_bitmap -> is_mono = mono;
-	t_bitmap -> is_swapped = false;
-	t_bitmap -> data = malloc(height * t_bitmap -> stride);
-	memset(t_bitmap -> data, 0, height * t_bitmap -> stride);
-	return t_bitmap;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -777,41 +738,12 @@ OXTPrinter *OXTScreenDC::createprinter(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool OXTScreenDC::ownsselection(void)
-{
-	return false;
-}
-
 bool OXTScreenDC::setselection(OXTPasteboard *p_pasteboard)
 {
 	return false;
 }
 
-OXTPasteboard *OXTScreenDC::getselection(void)
-{
-	return NULL;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-void OXTScreenDC::flushclipboard(void)
-{
-}
-
-bool OXTScreenDC::ownsclipboard(void)
-{
-	return false;
-}
-
-bool OXTScreenDC::setclipboard(OXTPasteboard *p_pasteboard)
-{
-	return false;
-}
-
-OXTPasteboard *OXTScreenDC::getclipboard(void)
-{
-	return NULL;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -1794,12 +1794,6 @@ void OXTStack::unloadexternals(void)
 	m_externals = NULL;
 }
 
-OXTRectangle OXTStack::rectfromroot(const OXTRectangle& p_rect)
-{
-	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
-	return OXTRectangleGetTransformedBounds(p_rect, OXTGAffineTransformInvert(getroottransform()));
-}
-
 // MW-2011-09-20: [[ Collision ]] The stack's shape is its rect. At some point it
 //   might be need to update this to include the windowmask...
 bool OXTStack::lockshape(OXTObjectShape& r_shape)

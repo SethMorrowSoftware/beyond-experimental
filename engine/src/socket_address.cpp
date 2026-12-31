@@ -87,18 +87,6 @@ static bool OXTNetworkGetHostFromSocketId(OXTStringRef p_socket, OXTStringRef& r
 	return OXTNetworkSplitSocketId(p_socket, r_host, &t_port, &t_id);
 }
 
-bool OXTS_compare_host_domain(OXTStringRef p_host_a, OXTStringRef p_host_b)
-{
-	struct sockaddr_in t_host_a, t_host_b;
-
-	if (OXTS_name_to_sockaddr(p_host_a, t_host_a) && OXTS_name_to_sockaddr(p_host_b, t_host_b))
-	{
-		return t_host_a.sin_addr.s_addr == t_host_b.sin_addr.s_addr;
-	}
-	else
-		return false;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 //
 // IP / hostname lookup functions

@@ -106,7 +106,6 @@ Boolean OXTGradientFillRampParse(OXTGradientFillStop* &r_stops, uint1 &r_stop_co
 bool OXTGradientFillRampUnparse(OXTGradientFillStop* p_stops, uint1 p_stop_count, OXTStringRef &r_data);
 
 OXTGradientCombiner *OXTGradientFillCreateCombiner(OXTGradientFill *p_gradient, OXTRectangle &p_clip);
-void OXTGradientFillUnserialize(OXTGradientFill *p_gradient, uint1 *p_data, uint4 &r_length);
 
 IO_stat OXTGradientFillSerialize(OXTGradientFill *p_gradient, OXTObjectOutputStream& p_stream);
 IO_stat OXTGradientFillUnserialize(OXTGradientFill *p_gradient, OXTObjectInputStream& p_stream);

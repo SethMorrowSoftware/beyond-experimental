@@ -35,6 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "minizip.h"
 
+#include <emscripten.h>
+
 /* ----------------------------------------------------------------
  * Functions implemented in em-standalone.js
  * ---------------------------------------------------------------- */
@@ -44,6 +46,12 @@ extern "C" void OXTEmscriptenStandaloneUnpackedJS(void);
 
 /* ---------------------------------------------------------------- */
 
+struct __OXTEmscriptenStandaloneUnpackFile
+{
+	IO_handle handle;
+	bool written;
+};
+
 static bool
 __OXTEmscriptenStandaloneUnpackWrite(void *context,
                                     const void *p_data,
@@ -51,7 +59,8 @@ __OXTEmscriptenStandaloneUnpackWrite(void *context,
                                     uint32_t p_data_offset,
                                     uint32_t p_data_total)
 {
-	IO_handle t_handle = static_cast<IO_handle>(context);
+	__OXTEmscriptenStandaloneUnpackFile *t_file =
+		static_cast<__OXTEmscriptenStandaloneUnpackFile *>(context);
 	const char *t_buffer = static_cast<const char *>(p_data);
 
 	/* Write the extracted data. OXT-Beyond: p_data is already the
@@ -60,8 +69,9 @@ __OXTEmscriptenStandaloneUnpackWrite(void *context,
 	 * offset read past the end of the inflate buffer for every chunk after
 	 * the first, which wrote a deflated file over 64 KB wrongly. A stored
 	 * file comes in one chunk at offset 0, so it is written as before. */
-	return (IO_NORMAL == OXTS_write(t_buffer,
-	                               p_data_length, 1, t_handle));
+	t_file->written = (IO_NORMAL == OXTS_write(t_buffer, p_data_length, 1,
+	                                          t_file->handle));
+	return t_file->written;
 }
 
 static bool
@@ -159,9 +169,25 @@ __OXTEmscriptenStandaloneUnpackExtract(void *context,
 
 		if (t_success)
 		{
-			t_success = OXTMiniZipExtractItem(t_zip, p_name,
-			                                 __OXTEmscriptenStandaloneUnpackWrite,
-			                                 t_handle);
+			__OXTEmscriptenStandaloneUnpackFile t_file = { t_handle, true };
+			if (!OXTMiniZipExtractItem(t_zip, p_name,
+			                          __OXTEmscriptenStandaloneUnpackWrite,
+			                          &t_file))
+			{
+				t_success = t_file.written;
+				if (t_success)
+				{
+					/* OXT-Beyond: a file that is damaged in the archive has
+					 * what could be read of it, and the application starts
+					 * without the rest, as it always did: one damaged
+					 * picture is no reason for an empty page. */
+					OXTAutoStringRefAsUTF8String t_name;
+					if (t_name.Lock(p_name))
+						emscripten_log(EM_LOG_CONSOLE | EM_LOG_WARN,
+						               "A file in standalone.zip is damaged: %s",
+						               *t_name);
+				}
+			}
 		}
 
 		if (t_handle != NULL)
@@ -210,7 +236,8 @@ OXTEmscriptenStandaloneUnpack()
 		OXTAssert(NULL != t_buffer);
 		if (!OXTMiniZipOpen(t_buffer, t_buffer_len, t_zip))
 		{
-			OXTLog("failed to open standalone data as zip archive");
+			emscripten_log(EM_LOG_CONSOLE | EM_LOG_ERROR,
+			               "standalone.zip is damaged, or is no zip archive");
 			t_success = false;
 		}
 	}

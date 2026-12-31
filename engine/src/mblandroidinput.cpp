@@ -519,7 +519,9 @@ void OXTAndroidInputControl::SetReturnKey(OXTExecContext& ctxt, OXTNativeControl
     
     if (t_view != nil)
     {
-        OXTInputReturnKeyType t_type;
+        // OXT-Beyond: Android has no key for some of the kinds (google, join,
+        // route, yahoo, emergency call): those show the default key.
+        OXTInputReturnKeyType t_type = kOXTInputReturnKeyTypeDefault;
         switch (p_key)
         {
             case kOXTNativeControlInputReturnKeyTypeDefault:
@@ -539,6 +541,8 @@ void OXTAndroidInputControl::SetReturnKey(OXTExecContext& ctxt, OXTNativeControl
                 break;
             case kOXTNativeControlInputReturnKeyTypeDone:
                 t_type = kOXTInputReturnKeyTypeDone;
+                break;
+            default:
                 break;
         }
         OXTAndroidObjectRemoteCall(t_view, "setReturnKeyType", "vix", nil, t_type, kOXTEmptyString);

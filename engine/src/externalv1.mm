@@ -49,7 +49,7 @@
 
 extern "C"
 {
-    OXTExternalError OXTValueFromObjValue(id, OXTValueRef&);
+    OXTExternalError OXTValueFromObjcValue(id, OXTValueRef&);
     OXTExternalError OXTArrayToObjcArray(OXTArrayRef, NSArray*&);
     OXTExternalError OXTArrayFromObjcDictionary(NSDictionary*, OXTArrayRef&);
     OXTExternalError OXTArrayFromObjcArray(NSArray*, OXTArrayRef&);

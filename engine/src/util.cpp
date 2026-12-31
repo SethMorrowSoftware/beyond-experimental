@@ -165,37 +165,6 @@ int4 OXTU_r8toi4(real8 in)
 	return (int4)(t_parts + t_parts * (4 * DBL_EPSILON));
 }
 
-// custom strtok that only skips single delimiters
-static char *olds = NULL;
-char *OXTU_strtok(char *s, const char *delim)
-{
-	if (s == NULL)
-	{
-		if (olds == NULL)
-		{
-			OXTS_seterrno(EINVAL);
-			return NULL;
-		}
-		else
-			s = olds;
-	}
-	if (*s == '\0')
-	{
-		olds = NULL;
-		return NULL;
-	}
-	char *token = s;
-	s = strpbrk(token, delim);
-	if (s == NULL)
-		olds = NULL;
-	else
-	{
-		*s = '\0';
-		olds = s + 1;
-	}
-	return token;
-}
-
 /* WRAPPER */ bool OXTU_strtol(OXTStringRef p_string, int4& r_l)
 {
 	Boolean t_converted;
@@ -543,20 +512,6 @@ Boolean OXTU_stoi4x4(const OXTString &s, int32_t &d1, int32_t &d2, int32_t &d3, 
 	return True;
 }
 
-Boolean OXTU_stoi4x2(const OXTString &s, int32_t &d1, int32_t &d2)
-{
-	const char *sptr = s.getstring();
-	uint4 l = s.getlength();
-	Boolean done;
-	d1 = OXTU_strtol(sptr, l, ',', done, True, False);
-	if (!done || l == 0)
-		return False;
-	d2 = OXTU_strtol(sptr, l, ',', done, True, False);
-	if (!done || l == 0)
-		return False;
-	return True;
-}
-
 /* WRAPPER */ bool OXTU_stoi4(OXTStringRef p_string, int4& r_d)
 {
     OXTAutoStringRefAsCString t_cstring;
@@ -713,40 +668,6 @@ Boolean OXTU_offset(const OXTString &part, const OXTString &whole,
 			}
 		}
 	return False;
-}
-
-void OXTU_additem(char *&dptr, const char *sptr, Boolean first)
-{
-	uint4 dlength = strlen(dptr);
-	uint4 slength;
-	if (sptr == NULL)
-		slength = 0;
-	else
-		slength = strlen(sptr);
-	OXTU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
-	if (!first)
-		dptr[dlength++] = ',';
-	if (sptr == NULL)
-		dptr[dlength++] = '\0';
-	else
-		strcpy(&dptr[dlength], sptr);
-}
-
-void OXTU_addline(char *&dptr, const char *sptr, Boolean first)
-{
-	uint4 dlength = strlen(dptr);
-	uint4 slength;
-	if (sptr == NULL)
-		slength = 0;
-	else
-		slength = strlen(sptr);
-	OXTU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
-	if (!first)
-		dptr[dlength++] = '\n';
-	if (sptr == NULL)
-		dptr[dlength++] = '\0';
-	else
-		strcpy(&dptr[dlength], sptr);
 }
 
 // MM-2014-08-01: [[ Bug ]] Pulled name table initialisation out of OXTU_matchname to prevent crah on Linux.
@@ -978,32 +899,6 @@ Boolean OXTU_parsepoints(OXTPoint *&points, uindex_t &noldpoints, OXTStringRef d
 	}
 	noldpoints = npoints;
 	return allvalid;
-}
-
-Boolean OXTU_parsepoint(OXTPoint &point, OXTStringRef data)
-{
-    // This method returns False if it can't parse the point - which will happen
-    // if the string isn't native.
-    if (!OXTStringCanBeNative(data))
-        return false;
-    
-    OXTAutoMallocPointer<char> t_data;
-    /* UNCHECKED */ OXTStringConvertToCString(data, &t_data);
-    const char *sptr = *t_data;
-    uint4 l = OXTStringGetLength(data);
-
-	Boolean done1, done2;
-	// MDW-2013-06-09: [[ Bug 11041 ]] Round non-integer values to nearest.
-	int2 i1= (int2)(OXTU_strtol(sptr, l, ',', done1, True));
-	int2 i2 = (int2)(OXTU_strtol(sptr, l, ',', done2, True));
-	if (!done1 || !done2)
-	{
-		i1 = i2 = MININT2;
-		return False;
-	}
-	point.x = i1;
-	point.y = i2;
-	return True;
 }
 
 void OXTU_set_rect(OXTRectangle &rect, int2 p_x, int2 p_y, uint2 p_w, uint2 p_h)
@@ -1496,47 +1391,6 @@ void OXTU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 //	while (*++dptr);
 //}
 
-bool OXTU_path2native(OXTStringRef p_path, OXTStringRef& r_native_path)
-{
-#ifdef _WIN32
-	if (OXTStringIsEmpty(p_path))
-		return OXTStringCopy(p_path, r_native_path);
-
-	unichar_t *t_dst;
-	uindex_t t_length;
-    t_dst = new (nothrow) unichar_t[t_length + 1];
-	t_length = OXTStringGetChars(p_path, OXTRangeMake(0, t_length), t_dst);
-
-	for (uindex_t i = 0; i < t_length; i++)
-	{
-		if (t_dst[i] == '/')
-			t_dst[i] = '\\';
-		else if (t_dst[i] == '\\')
-			t_dst[i] = '/';
-	}
-
-    return OXTStringCreateWithCharsAndRelease(t_dst, t_length, r_native_path);
-#else
-	return OXTStringCopy(p_path, r_native_path);
-#endif
-}
-
-void OXTU_path2native(char *dptr)
-{
-	if (dptr == NULL || !*dptr)
-		return;
-#if defined _WIN32
-	do
-	{
-		if (*dptr == '/')
-			*dptr = '\\';
-		else if (*dptr == '\\')
-			*dptr = '/';
-	}
-	while (*++dptr);
-#endif
-}
-
 bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst);
 
 void OXTU_base64encode(OXTDataRef in, OXTStringRef &out)
@@ -1555,11 +1409,6 @@ void OXTU_base64decode(OXTStringRef in, OXTDataRef &out)
 bool OXTU_urlencode(OXTStringRef p_url, bool p_use_utf8, OXTStringRef &r_encoded)
 {
 	return OXTFiltersUrlEncode(p_url, p_use_utf8, r_encoded);
-}
-
-void OXTU_urldecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result)
-{
-	/* UNCHECKED */ OXTFiltersUrlDecode(p_source, p_use_utf8, r_result);
 }
 
 // MW-2013-06-25: [[ Bug 10983 ]] This function returns true if the given string
@@ -1690,38 +1539,6 @@ uint1 OXTU_wincharsettocharset(uint2 wincharset)
 		if (charset2wincharsets[i].wincharset == wincharset)
 			return charset2wincharsets[i].charset;
 	return 0;
-}
-
-uint1 OXTU_charsettowincharset(uint1 charset)
-{
-	uint2 i;
-	for (i = 0; i < ELEMENTS(charset2wincharsets); i++)
-		if (charset2wincharsets[i].charset == charset)
-			return charset2wincharsets[i].wincharset;
-	return 0;
-}
-
-uint1 OXTU_unicodetocharset(uint2 uchar)
-{
-	if (uchar <= MAXUINT1)
-		return LCH_ENGLISH;
-	if (uchar >= 0x0080 && uchar <= 0x024F)
-		return LCH_GREEK;
-	if (uchar >= 0x0600 && uchar <= 0x06FF)
-		return LCH_ARABIC;
-	if (uchar >= 0x0400 && uchar <= 0x04FF)
-		return LCH_RUSSIAN;
-	if (uchar >= 0x0370 && uchar <= 0x03FF)
-		return LCH_GREEK;
-	if (uchar >= 0x0590 && uchar <= 0x05FF)
-		return LCH_HEBREW;
-	if (uchar >= 0x0E00 && uchar <= 0x0E7F)
-		return LCH_THAI;
-	if (uchar >= 0x1F00 && uchar <= 0x1FFF)
-		return LCH_GREEK;
-	if (uchar >= 0xAC00 && uchar <= 0xD7A3)
-		return LCH_KOREAN;
-	return LCH_JAPANESE;
 }
 
 // MW-2005-02-08: New implementation of multibytetounicode
@@ -1855,39 +1672,6 @@ bool OXTU_disjointrangecontains(OXTInterval* p_ranges, int p_count, int p_elemen
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-// MW-2013-05-02: [[ x64 ]] The 'x_length' parameter is always IO_header::len
-//   which is now size_t, so match it.
-IO_stat OXTU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count)
-{
-	uint4 t_capacity;
-	if (x_length > 65536)
-		t_capacity = (x_length + 65535) & ~65535;
-	else
-		t_capacity = (x_length + 4095) & ~4095;
-
-	uint4 t_new_capacity;
-	t_new_capacity = x_length + p_size * p_count;
-	if (t_new_capacity > t_capacity)
-	{
-		if (t_new_capacity >= 65536)
-			t_new_capacity = (t_new_capacity + 65535) & ~65535;
-		else
-			t_new_capacity = (t_new_capacity + 4095) & ~4095;
-
-		char *t_new_buffer;
-		t_new_buffer = (char *)realloc(x_buffer, t_new_capacity);
-		if (t_new_buffer == NULL)
-			return IO_ERROR;
-
-		x_buffer = t_new_buffer;
-	}
-
-	memcpy(x_buffer + x_length, p_data, p_size * p_count);
-	x_length += p_size * p_count;
-
-	return IO_NORMAL;
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 

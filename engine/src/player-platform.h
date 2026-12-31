@@ -435,7 +435,6 @@ public:
     void drawControllerPlayedAreaButton(OXTGContextRef p_gcontext);
     void drawControllerBufferedAreaButton(OXTGContextRef p_gcontext);
     
-    void drawcontrollerbutton(OXTDC *dc, const OXTRectangle& rect);
     void redrawcontroller(void);
     
     int hittestcontroller(int x, int y);

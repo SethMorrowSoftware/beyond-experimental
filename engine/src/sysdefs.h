@@ -1356,13 +1356,6 @@ struct OXTObjectPtr
     OXTObjectPtr(OXTObject *p_object, uint32_t p_part_id)
         : object(p_object), part_id(p_part_id)
     {}
-
-    OXTObjectPtr& operator = (const OXTObjectPtr& p_obj_ptr)
-    {
-        object = p_obj_ptr . object;
-        part_id = p_obj_ptr . part_id;
-        return *this;
-    }
 };
 
 // NOTE: the indices in this structure are UTF-16 code unit indices if the value is a stringref,

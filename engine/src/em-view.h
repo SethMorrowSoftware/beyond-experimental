@@ -26,7 +26,4 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 bool OXTEmscriptenViewInitialize(void);
 void OXTEmscriptenViewFinalize(void);
 
-bool OXTEmscriptenViewSetBounds(const OXTRectangle & p_rect);
-OXTRectangle OXTEmscriptenViewGetBounds(void);
-
 #endif /* !__OXT_EMSCRIPTEN_VIEW_H__ */
