@@ -30,6 +30,8 @@ end TestSetup
 
 on TestTearDown
    local tName
+   set the statusIcon to 0
+   set the statusIconMenu to empty
    repeat for each item tName in "StackWindow,StackWindowApp"
       if there is a stack tName then
          delete stack tName
@@ -386,3 +388,30 @@ on TestMinimizedAppEndsWithItsLastStack
       delete file tFile
    end repeat
 end TestMinimizedAppEndsWithItsLastStack
+
+-- (setting the menu anew frees the one before it. On 64-bit Windows the engine kept
+-- half of the address of each item's tag, and freed what was at the other half: it
+-- ended there and then)
+on TestStatusIconMenuSetAnew
+   local tMenu, tPicture
+   _OpenWindow
+   set the defaultStack to "StackWindow"
+   create image "Icon"
+   set the rect of image "Icon" to 0,0,32,32
+   repeat 32 * 32 times
+      put numToByte(0) & numToByte(200) & numToByte(40) & numToByte(40) after tPicture
+   end repeat
+   set the imageData of image "Icon" to tPicture
+   put "First|one" & return & "-" & return & "More|more" & return & tab & "Inside|in" & return & \
+         tab & "(Greyed" & return & "Last" into tMenu
+   set the statusIconMenu to tMenu
+   set the statusIcon to the id of image "Icon"
+   TestAssertIs "the icon", the statusIcon, the id of image "Icon"
+   repeat 3 times
+      set the statusIconMenu to tMenu & return & "Another|another"
+      set the statusIconMenu to tMenu
+   end repeat
+   TestAssertIs "the menu", the statusIconMenu, tMenu
+   set the statusIcon to 0
+   TestAssertIs "the icon taken away", the statusIcon, 0
+end TestStatusIconMenuSetAnew
