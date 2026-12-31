@@ -3893,6 +3893,12 @@ new version, both sides have changed `ide/.version`, so the script stops
 on that conflict; settle it by keeping Experimental's version until
 Experimental releases one based on Beyond's new version.
 
+The names of the engine's functions and classes begin with `MC` in
+OXT-Beyond and with `OXT` here. The script merges as if they did not
+differ; for a merge by hand use
+`python3 tools/rename_engine_names.py --merge COMMIT` instead of
+`git merge` ([the engine's names](docs/development/engine-names.md)).
+
 A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
 keeping both sides' entries, sorted, when every line of it is a test and
 no test has a different line on each side. Any other conflict stops the

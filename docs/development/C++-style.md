@@ -30,7 +30,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
   Bad: `int x, y, w, h;`
 
 * Constant names, including `enum` members, should be title case and
-  prefixed with `kMC` and the module name.
+  prefixed with `kOXT` and the module name.
 
   Good:
 
@@ -41,7 +41,7 @@ See also [C++ Feature Usage Guidelines for OXT-Beyond](C++-features.md).
         const int MAX_LENGTH = 20;
 
 * Function names should generally be title case.  Public (exported)
-  functions should have names prefixed with `MC` and the module name.
+  functions should have names prefixed with `OXT` and the module name.
 
   Good:
 

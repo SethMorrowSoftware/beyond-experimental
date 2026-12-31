@@ -256,7 +256,7 @@ def engine_analysis(root):
                     stack.append(y)
         reach[h] = sum(1 for y in seen if not y.endswith('.h'))
     sources = [f for f in files if not f.endswith('.h')]
-    tokens = {f: set(re.findall(r'\bMC\w+', texts[f])) for f in files}
+    tokens = {f: set(re.findall(r'\bOXT\w+', texts[f])) for f in files}
     # subsystem graph by includes (a source's subsystem -> the header's)
     sub_edges = collections.Counter()
     sub_files = collections.Counter()
@@ -270,7 +270,7 @@ def engine_analysis(root):
             if hs != s:
                 sub_edges[(s, hs)] += 1
     # globals declared extern in globals.h and how many sources use each
-    gdecl = re.findall(r'^extern\s+[^;()]*?\b(MC\w+)\s*(?:\[[^\]]*\])?\s*;', texts.get('globals.h', ''), re.M)
+    gdecl = re.findall(r'^extern\s+[^;()]*?\b(OXT\w+)\s*(?:\[[^\]]*\])?\s*;', texts.get('globals.h', ''), re.M)
     gl = []
     for g in sorted(set(gdecl)):
         users = [f for f in sources if g in tokens[f]]

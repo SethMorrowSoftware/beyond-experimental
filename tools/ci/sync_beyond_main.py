@@ -33,7 +33,9 @@ OXT-Beyond's main"); anyone can run it by hand the same way:
   2. It merges OXT-Beyond's main into the branch claude/sync-main (the
      branch the hand-made syncs used): the open sync pull request's branch
      when there is one, so a fix a person pushed there is kept and never
-     pushed over, otherwise a new branch from Experimental's main.
+     pushed over, otherwise a new branch from Experimental's main. The
+     engine's names begin with MC there and with OXT here:
+     tools/rename_engine_names.py merges as if they did not differ.
   3. A conflict in a test baseline (tools/ci/*baseline*.txt: one entry per
      line, kept sorted) is settled by keeping both sides' entries, sorted,
      when every line of the conflict is an entry and no entry appears on
@@ -57,6 +59,8 @@ repositories.
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -64,8 +68,10 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 import publish_public  # noqa: E402
+import rename_engine_names  # noqa: E402
 
 UPSTREAM_URL = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond'
 UPSTREAM_REF = 'refs/remotes/beyond/main'
@@ -163,17 +169,20 @@ def merge_message(commits):
 
 
 def merge_upstream(commits, cwd=None):
-    """Merge Beyond's main into the checked-out branch. Returns the list of
+    """Merge Beyond's main into the checked-out branch, with the engine's
+    names in it as they are here (OXTStack, not MCStack). Returns the list of
     baselines whose conflicts were settled; raises Unresolved, with the
     merge aborted, when a conflict is left for a person."""
-    result = git('merge', '--no-ff', '--no-edit', '-m', merge_message(commits).rstrip('\n'),
-                 UPSTREAM_REF, check=False, cwd=cwd)
-    if result.returncode == 0:
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        result = rename_engine_names.merge(cwd or '.', UPSTREAM_REF)
+    if result == 0:
+        git('commit', '--no-edit', '-m', merge_message(commits).rstrip('\n'), cwd=cwd)
         return []
     conflicted = git('diff', '--name-only', '--diff-filter=U', cwd=cwd).stdout.split()
     if not conflicted:
         git('merge', '--abort', check=False, cwd=cwd)
-        raise RuntimeError('git merge failed with no conflicted file:\n%s%s' % (result.stdout, result.stderr))
+        raise RuntimeError('the merge failed with no conflicted file:\n%s' % said.getvalue())
     left = [f for f in conflicted if not BASELINE_RE.match(f)]
     reasons = []
     settled = []
@@ -310,7 +319,8 @@ def run(repo, dry_run=False):
     except Unresolved as e:
         summary('OXT-Beyond\'s main does not merge into Experimental by itself; nothing was pushed.\n\n'
                 '```\n%s\n```\n\nTo finish it by hand:\n\n```\n'
-                'git fetch %s main\ngit checkout -B %s origin/%s\ngit merge FETCH_HEAD\n'
+                'git fetch %s main\ngit checkout -B %s origin/%s\n'
+                'python3 tools/rename_engine_names.py --merge FETCH_HEAD\n'
                 '# settle the conflicts, commit, then:\ngit push -u origin %s\n```\n'
                 'then run this script again: it opens the pull request of that branch, or adds '
                 'to the open one, and never pushes over it.'
