@@ -46,13 +46,13 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCParseRGBA(MCStringRef p_data, bool p_require_alpha, uint1 &r_red, uint1 &r_green, uint1 &r_blue, uint1 &r_alpha)
+static bool OXTParseRGBA(OXTStringRef p_data, bool p_require_alpha, uint1 &r_red, uint1 &r_green, uint1 &r_blue, uint1 &r_alpha)
 {
 	bool t_success = true;
 	Boolean t_parsed;
 	uint2 r, g, b, a;
 
-    MCAutoStringRefAsCString t_data_str;
+    OXTAutoStringRefAsCString t_data_str;
     if (t_success)
         t_success = t_data_str.Lock(p_data);
     const char *t_data = *t_data_str;
@@ -60,22 +60,22 @@ static bool MCParseRGBA(MCStringRef p_data, bool p_require_alpha, uint1 &r_red, 
 
 	if (t_success)
 	{
-		r = MCU_max(0, MCU_min(255, MCU_strtol(t_data, l, ',', t_parsed)));
+		r = OXTU_max(0, OXTU_min(255, OXTU_strtol(t_data, l, ',', t_parsed)));
 		t_success = t_parsed;
 	}
 	if (t_success)
 	{
-		g = MCU_max(0, MCU_min(255, MCU_strtol(t_data, l, ',', t_parsed)));
+		g = OXTU_max(0, OXTU_min(255, OXTU_strtol(t_data, l, ',', t_parsed)));
 		t_success = t_parsed;
 	}
 	if (t_success)
 	{
-		b = MCU_max(0, MCU_min(255, MCU_strtol(t_data, l, ',', t_parsed)));
+		b = OXTU_max(0, OXTU_min(255, OXTU_strtol(t_data, l, ',', t_parsed)));
 		t_success = t_parsed;
 	}
 	if (t_success)
 	{
-		a = MCU_max(0, MCU_min(255, MCU_strtol(t_data, l, ',', t_parsed)));
+		a = OXTU_max(0, OXTU_min(255, OXTU_strtol(t_data, l, ',', t_parsed)));
 		if (!t_parsed)
 		{
 			if (p_require_alpha)
@@ -95,11 +95,11 @@ static bool MCParseRGBA(MCStringRef p_data, bool p_require_alpha, uint1 &r_red, 
 	return t_success;
 }
 
-void MCNativeControlColorParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlColor& r_output)
+void OXTNativeControlColorParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlColor& r_output)
 {
     uint8_t t_r8, t_g8, t_b8, t_a8;
-    MCColor t_color;
-    if (MCParseRGBA(p_input, false, t_r8, t_g8, t_b8, t_a8))
+    OXTColor t_color;
+    if (OXTParseRGBA(p_input, false, t_r8, t_g8, t_b8, t_a8))
     {
         r_output . r = (t_r8 << 8) | t_r8;
         r_output . g = (t_g8 << 8) | t_g8;
@@ -108,7 +108,7 @@ void MCNativeControlColorParse(MCExecContext& ctxt, MCStringRef p_input, MCNativ
         return;
     }
     
-    if (MCscreen->parsecolor(p_input, t_color))
+    if (OXTscreen->parsecolor(p_input, t_color))
     {
         r_output . r = t_color.red;
         r_output . g = t_color.green;
@@ -120,7 +120,7 @@ void MCNativeControlColorParse(MCExecContext& ctxt, MCStringRef p_input, MCNativ
     ctxt . LegacyThrow(EE_OBJECT_BADCOLOR);
 }
 
-void MCNativeControlColorFormat(MCExecContext& ctxt, const MCNativeControlColor& p_input, MCStringRef& r_output)
+void OXTNativeControlColorFormat(OXTExecContext& ctxt, const OXTNativeControlColor& p_input, OXTStringRef& r_output)
 {
     uint16_t t_r, t_g, t_b, t_a;
     t_r = p_input . r >> 8;
@@ -128,493 +128,493 @@ void MCNativeControlColorFormat(MCExecContext& ctxt, const MCNativeControlColor&
     t_b = p_input . b >> 8;
     t_a = p_input . a >> 8;
     
-    if (t_a != 255 && MCStringFormat(r_output, "%u,%u,%u,%u", t_r, t_g, t_b, t_a))
+    if (t_a != 255 && OXTStringFormat(r_output, "%u,%u,%u,%u", t_r, t_g, t_b, t_a))
         return;
     
-    if (MCStringFormat(r_output, "%u,%u,%u", t_r, t_g, t_b))
+    if (OXTStringFormat(r_output, "%u,%u,%u", t_r, t_g, t_b))
         return;
     
 	ctxt . Throw();
 }
 
-void MCNativeControlColorFree(MCExecContext& ctxt, MCNativeControlColor& p_input)
+void OXTNativeControlColorFree(OXTExecContext& ctxt, OXTNativeControlColor& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCNativeControlColorTypeInfo =
+static OXTExecCustomTypeInfo _kOXTNativeControlColorTypeInfo =
 {
 	"NativeControl.Color",
-	sizeof(MCNativeControlColor),
-	(void *)MCNativeControlColorParse,
-	(void *)MCNativeControlColorFormat,
-	(void *)MCNativeControlColorFree
+	sizeof(OXTNativeControlColor),
+	(void *)OXTNativeControlColorParse,
+	(void *)OXTNativeControlColorFormat,
+	(void *)OXTNativeControlColorFree
 };
 
 //////////
 
-void MCNativeControlDecelerationRateParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlDecelerationRate& r_output)
+void OXTNativeControlDecelerationRateParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlDecelerationRate& r_output)
 {
-    if (MCStringIsEqualToCString(p_input, "normal", kMCCompareCaseless))
+    if (OXTStringIsEqualToCString(p_input, "normal", kOXTCompareCaseless))
     {
-        r_output . type  = kMCNativeControlDecelerationRateNormal;
+        r_output . type  = kOXTNativeControlDecelerationRateNormal;
         return;
     }
-    else if (MCStringIsEqualToCString(p_input, "fast", kMCCompareCaseless))
+    else if (OXTStringIsEqualToCString(p_input, "fast", kOXTCompareCaseless))
     {
-        r_output . type  = kMCNativeControlDecelerationRateFast;
+        r_output . type  = kOXTNativeControlDecelerationRateFast;
         return;
     }
-    else if (MCU_stor8(p_input, r_output . rate))
+    else if (OXTU_stor8(p_input, r_output . rate))
     {
-        r_output . type = kMCNativeControlDecelerationRateCustom;
+        r_output . type = kOXTNativeControlDecelerationRateCustom;
         return;
     }
     
     ctxt . LegacyThrow(EE_OBJECT_NAN);
 }
 
-void MCNativeControlDecelerationRateFormat(MCExecContext& ctxt, const MCNativeControlDecelerationRate& p_input, MCStringRef& r_output)
+void OXTNativeControlDecelerationRateFormat(OXTExecContext& ctxt, const OXTNativeControlDecelerationRate& p_input, OXTStringRef& r_output)
 {
-    if (MCStringFormat(r_output, "%f", p_input . rate))
+    if (OXTStringFormat(r_output, "%f", p_input . rate))
         return;
     
     ctxt . Throw();
         
 }
 
-void MCNativeControlDecelerationRateFree(MCExecContext& ctxt, MCNativeControlDecelerationRate& p_input)
+void OXTNativeControlDecelerationRateFree(OXTExecContext& ctxt, OXTNativeControlDecelerationRate& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCNativeControlDecelerationRateTypeInfo =
+static OXTExecCustomTypeInfo _kOXTNativeControlDecelerationRateTypeInfo =
 {
 	"NativeControl.DecelerationRate",
-	sizeof(MCNativeControlDecelerationRate),
-	(void *)MCNativeControlDecelerationRateParse,
-	(void *)MCNativeControlDecelerationRateFormat,
-	(void *)MCNativeControlDecelerationRateFree
+	sizeof(OXTNativeControlDecelerationRate),
+	(void *)OXTNativeControlDecelerationRateParse,
+	(void *)OXTNativeControlDecelerationRateFormat,
+	(void *)OXTNativeControlDecelerationRateFree
 };
 
 //////////
 
-void MCNativeControlIndicatorInsetsParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlIndicatorInsets& r_output)
+void OXTNativeControlIndicatorInsetsParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlIndicatorInsets& r_output)
 {
-    if (MCU_stoi2x4(p_input, r_output . top, r_output . left, r_output . right, r_output . bottom))
+    if (OXTU_stoi2x4(p_input, r_output . top, r_output . left, r_output . right, r_output . bottom))
         return;
     
     ctxt . LegacyThrow(EE_OBJECT_NAN);
 }
 
-void MCNativeControlIndicatorInsetsFormat(MCExecContext& ctxt, const MCNativeControlIndicatorInsets& p_input, MCStringRef& r_output)
+void OXTNativeControlIndicatorInsetsFormat(OXTExecContext& ctxt, const OXTNativeControlIndicatorInsets& p_input, OXTStringRef& r_output)
 {
     if (!p_input . has_insets)
     {
-        r_output = MCValueRetain(kMCEmptyString);
+        r_output = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
-    if (MCStringFormat(r_output, "%d,%d,%d,%d", p_input . top, p_input . left, p_input . right, p_input . bottom))
+    if (OXTStringFormat(r_output, "%d,%d,%d,%d", p_input . top, p_input . left, p_input . right, p_input . bottom))
         return;
     
     ctxt . Throw();
     
 }
 
-void MCNativeControlIndicatorInsetsFree(MCExecContext& ctxt, MCNativeControlIndicatorInsets& p_input)
+void OXTNativeControlIndicatorInsetsFree(OXTExecContext& ctxt, OXTNativeControlIndicatorInsets& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCNativeControlIndicatorInsetsTypeInfo =
+static OXTExecCustomTypeInfo _kOXTNativeControlIndicatorInsetsTypeInfo =
 {
 	"NativeControl.IndicatorInsets",
-	sizeof(MCNativeControlIndicatorInsets),
-	(void *)MCNativeControlIndicatorInsetsParse,
-	(void *)MCNativeControlIndicatorInsetsFormat,
-	(void *)MCNativeControlIndicatorInsetsFree
+	sizeof(OXTNativeControlIndicatorInsets),
+	(void *)OXTNativeControlIndicatorInsetsParse,
+	(void *)OXTNativeControlIndicatorInsetsFormat,
+	(void *)OXTNativeControlIndicatorInsetsFree
 };
 
 //////////
 
-void MCNativeControlRangeParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlRange& r_output)
+void OXTNativeControlRangeParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlRange& r_output)
 {
-    if (MCU_stoui4x2(p_input, r_output . start, r_output . length))
+    if (OXTU_stoui4x2(p_input, r_output . start, r_output . length))
         return;
     
     ctxt . LegacyThrow(EE_OBJECT_NAN);
 }
 
-void MCNativeControlRangeFormat(MCExecContext& ctxt, const MCNativeControlRange& p_input, MCStringRef& r_output)
+void OXTNativeControlRangeFormat(OXTExecContext& ctxt, const OXTNativeControlRange& p_input, OXTStringRef& r_output)
 {
-    if (MCStringFormat(r_output, "%d,%d", p_input . start, p_input . length))
+    if (OXTStringFormat(r_output, "%d,%d", p_input . start, p_input . length))
         return;
     
     ctxt . Throw();
     
 }
 
-void MCNativeControlRangeFree(MCExecContext& ctxt, MCNativeControlRange& p_input)
+void OXTNativeControlRangeFree(OXTExecContext& ctxt, OXTNativeControlRange& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCNativeControlRangeTypeInfo =
+static OXTExecCustomTypeInfo _kOXTNativeControlRangeTypeInfo =
 {
 	"NativeControl.Range",
-	sizeof(MCNativeControlRange),
-	(void *)MCNativeControlRangeParse,
-	(void *)MCNativeControlRangeFormat,
-	(void *)MCNativeControlRangeFree
+	sizeof(OXTNativeControlRange),
+	(void *)OXTNativeControlRangeParse,
+	(void *)OXTNativeControlRangeFormat,
+	(void *)OXTNativeControlRangeFree
 };
 
 //////////
 
-void MCNativeControlIdentifierParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlIdentifier& r_output)
+void OXTNativeControlIdentifierParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlIdentifier& r_output)
 {
-    if (MCU_stoui4(p_input, r_output . id))
+    if (OXTU_stoui4(p_input, r_output . id))
     {
-        r_output . type = kMCNativeControlIdentifierId;
+        r_output . type = kOXTNativeControlIdentifierId;
         return;
     }
     
-    r_output . type = kMCNativeControlIdentifierName;
-    r_output . name = MCValueRetain(p_input);
+    r_output . type = kOXTNativeControlIdentifierName;
+    r_output . name = OXTValueRetain(p_input);
 }
 
-void MCNativeControlIdentifierFormat(MCExecContext& ctxt, const MCNativeControlIdentifier& p_input, MCStringRef& r_output)
+void OXTNativeControlIdentifierFormat(OXTExecContext& ctxt, const OXTNativeControlIdentifier& p_input, OXTStringRef& r_output)
 {
-    if (p_input . type == kMCNativeControlIdentifierName)
+    if (p_input . type == kOXTNativeControlIdentifierName)
     {
         if (p_input . name != nil)
-            r_output = MCValueRetain(p_input . name);
+            r_output = OXTValueRetain(p_input . name);
         else
-            r_output = MCValueRetain(kMCEmptyString);
+            r_output = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
-    if (MCStringFormat(r_output, "%d", p_input . id))
+    if (OXTStringFormat(r_output, "%d", p_input . id))
         return;
     
     ctxt . Throw();
 }
 
-void MCNativeControlIdentifierFree(MCExecContext& ctxt, MCNativeControlIdentifier& p_input)
+void OXTNativeControlIdentifierFree(OXTExecContext& ctxt, OXTNativeControlIdentifier& p_input)
 {
-    if (p_input . type == kMCNativeControlIdentifierName && p_input . name != nil)
-        MCValueRelease(p_input . name);
+    if (p_input . type == kOXTNativeControlIdentifierName && p_input . name != nil)
+        OXTValueRelease(p_input . name);
 }
 
-static MCExecCustomTypeInfo _kMCNativeControlIdentifierTypeInfo =
+static OXTExecCustomTypeInfo _kOXTNativeControlIdentifierTypeInfo =
 {
 	"NativeControl.Identifier",
-	sizeof(MCNativeControlIdentifier),
-	(void *)MCNativeControlIdentifierParse,
-	(void *)MCNativeControlIdentifierFormat,
-	(void *)MCNativeControlIdentifierFree
+	sizeof(OXTNativeControlIdentifier),
+	(void *)OXTNativeControlIdentifierParse,
+	(void *)OXTNativeControlIdentifierFormat,
+	(void *)OXTNativeControlIdentifierFree
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlIndicatorStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlIndicatorStyleElementInfo[] =
 {
-    { "", kMCNativeControlIndicatorStyleEmpty, false },
-    { "default", kMCNativeControlIndicatorStyleDefault, false },
-    { "white", kMCNativeControlIndicatorStyleWhite, false },
-    { "black", kMCNativeControlIndicatorStyleBlack, false }
+    { "", kOXTNativeControlIndicatorStyleEmpty, false },
+    { "default", kOXTNativeControlIndicatorStyleDefault, false },
+    { "white", kOXTNativeControlIndicatorStyleWhite, false },
+    { "black", kOXTNativeControlIndicatorStyleBlack, false }
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlIndicatorStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlIndicatorStyleTypeInfo =
 {
     "NativeControl.IndicatorStyle",
-    sizeof(_kMCNativeControlIndicatorStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlIndicatorStyleElementInfo
+    sizeof(_kOXTNativeControlIndicatorStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlIndicatorStyleElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCNativeControlLoadStateElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTNativeControlLoadStateElementInfo[] =
 {
-    { "", kMCNativeControlLoadStateNone },
-	{ "playable", kMCNativeControlLoadStatePlayable },
-	{ "playthrough", kMCNativeControlLoadStatePlaythroughOK },
-	{ "stalled", kMCNativeControlLoadStateStalled },
+    { "", kOXTNativeControlLoadStateNone },
+	{ "playable", kOXTNativeControlLoadStatePlayable },
+	{ "playthrough", kOXTNativeControlLoadStatePlaythroughOK },
+	{ "stalled", kOXTNativeControlLoadStateStalled },
 };
 
-static MCExecSetTypeInfo _kMCNativeControlLoadStateTypeInfo =
+static OXTExecSetTypeInfo _kOXTNativeControlLoadStateTypeInfo =
 {
     "NativeControl.LoadState",
-    sizeof(_kMCNativeControlLoadStateElementInfo) / sizeof(MCExecSetTypeElementInfo),
-    _kMCNativeControlLoadStateElementInfo
+    sizeof(_kOXTNativeControlLoadStateElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+    _kOXTNativeControlLoadStateElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlPlaybackStateElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlPlaybackStateElementInfo[] =
 {
-    { "", kMCNativeControlPlaybackStateNone, false },
-	{ "stopped", kMCNativeControlPlaybackStateStopped, false },
-	{ "playing", kMCNativeControlPlaybackStatePlaying, false },
-	{ "paused", kMCNativeControlPlaybackStatePaused, false },
-	{ "interrupted", kMCNativeControlPlaybackStateInterrupted, false },
-	{ "seeking forward", kMCNativeControlPlaybackStateSeekingForward, false },
-	{ "seeking backward", kMCNativeControlPlaybackStateSeekingBackward, false },
+    { "", kOXTNativeControlPlaybackStateNone, false },
+	{ "stopped", kOXTNativeControlPlaybackStateStopped, false },
+	{ "playing", kOXTNativeControlPlaybackStatePlaying, false },
+	{ "paused", kOXTNativeControlPlaybackStatePaused, false },
+	{ "interrupted", kOXTNativeControlPlaybackStateInterrupted, false },
+	{ "seeking forward", kOXTNativeControlPlaybackStateSeekingForward, false },
+	{ "seeking backward", kOXTNativeControlPlaybackStateSeekingBackward, false },
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlPlaybackStateTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlPlaybackStateTypeInfo =
 {
     "NativeControl.PlaybackState",
-    sizeof(_kMCNativeControlPlaybackStateElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlPlaybackStateElementInfo
+    sizeof(_kOXTNativeControlPlaybackStateElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlPlaybackStateElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputCapitalizationTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputCapitalizationTypeElementInfo[] =
 {
-    {"none", kMCNativeControlInputCapitalizeNone, false},
-    {"words", kMCNativeControlInputCapitalizeWords, false},
-    {"sentences", kMCNativeControlInputCapitalizeSentences, false},
-    {"all characters", kMCNativeControlInputCapitalizeCharacters, false},
+    {"none", kOXTNativeControlInputCapitalizeNone, false},
+    {"words", kOXTNativeControlInputCapitalizeWords, false},
+    {"sentences", kOXTNativeControlInputCapitalizeSentences, false},
+    {"all characters", kOXTNativeControlInputCapitalizeCharacters, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputCapitalizationTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputCapitalizationTypeTypeInfo =
 {
     "NativeControl.InputCapitalizationType",
-    sizeof(_kMCNativeControlInputCapitalizationTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputCapitalizationTypeElementInfo
+    sizeof(_kOXTNativeControlInputCapitalizationTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputCapitalizationTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputAutocorrectionTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputAutocorrectionTypeElementInfo[] =
 {
-    {"default", kMCNativeControlInputAutocorrectionDefault, false},
-    {"no", kMCNativeControlInputAutocorrectionNo, false},
-    {"yes", kMCNativeControlInputAutocorrectionYes, false},
+    {"default", kOXTNativeControlInputAutocorrectionDefault, false},
+    {"no", kOXTNativeControlInputAutocorrectionNo, false},
+    {"yes", kOXTNativeControlInputAutocorrectionYes, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputAutocorrectionTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputAutocorrectionTypeTypeInfo =
 {
     "NativeControl.InputAutocorrectionType",
-    sizeof(_kMCNativeControlInputAutocorrectionTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputAutocorrectionTypeElementInfo
+    sizeof(_kOXTNativeControlInputAutocorrectionTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputAutocorrectionTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputKeyboardTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputKeyboardTypeElementInfo[] =
 {
-    { "default", kMCNativeControlInputKeyboardTypeDefault, false},
-    { "alphabet", kMCNativeControlInputKeyboardTypeAlphabet, false},
-    { "numeric", kMCNativeControlInputKeyboardTypeNumeric, false},
-    { "url", kMCNativeControlInputKeyboardTypeURL, false},
-    { "number", kMCNativeControlInputKeyboardTypeNumber, false},
-    { "phone", kMCNativeControlInputKeyboardTypePhone, false},
-    { "contact", kMCNativeControlInputKeyboardTypeContact, false},
-    { "email", kMCNativeControlInputKeyboardTypeEmail, false},
-    { "decimal", kMCNativeControlInputKeyboardTypeDecimal, false},
+    { "default", kOXTNativeControlInputKeyboardTypeDefault, false},
+    { "alphabet", kOXTNativeControlInputKeyboardTypeAlphabet, false},
+    { "numeric", kOXTNativeControlInputKeyboardTypeNumeric, false},
+    { "url", kOXTNativeControlInputKeyboardTypeURL, false},
+    { "number", kOXTNativeControlInputKeyboardTypeNumber, false},
+    { "phone", kOXTNativeControlInputKeyboardTypePhone, false},
+    { "contact", kOXTNativeControlInputKeyboardTypeContact, false},
+    { "email", kOXTNativeControlInputKeyboardTypeEmail, false},
+    { "decimal", kOXTNativeControlInputKeyboardTypeDecimal, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputKeyboardTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputKeyboardTypeTypeInfo =
 {
     "NativeControl.InputKeyboardType",
-    sizeof(_kMCNativeControlInputKeyboardTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputKeyboardTypeElementInfo
+    sizeof(_kOXTNativeControlInputKeyboardTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputKeyboardTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputKeyboardStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputKeyboardStyleElementInfo[] =
 {
-    { "default", kMCNativeControlInputKeyboardStyleDefault, false},
-    { "alert", kMCNativeControlInputKeyboardStyleAlert, false},
+    { "default", kOXTNativeControlInputKeyboardStyleDefault, false},
+    { "alert", kOXTNativeControlInputKeyboardStyleAlert, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputKeyboardStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputKeyboardStyleTypeInfo =
 {
     "NativeControl.InputKeyboardStyle",
-    sizeof(_kMCNativeControlInputKeyboardStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputKeyboardStyleElementInfo
+    sizeof(_kOXTNativeControlInputKeyboardStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputKeyboardStyleElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputReturnKeyTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputReturnKeyTypeElementInfo[] =
 {
-	{"default", kMCNativeControlInputReturnKeyTypeDefault, false},
-	{"go", kMCNativeControlInputReturnKeyTypeGo, false},
-	{"next", kMCNativeControlInputReturnKeyTypeNext, false},
-	{"search", kMCNativeControlInputReturnKeyTypeSearch, false},
-	{"send", kMCNativeControlInputReturnKeyTypeSend, false},
-    {"done", kMCNativeControlInputReturnKeyTypeDone, false},
+	{"default", kOXTNativeControlInputReturnKeyTypeDefault, false},
+	{"go", kOXTNativeControlInputReturnKeyTypeGo, false},
+	{"next", kOXTNativeControlInputReturnKeyTypeNext, false},
+	{"search", kOXTNativeControlInputReturnKeyTypeSearch, false},
+	{"send", kOXTNativeControlInputReturnKeyTypeSend, false},
+    {"done", kOXTNativeControlInputReturnKeyTypeDone, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputReturnKeyTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputReturnKeyTypeTypeInfo =
 {
     "NativeControl.InputReturnKeyType",
-    sizeof(_kMCNativeControlInputReturnKeyTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputReturnKeyTypeElementInfo
+    sizeof(_kOXTNativeControlInputReturnKeyTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputReturnKeyTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputContentTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputContentTypeElementInfo[] =
 {
-    { "plain", kMCNativeControlInputContentTypePlain, false},
-    { "password", kMCNativeControlInputContentTypePassword, false},
+    { "plain", kOXTNativeControlInputContentTypePlain, false},
+    { "password", kOXTNativeControlInputContentTypePassword, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputContentTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputContentTypeTypeInfo =
 {
     "NativeControl.InputContentType",
-    sizeof(_kMCNativeControlInputContentTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputContentTypeElementInfo
+    sizeof(_kOXTNativeControlInputContentTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputContentTypeElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCNativeControlInputDataDetectorTypeElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTNativeControlInputDataDetectorTypeElementInfo[] =
 {
-    { "none", kMCNativeControlInputDataDetectorTypeNoneBit },
-    { "link", kMCNativeControlInputDataDetectorTypeWebUrlBit },
-    { "address", kMCNativeControlInputDataDetectorTypeMapAddressBit },
-    { "phone number", kMCNativeControlInputDataDetectorTypePhoneNumberBit },
-    { "email", kMCNativeControlInputDataDetectorTypeEmailAddressBit },
-    { "calendar event", kMCNativeControlInputDataDetectorTypeCalendarEventBit },
-    { "all", kMCNativeControlInputDataDetectorTypeAllBit },
+    { "none", kOXTNativeControlInputDataDetectorTypeNoneBit },
+    { "link", kOXTNativeControlInputDataDetectorTypeWebUrlBit },
+    { "address", kOXTNativeControlInputDataDetectorTypeMapAddressBit },
+    { "phone number", kOXTNativeControlInputDataDetectorTypePhoneNumberBit },
+    { "email", kOXTNativeControlInputDataDetectorTypeEmailAddressBit },
+    { "calendar event", kOXTNativeControlInputDataDetectorTypeCalendarEventBit },
+    { "all", kOXTNativeControlInputDataDetectorTypeAllBit },
 };
 
-static MCExecSetTypeInfo _kMCNativeControlInputDataDetectorTypeTypeInfo =
+static OXTExecSetTypeInfo _kOXTNativeControlInputDataDetectorTypeTypeInfo =
 {
     "NativeControl.InputDataDetectorType",
-    sizeof(_kMCNativeControlInputDataDetectorTypeElementInfo) / sizeof(MCExecSetTypeElementInfo),
-    _kMCNativeControlInputDataDetectorTypeElementInfo
+    sizeof(_kOXTNativeControlInputDataDetectorTypeElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+    _kOXTNativeControlInputDataDetectorTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputTextAlignElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputTextAlignElementInfo[] =
 {
-    { "center", kMCNativeControlInputTextAlignCenter, false },
-    { "left", kMCNativeControlInputTextAlignLeft, false },
-    { "right", kMCNativeControlInputTextAlignRight, false },
+    { "center", kOXTNativeControlInputTextAlignCenter, false },
+    { "left", kOXTNativeControlInputTextAlignLeft, false },
+    { "right", kOXTNativeControlInputTextAlignRight, false },
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputTextAlignTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputTextAlignTypeInfo =
 {
     "NativeControl.InputTextAlign",
-    sizeof(_kMCNativeControlInputTextAlignElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputTextAlignElementInfo
+    sizeof(_kOXTNativeControlInputTextAlignElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputTextAlignElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlInputVerticalAlignElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlInputVerticalAlignElementInfo[] =
 {
-    { "center", kMCNativeControlInputVerticalAlignCenter, false },
-    { "top", kMCNativeControlInputVerticalAlignTop, false },
-    { "bottom", kMCNativeControlInputVerticalAlignBottom, false },
+    { "center", kOXTNativeControlInputVerticalAlignCenter, false },
+    { "top", kOXTNativeControlInputVerticalAlignTop, false },
+    { "bottom", kOXTNativeControlInputVerticalAlignBottom, false },
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlInputVerticalAlignTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlInputVerticalAlignTypeInfo =
 {
     "NativeControl.InputVerticalAlign",
-    sizeof(_kMCNativeControlInputVerticalAlignElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlInputVerticalAlignElementInfo
+    sizeof(_kOXTNativeControlInputVerticalAlignElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlInputVerticalAlignElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlClearButtonModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlClearButtonModeElementInfo[] =
 {
-	{"never", kMCNativeControlClearButtonModeNever, false},
-	{"while editing", kMCNativeControlClearButtonModeWhileEditing, false},
-	{"unless editing", kMCNativeControlClearButtonModeUnlessEditing, false},
-	{"always", kMCNativeControlClearButtonModeAlways, false},
+	{"never", kOXTNativeControlClearButtonModeNever, false},
+	{"while editing", kOXTNativeControlClearButtonModeWhileEditing, false},
+	{"unless editing", kOXTNativeControlClearButtonModeUnlessEditing, false},
+	{"always", kOXTNativeControlClearButtonModeAlways, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlClearButtonModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlClearButtonModeTypeInfo =
 {
     "NativeControl.ClearButtonMode",
-    sizeof(_kMCNativeControlClearButtonModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlClearButtonModeElementInfo
+    sizeof(_kOXTNativeControlClearButtonModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlClearButtonModeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCNativeControlBorderStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTNativeControlBorderStyleElementInfo[] =
 {
-	{"none", kMCNativeControlBorderStyleNone, false},
-	{"line", kMCNativeControlBorderStyleLine, false},
-	{"bezel", kMCNativeControlBorderStyleBezel, false},
-	{"rounded", kMCNativeControlBorderStyleRoundedRect, false},
+	{"none", kOXTNativeControlBorderStyleNone, false},
+	{"line", kOXTNativeControlBorderStyleLine, false},
+	{"bezel", kOXTNativeControlBorderStyleBezel, false},
+	{"rounded", kOXTNativeControlBorderStyleRoundedRect, false},
 };
 
-static MCExecEnumTypeInfo _kMCNativeControlBorderStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTNativeControlBorderStyleTypeInfo =
 {
     "NativeControl.BorderStyle",
-    sizeof(_kMCNativeControlBorderStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCNativeControlBorderStyleElementInfo
+    sizeof(_kOXTNativeControlBorderStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTNativeControlBorderStyleElementInfo
 };
 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecCustomTypeInfo *kMCNativeControlColorTypeInfo = &_kMCNativeControlColorTypeInfo;
-MCExecCustomTypeInfo *kMCNativeControlRangeTypeInfo = &_kMCNativeControlRangeTypeInfo;
-MCExecCustomTypeInfo *kMCNativeControlIdentifierTypeInfo = &_kMCNativeControlIdentifierTypeInfo;
+OXTExecCustomTypeInfo *kOXTNativeControlColorTypeInfo = &_kOXTNativeControlColorTypeInfo;
+OXTExecCustomTypeInfo *kOXTNativeControlRangeTypeInfo = &_kOXTNativeControlRangeTypeInfo;
+OXTExecCustomTypeInfo *kOXTNativeControlIdentifierTypeInfo = &_kOXTNativeControlIdentifierTypeInfo;
 
-MCExecCustomTypeInfo *kMCNativeControlDecelerationRateTypeInfo = &_kMCNativeControlDecelerationRateTypeInfo;
-MCExecCustomTypeInfo *kMCNativeControlIndicatorInsetsTypeInfo = &_kMCNativeControlIndicatorInsetsTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlIndicatorStyleTypeInfo = &_kMCNativeControlIndicatorStyleTypeInfo;
+OXTExecCustomTypeInfo *kOXTNativeControlDecelerationRateTypeInfo = &_kOXTNativeControlDecelerationRateTypeInfo;
+OXTExecCustomTypeInfo *kOXTNativeControlIndicatorInsetsTypeInfo = &_kOXTNativeControlIndicatorInsetsTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlIndicatorStyleTypeInfo = &_kOXTNativeControlIndicatorStyleTypeInfo;
 
-MCExecEnumTypeInfo *kMCNativeControlPlaybackStateTypeInfo = &_kMCNativeControlPlaybackStateTypeInfo;
-MCExecSetTypeInfo *kMCNativeControlLoadStateTypeInfo = &_kMCNativeControlLoadStateTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlPlaybackStateTypeInfo = &_kOXTNativeControlPlaybackStateTypeInfo;
+OXTExecSetTypeInfo *kOXTNativeControlLoadStateTypeInfo = &_kOXTNativeControlLoadStateTypeInfo;
 
-MCExecEnumTypeInfo *kMCNativeControlInputCapitalizationTypeTypeInfo = &_kMCNativeControlInputCapitalizationTypeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputAutocorrectionTypeTypeInfo = &_kMCNativeControlInputAutocorrectionTypeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputKeyboardTypeTypeInfo = &_kMCNativeControlInputKeyboardTypeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputKeyboardStyleTypeInfo = &_kMCNativeControlInputKeyboardStyleTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputReturnKeyTypeTypeInfo = &_kMCNativeControlInputReturnKeyTypeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputContentTypeTypeInfo = &_kMCNativeControlInputContentTypeTypeInfo;
-MCExecSetTypeInfo *kMCNativeControlInputDataDetectorTypeTypeInfo = &_kMCNativeControlInputDataDetectorTypeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputTextAlignTypeInfo = &_kMCNativeControlInputTextAlignTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlInputVerticalAlignTypeInfo = &_kMCNativeControlInputVerticalAlignTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlClearButtonModeTypeInfo = &_kMCNativeControlClearButtonModeTypeInfo;
-MCExecEnumTypeInfo *kMCNativeControlBorderStyleTypeInfo = &_kMCNativeControlBorderStyleTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputCapitalizationTypeTypeInfo = &_kOXTNativeControlInputCapitalizationTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputAutocorrectionTypeTypeInfo = &_kOXTNativeControlInputAutocorrectionTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputKeyboardTypeTypeInfo = &_kOXTNativeControlInputKeyboardTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputKeyboardStyleTypeInfo = &_kOXTNativeControlInputKeyboardStyleTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputReturnKeyTypeTypeInfo = &_kOXTNativeControlInputReturnKeyTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputContentTypeTypeInfo = &_kOXTNativeControlInputContentTypeTypeInfo;
+OXTExecSetTypeInfo *kOXTNativeControlInputDataDetectorTypeTypeInfo = &_kOXTNativeControlInputDataDetectorTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputTextAlignTypeInfo = &_kOXTNativeControlInputTextAlignTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlInputVerticalAlignTypeInfo = &_kOXTNativeControlInputVerticalAlignTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlClearButtonModeTypeInfo = &_kOXTNativeControlClearButtonModeTypeInfo;
+OXTExecEnumTypeInfo *kOXTNativeControlBorderStyleTypeInfo = &_kOXTNativeControlBorderStyleTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNativeControlExecCreateControl(MCExecContext& ctxt, MCStringRef p_type_name, MCStringRef p_control_name)
+void OXTNativeControlExecCreateControl(OXTExecContext& ctxt, OXTStringRef p_type_name, OXTStringRef p_control_name)
 {
     ctxt . SetTheResultToEmpty();
     
     if (p_control_name != nil)
     {
         // Make sure the name is valid.
-        if (MCStringIsEqualTo(p_control_name, kMCEmptyString, kMCCompareCaseless))
+        if (OXTStringIsEqualTo(p_control_name, kOXTEmptyString, kOXTCompareCaseless))
             return;
         
         int2 t_integer;
-        if (MCU_stoi2(p_control_name, t_integer))
+        if (OXTU_stoi2(p_control_name, t_integer))
             return;
     }
     
     if (p_control_name != nil)
     {
-        MCNativeControl *t_control;
+        OXTNativeControl *t_control;
         // Make sure a control does not already exist with the name
-        if (MCNativeControl::FindByNameOrId(p_control_name, t_control))
+        if (OXTNativeControl::FindByNameOrId(p_control_name, t_control))
             return;
     }
     
-    MCNativeControlType t_type;
-    if (!MCLookupNativeControlType(p_type_name, (intenum_t&)t_type))
+    OXTNativeControlType t_type;
+    if (!OXTLookupNativeControlType(p_type_name, (intenum_t&)t_type))
         return;
     
-    MCNativeControl *t_new_control;
+    OXTNativeControl *t_new_control;
     t_new_control = nil;
-    if (MCNativeControl::CreateWithType(t_type, t_new_control))
+    if (OXTNativeControl::CreateWithType(t_type, t_new_control))
     {
-        t_new_control -> SetOwner(MCScriptCaller::Get() -> GetObject());
+        t_new_control -> SetOwner(OXTScriptCaller::Get() -> GetObject());
         t_new_control -> SetName(p_control_name);
         ctxt . SetTheResultToNumber(t_new_control -> GetId());
         return;
@@ -628,46 +628,46 @@ void MCNativeControlExecCreateControl(MCExecContext& ctxt, MCStringRef p_type_na
     }
 }
 
-void MCNativeControlExecDeleteControl(MCExecContext& ctxt, MCStringRef p_control_name)
+void OXTNativeControlExecDeleteControl(OXTExecContext& ctxt, OXTStringRef p_control_name)
 {
-    MCNativeControl *t_control;
-    if (!MCNativeControl::FindByNameOrId(p_control_name, t_control))
+    OXTNativeControl *t_control;
+    if (!OXTNativeControl::FindByNameOrId(p_control_name, t_control))
         return;
     
     t_control -> Delete();
     t_control -> Release();
 }
 
-void MCNativeControlGetTarget(MCExecContext& ctxt, MCNativeControlIdentifier& r_target)
+void OXTNativeControlGetTarget(OXTExecContext& ctxt, OXTNativeControlIdentifier& r_target)
 {
-	MCNativeControl *t_target;
-	t_target = MCNativeControl::CurrentTarget();
+	OXTNativeControl *t_target;
+	t_target = OXTNativeControl::CurrentTarget();
 	if (t_target != nil)
 	{
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
         t_target -> GetName(&t_name);
-		if (!MCStringIsEmpty(*t_name))
+		if (!OXTStringIsEmpty(*t_name))
         {
-            r_target . type = kMCNativeControlIdentifierName;
+            r_target . type = kOXTNativeControlIdentifierName;
 			t_target -> GetName(ctxt, r_target . name);
         }
 		else
         {
-            r_target . type = kMCNativeControlIdentifierId;
+            r_target . type = kOXTNativeControlIdentifierId;
             t_target -> GetId(ctxt, r_target . id);
         }
 	}
 	else
     {
-        r_target . type = kMCNativeControlIdentifierName;
+        r_target . type = kOXTNativeControlIdentifierName;
         // SN-2014-03-25: [[ Bug 11981 ]] calling mobileControlTarget () crashes the application
         r_target . name = nil;
     }
 }
 
-void MCNativeControlGetControlList(MCExecContext& ctxt, MCStringRef& r_list)
+void OXTNativeControlGetControlList(OXTExecContext& ctxt, OXTStringRef& r_list)
 {
-    if (MCNativeControl::GetControlList(r_list))
+    if (OXTNativeControl::GetControlList(r_list))
         return;
     
     ctxt . Throw();
@@ -675,7 +675,7 @@ void MCNativeControlGetControlList(MCExecContext& ctxt, MCStringRef& r_list)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPropertyInfo *lookup_control_property(const MCObjectPropertyTable *p_table, Properties p_which)
+static OXTPropertyInfo *lookup_control_property(const OXTObjectPropertyTable *p_table, Properties p_which)
 {
 	for(uindex_t i = 0; i < p_table -> size; i++)
 		if (p_table -> table[i] . property == p_which)
@@ -687,17 +687,17 @@ static MCPropertyInfo *lookup_control_property(const MCObjectPropertyTable *p_ta
 	return nil;
 }
 
-void MCNativeControlExecGet(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_property_name, MCValueRef& r_result)
+void OXTNativeControlExecGet(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_property_name, OXTValueRef& r_result)
 {
-    MCNativeControl *t_native_control;
-    if (!MCNativeControl::FindByNameOrId(p_control_name, t_native_control))
+    OXTNativeControl *t_native_control;
+    if (!OXTNativeControl::FindByNameOrId(p_control_name, t_native_control))
         return;
     
     Properties t_property;
-    if (!MCLookupNativeControlProperty(p_property_name, (intenum_t&)t_property))
+    if (!OXTLookupNativeControlProperty(p_property_name, (intenum_t&)t_property))
         return;
 
-    MCPropertyInfo *t_info;
+    OXTPropertyInfo *t_info;
     t_info = lookup_control_property(t_native_control -> getpropertytable(), t_property);
     
     if (t_info != nil && t_info -> getter == nil)
@@ -708,26 +708,26 @@ void MCNativeControlExecGet(MCExecContext& ctxt, MCStringRef p_control_name, MCS
     
     if (t_info != nil)
     {
-        MCNativeControlPtr t_control;
+        OXTNativeControlPtr t_control;
         t_control . control = t_native_control;
 
-		MCExecValue t_value;
-        MCExecFetchProperty(ctxt, t_info, &t_control, t_value);
-		MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &r_result);
+		OXTExecValue t_value;
+        OXTExecFetchProperty(ctxt, t_info, &t_control, t_value);
+		OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeValueRef, &r_result);
     }
 }
 
-void MCNativeControlExecSet(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_property_name, MCValueRef p_value)
+void OXTNativeControlExecSet(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_property_name, OXTValueRef p_value)
 {
-    MCNativeControl *t_native_control;
-    if (!MCNativeControl::FindByNameOrId(p_control_name, t_native_control))
+    OXTNativeControl *t_native_control;
+    if (!OXTNativeControl::FindByNameOrId(p_control_name, t_native_control))
         return;
     
     Properties t_property;
-    if (!MCLookupNativeControlProperty(p_property_name, (intenum_t&)t_property))
+    if (!OXTLookupNativeControlProperty(p_property_name, (intenum_t&)t_property))
         return;
     
-    MCPropertyInfo *t_info;
+    OXTPropertyInfo *t_info;
     t_info = lookup_control_property(t_native_control -> getpropertytable(), t_property);
     
     if (t_info != nil && t_info -> setter == nil)
@@ -738,18 +738,18 @@ void MCNativeControlExecSet(MCExecContext& ctxt, MCStringRef p_control_name, MCS
     
     if (t_info != nil)
 	{
-        MCValueRetain(p_value);
-		MCNativeControlPtr t_control;
+        OXTValueRetain(p_value);
+		OXTNativeControlPtr t_control;
 		t_control . control = t_native_control;
 
-		MCExecValue t_value;   
-		MCExecValueTraits<MCValueRef>::set(t_value, p_value);
+		OXTExecValue t_value;   
+		OXTExecValueTraits<OXTValueRef>::set(t_value, p_value);
 
-        MCExecStoreProperty(ctxt, t_info, &t_control, t_value);
+        OXTExecStoreProperty(ctxt, t_info, &t_control, t_value);
     }		
 }
 
-static MCNativeControlActionInfo *lookup_control_action(const MCNativeControlActionTable *p_table, MCNativeControlAction p_which)
+static OXTNativeControlActionInfo *lookup_control_action(const OXTNativeControlActionTable *p_table, OXTNativeControlAction p_which)
 {
 	for(uindex_t i = 0; i < p_table -> size; i++)
 		if (p_table -> table[i] . action == p_which)
@@ -761,33 +761,33 @@ static MCNativeControlActionInfo *lookup_control_action(const MCNativeControlAct
 	return nil;
 }
 
-void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNativeControlActionInfo *p_info, MCValueRef *p_arguments, uindex_t p_argument_count)
+void _OXTNativeControlDo(OXTExecContext &ctxt, OXTNativeControlPtr *p_control, OXTNativeControlActionInfo *p_info, OXTValueRef *p_arguments, uindex_t p_argument_count)
 {
 	switch (p_info -> signature)
 	{
 		// no params
-		case kMCNativeControlActionSignature_Void:
+		case kOXTNativeControlActionSignature_Void:
 		{
-			((void(*)(MCExecContext&, MCNativeControlPtr*))p_info -> exec_method)(ctxt, p_control);
+			((void(*)(OXTExecContext&, OXTNativeControlPtr*))p_info -> exec_method)(ctxt, p_control);
 			return;
 		}
 		
 		// single string param
-		case kMCNativeControlActionSignature_String:
+		case kOXTNativeControlActionSignature_String:
 		if (p_argument_count == 1)
 		{
 			// SN-2014-11-20: [[ Bug 14062 ]] Convert the argument (that could for example be a NameRef
-			MCAutoStringRef t_string;
+			OXTAutoStringRef t_string;
 			if (!ctxt . ConvertToString(p_arguments[0], &t_string))
 			break;
 			
-			((void(*)(MCExecContext&, MCNativeControlPtr*, MCStringRef))p_info -> exec_method)(ctxt, p_control, *t_string);
+			((void(*)(OXTExecContext&, OXTNativeControlPtr*, OXTStringRef))p_info -> exec_method)(ctxt, p_control, *t_string);
 			return;
 		}
 		break;
             
         // optional integer param
-		case kMCNativeControlActionSignature_OptInteger:
+		case kOXTNativeControlActionSignature_OptInteger:
         {
             integer_t *t_value_ptr;
             integer_t t_value;
@@ -800,31 +800,31 @@ void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNa
             else
                 t_value_ptr = nil;
                 
-            ((void(*)(MCExecContext&, MCNativeControlPtr*, integer_t *))p_info -> exec_method)(ctxt, p_control, t_value_ptr);
+            ((void(*)(OXTExecContext&, OXTNativeControlPtr*, integer_t *))p_info -> exec_method)(ctxt, p_control, t_value_ptr);
             return;
         }
         break;
             
 		
 		// double string param
-		case kMCNativeControlActionSignature_String_String:
+		case kOXTNativeControlActionSignature_String_String:
 		if (p_argument_count == 2)
 		{
-			MCAutoStringRef t_url;
-			MCAutoStringRef t_text;
+			OXTAutoStringRef t_url;
+			OXTAutoStringRef t_text;
 			
 			// SN-2014-11-20: [[ Bug 14062 ]] Convert the arguments (that could for example be a NameRef)
 			if (!ctxt . ConvertToString(p_arguments[0], &t_url)
 				|| !ctxt . ConvertToString(p_arguments[1], &t_text))
 			break;
 			
-			((void(*)(MCExecContext&, MCNativeControlPtr*, MCStringRef, MCStringRef))p_info -> exec_method)(ctxt, p_control, *t_url, *t_text);
+			((void(*)(OXTExecContext&, OXTNativeControlPtr*, OXTStringRef, OXTStringRef))p_info -> exec_method)(ctxt, p_control, *t_url, *t_text);
 			return;
 		}
 		break;
 		
 		// double integer param
-		case kMCNativeControlActionSignature_Integer_Integer:
+		case kOXTNativeControlActionSignature_Integer_Integer:
 		if (p_argument_count == 2)
 		{
 			integer_t t_start;
@@ -834,12 +834,12 @@ void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNa
 				|| !ctxt . ConvertToInteger(p_arguments[1], t_end))
 			break;
 			
-			((void(*)(MCExecContext&, MCNativeControlPtr*, integer_t, integer_t))p_info -> exec_method)(ctxt, p_control, t_start, t_end);
+			((void(*)(OXTExecContext&, OXTNativeControlPtr*, integer_t, integer_t))p_info -> exec_method)(ctxt, p_control, t_start, t_end);
 			return;
 		}
 		break;
 		//other
-		case kMCNativeControlActionSignature_Integer_OptInteger_OptInteger:
+		case kOXTNativeControlActionSignature_Integer_OptInteger_OptInteger:
 		{
 			integer_t t_time;
 			// SN-2014-11-20: [[ Bug 14062 ]] Convert the argument (that could for example be a NameRef)
@@ -847,7 +847,7 @@ void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNa
 			{
 				if (p_argument_count == 1)
 				{
-					((void(*)(MCExecContext&, MCNativeControlPtr*, integer_t, integer_t*, integer_t*))p_info -> exec_method)(ctxt, p_control, t_time, nil, nil);
+					((void(*)(OXTExecContext&, OXTNativeControlPtr*, integer_t, integer_t*, integer_t*))p_info -> exec_method)(ctxt, p_control, t_time, nil, nil);
 					return;
 				}
 				else if (p_argument_count == 3)
@@ -857,7 +857,7 @@ void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNa
 					// SN-2014-11-20: [[ Bug 14062 ]] Convert the arguments (that could for example be a NameRef)
 					if (ctxt . ConvertToInteger(p_arguments[1], t_max_width) && ctxt . ConvertToInteger(p_arguments[2], t_max_height))
 					{
-						((void(*)(MCExecContext&, MCNativeControlPtr*, integer_t, integer_t*, integer_t*))p_info -> exec_method)(ctxt, p_control, t_time, &t_max_width, &t_max_height);
+						((void(*)(OXTExecContext&, OXTNativeControlPtr*, integer_t, integer_t*, integer_t*))p_info -> exec_method)(ctxt, p_control, t_time, &t_max_width, &t_max_height);
 						return;
 					}
 				}
@@ -866,30 +866,30 @@ void _MCNativeControlDo(MCExecContext &ctxt, MCNativeControlPtr *p_control, MCNa
 		break;
 
         default:
-            if (MCPerformNativeControlAction((intenum_t)p_info -> action, p_control, p_arguments, p_argument_count))
+            if (OXTPerformNativeControlAction((intenum_t)p_info -> action, p_control, p_arguments, p_argument_count))
                 return;
             break;
 	}
 	ctxt . Throw();
 }
 
-void MCNativeControlExecDo(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_action_name, MCValueRef *p_arguments, uindex_t p_argument_count)
+void OXTNativeControlExecDo(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_action_name, OXTValueRef *p_arguments, uindex_t p_argument_count)
 {
-	MCNativeControl *t_native_control;
-	if (!MCNativeControl::FindByNameOrId(p_control_name, t_native_control))
+	OXTNativeControl *t_native_control;
+	if (!OXTNativeControl::FindByNameOrId(p_control_name, t_native_control))
 		return;
 	
-	MCNativeControlAction t_action;
-    if (!MCLookupNativeControlAction(p_action_name, (intenum_t&)t_action))
+	OXTNativeControlAction t_action;
+    if (!OXTLookupNativeControlAction(p_action_name, (intenum_t&)t_action))
 		return;
 	
-	MCNativeControlActionInfo *t_info;
+	OXTNativeControlActionInfo *t_info;
 	t_info = lookup_control_action(t_native_control -> getactiontable(), t_action);
 	if (t_info != nil)
 	{
-		MCNativeControlPtr t_control;
+		OXTNativeControlPtr t_control;
 		t_control . control = t_native_control;
 		
-		_MCNativeControlDo(ctxt, &t_control, t_info, p_arguments, p_argument_count);
+		_OXTNativeControlDo(ctxt, &t_control, t_info, p_arguments, p_argument_count);
 	}
 }

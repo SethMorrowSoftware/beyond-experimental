@@ -26,18 +26,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "statemnt.h"
 
-class MCVisualEffect : public MCStatement
+class OXTVisualEffect : public OXTStatement
 {
 	struct KeyValue
 	{
 		KeyValue *next;
 		const char *key;
 		bool has_id;
-		MCExpression *value;
+		OXTExpression *value;
 	};
 
-	MCExpression *nameexp;
-	MCExpression *soundexp;
+	OXTExpression *nameexp;
+	OXTExpression *soundexp;
 	KeyValue *parameters;
 	
 	Visual_effects effect;
@@ -45,7 +45,7 @@ class MCVisualEffect : public MCStatement
 	Visual_effects speed;
 	Visual_effects image;
 public:
-	MCVisualEffect()
+	OXTVisualEffect()
 	{
 		nameexp = soundexp = NULL;
 		parameters = NULL;
@@ -53,64 +53,64 @@ public:
 		effect = direction = VE_UNDEFINED;
 		speed = VE_NORMAL;
 	}
-	virtual ~MCVisualEffect();
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual ~OXTVisualEffect();
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-struct MCEffectArgument
+struct OXTEffectArgument
 {
-	MCEffectArgument *next;
-	MCStringRef key;
-	MCStringRef value;
+	OXTEffectArgument *next;
+	OXTStringRef key;
+	OXTStringRef value;
 };
 
-class MCEffectList
+class OXTEffectList
 {
 public:
-	MCEffectList *next;
-	MCStringRef name;
-	MCStringRef sound;
-	MCEffectArgument *arguments;
+	OXTEffectList *next;
+	OXTStringRef name;
+	OXTStringRef sound;
+	OXTEffectArgument *arguments;
 	
 	Visual_effects type;
 	Visual_effects direction;
 	Visual_effects speed;
 	Visual_effects image;
 	
-	MCEffectList()
+	OXTEffectList()
 	{
 		arguments = NULL;
 		next = NULL;
 		name = sound = NULL;
 		type = direction = speed = image = VE_UNDEFINED;
 	}
-	~MCEffectList();
+	~OXTEffectList();
 };
 
 // OXT-Beyond: the visual effects that a script has asked for and that no change of
 // the screen has shown yet. They wait, in the order in which they were asked for,
 // until a card or a stack takes the place of another in a window, or the screen is
-// unlocked. Then they are shown one after the other (MCStack::effectrect), or
+// unlocked. Then they are shown one after the other (OXTStack::effectrect), or
 // forgotten where nobody would see them.
 
-void MCEffectsInitialize(void);
-void MCEffectsFinalize(void);
+void OXTEffectsInitialize(void);
+void OXTEffectsFinalize(void);
 
 // p_effect waits behind the others, and is deleted with them
-void MCEffectsAdd(MCEffectList *p_effect);
+void OXTEffectsAdd(OXTEffectList *p_effect);
 
-bool MCEffectsAreWaiting(void);
+bool OXTEffectsAreWaiting(void);
 
 // The first effect, with the others behind it, for the caller to show and delete.
 // None waits from then on.
-MCEffectList *MCEffectsTake(void);
+OXTEffectList *OXTEffectsTake(void);
 
-void MCEffectsForget(void);
+void OXTEffectsForget(void);
 
 // The part of the card in which "unlock screen" shows them, as the last "lock screen
 // for visual effect" said
-void MCEffectsSetRect(const MCRectangle& p_rect);
-MCRectangle MCEffectsGetRect(void);
+void OXTEffectsSetRect(const OXTRectangle& p_rect);
+OXTRectangle OXTEffectsGetRect(void);
 
 #endif

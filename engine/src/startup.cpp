@@ -23,28 +23,28 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCStartupState
+struct OXTStartupState
 {
-	MCStringRef engine_path = nil;
-	MCStringRef code_path = nil;
+	OXTStringRef engine_path = nil;
+	OXTStringRef code_path = nil;
 	// Of strings. There is none until there is a stack
-	MCProperListRef stacks = nil;
+	OXTProperListRef stacks = nil;
 	bool has_ui = true;
 	bool maps_files = true;
 };
 
-static MCStartupState s_startup;
+static OXTStartupState s_startup;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStartupInitialize(void)
+void OXTStartupInitialize(void)
 {
-	s_startup = MCStartupState();
+	s_startup = OXTStartupState();
 }
 
-void MCStartupFinalize(void)
+void OXTStartupFinalize(void)
 {
-	MCValueRelease(s_startup . stacks);
+	OXTValueRelease(s_startup . stacks);
 	s_startup . stacks = nil;
 
 	// OXT-Beyond: the crash handler (dsklnx.cpp, print_crash_message) reads the path of
@@ -53,60 +53,60 @@ void MCStartupFinalize(void)
 	// handler crash in its turn about one time in three: no "exiting on signal" line,
 	// and the status of a second SIGSEGV (139) in place of a crash's 255. Nothing else
 	// reads the paths after this
-	MCStringRef t_engine_path, t_code_path;
+	OXTStringRef t_engine_path, t_code_path;
 	t_engine_path = s_startup . engine_path;
 	t_code_path = s_startup . code_path;
 	s_startup . engine_path = nil;
 	s_startup . code_path = nil;
-	MCValueRelease(t_code_path);
-	MCValueRelease(t_engine_path);
+	OXTValueRelease(t_code_path);
+	OXTValueRelease(t_engine_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStringRef MCStartupGetEnginePath(void)
+OXTStringRef OXTStartupGetEnginePath(void)
 {
 	return s_startup . engine_path;
 }
 
-void MCStartupSetEnginePath(MCStringRef p_path)
+void OXTStartupSetEnginePath(OXTStringRef p_path)
 {
-	MCValueAssign(s_startup . engine_path, p_path);
+	OXTValueAssign(s_startup . engine_path, p_path);
 }
 
-MCStringRef MCStartupGetCodePath(void)
+OXTStringRef OXTStartupGetCodePath(void)
 {
 	return s_startup . code_path;
 }
 
-void MCStartupSetCodePath(MCStringRef p_path)
+void OXTStartupSetCodePath(OXTStringRef p_path)
 {
-	MCValueAssign(s_startup . code_path, p_path);
+	OXTValueAssign(s_startup . code_path, p_path);
 }
 
-bool MCStartupHasUI(void)
+bool OXTStartupHasUI(void)
 {
 	return s_startup . has_ui;
 }
 
-void MCStartupSetHasUI(bool p_has_ui)
+void OXTStartupSetHasUI(bool p_has_ui)
 {
 	s_startup . has_ui = p_has_ui;
 }
 
-bool MCStartupMapsFiles(void)
+bool OXTStartupMapsFiles(void)
 {
 	return s_startup . maps_files;
 }
 
-void MCStartupSetMapsFiles(bool p_maps_files)
+void OXTStartupSetMapsFiles(bool p_maps_files)
 {
 	s_startup . maps_files = p_maps_files;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// (Not a part of the state: X_init has them before it calls MCStartupInitialize)
+// (Not a part of the state: X_init has them before it calls OXTStartupInitialize)
 static X_screen_options s_screen_options;
 
 const X_screen_options& X_get_screen_options(void)
@@ -114,7 +114,7 @@ const X_screen_options& X_get_screen_options(void)
 	return s_screen_options;
 }
 
-X_screen_options& MCStartupResetScreenOptions(void)
+X_screen_options& OXTStartupResetScreenOptions(void)
 {
 	s_screen_options = X_screen_options();
 	return s_screen_options;
@@ -128,38 +128,38 @@ bool X_is_closing(void)
 	return s_closing;
 }
 
-void MCStartupSetClosing(bool p_closing)
+void OXTStartupSetClosing(bool p_closing)
 {
 	s_closing = p_closing;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStartupAddStack(MCStringRef p_path)
+void OXTStartupAddStack(OXTStringRef p_path)
 {
 	if (s_startup . stacks == nil)
 	{
-		/* UNCHECKED */ MCProperListCreateMutable(s_startup . stacks);
+		/* UNCHECKED */ OXTProperListCreateMutable(s_startup . stacks);
 	}
-	/* UNCHECKED */ MCProperListPushElementOntoBack(s_startup . stacks, p_path);
+	/* UNCHECKED */ OXTProperListPushElementOntoBack(s_startup . stacks, p_path);
 }
 
-uindex_t MCStartupCountStacks(void)
+uindex_t OXTStartupCountStacks(void)
 {
-	return s_startup . stacks != nil ? MCProperListGetLength(s_startup . stacks) : 0;
+	return s_startup . stacks != nil ? OXTProperListGetLength(s_startup . stacks) : 0;
 }
 
-MCStringRef MCStartupGetStack(uindex_t p_index)
+OXTStringRef OXTStartupGetStack(uindex_t p_index)
 {
-	return static_cast<MCStringRef>(MCProperListFetchElementAtIndex(s_startup . stacks, p_index));
+	return static_cast<OXTStringRef>(OXTProperListFetchElementAtIndex(s_startup . stacks, p_index));
 }
 
-void MCStartupRemoveStack(void)
+void OXTStartupRemoveStack(void)
 {
-	/* UNCHECKED */ MCProperListRemoveElement(s_startup . stacks, 0);
+	/* UNCHECKED */ OXTProperListRemoveElement(s_startup . stacks, 0);
 }
 
-bool MCStartupHadStacks(void)
+bool OXTStartupHadStacks(void)
 {
 	return s_startup . stacks != nil;
 }

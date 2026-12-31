@@ -40,132 +40,132 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCSystemLaunchUrl(MCStringRef p_url);
-extern bool MCAndroidResolveLibraryPath(MCStringRef p_library, MCStringRef &r_path);
+extern bool OXTSystemLaunchUrl(OXTStringRef p_url);
+extern bool OXTAndroidResolveLibraryPath(OXTStringRef p_library, OXTStringRef &r_path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint1 *MClowercasingtable;
-uint1 *MCuppercasingtable;
+uint1 *OXTlowercasingtable;
+uint1 *OXTuppercasingtable;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidSystem::Initialize(void)
+bool OXTAndroidSystem::Initialize(void)
 {
-    IO_stdin = MCsystem -> OpenFd(0, kMCOpenFileModeRead);
-    IO_stdout = MCsystem -> OpenFd(1, kMCOpenFileModeWrite);
-    IO_stderr = MCsystem -> OpenFd(2, kMCOpenFileModeWrite);
+    IO_stdin = OXTsystem -> OpenFd(0, kOXTOpenFileModeRead);
+    IO_stdout = OXTsystem -> OpenFd(1, kOXTOpenFileModeWrite);
+    IO_stderr = OXTsystem -> OpenFd(2, kOXTOpenFileModeWrite);
     
     // Initialize our case mapping tables
     
-    MCuppercasingtable = new (nothrow) uint1[256];
+    OXTuppercasingtable = new (nothrow) uint1[256];
     for(uint4 i = 0; i < 256; ++i)
-        MCuppercasingtable[i] = (uint1)toupper((uint1)i);
+        OXTuppercasingtable[i] = (uint1)toupper((uint1)i);
     
-    MClowercasingtable = new (nothrow) uint1[256];
+    OXTlowercasingtable = new (nothrow) uint1[256];
     for(uint4 i = 0; i < 256; ++i)
-        MClowercasingtable[i] = (uint1)tolower((uint1)i);
+        OXTlowercasingtable[i] = (uint1)tolower((uint1)i);
     
 	return true;
 }
 
-void MCAndroidSystem::Finalize(void)
+void OXTAndroidSystem::Finalize(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCServiceInterface *MCAndroidSystem::QueryService(MCServiceType type)
+OXTServiceInterface *OXTAndroidSystem::QueryService(OXTServiceType type)
 {
     return nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidSystem::Debug(MCStringRef p_string)
+void OXTAndroidSystem::Debug(OXTStringRef p_string)
 {
-    MCAutoStringRefAsUTF8String t_utf8_string;
+    OXTAutoStringRefAsUTF8String t_utf8_string;
     /* UNCHECKED */ t_utf8_string . Lock(p_string);
 	__android_log_print(ANDROID_LOG_INFO, "LiveCode", "%s", *t_utf8_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSystemInterface *MCMobileCreateAndroidSystem(void)
+OXTSystemInterface *OXTMobileCreateAndroidSystem(void)
 {
-	return new MCAndroidSystem;
+	return new OXTAndroidSystem;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCAndroidSystem::GetDevices(MCStringRef& r_devices)
+Boolean OXTAndroidSystem::GetDevices(OXTStringRef& r_devices)
 {
     return False;
 }
 
-Boolean MCAndroidSystem::GetDrives(MCStringRef& r_drives)
+Boolean OXTAndroidSystem::GetDrives(OXTStringRef& r_drives)
 {
     return False;
 }
 
-void MCAndroidSystem::CheckProcesses(void)
+void OXTAndroidSystem::CheckProcesses(void)
 {
     return;
 }
 
-bool MCAndroidSystem::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+bool OXTAndroidSystem::StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
     return false;
 }
 
-void MCAndroidSystem::CloseProcess(uint2 p_index)
+void OXTAndroidSystem::CloseProcess(uint2 p_index)
 {
     return;
 }
 
-void MCAndroidSystem::Kill(int4 p_pid, int4 p_sig)
+void OXTAndroidSystem::Kill(int4 p_pid, int4 p_sig)
 {
     return;
 }
 
-void MCAndroidSystem::KillAll(void)
+void OXTAndroidSystem::KillAll(void)
 {
     return;
 }
 
-Boolean MCAndroidSystem::Poll(real8 p_delay, int p_fd)
+Boolean OXTAndroidSystem::Poll(real8 p_delay, int p_fd)
 {
     return False;
 }
 
-Boolean MCAndroidSystem::IsInteractiveConsole(int p_fd)
+Boolean OXTAndroidSystem::IsInteractiveConsole(int p_fd)
 {
     return False;
 }
 
-void MCAndroidSystem::LaunchDocument(MCStringRef p_document)
+void OXTAndroidSystem::LaunchDocument(OXTStringRef p_document)
 {
     return;
 }
 
-void MCAndroidSystem::LaunchUrl(MCStringRef p_url)
+void OXTAndroidSystem::LaunchUrl(OXTStringRef p_url)
 {
     // AL-2014-06-26: [[ Bug 12700 ]] Implement launch url
-	if (!MCSystemLaunchUrl(p_url))
-        MCScriptResultSet("no association");
+	if (!OXTSystemLaunchUrl(p_url))
+        OXTScriptResultSet("no association");
 }
 
 // OXT-Beyond: Android has none, and says so as Linux does. Before, `do ... as`
 // did nothing and left the result as it was, and `the alternateLanguages` threw
 // an error.
-void MCAndroidSystem::DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
+void OXTAndroidSystem::DoAlternateLanguage(OXTStringRef p_script, OXTStringRef p_language)
 {
-    MCScriptResultSet("alternate language not found");
+    OXTScriptResultSet("alternate language not found");
 }
 
-bool MCAndroidSystem::AlternateLanguages(MCListRef& r_list)
+bool OXTAndroidSystem::AlternateLanguages(OXTListRef& r_list)
 {
-    r_list = MCValueRetain(kMCEmptyList);
+    r_list = OXTValueRetain(kOXTEmptyList);
     return true;
 }
 
@@ -175,41 +175,41 @@ bool MCAndroidSystem::AlternateLanguages(MCListRef& r_list)
 // Android device; now it answers the list, and empty when Android tells the
 // app nothing (no network, or no ACCESS_NETWORK_STATE permission), as the
 // desktop engines answer empty when they find none.
-bool MCAndroidSystem::GetDNSservers(MCListRef& r_list)
+bool OXTAndroidSystem::GetDNSservers(OXTListRef& r_list)
 {
-    MCAutoStringRef t_servers;
-    MCAndroidEngineRemoteCall("getDNSServers", "x", &(&t_servers));
+    OXTAutoStringRef t_servers;
+    OXTAndroidEngineRemoteCall("getDNSServers", "x", &(&t_servers));
 
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable('\n', &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable('\n', &t_list))
         return false;
 
-    if (*t_servers != nil && !MCStringIsEmpty(*t_servers))
+    if (*t_servers != nil && !OXTStringIsEmpty(*t_servers))
     {
-        MCAutoArrayRef t_lines;
-        if (!MCStringSplit(*t_servers, MCSTR("\n"), nil, kMCCompareExact, &t_lines))
+        OXTAutoArrayRef t_lines;
+        if (!OXTStringSplit(*t_servers, OXTSTR("\n"), nil, kOXTCompareExact, &t_lines))
             return false;
-        uindex_t t_count = MCArrayGetCount(*t_lines);
+        uindex_t t_count = OXTArrayGetCount(*t_lines);
         for (uindex_t i = 1; i <= t_count; i++)
         {
-            MCValueRef t_line;
-            if (MCArrayFetchValueAtIndex(*t_lines, i, t_line) &&
-                !MCStringIsEmpty((MCStringRef)t_line) &&
-                !MCListAppend(*t_list, t_line))
+            OXTValueRef t_line;
+            if (OXTArrayFetchValueAtIndex(*t_lines, i, t_line) &&
+                !OXTStringIsEmpty((OXTStringRef)t_line) &&
+                !OXTListAppend(*t_list, t_line))
                 return false;
         }
     }
 
-    return MCListCopy(*t_list, r_list);
+    return OXTListCopy(*t_list, r_list);
 }
 
-void MCAndroidSystem::ShowMessageDialog(MCStringRef p_title,
-                                        MCStringRef p_message)
+void OXTAndroidSystem::ShowMessageDialog(OXTStringRef p_title,
+                                        OXTStringRef p_message)
 {
-    if (MCscreen == nil)
+    if (OXTscreen == nil)
         return;
     
-    MCscreen -> popupanswerdialog(nil, 0, 0, p_title, p_message, true);
+    OXTscreen -> popupanswerdialog(nil, 0, 0, p_title, p_message, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -56,16 +56,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2013-08-21: [[ ResIndependence ]] callback wrapper function to create scaled MCContext
+// IM-2013-08-21: [[ ResIndependence ]] callback wrapper function to create scaled OXTContext
 // IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-typedef bool (*MCTileCacheDeviceRenderCallback)(void *context, MCContext *target, const MCRectangle& region);
-static bool tilecache_device_renderer(MCTileCacheDeviceRenderCallback p_callback, void *p_context, MCGContextRef p_target, const MCRectangle32 &p_rectangle, bool p_is_sprite)
+typedef bool (*OXTTileCacheDeviceRenderCallback)(void *context, OXTContext *target, const OXTRectangle& region);
+static bool tilecache_device_renderer(OXTTileCacheDeviceRenderCallback p_callback, void *p_context, OXTGContextRef p_target, const OXTRectangle32 &p_rectangle, bool p_is_sprite)
 {
-	MCControl *t_control;
-	t_control = static_cast<MCControl*>(p_context);
+	OXTControl *t_control;
+	t_control = static_cast<OXTControl*>(p_context);
 	
 	// IM-2013-09-30: [[ FullscreenMode ]] Apply stack transform to device context
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = t_control->getstack()->getdevicetransform();
 	
 	// MW-2013-10-29: [[ Bug 11329 ]] Tilecache expects sprite rects to be
@@ -76,44 +76,44 @@ static bool tilecache_device_renderer(MCTileCacheDeviceRenderCallback p_callback
 		t_transform . ty = 0.0f;
 	}
 	
-	MCGContextSave(p_target);
-	MCGContextConcatCTM(p_target, t_transform);
+	OXTGContextSave(p_target);
+	OXTGContextConcatCTM(p_target, t_transform);
 	
-	MCGraphicsContext *t_gfx_context;
-	/* UNCHECKED */ t_gfx_context = new (nothrow) MCGraphicsContext(p_target);
+	OXTGraphicsContext *t_gfx_context;
+	/* UNCHECKED */ t_gfx_context = new (nothrow) OXTGraphicsContext(p_target);
 	
-	MCRectangle t_user_rect;
-	t_user_rect = MCRectangleGetTransformedBounds(p_rectangle, MCGAffineTransformInvert(t_transform));
+	OXTRectangle t_user_rect;
+	t_user_rect = OXTRectangleGetTransformedBounds(p_rectangle, OXTGAffineTransformInvert(t_transform));
     
 	bool t_success;
 	t_success = p_callback(p_context, t_gfx_context, t_user_rect);
 	
 	delete t_gfx_context;
 	
-	MCGContextRestore(p_target);
+	OXTGContextRestore(p_target);
 	
 	return t_success;
 }
 
-static bool testtilecache_sprite_renderer(void *p_context, MCContext *p_target, const MCRectangle& p_rectangle)
+static bool testtilecache_sprite_renderer(void *p_context, OXTContext *p_target, const OXTRectangle& p_rectangle)
 {
-	MCControl *t_control;
-	t_control = (MCControl *)p_context;
+	OXTControl *t_control;
+	t_control = (OXTControl *)p_context;
 				
 	// A scrolling layer is an unadorned group.
 	bool t_scrolling;
 	t_scrolling = t_control -> layer_isscrolling();
 
-	MCRectangle t_control_rect, t_dirty_rect;
+	OXTRectangle t_control_rect, t_dirty_rect;
 	t_control_rect = t_control -> layer_getoriginrect();
-	t_dirty_rect = MCU_offset_rect(p_rectangle, t_control_rect . x, t_control_rect . y);
+	t_dirty_rect = OXTU_offset_rect(p_rectangle, t_control_rect . x, t_control_rect . y);
 
 	// OXT-Beyond: A scrolling layer is rendered beyond the content rect: that can become
 	// larger, and the background of an opaque group is not redrawn for it.
 	if (!t_scrolling)
-		t_dirty_rect = MCU_intersect_rect(t_control_rect, t_dirty_rect);
+		t_dirty_rect = OXTU_intersect_rect(t_control_rect, t_dirty_rect);
 	
-	if (MCU_empty_rect(t_dirty_rect))
+	if (OXTU_empty_rect(t_dirty_rect))
 		return true;
 	
 	// IM-2014-07-03: [[ GraphicsPerformance ]] Context origin is the topleft of the sprite so adjust to card coords.
@@ -127,23 +127,23 @@ static bool testtilecache_sprite_renderer(void *p_context, MCContext *p_target, 
 	return true;
 }
 
-static bool testtilecache_device_sprite_renderer(void *p_context, MCGContextRef p_target, const MCRectangle32& p_rectangle)
+static bool testtilecache_device_sprite_renderer(void *p_context, OXTGContextRef p_target, const OXTRectangle32& p_rectangle)
 {
 	return tilecache_device_renderer(testtilecache_sprite_renderer, p_context, p_target, p_rectangle, true);
 }
 
-static bool testtilecache_scenery_renderer(void *p_context, MCContext *p_target, const MCRectangle& p_rectangle)
+static bool testtilecache_scenery_renderer(void *p_context, OXTContext *p_target, const OXTRectangle& p_rectangle)
 {
-	MCControl *t_control;
-	t_control = (MCControl *)p_context;
+	OXTControl *t_control;
+	t_control = (OXTControl *)p_context;
     
     p_target->setclip(t_control->getstack()->getvisiblerect());
 
 	// OXT-Beyond: no more of it can be seen than of the containers that it is in
-	for(MCObject *t_parent = t_control->getparent(); t_parent->gettype() == CT_GROUP; t_parent = t_parent->getparent())
+	for(OXTObject *t_parent = t_control->getparent(); t_parent->gettype() == CT_GROUP; t_parent = t_parent->getparent())
 	{
-		MCGroup *t_group;
-		t_group = static_cast<MCGroup *>(t_parent);
+		OXTGroup *t_group;
+		t_group = static_cast<OXTGroup *>(t_parent);
 		if (!t_group->getflag(F_VISIBLE) && !t_group->showinvisible())
 			return true;
 		p_target->cliprect(t_group->getrect());
@@ -158,15 +158,15 @@ static bool testtilecache_scenery_renderer(void *p_context, MCContext *p_target,
 	return true;
 }
 
-static bool testtilecache_device_scenery_renderer(void *p_context, MCGContextRef p_target, const MCRectangle32& p_rectangle)
+static bool testtilecache_device_scenery_renderer(void *p_context, OXTGContextRef p_target, const OXTRectangle32& p_rectangle)
 {
 	return tilecache_device_renderer(testtilecache_scenery_renderer, p_context, p_target, p_rectangle, false);
 }
 
-bool MCCard::tilecache_render_foreground(void *p_context, MCContext *p_target, const MCRectangle& p_dirty)
+bool OXTCard::tilecache_render_foreground(void *p_context, OXTContext *p_target, const OXTRectangle& p_dirty)
 {
-	MCCard *t_card;
-	t_card = (MCCard *)p_context;
+	OXTCard *t_card;
+	t_card = (OXTCard *)p_context;
 	
 	p_target -> setfunction(GXcopy);
 	p_target -> setopacity(255);
@@ -177,19 +177,19 @@ bool MCCard::tilecache_render_foreground(void *p_context, MCContext *p_target, c
 	return true;
 }
 
-bool device_render_foreground(void *p_context, MCGContextRef p_target, const MCRectangle32& p_rectangle)
+bool device_render_foreground(void *p_context, OXTGContextRef p_target, const OXTRectangle32& p_rectangle)
 {
-	return tilecache_device_renderer(MCCard::tilecache_render_foreground, p_context, p_target, p_rectangle, false);
+	return tilecache_device_renderer(OXTCard::tilecache_render_foreground, p_context, p_target, p_rectangle, false);
 }
 
-bool MCCard::tilecache_render_background(void *p_context, MCContext *p_target, const MCRectangle& p_dirty)
+bool OXTCard::tilecache_render_background(void *p_context, OXTContext *p_target, const OXTRectangle& p_dirty)
 {
-	MCCard *t_card;
-	t_card = (MCCard *)p_context;
+	OXTCard *t_card;
+	t_card = (OXTCard *)p_context;
 	
 	// MW-2013-10-23: [[ FullscreenMode ]] Make sure we set the clip to the visible rect.
-	// IM-2013-12-20: [[ ShowAll ]] Use MCStack::getvisiblerect() to get the visible area
-	MCRectangle t_visible_rect;
+	// IM-2013-12-20: [[ ShowAll ]] Use OXTStack::getvisiblerect() to get the visible area
+	OXTRectangle t_visible_rect;
 	t_visible_rect = t_card->getstack()->getvisiblerect();
 	
 	// IM-2014-07-02: [[ GraphicsPerformance ]] Use cliprect() to reduce the clipping region.
@@ -203,12 +203,12 @@ bool MCCard::tilecache_render_background(void *p_context, MCContext *p_target, c
 	return true;
 }
 
-bool device_render_background(void *p_context, MCGContextRef p_target, const MCRectangle32& p_rectangle)
+bool device_render_background(void *p_context, OXTGContextRef p_target, const OXTRectangle32& p_rectangle)
 {
-	return tilecache_device_renderer(MCCard::tilecache_render_background, p_context, p_target, p_rectangle, false);
+	return tilecache_device_renderer(OXTCard::tilecache_render_background, p_context, p_target, p_rectangle, false);
 }
 
-void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform)
+void OXTCard::render_control(OXTTileCacheRef p_tiler, OXTControl *p_control, const OXTRectangle& p_visible_rect, const OXTGAffineTransform& p_transform)
 {
 	// Take note of what kind of layer it was.
 	bool t_was_container, t_was_sprite, t_was_scrolling;
@@ -223,12 +223,12 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
     p_control -> layer_computeattrs(true);
 
     // Now compute the layer's region/clip.
-    MCRectangle t_layer_region, t_layer_clip;
+    OXTRectangle t_layer_region, t_layer_clip;
     if (!p_control -> getflag(F_VISIBLE) && !showinvisible())
     {
         // Invisible layers just have empty region/clip.
-        t_layer_region = MCU_make_rect(0, 0, 0, 0);
-        t_layer_clip = MCU_make_rect(0, 0, 0, 0);
+        t_layer_region = OXTU_make_rect(0, 0, 0, 0);
+        t_layer_clip = OXTU_make_rect(0, 0, 0, 0);
     }
     else if (!p_control -> layer_isscrolling())
     {
@@ -245,12 +245,12 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
     }
     
     // IM-2013-10-14: [[ FullscreenMode ]] Constrain each layer to the visible area
-    t_layer_clip = MCU_intersect_rect(t_layer_clip, p_visible_rect);
+    t_layer_clip = OXTU_intersect_rect(t_layer_clip, p_visible_rect);
     
     /* If the layer has a layerClipRect, then apply it here. */
     if (p_control->layer_has_clip_rect())
     {
-        t_layer_clip = MCU_intersect_rect(t_layer_clip, p_control->layer_get_clip_rect());
+        t_layer_clip = OXTU_intersect_rect(t_layer_clip, p_control->layer_get_clip_rect());
     }
 
 	// OXT-Beyond: a container is no layer, but the controls in it are
@@ -258,8 +258,8 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
 	{
 		p_control -> layer_setid(0);
 
-		MCControl *t_controls, *t_child;
-		t_controls = static_cast<MCGroup *>(p_control) -> getfirstcontrol();
+		OXTControl *t_controls, *t_child;
+		t_controls = static_cast<OXTGroup *>(p_control) -> getfirstcontrol();
 		if (t_controls != nil)
 		{
 			t_child = t_controls -> prev();
@@ -288,7 +288,7 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
 		p_control -> layer_setid(0);
 
     // Initialize the layer props.
-    MCTileCacheLayer t_layer;
+    OXTTileCacheLayer t_layer;
     t_layer . id = p_control -> layer_getid();
     t_layer . opacity = p_control -> getopacity();
     t_layer . ink = p_control -> getink();
@@ -301,11 +301,11 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
     
     // IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
     // IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-    t_layer . region = MCRectangle32GetTransformedBounds(t_layer_region, p_transform);
-    t_layer . clip = MCRectangle32GetTransformedBounds(t_layer_clip, p_transform);
+    t_layer . region = OXTRectangle32GetTransformedBounds(t_layer_region, p_transform);
+    t_layer . clip = OXTRectangle32GetTransformedBounds(t_layer_clip, p_transform);
 	
-	MCRectangle32 t_origin_rect;
-	t_origin_rect = MCRectangle32GetTransformedBounds(p_control -> layer_getoriginrect(), p_transform);
+	OXTRectangle32 t_origin_rect;
+	t_origin_rect = OXTRectangle32GetTransformedBounds(p_control -> layer_getoriginrect(), p_transform);
 	t_layer . origin_x = t_origin_rect . x;
 	t_layer . origin_y = t_origin_rect . y;
 
@@ -314,35 +314,35 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
 	if (p_control -> layer_issprite())
 	{
 		t_layer . callback = testtilecache_device_sprite_renderer;
-		MCTileCacheRenderSprite(p_tiler, t_layer);
+		OXTTileCacheRenderSprite(p_tiler, t_layer);
 	}
 	else
 	{
 		t_layer . callback = testtilecache_device_scenery_renderer;
-		MCTileCacheRenderScenery(p_tiler, t_layer);
+		OXTTileCacheRenderScenery(p_tiler, t_layer);
 	}
     
-    MCLog("Layer %d - sprite %d, region %d,%d,%d,%d", t_layer.id, p_control->layer_issprite(), t_layer.region.x, t_layer.region.y, t_layer.region.width, t_layer.region.height);
+    OXTLog("Layer %d - sprite %d, region %d,%d,%d,%d", t_layer.id, p_control->layer_issprite(), t_layer.region.x, t_layer.region.y, t_layer.region.width, t_layer.region.height);
     
     // Upate the id.
     p_control -> layer_setid(t_layer . id);
 }
 
-void MCCard::render(void)
+void OXTCard::render(void)
 {
-	MCTileCacheRef t_tiler;
+	OXTTileCacheRef t_tiler;
 	t_tiler = getstack() -> view_gettilecache();
     
-    MCObjptr *t_objptrs;
+    OXTObjptr *t_objptrs;
     t_objptrs = getobjptrs();
     
-	if (t_objptrs != nullptr && MCTileCacheIsClean(t_tiler))
+	if (t_objptrs != nullptr && OXTTileCacheIsClean(t_tiler))
     {
-        MCObjptr *t_objptr;
+        OXTObjptr *t_objptr;
         t_objptr = t_objptrs -> prev();
         do
         {
-            MCControl *t_control;
+            OXTControl *t_control;
             t_control = t_objptr -> getref();
             
             t_control -> layer_resetattrs();
@@ -353,33 +353,33 @@ void MCCard::render(void)
     }
 
 	// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = getstack()->getdevicetransform();
 	
 	// IM-2013-10-14: [[ FullscreenMode ]] Get the visible area of the stack
-	// IM-2013-12-20: [[ ShowAll ]] Use MCStack::getvisiblerect() to get the visible area
-	MCRectangle t_visible_rect;
+	// IM-2013-12-20: [[ ShowAll ]] Use OXTStack::getvisiblerect() to get the visible area
+	OXTRectangle t_visible_rect;
 	t_visible_rect = getstack()->getvisiblerect();
     
-    MCTileCacheLayer t_fg_layer;
+    OXTTileCacheLayer t_fg_layer;
     t_fg_layer . id = m_fg_layer_id;
-    t_fg_layer . region = MCRectangle32GetTransformedBounds(rect, t_transform);
-    t_fg_layer . clip = MCRectangle32GetTransformedBounds(t_visible_rect, t_transform);
+    t_fg_layer . region = OXTRectangle32GetTransformedBounds(rect, t_transform);
+    t_fg_layer . clip = OXTRectangle32GetTransformedBounds(t_visible_rect, t_transform);
     t_fg_layer . is_opaque = false;
     t_fg_layer . opacity = 255;
     t_fg_layer . ink = GXblendSrcOver;
     t_fg_layer . callback = device_render_foreground;
     t_fg_layer . context = this;
-    MCTileCacheRenderScenery(t_tiler, t_fg_layer);
+    OXTTileCacheRenderScenery(t_tiler, t_fg_layer);
     m_fg_layer_id = t_fg_layer . id;
     
 	if (t_objptrs != nil)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = t_objptrs -> prev();
 		do
 		{
-			MCControl *t_control;
+			OXTControl *t_control;
 			t_control = t_objptr -> getref();
             
             render_control(t_tiler, t_control, t_visible_rect, t_transform);
@@ -391,51 +391,51 @@ void MCCard::render(void)
 	}
 
 	// IM-2013-10-14: [[ FullscreenMode ]] Render the background into the card's visible area
-	MCTileCacheLayer t_bg_layer;
+	OXTTileCacheLayer t_bg_layer;
 	t_bg_layer . id = m_bg_layer_id;
-	t_bg_layer . region = MCRectangle32GetTransformedBounds(t_visible_rect, t_transform);
+	t_bg_layer . region = OXTRectangle32GetTransformedBounds(t_visible_rect, t_transform);
 	t_bg_layer . clip = t_bg_layer . region;
 	t_bg_layer . is_opaque = true;
 	t_bg_layer . opacity = 255;
 	t_bg_layer . ink = GXblendSrcOver;
 	t_bg_layer . callback = device_render_background;
 	t_bg_layer . context = this;
-	MCTileCacheRenderScenery(t_tiler, t_bg_layer);
+	OXTTileCacheRenderScenery(t_tiler, t_bg_layer);
 	m_bg_layer_id = t_bg_layer . id;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCRedrawUnlockScreenWithEffects(void)
+void OXTRedrawUnlockScreenWithEffects(void)
 {
 	// MW-2011-09-20: [[ Bug ]] If the screen is unlocked, do nothing.
-	if (!MCRedrawIsScreenLocked())
+	if (!OXTRedrawIsScreenLocked())
 		return;
 
-	MCRedrawTakeLock();
-	if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
+	OXTRedrawTakeLock();
+	if (!OXTRedrawIsScreenLocked() && OXTEffectsAreWaiting())
 	{
 		Boolean t_abort;
 		
 		// MW-2011-09-24: [[ Effects ]] Play an effect in the chosen rect.
-		MCDefaultStackGet() -> effectrect(MCEffectsGetRect(), t_abort);
+		OXTDefaultStackGet() -> effectrect(OXTEffectsGetRect(), t_abort);
 	}
 	
-	MCRedrawScheduleUpdate();
+	OXTRedrawScheduleUpdate();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCRedrawDirtyScreen(void)
+void OXTRedrawDirtyScreen(void)
 {
-	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
-		MCOpenStacksGet(i - 1) -> dirtyall();
+	for (uindex_t i = OXTOpenStacksGetCount(); i > 0; i--)
+		OXTOpenStacksGet(i - 1) -> dirtyall();
 }
 
 // A script updates the screen after each of its statements that changed
-// what is shown (MCActionsRunAfterStatement). On macOS 11 and later a
+// what is shown (OXTActionsRunAfterStatement). On macOS 11 and later a
 // window update waits until AppKit has drawn the window, a display frame
-// or more (MCMacPlatformWindow::DoUpdate), so a script that changed a
+// or more (OXTMacPlatformWindow::DoUpdate), so a script that changed a
 // field at every statement spent nearly all its time waiting: a Sudoku
 // stack filling its 81 cells with the screen unlocked took 30 seconds on
 // an Intel Mac CI runner, and a fifth of a second on Linux. There, the
@@ -447,17 +447,17 @@ void MCRedrawDirtyScreen(void)
 // the script gets two thirds of the time. Until then the update stays
 // scheduled; a wait (wait, a dialog, the end of the handler), lock screen
 // and a snapshot of the screen make it at once. An update that comes after a
-// later statement leaves the script's result as it was (MCRedrawKeepResult).
+// later statement leaves the script's result as it was (OXTRedrawKeepResult).
 #if defined(_MAC_DESKTOP)
 // When the next update after a statement is due, how many were made
 // before they were due since the last wait, and whether one was left
 static real8 s_screen_update_due = 0.0;
 static uint32_t s_screen_early_updates = 0;
 static bool s_screen_update_left = false;
-static const uint32_t kMCRedrawEarlyUpdates = 3;
+static const uint32_t kOXTRedrawEarlyUpdates = 3;
 
 // Seconds on a clock that a change of the time of day does not move
-static real8 MCRedrawClock(void)
+static real8 OXTRedrawClock(void)
 {
 	struct timespec t_time;
 	clock_gettime(CLOCK_MONOTONIC, &t_time);
@@ -465,12 +465,12 @@ static real8 MCRedrawClock(void)
 }
 #endif
 
-bool MCRedrawIsScreenUpdateDue(void)
+bool OXTRedrawIsScreenUpdateDue(void)
 {
 #if defined(_MAC_DESKTOP)
-	if (MCRedrawClock() >= s_screen_update_due)
+	if (OXTRedrawClock() >= s_screen_update_due)
 		return true;
-	if (s_screen_early_updates < kMCRedrawEarlyUpdates)
+	if (s_screen_early_updates < kOXTRedrawEarlyUpdates)
 	{
 		s_screen_early_updates++;
 		return true;
@@ -482,54 +482,54 @@ bool MCRedrawIsScreenUpdateDue(void)
 #endif
 }
 
-void MCRedrawUpdateScreenForWait(void)
+void OXTRedrawUpdateScreenForWait(void)
 {
-	MCRedrawUpdateScreen();
+	OXTRedrawUpdateScreen();
 #if defined(_MAC_DESKTOP)
 	s_screen_early_updates = 0;
 #endif
 }
 
-void MCRedrawCatchUpScreen(void)
+void OXTRedrawCatchUpScreen(void)
 {
 #if defined(_MAC_DESKTOP)
 	if (s_screen_update_left)
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 #endif
 }
 
-void MCRedrawDoUpdateScreen(void)
+void OXTRedrawDoUpdateScreen(void)
 {
-	if (MCRedrawIsScreenLocked())
+	if (OXTRedrawIsScreenLocked())
 		return;
 
-	if (!MCRedrawIsScreenDirty())
+	if (!OXTRedrawIsScreenDirty())
 		return;
 	
-	if (!MCRedrawIsScreenUpdateEnabled())
+	if (!OXTRedrawIsScreenUpdateEnabled())
 		return;
 		
-	if (MCOpenStacksGetCount() == 0)
+	if (OXTOpenStacksGetCount() == 0)
 		return;
 
 	// A window update on macOS 11 and later runs the run loop for a moment
-	// (MCMacPlatformWindow::DoUpdate), and a message that comes in there
+	// (OXTMacPlatformWindow::DoUpdate), and a message that comes in there
 	// (suspendStack and resumeStack, when a window that was minimized, restored
 	// or shown has moved the focus) runs its handler at once; every handler
 	// starts by emptying the result.
-	// An update can come after any later statement (MCRedrawIsScreenUpdateDue),
+	// An update can come after any later statement (OXTRedrawIsScreenUpdateDue),
 	// so also after a return and before the caller has the value, and before the
 	// caller looks at the result of a command. So what runs in an update starts
 	// with no result, and what it leaves goes when the script gets its own back.
 #if defined(_MAC_DESKTOP)
-	MCScriptResultKeeper t_keep_result;
-	real8 t_started = MCRedrawClock();
+	OXTScriptResultKeeper t_keep_result;
+	real8 t_started = OXTRedrawClock();
 #endif
 
 	// (What a widget draws can run a script, which can close a stack)
-	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
+	for (uindex_t i = OXTOpenStacksGetCount(); i > 0; i--)
 	{
-		MCStack *sptr = MCOpenStacksGet(i - 1);
+		OXTStack *sptr = OXTOpenStacksGet(i - 1);
 		if (sptr == nil)
 			continue;
 
@@ -538,24 +538,24 @@ void MCRedrawDoUpdateScreen(void)
 			sptr->setgeom();
             sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
 
-            // SN-2015-08-31: [[ Bug 15705 ]] From 6.7.7, MCRedrawUpdateScreen
-            //  also removes kMCActionUpdateScreen from the actions required,
+            // SN-2015-08-31: [[ Bug 15705 ]] From 6.7.7, OXTRedrawUpdateScreen
+            //  also removes kOXTActionUpdateScreen from the actions required,
             //  which was not the case beforehand - and the redrawing could nest
             //  here, and eventually set s_screen_is_dirty to false (l.1383)
-            MCRedrawScheduleUpdate();
+            OXTRedrawScheduleUpdate();
 
-            MCRedrawUpdateScreen();
+            OXTRedrawUpdateScreen();
 			return;
 		}
 
 		sptr -> applyupdates();
 	}
 
-	MCRedrawScreenIsDrawn();
+	OXTRedrawScreenIsDrawn();
 
 #if defined(_MAC_DESKTOP)
-	real8 t_finished = MCRedrawClock();
-	s_screen_update_due = t_finished + MCMin(MCMax(2 * (t_finished - t_started), 1.0 / 60), 0.25);
+	real8 t_finished = OXTRedrawClock();
+	s_screen_update_due = t_finished + OXTMin(OXTMax(2 * (t_finished - t_started), 1.0 / 60), 0.25);
 	s_screen_update_left = false;
 #endif
 }

@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_MATH__
-#define __MC_EXEC_MATH__
+#ifndef __OXT_EXEC_MATH__
+#define __OXT_EXEC_MATH__
 
 // Numbers.
 
@@ -29,113 +29,113 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalBaseConvert(MCExecContext& ctxt, MCStringRef p_source, integer_t p_source_base, integer_t p_dest_base, MCStringRef& r_result);
+void OXTMathEvalBaseConvert(OXTExecContext& ctxt, OXTStringRef p_source, integer_t p_source_base, integer_t p_dest_base, OXTStringRef& r_result);
 
-void MCMathEvalAbs(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result);
-void MCMathEvalRound(MCExecContext& ctxt, real64_t p_number, real64_t& r_result);
-void MCMathEvalStatRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result);
-void MCMathEvalStatRound(MCExecContext& ctxt, real64_t p_number, real64_t& r_result);
-void MCMathEvalTrunc(MCExecContext& ctxt, real64_t p_number, real64_t& r_result);
-void MCMathEvalFloor(MCExecContext& ctxt, real64_t p_number, real64_t& r_result);
-void MCMathEvalCeil(MCExecContext& ctxt, real64_t p_number, real64_t& r_result);
+void OXTMathEvalAbs(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalRoundToPrecision(OXTExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result);
+void OXTMathEvalRound(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result);
+void OXTMathEvalStatRoundToPrecision(OXTExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result);
+void OXTMathEvalStatRound(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result);
+void OXTMathEvalTrunc(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result);
+void OXTMathEvalFloor(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result);
+void OXTMathEvalCeil(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result);
 
-void MCMathEvalAcos(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalAsin(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalAtan(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalAtan2(MCExecContext& ctxt, real64_t p_y, real64_t p_x, real64_t& r_result);
-void MCMathEvalCos(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalSin(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalTan(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalAcos(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalAsin(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalAtan(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalAtan2(OXTExecContext& ctxt, real64_t p_y, real64_t p_x, real64_t& r_result);
+void OXTMathEvalCos(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalSin(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalTan(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
 
-void MCMathEvalExp(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalExp1(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalExp2(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalExp10(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalLn(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalLn1(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalLog2(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalLog10(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
-void MCMathEvalSqrt(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalExp(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalExp1(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalExp2(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalExp10(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalLn(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalLn1(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalLog2(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalLog10(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalSqrt(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
 
-void MCMathEvalAnnuity(MCExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result);
-void MCMathEvalCompound(MCExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result);
+void OXTMathEvalAnnuity(OXTExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result);
+void OXTMathEvalCompound(OXTExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result);
 
-void MCMathEvalArithmeticMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalMedian(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalMin(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalMax(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalSampleStdDev(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalSum(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalArithmeticMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalMedian(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalMin(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalMax(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalSampleStdDev(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalSum(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
 
-void MCMathEvalAverageDeviation(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalGeometricMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalHarmonicMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalPopulationStdDev(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalPopulationVariance(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
-void MCMathEvalSampleVariance(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalAverageDeviation(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalGeometricMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalHarmonicMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalPopulationStdDev(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalPopulationVariance(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
+void OXTMathEvalSampleVariance(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result);
 
-void MCMathEvalRandom(MCExecContext& ctxt, real64_t p_in, real64_t& r_result);
+void OXTMathEvalRandom(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result);
 
-void MCMathEvalBitwiseAnd(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
-void MCMathEvalBitwiseNot(MCExecContext& ctxt, uinteger_t p_right, uinteger_t& r_result);
-void MCMathEvalBitwiseOr(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
-void MCMathEvalBitwiseXor(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
+void OXTMathEvalBitwiseAnd(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
+void OXTMathEvalBitwiseNot(OXTExecContext& ctxt, uinteger_t p_right, uinteger_t& r_result);
+void OXTMathEvalBitwiseOr(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
+void OXTMathEvalBitwiseXor(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result);
 
-void MCMathEvalDiv(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalDivArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalDivArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalSubtract(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalSubtractNumberFromArray(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalSubtractArrayFromArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalMod(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalModArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalModArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalWrap(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalWrapArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalWrapArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalOver(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalOverArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalOverArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalAdd(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalAddNumberToArray(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalAddArrayToArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCMathEvalMultiply(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-void MCMathEvalMultiplyArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result);
-void MCMathEvalMultiplyArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
+void OXTMathEvalDiv(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalDivArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalDivArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalSubtract(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalSubtractNumberFromArray(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalSubtractArrayFromArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalMod(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalModArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalModArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalWrap(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalWrapArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalWrapArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalOver(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalOverArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalOverArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalAdd(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalAddNumberToArray(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalAddArrayToArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTMathEvalMultiply(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalMultiplyArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result);
+void OXTMathEvalMultiplyArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
 
-void MCMathEvalPower(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+void OXTMathEvalPower(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
 
 // OXT-Beyond: the compiled tier's arithmetic (exec-math.cpp, operator.cpp,
 //   OXT_COMPILE). The function that gives the number p_eval gives, one of
-//   MCMathEvalAdd, Subtract, Multiply, Over, Div, Mod and Wrap, when p_eval
+//   OXTMathEvalAdd, Subtract, Multiply, Over, Div, Mod and Wrap, when p_eval
 //   gives it with no error and not as HyperCard's answer, and that returns
 //   false, throwing nothing, where p_eval would do either; nil for any
 //   other p_eval
-typedef bool (*MCMathComputeFunction)(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
-MCMathComputeFunction MCMathComputeFunctionFor(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&));
+typedef bool (*OXTMathComputeFunction)(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result);
+OXTMathComputeFunction OXTMathComputeFunctionFor(void (*p_eval)(OXTExecContext&, real64_t, real64_t, real64_t&));
 
-void MCMathEvalIsAnInteger(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCMathEvalIsNotAnInteger(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCMathEvalIsANumber(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCMathEvalIsNotANumber(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
+void OXTMathEvalIsAnInteger(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTMathEvalIsNotAnInteger(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTMathEvalIsANumber(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTMathEvalIsNotANumber(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
 
-void MCMathGetRandomSeed(MCExecContext& ctxt, integer_t& r_value);
-void MCMathSetRandomSeed(MCExecContext& ctxt, integer_t p_value);
+void OXTMathGetRandomSeed(OXTExecContext& ctxt, integer_t& r_value);
+void OXTMathSetRandomSeed(OXTExecContext& ctxt, integer_t p_value);
                             
-#define MCMathExecAddNumberToNumber(ctxt, a, b, r) MCMathEvalAdd(ctxt, a, b, r)
-#define MCMathExecAddNumberToArray(ctxt, a, b, r) MCMathEvalAddNumberToArray(ctxt, b, a, r)
-#define MCMathExecAddArrayToArray(ctxt, a, b, r) MCMathEvalAddArrayToArray(ctxt, a, b, r)
-#define MCMathExecSubtractNumberFromNumber(ctxt, a, b, r) MCMathEvalSubtract(ctxt, b, a, r)
-#define MCMathExecSubtractNumberFromArray(ctxt, a, b, r) MCMathEvalSubtractNumberFromArray(ctxt, b, a, r)
-#define MCMathExecSubtractArrayFromArray(ctxt, a, b, r) MCMathEvalSubtractArrayFromArray(ctxt, b, a, r)
-#define MCMathExecDivideNumberByNumber(ctxt, a, b, r) MCMathEvalOver(ctxt, a, b, r)
-#define MCMathExecDivideArrayByNumber(ctxt, a, b, r) MCMathEvalOverArrayByNumber(ctxt, a, b, r)
-#define MCMathExecDivideArrayByArray(ctxt, a, b, r) MCMathEvalOverArrayByArray(ctxt, a, b, r)
-#define MCMathExecMultiplyNumberByNumber(ctxt, a, b, r) MCMathEvalMultiply(ctxt, a, b, r)
-#define MCMathExecMultiplyArrayByNumber(ctxt, a, b, r) MCMathEvalMultiplyArrayByNumber(ctxt, a, b, r)
-#define MCMathExecMultiplyArrayByArray(ctxt, a, b, r) MCMathEvalMultiplyArrayByArray(ctxt, a, b, r)
+#define OXTMathExecAddNumberToNumber(ctxt, a, b, r) OXTMathEvalAdd(ctxt, a, b, r)
+#define OXTMathExecAddNumberToArray(ctxt, a, b, r) OXTMathEvalAddNumberToArray(ctxt, b, a, r)
+#define OXTMathExecAddArrayToArray(ctxt, a, b, r) OXTMathEvalAddArrayToArray(ctxt, a, b, r)
+#define OXTMathExecSubtractNumberFromNumber(ctxt, a, b, r) OXTMathEvalSubtract(ctxt, b, a, r)
+#define OXTMathExecSubtractNumberFromArray(ctxt, a, b, r) OXTMathEvalSubtractNumberFromArray(ctxt, b, a, r)
+#define OXTMathExecSubtractArrayFromArray(ctxt, a, b, r) OXTMathEvalSubtractArrayFromArray(ctxt, b, a, r)
+#define OXTMathExecDivideNumberByNumber(ctxt, a, b, r) OXTMathEvalOver(ctxt, a, b, r)
+#define OXTMathExecDivideArrayByNumber(ctxt, a, b, r) OXTMathEvalOverArrayByNumber(ctxt, a, b, r)
+#define OXTMathExecDivideArrayByArray(ctxt, a, b, r) OXTMathEvalOverArrayByArray(ctxt, a, b, r)
+#define OXTMathExecMultiplyNumberByNumber(ctxt, a, b, r) OXTMathEvalMultiply(ctxt, a, b, r)
+#define OXTMathExecMultiplyArrayByNumber(ctxt, a, b, r) OXTMathEvalMultiplyArrayByNumber(ctxt, a, b, r)
+#define OXTMathExecMultiplyArrayByArray(ctxt, a, b, r) OXTMathEvalMultiplyArrayByArray(ctxt, a, b, r)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_MATH__
+#endif // __OXT_EXEC_MATH__

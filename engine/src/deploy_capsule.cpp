@@ -49,17 +49,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // header size - magic size. i.e. Right now this is 4088. The intention here is
 // that we don't create unnecessary padding. Block size in EXE's tends to be
 // 4K. (Due to the fact that this is the 'natural' page size of many platforms).
-#define kMCDeployCapsuleSpillLimit 4088
+#define kOXTDeployCapsuleSpillLimit 4088
 
-// An MCDeployCapsuleSection represents a section that will be written to a
+// An OXTDeployCapsuleSection represents a section that will be written to a
 // capsule.
-struct MCDeployCapsuleSection
+struct OXTDeployCapsuleSection
 {
 	// We link the capsule sections into a linked list.
-	MCDeployCapsuleSection *next;
+	OXTDeployCapsuleSection *next;
 
 	// The type of section.
-	MCCapsuleSectionType type;
+	OXTCapsuleSectionType type;
 
 	// The length of the section.
 	uint32_t length;
@@ -67,31 +67,31 @@ struct MCDeployCapsuleSection
 	// The data and/or file containing the data - if data is nil, then
 	// data_file must not be and vice-versa.
 	void *buffer;
-	MCDeployFileRef file;
+	OXTDeployFileRef file;
 };
 
-// The state structure for the MCDeployCapsule opaque type. At present this is
-// simply just a linked list of MCDeployCapsuleSection structures.
-struct MCDeployCapsule
+// The state structure for the OXTDeployCapsule opaque type. At present this is
+// simply just a linked list of OXTDeployCapsuleSection structures.
+struct OXTDeployCapsule
 {
-	MCDeployCapsuleSection *sections;
+	OXTDeployCapsuleSection *sections;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCDeployCapsuleSectionCreate(MCCapsuleSectionType p_type, MCDeployCapsuleSection*& r_self);
-static void MCDeployCapsuleSectionDestroy(MCDeployCapsuleSection *self);
+static bool OXTDeployCapsuleSectionCreate(OXTCapsuleSectionType p_type, OXTDeployCapsuleSection*& r_self);
+static void OXTDeployCapsuleSectionDestroy(OXTDeployCapsuleSection *self);
 
-static bool MCDeployCapsuleSectionCreate(MCCapsuleSectionType p_type, MCDeployCapsuleSection*& r_self)
+static bool OXTDeployCapsuleSectionCreate(OXTCapsuleSectionType p_type, OXTDeployCapsuleSection*& r_self)
 {
 	bool t_success;
 	t_success = true;
 
 	// Allocate the state structure
-	MCDeployCapsuleSection *self;
+	OXTDeployCapsuleSection *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 
 	// If successful, initialize the state
 	if (t_success)
@@ -100,35 +100,35 @@ static bool MCDeployCapsuleSectionCreate(MCCapsuleSectionType p_type, MCDeployCa
 		r_self = self;
 	}
 	else
-		MCDeployCapsuleSectionDestroy(self);
+		OXTDeployCapsuleSectionDestroy(self);
 	
 	return t_success;
 }
 
-static void MCDeployCapsuleSectionDestroy(MCDeployCapsuleSection *self)
+static void OXTDeployCapsuleSectionDestroy(OXTDeployCapsuleSection *self)
 {
 	if (self == nil)
 		return;
 
 	// Delete the data
-	MCMemoryDeallocate(self -> buffer);
+	OXTMemoryDeallocate(self -> buffer);
 
 	// Delete the state
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeployCapsuleCreate(MCDeployCapsuleRef& r_self)
+bool OXTDeployCapsuleCreate(OXTDeployCapsuleRef& r_self)
 {
 	bool t_success;
 	t_success = true;
 
 	// Allocate the state structure (initialized to zero)
-	MCDeployCapsule *self;
+	OXTDeployCapsule *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 
 	// Process success
 	if (t_success)
@@ -137,79 +137,79 @@ bool MCDeployCapsuleCreate(MCDeployCapsuleRef& r_self)
 	return t_success;
 }
 
-void MCDeployCapsuleDestroy(MCDeployCapsuleRef self)
+void OXTDeployCapsuleDestroy(OXTDeployCapsuleRef self)
 {
 	if (self == nil)
 		return;
 
 	// Loop through all the sections and destroy them
 	while(self -> sections != nil)
-		MCDeployCapsuleSectionDestroy(MCListPopFront(self -> sections));
+		OXTDeployCapsuleSectionDestroy(OXTListPopFront(self -> sections));
 
 	// Delete the deploy capsule structure
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeployCapsuleDefine(MCDeployCapsuleRef self, MCCapsuleSectionType p_type, const void *p_data, uint32_t p_data_size)
+bool OXTDeployCapsuleDefine(OXTDeployCapsuleRef self, OXTCapsuleSectionType p_type, const void *p_data, uint32_t p_data_size)
 {
-	MCAssert(self != nil);
-	MCAssert(p_data != nil || p_data_size == 0);
+	OXTAssert(self != nil);
+	OXTAssert(p_data != nil || p_data_size == 0);
 
 	bool t_success;
 	t_success = true;
 
 	// Allocate a new section structure
-	MCDeployCapsuleSection *t_section;
+	OXTDeployCapsuleSection *t_section;
 	t_section = nil;
 	if (t_success)
-		t_success = MCDeployCapsuleSectionCreate(p_type, t_section);
+		t_success = OXTDeployCapsuleSectionCreate(p_type, t_section);
 
 	// Allocate the data segment, if needed
 	if (t_success && p_data != nil)
-		t_success = MCMemoryAllocate(p_data_size, t_section -> buffer);
+		t_success = OXTMemoryAllocate(p_data_size, t_section -> buffer);
 
 	// Process success, or destroy if failure
 	if (t_success)
 	{
 		// Copy across data
 		t_section -> length = p_data_size;
-		MCMemoryCopy(t_section -> buffer, p_data, p_data_size);
+		OXTMemoryCopy(t_section -> buffer, p_data, p_data_size);
 
 		// Link into chain at end
-		MCListPushBack(self -> sections, t_section);
+		OXTListPushBack(self -> sections, t_section);
 	}
 	else
-		MCDeployCapsuleSectionDestroy(t_section);
+		OXTDeployCapsuleSectionDestroy(t_section);
 
 	return t_success;
 }
 
-bool MCDeployCapsuleDefineString(MCDeployCapsuleRef self, MCCapsuleSectionType p_type, MCStringRef p_string)
+bool OXTDeployCapsuleDefineString(OXTDeployCapsuleRef self, OXTCapsuleSectionType p_type, OXTStringRef p_string)
 {
-    MCAutoStringRefAsCString t_auto_cstring;
+    OXTAutoStringRefAsCString t_auto_cstring;
     /* UNCHECKED */ t_auto_cstring . Lock(p_string);
-    return MCDeployCapsuleDefine(self, p_type, *t_auto_cstring, strlen(*t_auto_cstring) + 1);
+    return OXTDeployCapsuleDefine(self, p_type, *t_auto_cstring, strlen(*t_auto_cstring) + 1);
 }
 
-bool MCDeployCapsuleDefineFromFile(MCDeployCapsuleRef self, MCCapsuleSectionType p_type, MCDeployFileRef p_file)
+bool OXTDeployCapsuleDefineFromFile(OXTDeployCapsuleRef self, OXTCapsuleSectionType p_type, OXTDeployFileRef p_file)
 {
-	MCAssert(self != nil);
-	MCAssert(p_file != nil);
+	OXTAssert(self != nil);
+	OXTAssert(p_file != nil);
 
 	bool t_success;
 	t_success = true;
 
 	// Allocate a new section
-	MCDeployCapsuleSection *t_section;
+	OXTDeployCapsuleSection *t_section;
 	t_section = nil;
 	if (t_success)
-		t_success = MCDeployCapsuleSectionCreate(p_type, t_section);
+		t_success = OXTDeployCapsuleSectionCreate(p_type, t_section);
 
 	// Now measure the length of the file
 	if (t_success)
-		t_success = MCDeployFileMeasure(p_file, t_section -> length);
+		t_success = OXTDeployFileMeasure(p_file, t_section -> length);
 
 	// Process success, or destroy if failure
 	if (t_success)
@@ -218,33 +218,33 @@ bool MCDeployCapsuleDefineFromFile(MCDeployCapsuleRef self, MCCapsuleSectionType
 		t_section -> file = p_file;
 
 		// Append to section list
-		MCListPushBack(self -> sections, t_section);
+		OXTListPushBack(self -> sections, t_section);
 	}
 	else
-		MCDeployCapsuleSectionDestroy(t_section);
+		OXTDeployCapsuleSectionDestroy(t_section);
 
 
 	return t_success;
 }
 
-bool MCDeployCapsuleChecksum(MCDeployCapsuleRef self)
+bool OXTDeployCapsuleChecksum(OXTDeployCapsuleRef self)
 {
-	MCAssert(self != nil);
+	OXTAssert(self != nil);
 
 	bool t_success;
 	t_success = true;
 
 	// Allocate a new section
-	MCDeployCapsuleSection *t_section;
+	OXTDeployCapsuleSection *t_section;
 	t_section = nil;
 	if (t_success)
-		t_success = MCDeployCapsuleSectionCreate(kMCCapsuleSectionTypeDigest, t_section);
+		t_success = OXTDeployCapsuleSectionCreate(kOXTCapsuleSectionTypeDigest, t_section);
 
 	// Link into the chain if successful, otherwise destroy
 	if (t_success)
-		MCListPushBack(self -> sections, t_section);
+		OXTListPushBack(self -> sections, t_section);
 	else
-		MCDeployCapsuleSectionDestroy(t_section);
+		OXTDeployCapsuleSectionDestroy(t_section);
 
 	return t_success;
 }
@@ -256,13 +256,13 @@ bool MCDeployCapsuleChecksum(MCDeployCapsuleRef self)
 // beyong the raw level of compression since we know precisely what data we
 // are expecting back *and* also digest/checksum the whole lot already.
 //
-struct MCDeployCapsuleFilterState
+struct OXTDeployCapsuleFilterState
 {
 	// The target output file
-	MCDeployFileRef file;
+	OXTDeployFileRef file;
 
 	// The target split file
-	MCDeployFileRef spill_file;
+	OXTDeployFileRef spill_file;
 
 	// The initial offset into the output file
 	uint32_t start_offset;
@@ -290,21 +290,21 @@ struct MCDeployCapsuleFilterState
 	z_stream stream;
 };
 
-static void MCDeployCapsuleFilterInitialize(MCDeployCapsuleFilterState& self)
+static void OXTDeployCapsuleFilterInitialize(OXTDeployCapsuleFilterState& self)
 {
-	memset(&self, 0, sizeof(MCDeployCapsuleFilterState));
+	memset(&self, 0, sizeof(OXTDeployCapsuleFilterState));
 }
 
-static void MCDeployCapsuleFilterFinalize(MCDeployCapsuleFilterState& self)
+static void OXTDeployCapsuleFilterFinalize(OXTDeployCapsuleFilterState& self)
 {
-	MCMemoryDeallocate(self . input);
-	MCMemoryDeallocate(self . output);
+	OXTMemoryDeallocate(self . input);
+	OXTMemoryDeallocate(self . output);
 	deflateEnd(&self . stream);
 }
 
-static bool MCDeployCapsuleFilterStart(MCDeployCapsuleFilterState& self, MCDeployFileRef p_output, MCDeployFileRef p_spill_output, uint32_t p_offset)
+static bool OXTDeployCapsuleFilterStart(OXTDeployCapsuleFilterState& self, OXTDeployFileRef p_output, OXTDeployFileRef p_spill_output, uint32_t p_offset)
 {
-	memset(&self, 0, sizeof(MCDeployCapsuleFilterState));
+	memset(&self, 0, sizeof(OXTDeployCapsuleFilterState));
 
 	self . file = p_output;
 	self . spill_file = p_spill_output;
@@ -312,11 +312,11 @@ static bool MCDeployCapsuleFilterStart(MCDeployCapsuleFilterState& self, MCDeplo
 	self . start_offset = p_offset;
 
 	self . input_capacity = 65536;
-	if (!MCMemoryAllocate(65536, self . input))
+	if (!OXTMemoryAllocate(65536, self . input))
 		return false;
 
 	self . output_capacity = 65536;
-	if (!MCMemoryAllocate(65536, self . output))
+	if (!OXTMemoryAllocate(65536, self . output))
 		return false;
 
 	// Initialize the md5 stream
@@ -330,7 +330,7 @@ static bool MCDeployCapsuleFilterStart(MCDeployCapsuleFilterState& self, MCDeplo
 	self . stream . avail_out = self . output_capacity;
 	t_result = deflateInit2(&self . stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8,Z_DEFAULT_STRATEGY);
 	if (t_result != Z_OK)
-		return MCDeployThrow(kMCDeployErrorBadCompress);
+		return OXTDeployThrow(kOXTDeployErrorBadCompress);
 
 	return true;
 }
@@ -343,7 +343,7 @@ static bool MCDeployCapsuleFilterStart(MCDeployCapsuleFilterState& self, MCDeplo
 //   3) When we are done, we shift the last 2K of data back into the exe.
 // If this is the last block of data to output, p_last will be true.
 //
-static bool MCDeployCapsuleFilterOutput(MCDeployCapsuleFilterState& self, bool p_last)
+static bool OXTDeployCapsuleFilterOutput(OXTDeployCapsuleFilterState& self, bool p_last)
 {
 	// Compute the amount of data we have
 	uint32_t t_amount;
@@ -352,7 +352,7 @@ static bool MCDeployCapsuleFilterOutput(MCDeployCapsuleFilterState& self, bool p
 	// If we aren't splitting, this is easy
 	if (self . spill_file == nil)
 	{
-		if (!MCDeployFileWriteAt(self . file, self . output, t_amount, self . offset))
+		if (!OXTDeployFileWriteAt(self . file, self . output, t_amount, self . offset))
 			return false;
 	
 		// Update the offset
@@ -363,7 +363,7 @@ static bool MCDeployCapsuleFilterOutput(MCDeployCapsuleFilterState& self, bool p
 	}
 	else
 	{
-		if (!MCDeployFileWriteAt(self . spill_file, self . output, t_amount, self . spill_offset))
+		if (!OXTDeployFileWriteAt(self . spill_file, self . output, t_amount, self . spill_offset))
 			return false;
 		self . spill_offset += t_amount;
 		self . amount += t_amount;
@@ -377,13 +377,13 @@ static bool MCDeployCapsuleFilterOutput(MCDeployCapsuleFilterState& self, bool p
 	return true;
 }
 
-static bool MCDeployCapsuleFilterFlush(MCDeployCapsuleFilterState& self)
+static bool OXTDeployCapsuleFilterFlush(OXTDeployCapsuleFilterState& self)
 {
 	// Now attempt to do the deflate
 	int t_result;
 	t_result = deflate(&self . stream, Z_NO_FLUSH);
 	if (t_result == Z_STREAM_ERROR)
-		return MCDeployThrow(kMCDeployErrorBadCompress);
+		return OXTDeployThrow(kOXTDeployErrorBadCompress);
 
 	// First ensure we maximum space in the input buffer
 	if (self . stream . next_in != self . input)
@@ -403,7 +403,7 @@ static bool MCDeployCapsuleFilterFlush(MCDeployCapsuleFilterState& self)
 		uint8_t *t_new_input;
 		t_new_input = (uint8_t *)realloc(self . input, self . input_capacity * 2);
 		if (t_new_input == NULL)
-			return MCDeployThrow(kMCDeployErrorNoMemory);
+			return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 		// Update the stream input pointer
 		self . stream . next_in = t_new_input + (self . stream . next_in - self . input);
@@ -419,21 +419,21 @@ static bool MCDeployCapsuleFilterFlush(MCDeployCapsuleFilterState& self)
 	if (self . stream . avail_out != self . output_capacity)
 	{
 		// Write out the data.
-		if (!MCDeployCapsuleFilterOutput(self, false))
+		if (!OXTDeployCapsuleFilterOutput(self, false))
 			return false;
 	}
 
 	return true;
 }
 
-static bool MCDeployCapsuleFilterWrite(MCDeployCapsuleFilterState& self, void *p_buffer, uint32_t p_size)
+static bool OXTDeployCapsuleFilterWrite(OXTDeployCapsuleFilterState& self, void *p_buffer, uint32_t p_size)
 {
 	// Loop until we have no more input to write
 	while(p_size > 0)
 	{
 		// Fill the input buffer as much as we can
 		uint32_t t_amount;
-		t_amount = MCU_min((unsigned)((self . input + self . input_capacity) - (self . stream . next_in + self . stream . avail_in)), p_size);
+		t_amount = OXTU_min((unsigned)((self . input + self . input_capacity) - (self . stream . next_in + self . stream . avail_in)), p_size);
 		memcpy(self . stream . next_in + self . stream . avail_in, p_buffer, t_amount);
 
 		// Mix in the new data into the MD5 stream.
@@ -447,20 +447,20 @@ static bool MCDeployCapsuleFilterWrite(MCDeployCapsuleFilterState& self, void *p
 		p_buffer = (uint8_t *)p_buffer + t_amount;
 
 		// Attempt to flush the data
-		if (!MCDeployCapsuleFilterFlush(self))
+		if (!OXTDeployCapsuleFilterFlush(self))
 			return false;
 	}
 
 	return true;
 }
 
-static bool MCDeployCapsuleFilterWriteFile(MCDeployCapsuleFilterState& self, MCDeployFileRef p_file, uint32_t p_from, uint32_t p_size)
+static bool OXTDeployCapsuleFilterWriteFile(OXTDeployCapsuleFilterState& self, OXTDeployFileRef p_file, uint32_t p_from, uint32_t p_size)
 {
 	while(p_size > 0)
 	{
 		uint32_t t_amount;
-		t_amount = MCU_min((unsigned)((self . input + self . input_capacity) - (self . stream . next_in + self . stream . avail_in)), p_size);
-		if (!MCDeployFileReadAt(p_file, self . stream . next_in + self . stream . avail_in, t_amount, p_from))
+		t_amount = OXTU_min((unsigned)((self . input + self . input_capacity) - (self . stream . next_in + self . stream . avail_in)), p_size);
+		if (!OXTDeployFileReadAt(p_file, self . stream . next_in + self . stream . avail_in, t_amount, p_from))
 			return false;
 
 		// Mix in the new data into the MD5 stream.
@@ -471,20 +471,20 @@ static bool MCDeployCapsuleFilterWriteFile(MCDeployCapsuleFilterState& self, MCD
 		p_size -= t_amount;
 		p_from += t_amount;
 
-		if (!MCDeployCapsuleFilterFlush(self))
+		if (!OXTDeployCapsuleFilterFlush(self))
 			return false;
 	}
 
 	return true;
 }
 
-static bool MCDeployCapsuleFilterFinish(MCDeployCapsuleFilterState& self, uint32_t& r_offset, md5_byte_t r_digest[16])
+static bool OXTDeployCapsuleFilterFinish(OXTDeployCapsuleFilterState& self, uint32_t& r_offset, md5_byte_t r_digest[16])
 {
 	if (deflate(&self . stream, Z_FINISH) != Z_STREAM_END)
-		return MCDeployThrow(kMCDeployErrorBadCompress);
+		return OXTDeployThrow(kOXTDeployErrorBadCompress);
 
 	// Write out any remaining data
-	if (!MCDeployCapsuleFilterOutput(self, true))
+	if (!OXTDeployCapsuleFilterOutput(self, true))
 		return false;
 
 	// Finish off the md5
@@ -495,17 +495,17 @@ static bool MCDeployCapsuleFilterFinish(MCDeployCapsuleFilterState& self, uint32
 	return true;
 }
 
-bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MCDeployFileRef p_spill_file, uint32_t& x_offset)
+bool OXTDeployCapsuleGenerate(OXTDeployCapsuleRef self, OXTDeployFileRef p_file, OXTDeployFileRef p_spill_file, uint32_t& x_offset)
 {
-	MCAssert(self != nil);
-	MCAssert(p_file != nil);
+	OXTAssert(self != nil);
+	OXTAssert(p_file != nil);
 
 	bool t_success;
 	t_success = true;
 
 	// Initialize the filter state structure.
-	MCDeployCapsuleFilterState t_filter;
-	MCDeployCapsuleFilterInitialize(t_filter);
+	OXTDeployCapsuleFilterState t_filter;
+	OXTDeployCapsuleFilterInitialize(t_filter);
 
 	// Here we hold the number of bytes written before compression, and the starting file offset
 	uint32_t t_generated;
@@ -513,14 +513,14 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 
 	// Startup the filter
 	if (t_success)
-		t_success = MCDeployCapsuleFilterStart(t_filter, p_file, p_spill_file, x_offset);
+		t_success = OXTDeployCapsuleFilterStart(t_filter, p_file, p_spill_file, x_offset);
 
 	// Loop through the sections, generating them as needed.
 	if (t_success)
-		for(MCDeployCapsuleSection *t_section = self -> sections; t_section != nil && t_success; t_section = t_section -> next)
+		for(OXTDeployCapsuleSection *t_section = self -> sections; t_section != nil && t_success; t_section = t_section -> next)
 		{
 			// If this is a digest section we generate the data and write
-			if (t_section -> type == kMCCapsuleSectionTypeDigest)
+			if (t_section -> type == kOXTCapsuleSectionTypeDigest)
 			{
 				// Compute the digest
 				md5_byte_t t_digest[16];
@@ -528,13 +528,13 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 
 				// Now construct the header and write out
 				uint32_t t_header;
-				t_header = (kMCCapsuleSectionTypeDigest << 24) | 16;
-				MCDeployByteSwap32(true, t_header);
+				t_header = (kOXTCapsuleSectionTypeDigest << 24) | 16;
+				OXTDeployByteSwap32(true, t_header);
 
 				if (t_success)
-					t_success = MCDeployCapsuleFilterWrite(t_filter, &t_header, sizeof(uint32_t));
+					t_success = OXTDeployCapsuleFilterWrite(t_filter, &t_header, sizeof(uint32_t));
 				if (t_success)
-					t_success = MCDeployCapsuleFilterWrite(t_filter, t_digest, 16);
+					t_success = OXTDeployCapsuleFilterWrite(t_filter, t_digest, 16);
 				if (t_success)
 					t_generated += sizeof(uint32_t) + 16;
 
@@ -550,8 +550,8 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 				uint32_t t_header[2];
 				t_header[0] = (1U << 31) | ((t_section -> type & 0x7f) << 24) | (t_section -> length & 0xffffff);
 				t_header[1] = ((t_section -> type & 0x7fffff80) << 1) | (t_section -> length >> 24);
-				MCDeployByteSwapRecord(true, "ll", t_header, sizeof(t_header));
-				t_success = MCDeployCapsuleFilterWrite(t_filter, t_header, sizeof(t_header));
+				OXTDeployByteSwapRecord(true, "ll", t_header, sizeof(t_header));
+				t_success = OXTDeployCapsuleFilterWrite(t_filter, t_header, sizeof(t_header));
 				if (t_success)
 					t_generated += sizeof(t_header);
 			}
@@ -559,8 +559,8 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 			{
 				uint32_t t_header;
 				t_header = ((t_section -> type & 0x7f) << 24) | (t_section -> length & 0xffffff);
-				MCDeployByteSwap32(true, t_header);
-				t_success = MCDeployCapsuleFilterWrite(t_filter, &t_header, sizeof(uint32_t));
+				OXTDeployByteSwap32(true, t_header);
+				t_success = OXTDeployCapsuleFilterWrite(t_filter, &t_header, sizeof(uint32_t));
 				if (t_success)
 					t_generated += sizeof(uint32_t);
 			}
@@ -569,9 +569,9 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 			if (t_success)
 			{
 				if (t_section -> buffer != nil)
-					t_success = MCDeployCapsuleFilterWrite(t_filter, t_section -> buffer, t_section -> length);
+					t_success = OXTDeployCapsuleFilterWrite(t_filter, t_section -> buffer, t_section -> length);
 				else if (t_section -> file != nil)
-					t_success = MCDeployCapsuleFilterWriteFile(t_filter, t_section -> file, 0, t_section -> length);
+					t_success = OXTDeployCapsuleFilterWriteFile(t_filter, t_section -> file, 0, t_section -> length);
 
 				if (t_success)
 					t_generated += t_section -> length;
@@ -582,7 +582,7 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 			{
 				uint32_t t_zero;
 				t_zero = 0;
-				t_success = MCDeployCapsuleFilterWrite(t_filter, &t_zero, 4 - (t_generated & 3));
+				t_success = OXTDeployCapsuleFilterWrite(t_filter, &t_zero, 4 - (t_generated & 3));
 				if (t_success)
 					t_generated = (t_generated + 3) & ~3;
 			}
@@ -592,15 +592,15 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 	uint32_t t_offset;
 	md5_byte_t t_digest[16];
 	if (t_success)
-		t_success = MCDeployCapsuleFilterFinish(t_filter, t_offset, t_digest);
+		t_success = OXTDeployCapsuleFilterFinish(t_filter, t_offset, t_digest);
 
 	// Now actually run the masking
 	if (t_success)
 	{
 		if (t_filter . spill_file == NULL)
-			t_success = MCDeploySecuritySecureStandalone(p_file, t_filter . start_offset, t_filter . amount, t_offset, t_digest);
+			t_success = OXTDeploySecuritySecureStandalone(p_file, t_filter . start_offset, t_filter . amount, t_offset, t_digest);
 		else
-			t_success = MCDeploySecuritySecureStandalone(t_filter . spill_file, 0, t_filter . amount, t_filter . spill_offset, t_digest);
+			t_success = OXTDeploySecuritySecureStandalone(t_filter . spill_file, 0, t_filter . amount, t_filter . spill_offset, t_digest);
 	}
 
 	// Return the new offset if successful
@@ -608,7 +608,7 @@ bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef p_file, MC
 		x_offset = t_offset;
 
 	// Clean up
-	MCDeployCapsuleFilterFinalize(t_filter);
+	OXTDeployCapsuleFilterFinalize(t_filter);
 
 	return t_success;
 }

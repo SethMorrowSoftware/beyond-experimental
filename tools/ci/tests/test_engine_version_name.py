@@ -80,7 +80,7 @@ class TheToolsThatReadIt(unittest.TestCase):
         self.assertEqual(found, [b'9.7.1-OXT', b'9.6.3-rc-3', b'9.6.3'])
 
     def test_the_linux_window_class(self):
-        # MCStack::sethints: "livecode", the edition, "_", the short version
+        # OXTStack::sethints: "livecode", the edition, "_", the short version
         # with "." and "-" as "_", then the launcher's suffix
         # (OXT_WM_CLASS_SUFFIX); the desktop file's StartupWMClass
         self.assertEqual(package.ide_window_class(REPO),
@@ -97,7 +97,7 @@ class TheToolsThatReadIt(unittest.TestCase):
         self.assertLess(launcher.index('export OXT_WM_CLASS_SUFFIX'), launcher.index('exec "$engine" "$@"'))
 
     def test_the_suffix_is_one_the_engine_takes(self):
-        # MCLinuxAppendWindowClassSuffix: 1 to 32 letters, digits and "_"
+        # OXTLinuxAppendWindowClassSuffix: 1 to 32 letters, digits and "_"
         self.assertRegex(package.WM_CLASS_SUFFIX, r'^[A-Za-z0-9_]{1,32}$')
         with open(os.path.join(REPO, 'engine', 'src', 'lnxmisc.cpp'), encoding='utf-8') as f:
             self.assertIn('getenv("OXT_WM_CLASS_SUFFIX")', f.read())

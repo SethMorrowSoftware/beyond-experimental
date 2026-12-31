@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 #ifndef MIXIN_REFCOUNTED_H
 #define MIXIN_REFCOUNTED_H
@@ -22,15 +26,15 @@
 #include "foundation.h"
 
 
-// class MCMixinRefcounted
+// class OXTMixinRefcounted
 //
 //      Provides basic reference counting facilities without using virtual
 //      methods.
 //
-// To use this class with a class MCFoo, declare MCFoo as:
+// To use this class with a class OXTFoo, declare OXTFoo as:
 //
-//      class MCFoo :
-//        public MCMixinRefcounted<MCFoo>
+//      class OXTFoo :
+//        public OXTMixinRefcounted<OXTFoo>
 //      { ... };
 //
 // Despite its strange appearance, this is perfectly legal C++. It is required
@@ -42,12 +46,12 @@
 // operators.
 //
 template <class Derived>
-class MCMixinRefcounted
+class OXTMixinRefcounted
 {
 public:
     
     // Constructor. Refcount is initialised to 1.
-    inline MCMixinRefcounted() :
+    inline OXTMixinRefcounted() :
       m_refcount(1) {}
     
     // Increments the reference count.
@@ -71,14 +75,14 @@ public:
     inline void Release() const
     {
         if (--m_refcount == 0)
-            const_cast<MCMixinRefcounted*>(this)->destroy();
+            const_cast<OXTMixinRefcounted*>(this)->destroy();
     }
     
 protected:
     
     // Protected destructor to prevent direct destruction. Use the reference-
     // counting mechanisms instead!
-    inline ~MCMixinRefcounted() {}
+    inline ~OXTMixinRefcounted() {}
     
 private:
     
@@ -88,39 +92,39 @@ private:
     
     // Destroys the object when the refcount == 0 by deleting this as an
     // instance of the derived class. (This is so that the destructor of the
-    // derived class will run -- deleting as an instance of MCMixinRefcounted
+    // derived class will run -- deleting as an instance of OXTMixinRefcounted
     // won't work as the destructor is non-virtual to reduce overheads).
     inline void destroy()
     {
-        MCAssert(m_refcount == 0);
+        OXTAssert(m_refcount == 0);
         delete static_cast<Derived*>(this);
     }
 };
 
 
-// class MCAutoRefcounted
+// class OXTAutoRefcounted
 //
 template <class T>
-class MCAutoRefcounted
+class OXTAutoRefcounted
 {
 public:
     
-    MCAutoRefcounted() :
+    OXTAutoRefcounted() :
       m_object(NULL) {}
     
-    MCAutoRefcounted(T* p_object) :
+    OXTAutoRefcounted(T* p_object) :
       m_object(p_object)
     {
         ;
     }
     
-    ~MCAutoRefcounted()
+    ~OXTAutoRefcounted()
     {
         if (m_object != NULL)
             m_object->Release();
     }
     
-    MCAutoRefcounted& operator= (T* p_object)
+    OXTAutoRefcounted& operator= (T* p_object)
     {
         if (p_object != m_object)
         {

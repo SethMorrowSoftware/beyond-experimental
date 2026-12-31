@@ -30,71 +30,71 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <stdint.h>
 
-enum MCMacModifierKeyAction
+enum OXTMacModifierKeyAction
 {
-	kMCMacModifierKeyNone,
-	kMCMacModifierKeyDown,
-	kMCMacModifierKeyUp,
-	kMCMacModifierKeyDownUp,
+	kOXTMacModifierKeyNone,
+	kOXTMacModifierKeyDown,
+	kOXTMacModifierKeyUp,
+	kOXTMacModifierKeyDownUp,
 };
 
-// The engine's key codes (kMCPlatformKeyCode... in platform.h, the X11 key
+// The engine's key codes (kOXTPlatformKeyCode... in platform.h, the X11 key
 // symbols Windows and Linux give these keys); mac-keyboard.mm checks they agree.
 enum
 {
-	kMCMacModifierRawKeyLeftShift = 0xffe1,
-	kMCMacModifierRawKeyRightShift = 0xffe2,
-	kMCMacModifierRawKeyLeftControl = 0xffe3,
-	kMCMacModifierRawKeyRightControl = 0xffe4,
-	kMCMacModifierRawKeyCapsLock = 0xffe5,
-	kMCMacModifierRawKeyLeftCommand = 0xffe7,
-	kMCMacModifierRawKeyRightCommand = 0xffe8,
-	kMCMacModifierRawKeyLeftOption = 0xffe9,
-	kMCMacModifierRawKeyRightOption = 0xffea,
+	kOXTMacModifierRawKeyLeftShift = 0xffe1,
+	kOXTMacModifierRawKeyRightShift = 0xffe2,
+	kOXTMacModifierRawKeyLeftControl = 0xffe3,
+	kOXTMacModifierRawKeyRightControl = 0xffe4,
+	kOXTMacModifierRawKeyCapsLock = 0xffe5,
+	kOXTMacModifierRawKeyLeftCommand = 0xffe7,
+	kOXTMacModifierRawKeyRightCommand = 0xffe8,
+	kOXTMacModifierRawKeyLeftOption = 0xffe9,
+	kOXTMacModifierRawKeyRightOption = 0xffea,
 };
 
 // The device-dependent bits of NSEvent's modifierFlags (NX_DEVICE...KEYMASK
 // in IOKit's IOLLEvent.h).
 enum
 {
-	kMCMacDeviceLeftControl = 0x00000001,
-	kMCMacDeviceLeftShift = 0x00000002,
-	kMCMacDeviceRightShift = 0x00000004,
-	kMCMacDeviceLeftCommand = 0x00000008,
-	kMCMacDeviceRightCommand = 0x00000010,
-	kMCMacDeviceLeftOption = 0x00000020,
-	kMCMacDeviceRightOption = 0x00000040,
-	kMCMacDeviceRightControl = 0x00002000,
+	kOXTMacDeviceLeftControl = 0x00000001,
+	kOXTMacDeviceLeftShift = 0x00000002,
+	kOXTMacDeviceRightShift = 0x00000004,
+	kOXTMacDeviceLeftCommand = 0x00000008,
+	kOXTMacDeviceRightCommand = 0x00000010,
+	kOXTMacDeviceLeftOption = 0x00000020,
+	kOXTMacDeviceRightOption = 0x00000040,
+	kOXTMacDeviceRightControl = 0x00002000,
 };
 
 // p_mac_key_code is the event's keyCode (kVK_Shift and the rest), p_flags its
-// modifierFlags. False (and kMCMacModifierKeyNone) for any other key, such as
+// modifierFlags. False (and kOXTMacModifierKeyNone) for any other key, such as
 // Fn, whose code no other platform sends.
-inline bool MCMacModifierKeyFromFlagsChanged(uint16_t p_mac_key_code, uint64_t p_flags,
-                                             uint32_t& r_key_code, MCMacModifierKeyAction& r_action)
+inline bool OXTMacModifierKeyFromFlagsChanged(uint16_t p_mac_key_code, uint64_t p_flags,
+                                             uint32_t& r_key_code, OXTMacModifierKeyAction& r_action)
 {
 	uint32_t t_key_code;
 	uint64_t t_device_bit;
 	switch (p_mac_key_code)
 	{
-		case 0x38: t_key_code = kMCMacModifierRawKeyLeftShift; t_device_bit = kMCMacDeviceLeftShift; break;
-		case 0x3C: t_key_code = kMCMacModifierRawKeyRightShift; t_device_bit = kMCMacDeviceRightShift; break;
-		case 0x3B: t_key_code = kMCMacModifierRawKeyLeftControl; t_device_bit = kMCMacDeviceLeftControl; break;
-		case 0x3E: t_key_code = kMCMacModifierRawKeyRightControl; t_device_bit = kMCMacDeviceRightControl; break;
-		case 0x3A: t_key_code = kMCMacModifierRawKeyLeftOption; t_device_bit = kMCMacDeviceLeftOption; break;
-		case 0x3D: t_key_code = kMCMacModifierRawKeyRightOption; t_device_bit = kMCMacDeviceRightOption; break;
-		case 0x37: t_key_code = kMCMacModifierRawKeyLeftCommand; t_device_bit = kMCMacDeviceLeftCommand; break;
-		case 0x36: t_key_code = kMCMacModifierRawKeyRightCommand; t_device_bit = kMCMacDeviceRightCommand; break;
-		case 0x39: t_key_code = kMCMacModifierRawKeyCapsLock; t_device_bit = 0; break;
+		case 0x38: t_key_code = kOXTMacModifierRawKeyLeftShift; t_device_bit = kOXTMacDeviceLeftShift; break;
+		case 0x3C: t_key_code = kOXTMacModifierRawKeyRightShift; t_device_bit = kOXTMacDeviceRightShift; break;
+		case 0x3B: t_key_code = kOXTMacModifierRawKeyLeftControl; t_device_bit = kOXTMacDeviceLeftControl; break;
+		case 0x3E: t_key_code = kOXTMacModifierRawKeyRightControl; t_device_bit = kOXTMacDeviceRightControl; break;
+		case 0x3A: t_key_code = kOXTMacModifierRawKeyLeftOption; t_device_bit = kOXTMacDeviceLeftOption; break;
+		case 0x3D: t_key_code = kOXTMacModifierRawKeyRightOption; t_device_bit = kOXTMacDeviceRightOption; break;
+		case 0x37: t_key_code = kOXTMacModifierRawKeyLeftCommand; t_device_bit = kOXTMacDeviceLeftCommand; break;
+		case 0x36: t_key_code = kOXTMacModifierRawKeyRightCommand; t_device_bit = kOXTMacDeviceRightCommand; break;
+		case 0x39: t_key_code = kOXTMacModifierRawKeyCapsLock; t_device_bit = 0; break;
 		default:
-			r_action = kMCMacModifierKeyNone;
+			r_action = kOXTMacModifierKeyNone;
 			return false;
 	}
 	r_key_code = t_key_code;
 	if (t_device_bit == 0)
-		r_action = kMCMacModifierKeyDownUp;
+		r_action = kOXTMacModifierKeyDownUp;
 	else
-		r_action = (p_flags & t_device_bit) != 0 ? kMCMacModifierKeyDown : kMCMacModifierKeyUp;
+		r_action = (p_flags & t_device_bit) != 0 ? kOXTMacModifierKeyDown : kOXTMacModifierKeyUp;
 	return true;
 }
 

@@ -30,32 +30,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // This enum describes the 'hint' that is applied to the object via
 // the 'layerMode' property. The engine uses this to derive the actual
 // type of layer that will be used.
-enum MCLayerModeHint
+enum OXTLayerModeHint
 {
 	// The object's layer should be considered to be rarely changing
 	// and composited with the background wherever possible.
-	kMCLayerModeHintStatic,
+	kOXTLayerModeHintStatic,
 	// The object's layer should be considered to be rapidly changing
 	// and cached independently.
-	kMCLayerModeHintDynamic,
+	kOXTLayerModeHintDynamic,
 	// The object's layer should be considered to be scrolling, its
 	// content cached independently and clipped to the bounds.
-	kMCLayerModeHintScrolling,
+	kOXTLayerModeHintScrolling,
 	// The object's layer should be considered a union of its
 	// children's layers, rather than a layer in its own right.
-	kMCLayerModeHintContainer
+	kOXTLayerModeHintContainer
 };
 
-struct MCInterfaceMargins;
-union MCBitmapEffect;
+struct OXTInterfaceMargins;
+union OXTBitmapEffect;
 
-typedef MCObjectProxy<MCControl>::Handle MCControlHandle;
+typedef OXTObjectProxy<OXTControl>::Handle OXTControlHandle;
 
-class MCControl : public MCObject, public MCMixinObjectHandle<MCControl>
+class OXTControl : public OXTObject, public OXTMixinObjectHandle<OXTControl>
 {
 public:
     
-    using MCMixinObjectHandle<MCControl>::GetHandle;
+    using OXTMixinObjectHandle<OXTControl>::GetHandle;
     
 protected:
 	int2 mx;
@@ -65,20 +65,20 @@ protected:
 	int2 topmargin;
 	int2 bottommargin;
 	
-	MCBitmapEffectsRef m_bitmap_effects;
+	OXTBitmapEffectsRef m_bitmap_effects;
 
 	// MW-2011-08-24: [[ Layers ]] The layer id of the control.
 	uint32_t m_layer_id;
-    MCRectangle m_layer_clip_rect;
+    OXTRectangle m_layer_clip_rect;
 	
 	// MW-2011-09-21: [[ Layers ]] Whether something about the control has
 	//   changed requiring a recompute the layer attributes.
 	bool m_layer_attr_changed : 1;
 	// MW-2011-09-21: [[ Layers ]] The layerMode as specified by the user
-	MCLayerModeHint m_layer_mode_hint : 3;
+	OXTLayerModeHint m_layer_mode_hint : 3;
 	// MW-2011-09-21: [[ Layers ]] The effective layerMode as used in the
 	//   last frame.
-	MCLayerModeHint m_layer_mode : 3;
+	OXTLayerModeHint m_layer_mode : 3;
 	// MW-2011-09-21: [[ Layers ]] Whether the layer is top-level or not.
 	//   A layer is considered top-level if it's parent is a group, or all
 	//   it's ancestors (up to card) are of 'container' type.
@@ -103,37 +103,37 @@ protected:
 	bool m_tick_posted : 1;
 	// The ticks of default buttons and progress bars: the first, when the control is drawn, and
 	// what its timer does at each of them. "again" is whether the control still ticks
-	void posttick(MCNameRef p_message, uint4 p_delay);
-	void tick(MCNameRef p_message, uint4 p_delay, bool p_again);
+	void posttick(OXTNameRef p_message, uint4 p_delay);
+	void tick(OXTNameRef p_message, uint4 p_delay, bool p_again);
 #endif
 
 	static int2 defaultmargin;
 	static int2 xoffset;
 	static int2 yoffset;
-	static MCControlHandle focused;
+	static OXTControlHandle focused;
 	static double aspect;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCControl();
-	MCControl(const MCControl &cref);
-	~MCControl();
+	OXTControl();
+	OXTControl(const OXTControl &cref);
+	~OXTControl();
 
-	// virtual functions from MCObject
+	// virtual functions from OXTObject
 	virtual void open();
 	virtual void close();
 	virtual void kfocus();
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 	virtual uint2 gettransient() const;
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
 	virtual void select();
 	virtual void deselect();
@@ -145,24 +145,24 @@ public:
 	void getplace(uint2& r_layer, uint4& r_group);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite) = 0;
-	virtual void drawsnapshot(MCDC *dc, const MCRectangle& p_rect);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite) = 0;
+	virtual void drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect);
 
-	virtual bool setlayer(MCCard *p_card, uint2 p_layer);
+	virtual bool setlayer(OXTCard *p_card, uint2 p_layer);
 
-	virtual Boolean kfocusset(MCControl *target);
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
-	virtual MCControl *findnum(Chunk_term type, uint2 &num);
-	virtual MCControl *findname(Chunk_term type, MCNameRef);
-	virtual MCControl *findid(Chunk_term type, uint4 inid, Boolean alt);
-	virtual Boolean count(Chunk_term otype, MCObject *stop, uint2 &num);
-	virtual Boolean maskrect(const MCRectangle &srect);
-	virtual void installaccels(MCStack *stack);
-	virtual void removeaccels(MCStack *stack);
-	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
-	virtual void replacedata(MCCdata *&data, uint4 newid);
+	virtual Boolean kfocusset(OXTControl *target);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *findnum(Chunk_term type, uint2 &num);
+	virtual OXTControl *findname(Chunk_term type, OXTNameRef);
+	virtual OXTControl *findid(Chunk_term type, uint4 inid, Boolean alt);
+	virtual Boolean count(Chunk_term otype, OXTObject *stop, uint2 &num);
+	virtual Boolean maskrect(const OXTRectangle &srect);
+	virtual void installaccels(OXTStack *stack);
+	virtual void removeaccels(OXTStack *stack);
+	virtual OXTCdata *getdata(uint4 cardid, Boolean clone);
+	virtual void replacedata(OXTCdata *&data, uint4 newid);
 	virtual void compactdata();
-	virtual void resetfontindex(MCStack *oldstack);
+	virtual void resetfontindex(OXTStack *oldstack);
 	virtual Exec_stat hscroll(int4 offset, Boolean doredraw);
 	virtual Exec_stat vscroll(int4 offset, Boolean doredraw);
 	virtual void readscrollbars();
@@ -170,10 +170,10 @@ public:
 	virtual void resetscrollbars(Boolean move);
 	virtual void fliph();
 	virtual void flipv();
-	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
-	virtual void unlink(MCControl *p_control);
+	virtual void getwidgetthemeinfo(OXTWidgetInfo &widgetinfo);
+	virtual void unlink(OXTControl *p_control);
 	
-	virtual MCObject *hittest(int32_t x, int32_t y);
+	virtual OXTObject *hittest(int32_t x, int32_t y);
 
 	// OXT-Beyond: What some kinds of controls have to do or to say besides, and the others have
 	//   not. What all of them do asks for it (control.cpp, controldrag.cpp).
@@ -181,10 +181,10 @@ public:
 	// Something is dragged onto it, and no handler of dragEnter has said what happens with that.
 	// Then it is over it no longer (p_stack is the stack that the pointer is on now)
 	virtual void dragentered(void) {}
-	virtual void dragleft(MCStack *p_stack) {}
+	virtual void dragleft(OXTStack *p_stack) {}
 
 	// The smallest size that a drag of a handle leaves it when the drag ends. False if any will do
-	virtual bool getminresize(MCRectangle& r_min) { return false; }
+	virtual bool getminresize(OXTRectangle& r_min) { return false; }
 
 	// Takes the size that it is to be drawn with now. False if it has that already
 	virtual bool updaterect(void) { return false; }
@@ -202,25 +202,25 @@ public:
 	// Deletes it as del() does, but so that undo() can bring all of it back
 	virtual Boolean delforundo(bool p_check_flag) { return del(p_check_flag); }
 
-	IO_stat save_extended(IO_handle p_stream, const MCString& p_data, uint4 p_part);
+	IO_stat save_extended(IO_handle p_stream, const OXTString& p_data, uint4 p_part);
 
-	// MCControl functions
+	// OXTControl functions
 	void attach(Object_pos p, bool invisible);
 
-	void redraw(MCDC *dc, const MCRectangle &dirty);
+	void redraw(OXTDC *dc, const OXTRectangle &dirty);
 
 	// IM-2016-09-26: [[ Bug 17247 ]] Return rect of selection handles for the given object rect
-	static void sizerects(const MCRectangle &p_object_rect, MCRectangle rects[8]);
+	static void sizerects(const OXTRectangle &p_object_rect, OXTRectangle rects[8]);
 	
     /* The drawselection method should render any selection / edit related
      * decorations the control currently has. */
-	virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+	virtual void drawselection(OXTDC *dc, const OXTRectangle& p_dirty);
 
 	// OXT-Beyond: The card draws again what drawselection draws, where it is now. To be called
 	// before and after a change of where that is, and when it goes away or comes.
 	virtual void dirtyhandles(void);
     
-	void drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
+	void drawarrow(OXTDC *dc, int2 x, int2 y, uint2 size,
 	               Arrow_direction dir, Boolean border, Boolean hilite);
 	void continuesize(int2 x, int2 y);
 	uint2 sizehandles(int2 px, int2 py);
@@ -232,19 +232,19 @@ public:
 	void newmessage();
 	void enter();
 	void leave();
-	void hblt(MCRectangle &drect, int4 offset);
-	void vblt(MCRectangle &drect, int4 offset);
-	Boolean sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb);
-	Boolean sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
-	Boolean sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
-	Boolean sbdoubledown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
-	Boolean sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
-	void discardscrollbar(MCScrollbar *&x_scrollbar);
+	void hblt(OXTRectangle &drect, int4 offset);
+	void vblt(OXTRectangle &drect, int4 offset);
+	Boolean sbfocus(int2 x, int2 y, OXTScrollbar *hsb, OXTScrollbar *vsb);
+	Boolean sbdown(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb);
+	Boolean sbup(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb);
+	Boolean sbdoubledown(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb);
+	Boolean sbdoubleup(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb);
+	void discardscrollbar(OXTScrollbar *&x_scrollbar);
 	Exec_stat setsbprop(Properties which, bool p_enable, int4 tx, int4 ty,
-	                    uint2 &sbw, MCScrollbar *&hsb, MCScrollbar *&vsb,
+	                    uint2 &sbw, OXTScrollbar *&hsb, OXTScrollbar *&vsb,
 	                    Boolean &dirty);
 
-	void drawfocus(MCDC* p_dc, const MCRectangle& p_dirty);
+	void drawfocus(OXTDC* p_dc, const OXTRectangle& p_dirty);
 
 	void grab();
 	void ungrab(uint2 which);
@@ -252,46 +252,46 @@ public:
 	// MW-2009-06-11: [[ Bitmap Effects ]] This call computes the pixel bounds of the
 	//   control, rather than just its active bounds. (Some effects extend outside of
 	//   a control's boundary).
-	virtual MCRectangle geteffectiverect(void) const;
+	virtual OXTRectangle geteffectiverect(void) const;
 
-	// MW-2009-08-24: Accessor for bitmap effects to allow saving in MCObject.
-	MCBitmapEffectsRef getbitmapeffects(void) { return m_bitmap_effects; }
-	void setbitmapeffects(MCBitmapEffectsRef p_effects) { m_bitmap_effects = p_effects; }
+	// MW-2009-08-24: Accessor for bitmap effects to allow saving in OXTObject.
+	OXTBitmapEffectsRef getbitmapeffects(void) { return m_bitmap_effects; }
+	void setbitmapeffects(OXTBitmapEffectsRef p_effects) { m_bitmap_effects = p_effects; }
 
 	// This method computes the area of effect of a stack for the current bitmap
 	// effects applied to this control (and its parents) when using the given rect.
-	MCRectangle computeeffectsrect(const MCRectangle& area) const;
+	OXTRectangle computeeffectsrect(const OXTRectangle& area) const;
 
 	// MW-2011-08-18: [[ Layers ]] Mark the whole object's layer as needing redrawn.
 	void layer_redrawall(void);
 	// MW-2011-08-18: [[ Layers ]] Mark a portion of the object's layer as needing redrawn.
-	void layer_redrawrect(const MCRectangle& rect);
+	void layer_redrawrect(const OXTRectangle& rect);
 	// MW-2011-08-18: [[ Layers ]] Take note of any changes to 'transient' and mark the whole object's layer as needing redrawn.
 	void layer_transientchangedandredrawall(int32_t old_transient);
 	// MW-2011-08-18: [[ Layers ]] Set the rect of the control, invalidating as necessary.
-	void layer_setrect(const MCRectangle& new_rect, bool redrawall);
+	void layer_setrect(const OXTRectangle& new_rect, bool redrawall);
 	// MW-2011-08-18: [[ Layers ]] Take note of the fact that the rect has changed and invalidate the layer.
-	void layer_rectchanged(const MCRectangle& old_rect, bool redrawall);
+	void layer_rectchanged(const OXTRectangle& old_rect, bool redrawall);
 	// MW-2011-08-18: [[ Layers [[ Take note of the fact that the effective rect has changed and invalidate the layer.
-	void layer_effectiverectchangedandredrawall(const MCRectangle& old_effective_rect);
+	void layer_effectiverectchangedandredrawall(const OXTRectangle& old_effective_rect);
 	// MW-2011-08-18: [[ Layers ]] Take note of any changes in effects, only invalidating as necessary.
-	void layer_effectschanged(const MCRectangle& old_effective_rect);
+	void layer_effectschanged(const OXTRectangle& old_effective_rect);
 	// MW-2011-09-30: [[ Layers ]] The content origin has changed by the given amount.
 	void layer_contentoriginchanged(int32_t dx, int32_t dy);
 	// MW-2011-08-18: [[ Layers ]] Take note of a change in visibility.
-	void layer_visibilitychanged(const MCRectangle& old_effective_rect);
+	void layer_visibilitychanged(const OXTRectangle& old_effective_rect);
 	// MW-2011-09-26: [[ Layers ]] Mark the layer as having scrolled.
 	void layer_scrolled(void);
 	
 	// MW-2011-10-04: [[ Layers ]] Used internally to apply an update. If 'update_card' is
 	//   true then the dirty rect of the stack will be updated too.
-	void layer_dirtyeffectiverect(const MCRectangle& effective_rect, bool update_card);
+	void layer_dirtyeffectiverect(const OXTRectangle& effective_rect, bool update_card);
 	// MW-2011-08-24: [[ Layers ]] Used internally to apply a size change. If 'update_card' is
 	//   true then the dirty rect of the stack will be updated too.
-	void layer_changeeffectiverect(const MCRectangle& old_effective_rect, bool force_update, bool update_card);
+	void layer_changeeffectiverect(const OXTRectangle& old_effective_rect, bool force_update, bool update_card);
 	// MW-2011-09-07: [[ Layers ]] Used internally to apply an update to a scrolling layer. If
 	//   'update_card' is true then the dirty rect of the stack will be updated too.
-	void layer_dirtycontentrect(const MCRectangle& content_rect, bool update_card);
+	void layer_dirtycontentrect(const OXTRectangle& content_rect, bool update_card);
 	// OXT-Beyond: Used internally to apply an update of the whole layer.
 	void layer_dirtyall(bool update_card);
 	// OXT-Beyond: Used internally to throw away what is cached of the layer (for a container:
@@ -307,23 +307,23 @@ public:
 	void layer_setid(uint32_t p_id) { m_layer_id = p_id; }
 
 	// MW-2011-09-22: [[ Layers ]] Returns the layer mode hint.
-	MCLayerModeHint layer_getmodehint(void) { return m_layer_mode_hint; }
+	OXTLayerModeHint layer_getmodehint(void) { return m_layer_mode_hint; }
 	// MW-2011-11-24: [[ LayerMode Save ]] Sets the layer mode hint (used by object unpickling).
-	void layer_setmodehint(MCLayerModeHint p_mode) { m_layer_mode_hint = p_mode; m_layer_attr_changed = true; }
+	void layer_setmodehint(OXTLayerModeHint p_mode) { m_layer_mode_hint = p_mode; m_layer_attr_changed = true; }
 	// MW-2011-09-21: [[ Layers ]] Calculates the effective layer mode.
-	MCLayerModeHint layer_geteffectivemode(void) { return layer_computeattrs(false); }
+	OXTLayerModeHint layer_geteffectivemode(void) { return layer_computeattrs(false); }
 	// MW-2011-09-07: [[ Layers ]] Returns the content rect of the layer (if scrolling).
-	MCRectangle layer_getcontentrect(void);
+	OXTRectangle layer_getcontentrect(void);
 	// OXT-Beyond: Returns the rect whose top-left what is rendered of a sprite is relative to,
 	//   wherever it is on the card.
-	MCRectangle layer_getoriginrect(void);
+	OXTRectangle layer_getoriginrect(void);
 
 	// MW-2011-09-21: [[ Layers ]] Returns whether the layer is a sprite or not.
 	bool layer_issprite(void) { return m_layer_is_sprite; }
 	// MW-2011-09-21: [[ Layers ]] Returns whether the layer is scrolling or not.
-    bool layer_isscrolling(void) { return m_layer_mode == kMCLayerModeHintScrolling; }
+    bool layer_isscrolling(void) { return m_layer_mode == kOXTLayerModeHintScrolling; }
     // MW-2011-09-21: [[ Layers ]] Returns whether the layer is a container or not.
-    bool layer_iscontainer(void) { return m_layer_mode == kMCLayerModeHintContainer; }
+    bool layer_iscontainer(void) { return m_layer_mode == kOXTLayerModeHintContainer; }
 	// MW-2011-09-21: [[ Layers ]] Returns whether the layer is opaque or not.
 	bool layer_isopaque(void) { return m_layer_is_opaque; }
 
@@ -331,10 +331,10 @@ public:
     
     // Note: The returned value only has meaning if layer_has_clip_rect() returns
     // true.
-    MCRectangle layer_get_clip_rect(void) { return m_layer_clip_rect; }
+    OXTRectangle layer_get_clip_rect(void) { return m_layer_clip_rect; }
     
 	// MW-2011-09-21: [[ Layers ]] Make sure the layerMode attr's are accurate.
-	MCLayerModeHint layer_computeattrs(bool commit);
+	OXTLayerModeHint layer_computeattrs(bool commit);
 	// OXT-Beyond: What layer_computeattrs asks a control of each kind about how it is drawn as it
 	//   is set now. Is there nothing of what is behind it to be seen, wherever it is? And is
 	//   there only its background with its content on it (the text of a field, the icon of a
@@ -347,7 +347,7 @@ public:
 	// OXT-Beyond: Take note of a change of something the layerMode attr's depend on.
 	void layer_attrschanged(void) { m_layer_attr_changed = true; }
 
-	static MCControl *getfocused()
+	static OXTControl *getfocused()
 	{
         if (focused.IsValid())
         {
@@ -371,134 +371,134 @@ public:
 		return rightmargin;
 	}
 
-	MCControl *next()
+	OXTControl *next()
 	{
-		return (MCControl *)MCDLlist::next();
+		return (OXTControl *)OXTDLlist::next();
 	}
 
-	MCControl *prev()
+	OXTControl *prev()
 	{
-		return (MCControl *)MCDLlist::prev();
+		return (OXTControl *)OXTDLlist::prev();
 	}
 
-	void totop(MCControl *&list)
+	void totop(OXTControl *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
 
-	void insertto(MCControl *&list)
+	void insertto(OXTControl *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
 
-	void appendto(MCControl *&list)
+	void appendto(OXTControl *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
 
-	void append(MCControl *node)
+	void append(OXTControl *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
 
-	void splitat(MCControl *node)
+	void splitat(OXTControl *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node);
+		OXTDLlist::splitat((OXTDLlist *)node);
 	}
 
-	MCControl *remove(MCControl *&list)
+	OXTControl *remove(OXTControl *&list)
 	{
-		return (MCControl *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTControl *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
 	////////// PROPERTY SUPPORT METHODS
 
 	void Redraw(void);
-	void SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip, bool is_unicode);
+	void SetToolTip(OXTExecContext& ctxt, OXTStringRef p_tooltip, bool is_unicode);
 
-	void DoSetHScroll(MCExecContext& ctxt, int4 tx, integer_t scroll);
-	void DoSetVScroll(MCExecContext& ctxt, int4 ty, integer_t scroll);
-	void DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& sbw);
-	void DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& sbw);
-	void DoSetScrollbarWidth(MCExecContext& ctxt, uint2& sbw, uinteger_t p_width);
+	void DoSetHScroll(OXTExecContext& ctxt, int4 tx, integer_t scroll);
+	void DoSetVScroll(OXTExecContext& ctxt, int4 ty, integer_t scroll);
+	void DoSetHScrollbar(OXTExecContext& ctxt, OXTScrollbar*& hsb, uint2& sbw);
+	void DoSetVScrollbar(OXTExecContext& ctxt, OXTScrollbar*& vsb, uint2& sbw);
+	void DoSetScrollbarWidth(OXTExecContext& ctxt, uint2& sbw, uinteger_t p_width);
 
-    void EffectRedraw(MCRectangle p_old_rect);
+    void EffectRedraw(OXTRectangle p_old_rect);
     
 	////////// PROPERTY ACCESSORS
 
-	void GetLeftMargin(MCExecContext& ctxt, integer_t& r_margin);
-	virtual void SetLeftMargin(MCExecContext& ctxt, integer_t p_margin);
-	void GetRightMargin(MCExecContext& ctxt, integer_t& r_margin);
-	virtual void SetRightMargin(MCExecContext& ctxt, integer_t p_margin);
-	void GetTopMargin(MCExecContext& ctxt, integer_t& r_margin);
-	virtual void SetTopMargin(MCExecContext& ctxt, integer_t p_margin);
-	void GetBottomMargin(MCExecContext& ctxt, integer_t& r_margin);
-	virtual void SetBottomMargin(MCExecContext& ctxt, integer_t p_margin);
-	void GetToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip);
-	void SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip);
-	void GetUnicodeToolTip(MCExecContext& ctxt, MCDataRef& r_tooltip);
-	void SetUnicodeToolTip(MCExecContext& ctxt, MCDataRef p_tooltip);
-    void GetLayerClipRect(MCExecContext& ctxt, MCRectangle*& r_layer_clip_rect);
-    void SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_rect);
-	void GetLayerMode(MCExecContext& ctxt, intenum_t& r_mode);
-    void SetLayerMode(MCExecContext& ctxt, intenum_t p_mode);
-	void GetEffectiveLayerMode(MCExecContext& ctxt, intenum_t& r_mode);
-    virtual void SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins);
-    void GetMargins(MCExecContext& ctxt, MCInterfaceMargins& r_margins);
+	void GetLeftMargin(OXTExecContext& ctxt, integer_t& r_margin);
+	virtual void SetLeftMargin(OXTExecContext& ctxt, integer_t p_margin);
+	void GetRightMargin(OXTExecContext& ctxt, integer_t& r_margin);
+	virtual void SetRightMargin(OXTExecContext& ctxt, integer_t p_margin);
+	void GetTopMargin(OXTExecContext& ctxt, integer_t& r_margin);
+	virtual void SetTopMargin(OXTExecContext& ctxt, integer_t p_margin);
+	void GetBottomMargin(OXTExecContext& ctxt, integer_t& r_margin);
+	virtual void SetBottomMargin(OXTExecContext& ctxt, integer_t p_margin);
+	void GetToolTip(OXTExecContext& ctxt, OXTStringRef& r_tooltip);
+	void SetToolTip(OXTExecContext& ctxt, OXTStringRef p_tooltip);
+	void GetUnicodeToolTip(OXTExecContext& ctxt, OXTDataRef& r_tooltip);
+	void SetUnicodeToolTip(OXTExecContext& ctxt, OXTDataRef p_tooltip);
+    void GetLayerClipRect(OXTExecContext& ctxt, OXTRectangle*& r_layer_clip_rect);
+    void SetLayerClipRect(OXTExecContext& ctxt, OXTRectangle* p_layer_clip_rect);
+	void GetLayerMode(OXTExecContext& ctxt, intenum_t& r_mode);
+    void SetLayerMode(OXTExecContext& ctxt, intenum_t p_mode);
+	void GetEffectiveLayerMode(OXTExecContext& ctxt, intenum_t& r_mode);
+    virtual void SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins);
+    void GetMargins(OXTExecContext& ctxt, OXTInterfaceMargins& r_margins);
     
-    virtual void SetInk(MCExecContext& ctxt, intenum_t ink);
-    virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-	virtual void SetShowFocusBorder(MCExecContext& ctxt, bool setting);
-    virtual void SetOpaque(MCExecContext& ctxt, bool setting);
-	virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
+    virtual void SetInk(OXTExecContext& ctxt, intenum_t ink);
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+	virtual void SetShowFocusBorder(OXTExecContext& ctxt, bool setting);
+    virtual void SetOpaque(OXTExecContext& ctxt, bool setting);
+	virtual void SetShadow(OXTExecContext& ctxt, const OXTInterfaceShadow& p_shadow);
 
-    void GetDropShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value);
-    void SetDropShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value);
-    void GetInnerShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value);
-    void SetInnerShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value);
-    void GetInnerGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value);
-    void SetInnerGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value);
-    void GetOuterGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value);
-    void SetOuterGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value);
-    void GetColorOverlayProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value);
-    void SetColorOverlayProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value);
+    void GetDropShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value);
+    void SetDropShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value);
+    void GetInnerShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value);
+    void SetInnerShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value);
+    void GetInnerGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value);
+    void SetInnerGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value);
+    void GetOuterGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value);
+    void SetOuterGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value);
+    void GetColorOverlayProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value);
+    void SetColorOverlayProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value);
 
 };
 
 
-// MCControl has lots of derived classes so this (fragile!) specialisation is
+// OXTControl has lots of derived classes so this (fragile!) specialisation is
 // needed to account for them. It depends on the correctness of the CT_x_CONTROL
-// enum values (i.e everything within that range must derive from MCControl).
+// enum values (i.e everything within that range must derive from OXTControl).
 template <>
-inline MCControl* MCObjectCast<MCControl>(MCObject* p_object)
+inline OXTControl* OXTObjectCast<OXTControl>(OXTObject* p_object)
 {
     Chunk_term t_type = p_object->gettype();
-    MCAssert(t_type >= CT_FIRST_CONTROL && t_type <= CT_LAST_CONTROL);
-    return static_cast<MCControl*> (p_object);
+    OXTAssert(t_type >= CT_FIRST_CONTROL && t_type <= CT_LAST_CONTROL);
+    return static_cast<OXTControl*> (p_object);
 }
 
 // A control that stays in memory until the function of it that is called is done, as in
-// MCKeptControl(t_control) -> mup(which, false). A handler of what the function sends may
+// OXTKeptControl(t_control) -> mup(which, false). A handler of what the function sends may
 // delete the control; the function then goes on with one that isdeleted().
-class MCKeptControl
+class OXTKeptControl
 {
 public:
-	explicit MCKeptControl(MCControl *p_control)
+	explicit OXTKeptControl(OXTControl *p_control)
 		: m_keeper(p_control), m_control(p_control)
 	{
 	}
 
-	MCControl *operator -> (void) const
+	OXTControl *operator -> (void) const
 	{
 		return m_control;
 	}
 
 private:
-	MCKeptControl(const MCKeptControl&);
-	MCKeptControl& operator=(const MCKeptControl&);
+	OXTKeptControl(const OXTKeptControl&);
+	OXTKeptControl& operator=(const OXTKeptControl&);
 
-	MCObjectKeeper m_keeper;
-	MCControl *m_control;
+	OXTObjectKeeper m_keeper;
+	OXTControl *m_control;
 };
 
 

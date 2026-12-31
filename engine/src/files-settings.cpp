@@ -25,104 +25,104 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCFileSettings s_files;
-static MCProcessSettings s_processes;
+static OXTFileSettings s_files;
+static OXTProcessSettings s_processes;
 
-void MCFilesInitializeSettings(void)
+void OXTFilesInitializeSettings(void)
 {
-	s_files = MCFileSettings();
-	s_files . file_type = MCValueRetain(MCSTR("ttxtTEXT"));
-	s_files . serial_control = MCValueRetain(MCSTR("baud=9600 parity=N data=8 stop=1"));
-	s_processes = MCProcessSettings();
-	s_processes . shell_command = MCValueRetain(kMCEmptyString);
+	s_files = OXTFileSettings();
+	s_files . file_type = OXTValueRetain(OXTSTR("ttxtTEXT"));
+	s_files . serial_control = OXTValueRetain(OXTSTR("baud=9600 parity=N data=8 stop=1"));
+	s_processes = OXTProcessSettings();
+	s_processes . shell_command = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCFilesFinalizeSettings(void)
+void OXTFilesFinalizeSettings(void)
 {
-	MCValueRelease(s_files . file_type);
-	MCValueRelease(s_files . serial_control);
-	s_files = MCFileSettings();
-	MCValueRelease(s_processes . shell_command);
-	s_processes = MCProcessSettings();
+	OXTValueRelease(s_files . file_type);
+	OXTValueRelease(s_files . serial_control);
+	s_files = OXTFileSettings();
+	OXTValueRelease(s_processes . shell_command);
+	s_processes = OXTProcessSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCFileSettings& MCFilesFileSettings(void)
+const OXTFileSettings& OXTFilesFileSettings(void)
 {
 	return s_files;
 }
 
-void MCFilesChangeFileType(MCStringRef p_value)
+void OXTFilesChangeFileType(OXTStringRef p_value)
 {
-	MCValueAssign(s_files . file_type, p_value);
+	OXTValueAssign(s_files . file_type, p_value);
 }
 
-void MCFilesChangeSerialControl(MCStringRef p_value)
+void OXTFilesChangeSerialControl(OXTStringRef p_value)
 {
-	MCValueAssign(s_files . serial_control, p_value);
+	OXTValueAssign(s_files . serial_control, p_value);
 }
 
-void MCFilesChangeTextLineEndings(intenum_t p_value)
+void OXTFilesChangeTextLineEndings(intenum_t p_value)
 {
 	s_files . text_line_endings = p_value;
 }
 
-MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
+OXTStringLineEndingStyle OXTFilesTextLineEndingStyle(void)
 {
 	switch (s_files . text_line_endings)
 	{
 		case 1:
-			return kMCStringLineEndingStyleLF;
+			return kOXTStringLineEndingStyleLF;
 		case 2:
-			return kMCStringLineEndingStyleCR;
+			return kOXTStringLineEndingStyleCR;
 		case 3:
-			return kMCStringLineEndingStyleCRLF;
+			return kOXTStringLineEndingStyleCRLF;
 		default:
-			return kMCStringLineEndingStyleLegacyNative;
+			return kOXTStringLineEndingStyleLegacyNative;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCProcessSettings& MCFilesProcessSettings(void)
+const OXTProcessSettings& OXTFilesProcessSettings(void)
 {
 	return s_processes;
 }
 
-void MCFilesChangeShellCommand(MCStringRef p_value)
+void OXTFilesChangeShellCommand(OXTStringRef p_value)
 {
-	MCValueAssign(s_processes . shell_command, p_value);
+	OXTValueAssign(s_processes . shell_command, p_value);
 }
 
-void MCFilesChangeHideConsoleWindows(bool p_value)
+void OXTFilesChangeHideConsoleWindows(bool p_value)
 {
 	s_processes . hide_console_windows = p_value;
 }
 
-void MCFilesChangeCloseEndedProcesses(bool p_value)
+void OXTFilesChangeCloseEndedProcesses(bool p_value)
 {
 	s_processes . close_ended_processes = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCFilesFileTypeOverride::MCFilesFileTypeOverride(MCStringRef p_type)
+OXTFilesFileTypeOverride::OXTFilesFileTypeOverride(OXTStringRef p_type)
 	: m_file_type(s_files . file_type)
 {
-	MCValueAssign(s_files . file_type, p_type);
+	OXTValueAssign(s_files . file_type, p_type);
 }
 
-MCFilesFileTypeOverride::~MCFilesFileTypeOverride(void)
+OXTFilesFileTypeOverride::~OXTFilesFileTypeOverride(void)
 {
 	Restore();
 }
 
-void MCFilesFileTypeOverride::Restore(void)
+void OXTFilesFileTypeOverride::Restore(void)
 {
 	if (*m_file_type == nil)
 		return;
-	MCValueAssign(s_files . file_type, *m_file_type);
+	OXTValueAssign(s_files . file_type, *m_file_type);
 	m_file_type . Reset();
 }
 

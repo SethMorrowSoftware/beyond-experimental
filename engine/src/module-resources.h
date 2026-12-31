@@ -14,11 +14,15 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MODULE_RESOURCES_H__
 #define __MODULE_RESOURCES_H__
 
 #include "foundation.h"
 
-bool MCResourceResolvePath(MCStringRef p_resource_name, MCStringRef &r_resource_path);
+bool OXTResourceResolvePath(OXTStringRef p_resource_name, OXTStringRef &r_resource_path);
 
 #endif//__MODULE_RESOURCES_H__

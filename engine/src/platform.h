@@ -19,23 +19,23 @@
    Seth Morrow (2026), Emily-Elizabeth Howard (2026) and Tom Perry (2026);
    its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_PLATFORM__
-#define __MC_PLATFORM__
+#ifndef __OXT_PLATFORM__
+#define __OXT_PLATFORM__
 
-#ifndef __MC_GLOBDEFS__
+#ifndef __OXT_GLOBDEFS__
 #include "globdefs.h"
 #endif
 
-#ifndef __MC_GRAPHICS__
+#ifndef __OXT_GRAPHICS__
 #include "graphics.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // COCOA-TODO: Remove external declaration.
-struct MCImageBitmap;
-struct MCColorSpaceInfo;
-enum MCSnapshotOutcome : uint32_t;
+struct OXTImageBitmap;
+struct OXTColorSpaceInfo;
+enum OXTSnapshotOutcome : uint32_t;
 
 template<typename T> struct array_t
 {
@@ -44,17 +44,17 @@ template<typename T> struct array_t
 };
 
 template <typename T>
-inline void MCPlatformArrayClear(array_t<T> &p_array)
+inline void OXTPlatformArrayClear(array_t<T> &p_array)
 {
-	MCMemoryDeleteArray(p_array.ptr);
+	OXTMemoryDeleteArray(p_array.ptr);
 	p_array.count = 0;
 	p_array.ptr = nil;
 }
 
 template <typename T>
-inline bool MCPlatformArrayCopy(const array_t<T> &p_src, array_t<T> &p_dst)
+inline bool OXTPlatformArrayCopy(const array_t<T> &p_src, array_t<T> &p_dst)
 {
-	if (!MCMemoryAllocateCopy(p_src.ptr, p_src.count * sizeof(T), p_dst.ptr))
+	if (!OXTMemoryAllocateCopy(p_src.ptr, p_src.count * sizeof(T), p_dst.ptr))
 		return false;
 
 	p_dst.count = p_src.count;
@@ -63,19 +63,19 @@ inline bool MCPlatformArrayCopy(const array_t<T> &p_src, array_t<T> &p_dst)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPlatformCallbackType
+enum OXTPlatformCallbackType
 {
-	kMCPlatformCallbackApplicationStartup,
-	kMCPlatformCallbackApplicationShutdown,
-	kMCPlatformCallbackApplicationShutdownRequest,
-	kMCPlatformCallbackApplicationSuspend,
-	kMCPlatformCallbackApplicationResume,
-	kMCPlatformCallbackApplicationRun,
+	kOXTPlatformCallbackApplicationStartup,
+	kOXTPlatformCallbackApplicationShutdown,
+	kOXTPlatformCallbackApplicationShutdownRequest,
+	kOXTPlatformCallbackApplicationSuspend,
+	kOXTPlatformCallbackApplicationResume,
+	kOXTPlatformCallbackApplicationRun,
 };
 
-struct MCPlatformCallback
+struct OXTPlatformCallback
 {
-	MCPlatformCallbackType type;
+	OXTPlatformCallbackType type;
 	union
 	{
 		union
@@ -112,364 +112,364 @@ struct MCPlatformCallback
 	};
 };
 
-void MCPlatformProcess(MCPlatformCallback& event);
+void OXTPlatformProcess(OXTPlatformCallback& event);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPlatformPropertyType
+enum OXTPlatformPropertyType
 {
-	kMCPlatformPropertyTypeUnknown,
+	kOXTPlatformPropertyTypeUnknown,
 	
-	kMCPlatformPropertyTypeBool,
-	kMCPlatformPropertyTypeUInt16,
-	kMCPlatformPropertyTypeInt32,
-	kMCPlatformPropertyTypeUInt32,
-	kMCPlatformPropertyTypeInt64,
-	kMCPlatformPropertyTypeUInt64,
-	kMCPlatformPropertyTypeFloat,
-	kMCPlatformPropertyTypeDouble,
-	kMCPlatformPropertyTypeRectangle,
-	kMCPlatformPropertyTypeColor,
+	kOXTPlatformPropertyTypeBool,
+	kOXTPlatformPropertyTypeUInt16,
+	kOXTPlatformPropertyTypeInt32,
+	kOXTPlatformPropertyTypeUInt32,
+	kOXTPlatformPropertyTypeInt64,
+	kOXTPlatformPropertyTypeUInt64,
+	kOXTPlatformPropertyTypeFloat,
+	kOXTPlatformPropertyTypeDouble,
+	kOXTPlatformPropertyTypeRectangle,
+	kOXTPlatformPropertyTypeColor,
 	
-	kMCPlatformPropertyTypeNativeCString,
-	kMCPlatformPropertyTypeMCString,
+	kOXTPlatformPropertyTypeNativeCString,
+	kOXTPlatformPropertyTypeOXTString,
 	
-	kMCPlatformPropertyTypeWindowStyle,
-	kMCPlatformPropertyTypeWindowMask,
+	kOXTPlatformPropertyTypeWindowStyle,
+	kOXTPlatformPropertyTypeWindowMask,
 	
-	kMCPlatformPropertyTypeMenuRef,
-	kMCPlatformPropertyTypeAccelerator,
-	kMCPlatformPropertyTypeMenuItemHighlight,
-	kMCPlatformPropertyTypeMenuItemAction,
-	kMCPlatformPropertyTypeCursorImageSupport,
+	kOXTPlatformPropertyTypeMenuRef,
+	kOXTPlatformPropertyTypeAccelerator,
+	kOXTPlatformPropertyTypeMenuItemHighlight,
+	kOXTPlatformPropertyTypeMenuItemAction,
+	kOXTPlatformPropertyTypeCursorImageSupport,
 	
-	kMCPlatformPropertyTypePlayerMediaTypes,
-	kMCPlatformPropertyTypePlayerQTVRConstraints,
+	kOXTPlatformPropertyTypePlayerMediaTypes,
+	kOXTPlatformPropertyTypePlayerQTVRConstraints,
 	
-	kMCPlatformPropertyTypeCursorRef,
+	kOXTPlatformPropertyTypeCursorRef,
     
-    kMCPlatformPropertyTypeUInt32Array,
-	kMCPlatformPropertyTypeUInt64Array,
+    kOXTPlatformPropertyTypeUInt32Array,
+	kOXTPlatformPropertyTypeUInt64Array,
 	
-	kMCPlatformPropertyTypePointer,
+	kOXTPlatformPropertyTypePointer,
     
-    kMCPlatformPropertyType_Last,
+    kOXTPlatformPropertyType_Last,
 };
 
 // The lower 21-bits hold a codepoint, the upper bits hold modifiers. Some
 // codepoint values are specific to accelerators and represent non-printing
 // keys.
-typedef uint32_t MCPlatformAccelerator;
+typedef uint32_t OXTPlatformAccelerator;
 enum
 {
-	kMCPlatformAcceleratorNone,
+	kOXTPlatformAcceleratorNone,
 	
-	kMCPlatformAcceleratorTabKey = 0x0009,
-	kMCPlatformAcceleratorBackspaceKey = 0x0008,
-	kMCPlatformAcceleratorReturnKey = 0x000d,
-	kMCPlatformAcceleratorEnterKey = 0x0003,
-	kMCPlatformAcceleratorBackTabKey = 0x0019,
-	kMCPlatformAcceleratorDeleteKey = 0x007f,
+	kOXTPlatformAcceleratorTabKey = 0x0009,
+	kOXTPlatformAcceleratorBackspaceKey = 0x0008,
+	kOXTPlatformAcceleratorReturnKey = 0x000d,
+	kOXTPlatformAcceleratorEnterKey = 0x0003,
+	kOXTPlatformAcceleratorBackTabKey = 0x0019,
+	kOXTPlatformAcceleratorDeleteKey = 0x007f,
 	
-	kMCPlatformAcceleratorUpArrowKey = 0xF700,
-	kMCPlatformAcceleratorDownArrowKey = 0xF701,
-	kMCPlatformAcceleratorLeftArrowKey = 0xF702,
-	kMCPlatformAcceleratorRightArrowKey = 0xF703,
-	kMCPlatformAcceleratorF1Key = 0xF704,
-	kMCPlatformAcceleratorF2Key = 0xF705,
-	kMCPlatformAcceleratorF3Key = 0xF706,
-	kMCPlatformAcceleratorF4Key = 0xF707,
-	kMCPlatformAcceleratorF5Key = 0xF708,
-	kMCPlatformAcceleratorF6Key = 0xF709,
-	kMCPlatformAcceleratorF7Key = 0xF70A,
-	kMCPlatformAcceleratorF8Key = 0xF70B,
-	kMCPlatformAcceleratorF9Key = 0xF70C,
-	kMCPlatformAcceleratorF10Key = 0xF70D,
-	kMCPlatformAcceleratorF11Key = 0xF70E,
-	kMCPlatformAcceleratorF12Key = 0xF70F,
-	kMCPlatformAcceleratorF13Key = 0xF710,
-	kMCPlatformAcceleratorF14Key = 0xF711,
-	kMCPlatformAcceleratorF15Key = 0xF712,
-	kMCPlatformAcceleratorF16Key = 0xF713,
-	kMCPlatformAcceleratorF17Key = 0xF714,
-	kMCPlatformAcceleratorF18Key = 0xF715,
-	kMCPlatformAcceleratorF19Key = 0xF716,
-	kMCPlatformAcceleratorF20Key = 0xF717,
-	kMCPlatformAcceleratorF21Key = 0xF718,
-	kMCPlatformAcceleratorF22Key = 0xF719,
-	kMCPlatformAcceleratorF23Key = 0xF71A,
-	kMCPlatformAcceleratorF24Key = 0xF71B,
-	kMCPlatformAcceleratorF25Key = 0xF71C,
-	kMCPlatformAcceleratorF26Key = 0xF71D,
-	kMCPlatformAcceleratorF27Key = 0xF71E,
-	kMCPlatformAcceleratorF28Key = 0xF71F,
-	kMCPlatformAcceleratorF29Key = 0xF720,
-	kMCPlatformAcceleratorF30Key = 0xF721,
-	kMCPlatformAcceleratorF31Key = 0xF722,
-	kMCPlatformAcceleratorF32Key = 0xF723,
-	kMCPlatformAcceleratorF33Key = 0xF724,
-	kMCPlatformAcceleratorF34Key = 0xF725,
-	kMCPlatformAcceleratorF35Key = 0xF726,
-	kMCPlatformAcceleratorInsertKey = 0xF727,
-	//kMCPlatformAcceleratorDeleteKey = 0xF728,
-	kMCPlatformAcceleratorHomeKey = 0xF729,
-	kMCPlatformAcceleratorBeginKey = 0xF72A,
-	kMCPlatformAcceleratorEndKey = 0xF72B,
-	kMCPlatformAcceleratorPageUpKey = 0xF72C,
-	kMCPlatformAcceleratorPageDownKey = 0xF72D,
-	kMCPlatformAcceleratorPrintScreenKey = 0xF72E,
-	kMCPlatformAcceleratorScrollLockKey = 0xF72F,
-	kMCPlatformAcceleratorPauseKey = 0xF730,
-	kMCPlatformAcceleratorSysReqKey = 0xF731,
-	kMCPlatformAcceleratorBreakKey = 0xF732,
-	kMCPlatformAcceleratorResetKey = 0xF733,
-	kMCPlatformAcceleratorStopKey = 0xF734,
-	kMCPlatformAcceleratorMenuKey = 0xF735,
-	kMCPlatformAcceleratorUserKey = 0xF736,
-	kMCPlatformAcceleratorSystemKey = 0xF737,
-	kMCPlatformAcceleratorPrintKey = 0xF738,
-	kMCPlatformAcceleratorClearLineKey = 0xF739,
-	kMCPlatformAcceleratorClearDisplayKey = 0xF73A,
-	kMCPlatformAcceleratorInsertLineKey = 0xF73B,
-	kMCPlatformAcceleratorDeleteLineKey = 0xF73C,
-	kMCPlatformAcceleratorInsertCharKey = 0xF73D,
-	//kMCPlatformAcceleratorDeleteCharKey = 0xF73E,
-	kMCPlatformAcceleratorPrevKey = 0xF73F,
-	kMCPlatformAcceleratorNextKey = 0xF740,
-	kMCPlatformAcceleratorSelectKey = 0xF741,
-	kMCPlatformAcceleratorExecuteKey = 0xF742,
-	kMCPlatformAcceleratorUndoKey = 0xF743,
-	kMCPlatformAcceleratorRedoKey = 0xF744,
-	kMCPlatformAcceleratorFindKey = 0xF745,
-	kMCPlatformAcceleratorHelpKey = 0xF746,
-	kMCPlatformAcceleratorModeSwitchKey = 0xF747,
+	kOXTPlatformAcceleratorUpArrowKey = 0xF700,
+	kOXTPlatformAcceleratorDownArrowKey = 0xF701,
+	kOXTPlatformAcceleratorLeftArrowKey = 0xF702,
+	kOXTPlatformAcceleratorRightArrowKey = 0xF703,
+	kOXTPlatformAcceleratorF1Key = 0xF704,
+	kOXTPlatformAcceleratorF2Key = 0xF705,
+	kOXTPlatformAcceleratorF3Key = 0xF706,
+	kOXTPlatformAcceleratorF4Key = 0xF707,
+	kOXTPlatformAcceleratorF5Key = 0xF708,
+	kOXTPlatformAcceleratorF6Key = 0xF709,
+	kOXTPlatformAcceleratorF7Key = 0xF70A,
+	kOXTPlatformAcceleratorF8Key = 0xF70B,
+	kOXTPlatformAcceleratorF9Key = 0xF70C,
+	kOXTPlatformAcceleratorF10Key = 0xF70D,
+	kOXTPlatformAcceleratorF11Key = 0xF70E,
+	kOXTPlatformAcceleratorF12Key = 0xF70F,
+	kOXTPlatformAcceleratorF13Key = 0xF710,
+	kOXTPlatformAcceleratorF14Key = 0xF711,
+	kOXTPlatformAcceleratorF15Key = 0xF712,
+	kOXTPlatformAcceleratorF16Key = 0xF713,
+	kOXTPlatformAcceleratorF17Key = 0xF714,
+	kOXTPlatformAcceleratorF18Key = 0xF715,
+	kOXTPlatformAcceleratorF19Key = 0xF716,
+	kOXTPlatformAcceleratorF20Key = 0xF717,
+	kOXTPlatformAcceleratorF21Key = 0xF718,
+	kOXTPlatformAcceleratorF22Key = 0xF719,
+	kOXTPlatformAcceleratorF23Key = 0xF71A,
+	kOXTPlatformAcceleratorF24Key = 0xF71B,
+	kOXTPlatformAcceleratorF25Key = 0xF71C,
+	kOXTPlatformAcceleratorF26Key = 0xF71D,
+	kOXTPlatformAcceleratorF27Key = 0xF71E,
+	kOXTPlatformAcceleratorF28Key = 0xF71F,
+	kOXTPlatformAcceleratorF29Key = 0xF720,
+	kOXTPlatformAcceleratorF30Key = 0xF721,
+	kOXTPlatformAcceleratorF31Key = 0xF722,
+	kOXTPlatformAcceleratorF32Key = 0xF723,
+	kOXTPlatformAcceleratorF33Key = 0xF724,
+	kOXTPlatformAcceleratorF34Key = 0xF725,
+	kOXTPlatformAcceleratorF35Key = 0xF726,
+	kOXTPlatformAcceleratorInsertKey = 0xF727,
+	//kOXTPlatformAcceleratorDeleteKey = 0xF728,
+	kOXTPlatformAcceleratorHomeKey = 0xF729,
+	kOXTPlatformAcceleratorBeginKey = 0xF72A,
+	kOXTPlatformAcceleratorEndKey = 0xF72B,
+	kOXTPlatformAcceleratorPageUpKey = 0xF72C,
+	kOXTPlatformAcceleratorPageDownKey = 0xF72D,
+	kOXTPlatformAcceleratorPrintScreenKey = 0xF72E,
+	kOXTPlatformAcceleratorScrollLockKey = 0xF72F,
+	kOXTPlatformAcceleratorPauseKey = 0xF730,
+	kOXTPlatformAcceleratorSysReqKey = 0xF731,
+	kOXTPlatformAcceleratorBreakKey = 0xF732,
+	kOXTPlatformAcceleratorResetKey = 0xF733,
+	kOXTPlatformAcceleratorStopKey = 0xF734,
+	kOXTPlatformAcceleratorMenuKey = 0xF735,
+	kOXTPlatformAcceleratorUserKey = 0xF736,
+	kOXTPlatformAcceleratorSystemKey = 0xF737,
+	kOXTPlatformAcceleratorPrintKey = 0xF738,
+	kOXTPlatformAcceleratorClearLineKey = 0xF739,
+	kOXTPlatformAcceleratorClearDisplayKey = 0xF73A,
+	kOXTPlatformAcceleratorInsertLineKey = 0xF73B,
+	kOXTPlatformAcceleratorDeleteLineKey = 0xF73C,
+	kOXTPlatformAcceleratorInsertCharKey = 0xF73D,
+	//kOXTPlatformAcceleratorDeleteCharKey = 0xF73E,
+	kOXTPlatformAcceleratorPrevKey = 0xF73F,
+	kOXTPlatformAcceleratorNextKey = 0xF740,
+	kOXTPlatformAcceleratorSelectKey = 0xF741,
+	kOXTPlatformAcceleratorExecuteKey = 0xF742,
+	kOXTPlatformAcceleratorUndoKey = 0xF743,
+	kOXTPlatformAcceleratorRedoKey = 0xF744,
+	kOXTPlatformAcceleratorFindKey = 0xF745,
+	kOXTPlatformAcceleratorHelpKey = 0xF746,
+	kOXTPlatformAcceleratorModeSwitchKey = 0xF747,
 
-	kMCPlatformAcceleratorKeyMask = 0x1ffff,
+	kOXTPlatformAcceleratorKeyMask = 0x1ffff,
 	
-	kMCPlatformAcceleratorWithShift = 1 << 22,
-	kMCPlatformAcceleratorWithControl = 1 << 23,
-	kMCPlatformAcceleratorWithAlt = 1 << 24,
-	kMCPlatformAcceleratorWithOption = kMCPlatformAcceleratorWithAlt,
-	kMCPlatformAcceleratorWithMeta = 1 << 25,
-	kMCPlatformAcceleratorWithCommand = kMCPlatformAcceleratorWithMeta,
+	kOXTPlatformAcceleratorWithShift = 1 << 22,
+	kOXTPlatformAcceleratorWithControl = 1 << 23,
+	kOXTPlatformAcceleratorWithAlt = 1 << 24,
+	kOXTPlatformAcceleratorWithOption = kOXTPlatformAcceleratorWithAlt,
+	kOXTPlatformAcceleratorWithMeta = 1 << 25,
+	kOXTPlatformAcceleratorWithCommand = kOXTPlatformAcceleratorWithMeta,
 };
 
-typedef uint32_t MCPlatformModifiers;
+typedef uint32_t OXTPlatformModifiers;
 enum
 {
-	kMCPlatformModifierShift = 1 << 0,
-	kMCPlatformModifierControl = 1 << 1,
-	kMCPlatformModifierAlt = 1 << 2,
-	kMCPlatformModifierOption = kMCPlatformModifierAlt,
-	kMCPlatformModifierMeta = 1 << 3,
-	kMCPlatformModifierCommand = kMCPlatformModifierMeta,
-	kMCPlatformModifierCapsLock = 1 << 4,
+	kOXTPlatformModifierShift = 1 << 0,
+	kOXTPlatformModifierControl = 1 << 1,
+	kOXTPlatformModifierAlt = 1 << 2,
+	kOXTPlatformModifierOption = kOXTPlatformModifierAlt,
+	kOXTPlatformModifierMeta = 1 << 3,
+	kOXTPlatformModifierCommand = kOXTPlatformModifierMeta,
+	kOXTPlatformModifierCapsLock = 1 << 4,
 };
 
-enum MCPlatformCursorImageSupport
+enum OXTPlatformCursorImageSupport
 {
-	kMCPlatformCursorImageSupportMonochrome,
-	kMCPlatformCursorImageSupportBilevel,
-	kMCPlatformCursorImageSupportColor,
-	kMCPlatformCursorImageSupportAlpha,
+	kOXTPlatformCursorImageSupportMonochrome,
+	kOXTPlatformCursorImageSupportBilevel,
+	kOXTPlatformCursorImageSupportColor,
+	kOXTPlatformCursorImageSupportAlpha,
 };
 
-typedef uint32_t MCPlatformEventMask;
+typedef uint32_t OXTPlatformEventMask;
 enum
 {
-	kMCPlatformEventMouseDown = 1 << 0,
-	kMCPlatformEventMouseUp = 1 << 1,
-	kMCPlatformEventKeyDown = 1 << 2,
-	kMCPlatformEventKeyUp = 1 << 3,
+	kOXTPlatformEventMouseDown = 1 << 0,
+	kOXTPlatformEventMouseUp = 1 << 1,
+	kOXTPlatformEventKeyDown = 1 << 2,
+	kOXTPlatformEventKeyUp = 1 << 3,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef uint32_t MCPlatformKeyCode;
+typedef uint32_t OXTPlatformKeyCode;
 enum
 {
-	kMCPlatformKeyCodeUndefined		= 0x0000,
+	kOXTPlatformKeyCodeUndefined		= 0x0000,
 	
-	kMCPlatformKeyCodeSpace			= 0x0020,
-	kMCPlatformKeyCodeQuote			= 0x0027,
-	kMCPlatformKeyCodeComma			= 0x002C,
-	kMCPlatformKeyCodeMinus			= 0x002D,
-	kMCPlatformKeyCodePeriod		= 0x002E,
-	kMCPlatformKeyCodeSlash			= 0x002F,
+	kOXTPlatformKeyCodeSpace			= 0x0020,
+	kOXTPlatformKeyCodeQuote			= 0x0027,
+	kOXTPlatformKeyCodeComma			= 0x002C,
+	kOXTPlatformKeyCodeMinus			= 0x002D,
+	kOXTPlatformKeyCodePeriod		= 0x002E,
+	kOXTPlatformKeyCodeSlash			= 0x002F,
 	
-	kMCPlatformKeyCode0				= 0x0030,
-	kMCPlatformKeyCode1				= 0x0031,
-	kMCPlatformKeyCode2				= 0x0032,
-	kMCPlatformKeyCode3				= 0x0033,
-	kMCPlatformKeyCode4				= 0x0034,
-	kMCPlatformKeyCode5				= 0x0035,
-	kMCPlatformKeyCode6				= 0x0036,
-	kMCPlatformKeyCode7				= 0x0037,
-	kMCPlatformKeyCode8				= 0x0038,
-	kMCPlatformKeyCode9				= 0x0039,
+	kOXTPlatformKeyCode0				= 0x0030,
+	kOXTPlatformKeyCode1				= 0x0031,
+	kOXTPlatformKeyCode2				= 0x0032,
+	kOXTPlatformKeyCode3				= 0x0033,
+	kOXTPlatformKeyCode4				= 0x0034,
+	kOXTPlatformKeyCode5				= 0x0035,
+	kOXTPlatformKeyCode6				= 0x0036,
+	kOXTPlatformKeyCode7				= 0x0037,
+	kOXTPlatformKeyCode8				= 0x0038,
+	kOXTPlatformKeyCode9				= 0x0039,
 	
-	kMCPlatformKeyCodeSemicolon		= 0x003B,
-	kMCPlatformKeyCodeEqual			= 0x003D,
+	kOXTPlatformKeyCodeSemicolon		= 0x003B,
+	kOXTPlatformKeyCodeEqual			= 0x003D,
 	
-	kMCPlatformKeyCodeA				= 0x0041,
-	kMCPlatformKeyCodeB				= 0x0042,
-	kMCPlatformKeyCodeC				= 0x0043,
-	kMCPlatformKeyCodeD				= 0x0044,
-	kMCPlatformKeyCodeE				= 0x0045,
-	kMCPlatformKeyCodeF				= 0x0046,
-	kMCPlatformKeyCodeG				= 0x0047,
-	kMCPlatformKeyCodeH				= 0x0048,
-	kMCPlatformKeyCodeI				= 0x0049,
-	kMCPlatformKeyCodeJ				= 0x004A,
-	kMCPlatformKeyCodeK				= 0x004B,
-	kMCPlatformKeyCodeL				= 0x004C,
-	kMCPlatformKeyCodeM				= 0x004D,
-	kMCPlatformKeyCodeN				= 0x004E,
-	kMCPlatformKeyCodeO				= 0x004F,
-	kMCPlatformKeyCodeP				= 0x0050,
-	kMCPlatformKeyCodeQ				= 0x0051,
-	kMCPlatformKeyCodeR				= 0x0052,
-	kMCPlatformKeyCodeS				= 0x0053,
-	kMCPlatformKeyCodeT				= 0x0054,
-	kMCPlatformKeyCodeU				= 0x0055,
-	kMCPlatformKeyCodeV				= 0x0056,
-	kMCPlatformKeyCodeW				= 0x0057,
-	kMCPlatformKeyCodeX				= 0x0058,
-	kMCPlatformKeyCodeY				= 0x0059,
-	kMCPlatformKeyCodeZ				= 0x005A,
+	kOXTPlatformKeyCodeA				= 0x0041,
+	kOXTPlatformKeyCodeB				= 0x0042,
+	kOXTPlatformKeyCodeC				= 0x0043,
+	kOXTPlatformKeyCodeD				= 0x0044,
+	kOXTPlatformKeyCodeE				= 0x0045,
+	kOXTPlatformKeyCodeF				= 0x0046,
+	kOXTPlatformKeyCodeG				= 0x0047,
+	kOXTPlatformKeyCodeH				= 0x0048,
+	kOXTPlatformKeyCodeI				= 0x0049,
+	kOXTPlatformKeyCodeJ				= 0x004A,
+	kOXTPlatformKeyCodeK				= 0x004B,
+	kOXTPlatformKeyCodeL				= 0x004C,
+	kOXTPlatformKeyCodeM				= 0x004D,
+	kOXTPlatformKeyCodeN				= 0x004E,
+	kOXTPlatformKeyCodeO				= 0x004F,
+	kOXTPlatformKeyCodeP				= 0x0050,
+	kOXTPlatformKeyCodeQ				= 0x0051,
+	kOXTPlatformKeyCodeR				= 0x0052,
+	kOXTPlatformKeyCodeS				= 0x0053,
+	kOXTPlatformKeyCodeT				= 0x0054,
+	kOXTPlatformKeyCodeU				= 0x0055,
+	kOXTPlatformKeyCodeV				= 0x0056,
+	kOXTPlatformKeyCodeW				= 0x0057,
+	kOXTPlatformKeyCodeX				= 0x0058,
+	kOXTPlatformKeyCodeY				= 0x0059,
+	kOXTPlatformKeyCodeZ				= 0x005A,
 	
-	kMCPlatformKeyCodeLeftBracket	= 0x005B,
-	kMCPlatformKeyCodeBackslash		= 0x005C,
-	kMCPlatformKeyCodeRightBracket	= 0x005D,
+	kOXTPlatformKeyCodeLeftBracket	= 0x005B,
+	kOXTPlatformKeyCodeBackslash		= 0x005C,
+	kOXTPlatformKeyCodeRightBracket	= 0x005D,
 	
-	kMCPlatformKeyCodeGrave			= 0x0060,
+	kOXTPlatformKeyCodeGrave			= 0x0060,
 	
-	kMCPlatformKeyCodeISOSection	= 0x00A7,
+	kOXTPlatformKeyCodeISOSection	= 0x00A7,
 	
-	kMCPlatformKeyCodeBackspace		= 0xff08,
-	kMCPlatformKeyCodeTab			= 0xff09,
-	kMCPlatformKeyCodeLinefeed		= 0xff0a,
-	kMCPlatformKeyCodeClear			= 0xff0b,
+	kOXTPlatformKeyCodeBackspace		= 0xff08,
+	kOXTPlatformKeyCodeTab			= 0xff09,
+	kOXTPlatformKeyCodeLinefeed		= 0xff0a,
+	kOXTPlatformKeyCodeClear			= 0xff0b,
 	
-	kMCPlatformKeyCodeReturn		= 0xff0d,
+	kOXTPlatformKeyCodeReturn		= 0xff0d,
 	
-	kMCPlatformKeyCodePause			= 0xff13,
-	kMCPlatformKeyCodeScrollLock	= 0xff14,
-	kMCPlatformKeyCodeSysReq		= 0xff15,
-	kMCPlatformKeyCodeEscape		= 0xff1b,
+	kOXTPlatformKeyCodePause			= 0xff13,
+	kOXTPlatformKeyCodeScrollLock	= 0xff14,
+	kOXTPlatformKeyCodeSysReq		= 0xff15,
+	kOXTPlatformKeyCodeEscape		= 0xff1b,
 	
-	kMCPlatformKeyCodeHome			= 0xff50,
-	kMCPlatformKeyCodeLeft			= 0xff51,
-	kMCPlatformKeyCodeUp			= 0xff52,
-	kMCPlatformKeyCodeRight			= 0xff53,
-	kMCPlatformKeyCodeDown			= 0xff54,
-	kMCPlatformKeyCodePrevious		= 0xff55,
-	kMCPlatformKeyCodeNext			= 0xff56,
-	kMCPlatformKeyCodeEnd			= 0xff57,
-	kMCPlatformKeyCodeBegin			= 0xff58, 
+	kOXTPlatformKeyCodeHome			= 0xff50,
+	kOXTPlatformKeyCodeLeft			= 0xff51,
+	kOXTPlatformKeyCodeUp			= 0xff52,
+	kOXTPlatformKeyCodeRight			= 0xff53,
+	kOXTPlatformKeyCodeDown			= 0xff54,
+	kOXTPlatformKeyCodePrevious		= 0xff55,
+	kOXTPlatformKeyCodeNext			= 0xff56,
+	kOXTPlatformKeyCodeEnd			= 0xff57,
+	kOXTPlatformKeyCodeBegin			= 0xff58, 
 	
-	kMCPlatformKeyCodeSelect		= 0xff60,
-	kMCPlatformKeyCodePrint			= 0xff61,
-	kMCPlatformKeyCodeExecute		= 0xff62,
-	kMCPlatformKeyCodeInsert		= 0xff63,
+	kOXTPlatformKeyCodeSelect		= 0xff60,
+	kOXTPlatformKeyCodePrint			= 0xff61,
+	kOXTPlatformKeyCodeExecute		= 0xff62,
+	kOXTPlatformKeyCodeInsert		= 0xff63,
 	
-	kMCPlatformKeyCodeUndo			= 0xff65,
-	kMCPlatformKeyCodeRedo			= 0xff66,
-	kMCPlatformKeyCodeMenu			= 0xff67,
-	kMCPlatformKeyCodeFind			= 0xff68,
-	kMCPlatformKeyCodeCancel		= 0xff69,
-	kMCPlatformKeyCodeHelp			= 0xff6a,
-	kMCPlatformKeyCodeBreak			= 0xff6b,
+	kOXTPlatformKeyCodeUndo			= 0xff65,
+	kOXTPlatformKeyCodeRedo			= 0xff66,
+	kOXTPlatformKeyCodeMenu			= 0xff67,
+	kOXTPlatformKeyCodeFind			= 0xff68,
+	kOXTPlatformKeyCodeCancel		= 0xff69,
+	kOXTPlatformKeyCodeHelp			= 0xff6a,
+	kOXTPlatformKeyCodeBreak			= 0xff6b,
 	
-	kMCPlatformKeyCodeModeSwitch	= 0xff7e,
-	kMCPlatformKeyCodeNumLock		= 0xff7f,
+	kOXTPlatformKeyCodeModeSwitch	= 0xff7e,
+	kOXTPlatformKeyCodeNumLock		= 0xff7f,
 	
-	kMCPlatformKeyCodeKeypadSpace	= 0xff80,
-	kMCPlatformKeyCodeKeypadTab		= 0xff89,
-	kMCPlatformKeyCodeKeypadEnter	= 0xff8D,
-	kMCPlatformKeyCodeKeypadF1		= 0xff91,
-	kMCPlatformKeyCodeKeypadF2		= 0xff92,
-	kMCPlatformKeyCodeKeypadMultiply	= 0xFFAA,
-	kMCPlatformKeyCodeKeypadAdd		= 0xFFAB,
-	kMCPlatformKeyCodeKeypadSeparator	= 0xFFAC,
-	kMCPlatformKeyCodeKeypadSubtract	= 0xFFAD,
-	kMCPlatformKeyCodeKeypadDecimal	= 0xFFAE,
-	kMCPlatformKeyCodeKeypadDivide	= 0xFFAF,
-	kMCPlatformKeyCodeKeypad0		= 0xFFB0,
-	kMCPlatformKeyCodeKeypad1		= 0xFFB1,
-	kMCPlatformKeyCodeKeypad2		= 0xFFB2,
-	kMCPlatformKeyCodeKeypad3		= 0xFFB3,
-	kMCPlatformKeyCodeKeypad4		= 0xFFB4,
-	kMCPlatformKeyCodeKeypad5		= 0xFFB5,
-	kMCPlatformKeyCodeKeypad6		= 0xFFB6,
-	kMCPlatformKeyCodeKeypad7		= 0xFFB7,
-	kMCPlatformKeyCodeKeypad8		= 0xFFB8,
-	kMCPlatformKeyCodeKeypad9		= 0xFFB9,
-	kMCPlatformKeyCodeKeypadEqual	= 0xFFBD,
+	kOXTPlatformKeyCodeKeypadSpace	= 0xff80,
+	kOXTPlatformKeyCodeKeypadTab		= 0xff89,
+	kOXTPlatformKeyCodeKeypadEnter	= 0xff8D,
+	kOXTPlatformKeyCodeKeypadF1		= 0xff91,
+	kOXTPlatformKeyCodeKeypadF2		= 0xff92,
+	kOXTPlatformKeyCodeKeypadMultiply	= 0xFFAA,
+	kOXTPlatformKeyCodeKeypadAdd		= 0xFFAB,
+	kOXTPlatformKeyCodeKeypadSeparator	= 0xFFAC,
+	kOXTPlatformKeyCodeKeypadSubtract	= 0xFFAD,
+	kOXTPlatformKeyCodeKeypadDecimal	= 0xFFAE,
+	kOXTPlatformKeyCodeKeypadDivide	= 0xFFAF,
+	kOXTPlatformKeyCodeKeypad0		= 0xFFB0,
+	kOXTPlatformKeyCodeKeypad1		= 0xFFB1,
+	kOXTPlatformKeyCodeKeypad2		= 0xFFB2,
+	kOXTPlatformKeyCodeKeypad3		= 0xFFB3,
+	kOXTPlatformKeyCodeKeypad4		= 0xFFB4,
+	kOXTPlatformKeyCodeKeypad5		= 0xFFB5,
+	kOXTPlatformKeyCodeKeypad6		= 0xFFB6,
+	kOXTPlatformKeyCodeKeypad7		= 0xFFB7,
+	kOXTPlatformKeyCodeKeypad8		= 0xFFB8,
+	kOXTPlatformKeyCodeKeypad9		= 0xFFB9,
+	kOXTPlatformKeyCodeKeypadEqual	= 0xFFBD,
 	
-	kMCPlatformKeyCodeF1			= 0xFFBE,
-	kMCPlatformKeyCodeF2			= 0xFFBF,
-	kMCPlatformKeyCodeF3			= 0xFFC0,
-	kMCPlatformKeyCodeF4			= 0xFFC1,
-	kMCPlatformKeyCodeF5			= 0xFFC2,
-	kMCPlatformKeyCodeF6			= 0xFFC3,
-	kMCPlatformKeyCodeF7			= 0xFFC4,
-	kMCPlatformKeyCodeF8			= 0xFFC5,
-	kMCPlatformKeyCodeF9			= 0xFFC6,
-	kMCPlatformKeyCodeF10			= 0xFFC7,
-	kMCPlatformKeyCodeF11			= 0xFFC8,
-	kMCPlatformKeyCodeF12			= 0xFFC9,
-	kMCPlatformKeyCodeF13			= 0xFFCA,
-	kMCPlatformKeyCodeF14			= 0xFFCB,
-	kMCPlatformKeyCodeF15			= 0xFFCC,
-	kMCPlatformKeyCodeF16			= 0xFFCD,
-	kMCPlatformKeyCodeF17			= 0xFFCE,
-	kMCPlatformKeyCodeF18			= 0xFFCF,
-	kMCPlatformKeyCodeF19			= 0xFFD0,
-	kMCPlatformKeyCodeF20			= 0xFFD1,
-	kMCPlatformKeyCodeF21			= 0xFFD2,
-	kMCPlatformKeyCodeF22			= 0xFFD3,
-	kMCPlatformKeyCodeF23			= 0xFFD4,
-	kMCPlatformKeyCodeF24			= 0xFFD5,
-	kMCPlatformKeyCodeF25			= 0xFFD6,
-	kMCPlatformKeyCodeF26			= 0xFFD7,
-	kMCPlatformKeyCodeF27			= 0xFFD8,
-	kMCPlatformKeyCodeF28			= 0xFFD9,
-	kMCPlatformKeyCodeF29			= 0xFFDA,
-	kMCPlatformKeyCodeF30			= 0xFFDB,
-	kMCPlatformKeyCodeF31			= 0xFFDC,
-	kMCPlatformKeyCodeF32			= 0xFFDD,
-	kMCPlatformKeyCodeF33			= 0xFFDE,
-	kMCPlatformKeyCodeF34			= 0xFFDF,
-	kMCPlatformKeyCodeF35			= 0xFFE0,
+	kOXTPlatformKeyCodeF1			= 0xFFBE,
+	kOXTPlatformKeyCodeF2			= 0xFFBF,
+	kOXTPlatformKeyCodeF3			= 0xFFC0,
+	kOXTPlatformKeyCodeF4			= 0xFFC1,
+	kOXTPlatformKeyCodeF5			= 0xFFC2,
+	kOXTPlatformKeyCodeF6			= 0xFFC3,
+	kOXTPlatformKeyCodeF7			= 0xFFC4,
+	kOXTPlatformKeyCodeF8			= 0xFFC5,
+	kOXTPlatformKeyCodeF9			= 0xFFC6,
+	kOXTPlatformKeyCodeF10			= 0xFFC7,
+	kOXTPlatformKeyCodeF11			= 0xFFC8,
+	kOXTPlatformKeyCodeF12			= 0xFFC9,
+	kOXTPlatformKeyCodeF13			= 0xFFCA,
+	kOXTPlatformKeyCodeF14			= 0xFFCB,
+	kOXTPlatformKeyCodeF15			= 0xFFCC,
+	kOXTPlatformKeyCodeF16			= 0xFFCD,
+	kOXTPlatformKeyCodeF17			= 0xFFCE,
+	kOXTPlatformKeyCodeF18			= 0xFFCF,
+	kOXTPlatformKeyCodeF19			= 0xFFD0,
+	kOXTPlatformKeyCodeF20			= 0xFFD1,
+	kOXTPlatformKeyCodeF21			= 0xFFD2,
+	kOXTPlatformKeyCodeF22			= 0xFFD3,
+	kOXTPlatformKeyCodeF23			= 0xFFD4,
+	kOXTPlatformKeyCodeF24			= 0xFFD5,
+	kOXTPlatformKeyCodeF25			= 0xFFD6,
+	kOXTPlatformKeyCodeF26			= 0xFFD7,
+	kOXTPlatformKeyCodeF27			= 0xFFD8,
+	kOXTPlatformKeyCodeF28			= 0xFFD9,
+	kOXTPlatformKeyCodeF29			= 0xFFDA,
+	kOXTPlatformKeyCodeF30			= 0xFFDB,
+	kOXTPlatformKeyCodeF31			= 0xFFDC,
+	kOXTPlatformKeyCodeF32			= 0xFFDD,
+	kOXTPlatformKeyCodeF33			= 0xFFDE,
+	kOXTPlatformKeyCodeF34			= 0xFFDF,
+	kOXTPlatformKeyCodeF35			= 0xFFE0,
 	
-	kMCPlatformKeyCodeLeftShift		= 0xffe1,
-	kMCPlatformKeyCodeRightShift	= 0xffe2,
-	kMCPlatformKeyCodeLeftControl	= 0xffe3,
-	kMCPlatformKeyCodeRightControl	= 0xffe4,
-	kMCPlatformKeyCodeCapsLock		= 0xffe5,
-	kMCPlatformKeyCodeShiftLock		= 0xffe6,
-	kMCPlatformKeyCodeLeftMeta		= 0xffe7, // Command key on mac
-	kMCPlatformKeyCodeLeftCommand	= kMCPlatformKeyCodeLeftMeta,
-	kMCPlatformKeyCodeRightMeta		= 0xffe8, // Command key on mac
-	kMCPlatformKeyCodeRightCommand	= kMCPlatformKeyCodeRightMeta,
-	kMCPlatformKeyCodeLeftAlt		= 0xffe9, // Option key on mac
-	kMCPlatformKeyCodeLeftOption	= kMCPlatformKeyCodeLeftAlt,
-	kMCPlatformKeyCodeRightAlt		= 0xffea, // Option key on mac
-	kMCPlatformKeyCodeRightOption	= kMCPlatformKeyCodeRightAlt,
+	kOXTPlatformKeyCodeLeftShift		= 0xffe1,
+	kOXTPlatformKeyCodeRightShift	= 0xffe2,
+	kOXTPlatformKeyCodeLeftControl	= 0xffe3,
+	kOXTPlatformKeyCodeRightControl	= 0xffe4,
+	kOXTPlatformKeyCodeCapsLock		= 0xffe5,
+	kOXTPlatformKeyCodeShiftLock		= 0xffe6,
+	kOXTPlatformKeyCodeLeftMeta		= 0xffe7, // Command key on mac
+	kOXTPlatformKeyCodeLeftCommand	= kOXTPlatformKeyCodeLeftMeta,
+	kOXTPlatformKeyCodeRightMeta		= 0xffe8, // Command key on mac
+	kOXTPlatformKeyCodeRightCommand	= kOXTPlatformKeyCodeRightMeta,
+	kOXTPlatformKeyCodeLeftAlt		= 0xffe9, // Option key on mac
+	kOXTPlatformKeyCodeLeftOption	= kOXTPlatformKeyCodeLeftAlt,
+	kOXTPlatformKeyCodeRightAlt		= 0xffea, // Option key on mac
+	kOXTPlatformKeyCodeRightOption	= kOXTPlatformKeyCodeRightAlt,
 	
 	// COCOA-TODO: Do these key codes need to be mapped?
-	kMCPlatformKeyCodeVolumeUp		= 0xfffe,
-	kMCPlatformKeyCodeVolumeDown	= 0xfffe,
-	kMCPlatformKeyCodeMute			= 0xfffe,
-	kMCPlatformKeyCodeJISYen		= 0xfffe,
-	kMCPlatformKeyCodeJISUnderscore	= 0xfffe,
-	kMCPlatformKeyCodeJISKeypadComma= 0xfffe,
-	kMCPlatformKeyCodeJISEisu		= 0xfffe,
-	kMCPlatformKeyCodeJISKana		= 0xfffe,
-	kMCPlatformKeyCodeFunction		= 0xfffe,
+	kOXTPlatformKeyCodeVolumeUp		= 0xfffe,
+	kOXTPlatformKeyCodeVolumeDown	= 0xfffe,
+	kOXTPlatformKeyCodeMute			= 0xfffe,
+	kOXTPlatformKeyCodeJISYen		= 0xfffe,
+	kOXTPlatformKeyCodeJISUnderscore	= 0xfffe,
+	kOXTPlatformKeyCodeJISKeypadComma= 0xfffe,
+	kOXTPlatformKeyCodeJISEisu		= 0xfffe,
+	kOXTPlatformKeyCodeJISKana		= 0xfffe,
+	kOXTPlatformKeyCodeFunction		= 0xfffe,
 	
-	kMCPlatformKeyCodeDelete		= 0xffff,
+	kOXTPlatformKeyCodeDelete		= 0xffff,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -477,781 +477,781 @@ enum
 // System properties are settings that can be queried from the system.
 //
 // TODO-REVIEW: Perhaps these would be better classed as metrics?
-//   Or perhaps MCPlatformQuery(...)
+//   Or perhaps OXTPlatformQuery(...)
 
-enum MCPlatformSystemProperty
+enum OXTPlatformSystemProperty
 {
-	kMCPlatformSystemPropertyUnknown,
+	kOXTPlatformSystemPropertyUnknown,
 	
-	kMCPlatformSystemPropertyDoubleClickInterval,
-	kMCPlatformSystemPropertyCaretBlinkInterval,
+	kOXTPlatformSystemPropertyDoubleClickInterval,
+	kOXTPlatformSystemPropertyCaretBlinkInterval,
 	
-	kMCPlatformSystemPropertyHiliteColor,
-	kMCPlatformSystemPropertyAccentColor,
+	kOXTPlatformSystemPropertyHiliteColor,
+	kOXTPlatformSystemPropertyAccentColor,
 	
-	kMCPlatformSystemPropertyMaximumCursorSize,
-	kMCPlatformSystemPropertyCursorImageSupport,
+	kOXTPlatformSystemPropertyMaximumCursorSize,
+	kOXTPlatformSystemPropertyCursorImageSupport,
     
-    kMCPlatformSystemPropertyVolume,
+    kOXTPlatformSystemPropertyVolume,
 
-	kMCPlatformSystemPropertySystemAppearance,
+	kOXTPlatformSystemPropertySystemAppearance,
 };
 
-void MCPlatformGetSystemProperty(MCPlatformSystemProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSetSystemProperty(MCPlatformSystemProperty property, MCPlatformPropertyType type, void *value);
+void OXTPlatformGetSystemProperty(OXTPlatformSystemProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformSetSystemProperty(OXTPlatformSystemProperty property, OXTPlatformPropertyType type, void *value);
 
-enum MCPlatformSystemAppearance
+enum OXTPlatformSystemAppearance
 {
-	kMCPlatformSystemAppearanceLight = 0,
-	kMCPlatformSystemAppearanceDark = 1,
+	kOXTPlatformSystemAppearanceLight = 0,
+	kOXTPlatformSystemAppearanceDark = 1,
 };
 
 // OXT-Beyond: while p_force is true the appearance is light, whatever the
-// app's is: for a page that is printed (MCUIDC::forcelightappearance).
+// app's is: for a page that is printed (OXTUIDC::forcelightappearance).
 // Returns whether it was forced before. The second one is true while that
 // changes anything: the app's appearance is dark. macOS only (mac-core.mm)
-bool MCPlatformForceLightAppearance(bool p_force);
-bool MCPlatformLightAppearanceIsForced(void);
+bool OXTPlatformForceLightAppearance(bool p_force);
+bool OXTPlatformLightAppearanceIsForced(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCPlatformPreWaitForEventCallback)(double duration, bool blocking);
-typedef bool (*MCPlatformPostWaitForEventCallback)(bool found_event);
+typedef bool (*OXTPlatformPreWaitForEventCallback)(double duration, bool blocking);
+typedef bool (*OXTPlatformPostWaitForEventCallback)(bool found_event);
 
 // Set the callbacks to call before and after waitforevent has been executed.
-void MCPlatformSetWaitForEventCallbacks(MCPlatformPreWaitForEventCallback p_pre, MCPlatformPostWaitForEventCallback p_post);
+void OXTPlatformSetWaitForEventCallbacks(OXTPlatformPreWaitForEventCallback p_pre, OXTPlatformPostWaitForEventCallback p_post);
 
 // Break the current WaitForEvent which is progress.
-void MCPlatformBreakWait(void);
+void OXTPlatformBreakWait(void);
 
 // Put the program's windows in front of those of the other programs.
-void MCPlatformBringProgramToFront(void);
+void OXTPlatformBringProgramToFront(void);
 
 // Wait for any event for at most duration seconds. If blocking is true then
 // no events which cause a dispatch should be processed. If an event is processed
 // during duration, true is returned; otherwise false is.
-bool MCPlatformWaitForEvent(double duration, bool blocking);
+bool OXTPlatformWaitForEvent(double duration, bool blocking);
 
 // Disables abort key checks
-void MCPlatformDisableAbortKey(void);
+void OXTPlatformDisableAbortKey(void);
 
 // Enables abort key checks
-void MCPlatformEnableAbortKey(void);
+void OXTPlatformEnableAbortKey(void);
 
 // Return true if the abort key has been pressed since the last check.
-bool MCPlatformGetAbortKeyPressed(void);
+bool OXTPlatformGetAbortKeyPressed(void);
 
 // Get the current (right now!) state of the mouse button.
-bool MCPlatformGetMouseButtonState(uindex_t button);
+bool OXTPlatformGetMouseButtonState(uindex_t button);
 
 // Returns an array of all the currently pressed keys.
-bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count);
+bool OXTPlatformGetKeyState(OXTPlatformKeyCode*& r_codes, uindex_t& r_code_count);
 
 // Get the current (right now!) state of the modifier keys.
-MCPlatformModifiers MCPlatformGetModifiersState(void);
+OXTPlatformModifiers OXTPlatformGetModifiersState(void);
 
 // Peek into the event queue and pull out a mouse click event (down then up)
 // for the given button. If button is 0, then any button click will do.
-bool MCPlatformGetMouseClick(uindex_t button, MCPoint& r_location);
+bool OXTPlatformGetMouseClick(uindex_t button, OXTPoint& r_location);
 
 // Get the position of the mouse in global coords.
-void MCPlatformGetMousePosition(MCPoint& r_location);
+void OXTPlatformGetMousePosition(OXTPoint& r_location);
 // Set the position of the mouse in global coords.
-void MCPlatformSetMousePosition(MCPoint location);
+void OXTPlatformSetMousePosition(OXTPoint location);
 
 // Make the given window grab the pointer (if possible).
-void MCPlatformGrabPointer(MCPlatformWindowRef window);
+void OXTPlatformGrabPointer(OXTPlatformWindowRef window);
 
 // Release the pointer from a grab.
-void MCPlatformUngrabPointer(void);
+void OXTPlatformUngrabPointer(void);
 
 // Get the window (that we know about) at the given co-ords.
-void MCPlatformGetWindowAtPoint(MCPoint location, MCPlatformWindowRef& r_window);
+void OXTPlatformGetWindowAtPoint(OXTPoint location, OXTPlatformWindowRef& r_window);
 
-bool MCPlatformGetWindowWithId(uint32_t p_window_id, MCPlatformWindowRef& r_window);
+bool OXTPlatformGetWindowWithId(uint32_t p_window_id, OXTPlatformWindowRef& r_window);
 
 // Return the 'time' of the last event.
-uint32_t MCPlatformGetEventTime(void);
+uint32_t OXTPlatformGetEventTime(void);
 
 // Flush events of the specified types in mask.
-void MCPlatformFlushEvents(MCPlatformEventMask mask);
+void OXTPlatformFlushEvents(OXTPlatformEventMask mask);
 
 // Produce a system beep.
-void MCPlatformBeep(void);
+void OXTPlatformBeep(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformGetScreenCount(uindex_t& r_count);
-void MCPlatformGetScreenPixelScale(uindex_t index, float& r_scale);
-void MCPlatformGetScreenViewport(uindex_t index, MCRectangle& r_viewport);
-void MCPlatformGetScreenWorkarea(uindex_t index, MCRectangle& r_workarea);
+void OXTPlatformGetScreenCount(uindex_t& r_count);
+void OXTPlatformGetScreenPixelScale(uindex_t index, float& r_scale);
+void OXTPlatformGetScreenViewport(uindex_t index, OXTRectangle& r_viewport);
+void OXTPlatformGetScreenWorkarea(uindex_t index, OXTRectangle& r_workarea);
 
-void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
-void MCPlatformScreenSnapshot(MCRectangle area, MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
-void MCPlatformScreenSnapshotOfWindow(uint32_t window_id, MCPoint *p_size, MCImageBitmap*& r_bitmap);
-void MCPlatformScreenSnapshotOfWindowArea(uint32_t window_id, MCRectangle p_area, MCPoint *p_size, MCImageBitmap*& r_bitmap);
-
-////////////////////////////////////////////////////////////////////////////////
-
-typedef class MCPlatformLoadedFont *MCPlatformLoadedFontRef;
-
-bool MCPlatformLoadFont(MCStringRef p_path, bool globally, MCPlatformLoadedFontRef& r_loaded_font);
-bool MCPlatformUnloadFont(MCStringRef p_path, bool globally, MCPlatformLoadedFontRef loaded_font);
+void OXTPlatformScreenSnapshotOfUserArea(OXTPoint *p_size, OXTSnapshotOutcome& r_outcome, OXTImageBitmap*& r_bitmap);
+void OXTPlatformScreenSnapshot(OXTRectangle area, OXTPoint *p_size, OXTSnapshotOutcome& r_outcome, OXTImageBitmap*& r_bitmap);
+void OXTPlatformScreenSnapshotOfWindow(uint32_t window_id, OXTPoint *p_size, OXTImageBitmap*& r_bitmap);
+void OXTPlatformScreenSnapshotOfWindowArea(uint32_t window_id, OXTRectangle p_area, OXTPoint *p_size, OXTImageBitmap*& r_bitmap);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformColorTransform *MCPlatformColorTransformRef;
+typedef class OXTPlatformLoadedFont *OXTPlatformLoadedFontRef;
 
-void MCPlatformCreateColorTransform(const MCColorSpaceInfo& info, MCPlatformColorTransformRef& r_transform);
-void MCPlatformRetainColorTransform(MCPlatformColorTransformRef transform);
-void MCPlatformReleaseColorTransform(MCPlatformColorTransformRef transform);
-
-bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef transform, MCImageBitmap *image);
+bool OXTPlatformLoadFont(OXTStringRef p_path, bool globally, OXTPlatformLoadedFontRef& r_loaded_font);
+bool OXTPlatformUnloadFont(OXTStringRef p_path, bool globally, OXTPlatformLoadedFontRef loaded_font);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformWindowMask *MCPlatformWindowMaskRef;
+typedef class OXTPlatformColorTransform *OXTPlatformColorTransformRef;
 
-void MCPlatformWindowMaskCreate(int32_t width, int32_t height, int32_t stride, void *bits, MCPlatformWindowMaskRef& r_mask);
-void MCPlatformWindowMaskCreateWithAlphaAndRelease(int32_t width, int32_t height, int32_t stride, void *bits, MCPlatformWindowMaskRef& r_mask);
-void MCPlatformWindowMaskRetain(MCPlatformWindowMaskRef mask);
-void MCPlatformWindowMaskRelease(MCPlatformWindowMaskRef mask);
+void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& info, OXTPlatformColorTransformRef& r_transform);
+void OXTPlatformRetainColorTransform(OXTPlatformColorTransformRef transform);
+void OXTPlatformReleaseColorTransform(OXTPlatformColorTransformRef transform);
+
+bool OXTPlatformApplyColorTransform(OXTPlatformColorTransformRef transform, OXTImageBitmap *image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformMenu *MCPlatformMenuRef;
+typedef class OXTPlatformWindowMask *OXTPlatformWindowMaskRef;
 
-enum MCPlatformMenuItemProperty
+void OXTPlatformWindowMaskCreate(int32_t width, int32_t height, int32_t stride, void *bits, OXTPlatformWindowMaskRef& r_mask);
+void OXTPlatformWindowMaskCreateWithAlphaAndRelease(int32_t width, int32_t height, int32_t stride, void *bits, OXTPlatformWindowMaskRef& r_mask);
+void OXTPlatformWindowMaskRetain(OXTPlatformWindowMaskRef mask);
+void OXTPlatformWindowMaskRelease(OXTPlatformWindowMaskRef mask);
+
+////////////////////////////////////////////////////////////////////////////////
+
+typedef class OXTPlatformMenu *OXTPlatformMenuRef;
+
+enum OXTPlatformMenuItemProperty
 {
-	kMCPlatformMenuItemPropertyUnknown,
+	kOXTPlatformMenuItemPropertyUnknown,
 	
-	kMCPlatformMenuItemPropertyTitle,
-	kMCPlatformMenuItemPropertyTag,
-	kMCPlatformMenuItemPropertyAction,
-	kMCPlatformMenuItemPropertyAccelerator,
-	kMCPlatformMenuItemPropertyEnabled,
-	kMCPlatformMenuItemPropertySubmenu,
-	kMCPlatformMenuItemPropertyHighlight,
+	kOXTPlatformMenuItemPropertyTitle,
+	kOXTPlatformMenuItemPropertyTag,
+	kOXTPlatformMenuItemPropertyAction,
+	kOXTPlatformMenuItemPropertyAccelerator,
+	kOXTPlatformMenuItemPropertyEnabled,
+	kOXTPlatformMenuItemPropertySubmenu,
+	kOXTPlatformMenuItemPropertyHighlight,
 };
 
-enum MCPlatformMenuItemHighlight
+enum OXTPlatformMenuItemHighlight
 {
-	kMCPlatformMenuItemHighlightNone,
-	kMCPlatformMenuItemHighlightTick,
-	kMCPlatformMenuItemHighlightDiamond,
-	kMCPlatformMenuItemHighlightBar,
+	kOXTPlatformMenuItemHighlightNone,
+	kOXTPlatformMenuItemHighlightTick,
+	kOXTPlatformMenuItemHighlightDiamond,
+	kOXTPlatformMenuItemHighlightBar,
 };
 
-enum MCPlatformMenuItemAction
+enum OXTPlatformMenuItemAction
 {
-	kMCPlatformMenuItemActionNone,
+	kOXTPlatformMenuItemActionNone,
 	
-	kMCPlatformMenuItemActionQuit,
-	kMCPlatformMenuItemActionAbout,
-	kMCPlatformMenuItemActionPreferences,
+	kOXTPlatformMenuItemActionQuit,
+	kOXTPlatformMenuItemActionAbout,
+	kOXTPlatformMenuItemActionPreferences,
 	
-	kMCPlatformMenuItemActionUndo,
-	kMCPlatformMenuItemActionRedo,
-	kMCPlatformMenuItemActionCut,
-	kMCPlatformMenuItemActionCopy,
-	kMCPlatformMenuItemActionPaste,
-	kMCPlatformMenuItemActionClear,
-	kMCPlatformMenuItemActionSelectAll,
+	kOXTPlatformMenuItemActionUndo,
+	kOXTPlatformMenuItemActionRedo,
+	kOXTPlatformMenuItemActionCut,
+	kOXTPlatformMenuItemActionCopy,
+	kOXTPlatformMenuItemActionPaste,
+	kOXTPlatformMenuItemActionClear,
+	kOXTPlatformMenuItemActionSelectAll,
 };
 
-void MCPlatformCreateMenu(MCPlatformMenuRef& r_menu);
-void MCPlatformRetainMenu(MCPlatformMenuRef menu);
-void MCPlatformReleaseMenu(MCPlatformMenuRef menu);
+void OXTPlatformCreateMenu(OXTPlatformMenuRef& r_menu);
+void OXTPlatformRetainMenu(OXTPlatformMenuRef menu);
+void OXTPlatformReleaseMenu(OXTPlatformMenuRef menu);
 
-void MCPlatformSetMenuTitle(MCPlatformMenuRef menu, MCStringRef title);
+void OXTPlatformSetMenuTitle(OXTPlatformMenuRef menu, OXTStringRef title);
 
-void MCPlatformCountMenuItems(MCPlatformMenuRef menu, uindex_t& r_count);
+void OXTPlatformCountMenuItems(OXTPlatformMenuRef menu, uindex_t& r_count);
 
-void MCPlatformAddMenuItem(MCPlatformMenuRef menu, uindex_t where);
-void MCPlatformAddMenuSeparatorItem(MCPlatformMenuRef menu, uindex_t where);
-void MCPlatformRemoveMenuItem(MCPlatformMenuRef menu, uindex_t where);
-void MCPlatformRemoveAllMenuItems(MCPlatformMenuRef menu);
+void OXTPlatformAddMenuItem(OXTPlatformMenuRef menu, uindex_t where);
+void OXTPlatformAddMenuSeparatorItem(OXTPlatformMenuRef menu, uindex_t where);
+void OXTPlatformRemoveMenuItem(OXTPlatformMenuRef menu, uindex_t where);
+void OXTPlatformRemoveAllMenuItems(OXTPlatformMenuRef menu);
 
-void MCPlatformGetMenuParent(MCPlatformMenuRef menu, MCPlatformMenuRef& r_parent, uindex_t& r_index);
+void OXTPlatformGetMenuParent(OXTPlatformMenuRef menu, OXTPlatformMenuRef& r_parent, uindex_t& r_index);
 
-void MCPlatformGetMenuItemProperty(MCPlatformMenuRef menu, uindex_t index, MCPlatformMenuItemProperty property, MCPlatformPropertyType type, void *r_value);
-void MCPlatformSetMenuItemProperty(MCPlatformMenuRef menu, uindex_t index, MCPlatformMenuItemProperty property, MCPlatformPropertyType type, const void *value);
+void OXTPlatformGetMenuItemProperty(OXTPlatformMenuRef menu, uindex_t index, OXTPlatformMenuItemProperty property, OXTPlatformPropertyType type, void *r_value);
+void OXTPlatformSetMenuItemProperty(OXTPlatformMenuRef menu, uindex_t index, OXTPlatformMenuItemProperty property, OXTPlatformPropertyType type, const void *value);
 
 //////////
 
-bool MCPlatformPopUpMenu(MCPlatformMenuRef menu, MCPlatformWindowRef window, MCPoint location, uindex_t item);
+bool OXTPlatformPopUpMenu(OXTPlatformMenuRef menu, OXTPlatformWindowRef window, OXTPoint location, uindex_t item);
 
 //////////
 
-void MCPlatformSetIconMenu(MCPlatformMenuRef menu);
+void OXTPlatformSetIconMenu(OXTPlatformMenuRef menu);
 
 //////////
 
-void MCPlatformShowMenubar(void);
-void MCPlatformHideMenubar(void);
+void OXTPlatformShowMenubar(void);
+void OXTPlatformHideMenubar(void);
 
-void MCPlatformSetMenubar(MCPlatformMenuRef menu);
-void MCPlatformGetMenubar(MCPlatformMenuRef menu);
+void OXTPlatformSetMenubar(OXTPlatformMenuRef menu);
+void OXTPlatformGetMenubar(OXTPlatformMenuRef menu);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformCursor *MCPlatformCursorRef;
+typedef class OXTPlatformCursor *OXTPlatformCursorRef;
 
 // SN-2015-06-16: [[ Bug 14056 ]] Add hidden cursor as part of the standard ones
-enum MCPlatformStandardCursor
+enum OXTPlatformStandardCursor
 {
-	kMCPlatformStandardCursorUnknown,
+	kOXTPlatformStandardCursorUnknown,
     
-    kMCPlatformStandardCursorNone,
-	kMCPlatformStandardCursorArrow,
-	kMCPlatformStandardCursorWatch,
-	kMCPlatformStandardCursorCross,
-	kMCPlatformStandardCursorIBeam,
+    kOXTPlatformStandardCursorNone,
+	kOXTPlatformStandardCursorArrow,
+	kOXTPlatformStandardCursorWatch,
+	kOXTPlatformStandardCursorCross,
+	kOXTPlatformStandardCursorIBeam,
 };
 
-void MCPlatformCreateStandardCursor(MCPlatformStandardCursor standard_cusor, MCPlatformCursorRef& r_cursor);
-void MCPlatformCreateCustomCursor(MCImageBitmap *image, MCPoint hot_spot, MCPlatformCursorRef& r_cursor);
-void MCPlatformRetainCursor(MCPlatformCursorRef cursor);
-void MCPlatformReleaseCursor(MCPlatformCursorRef cursor);
+void OXTPlatformCreateStandardCursor(OXTPlatformStandardCursor standard_cusor, OXTPlatformCursorRef& r_cursor);
+void OXTPlatformCreateCustomCursor(OXTImageBitmap *image, OXTPoint hot_spot, OXTPlatformCursorRef& r_cursor);
+void OXTPlatformRetainCursor(OXTPlatformCursorRef cursor);
+void OXTPlatformReleaseCursor(OXTPlatformCursorRef cursor);
 
-void MCPlatformSetCursor(MCPlatformCursorRef cursor);
-void MCPlatformHideCursorUntilMouseMoves(void);
+void OXTPlatformSetCursor(OXTPlatformCursorRef cursor);
+void OXTPlatformHideCursorUntilMouseMoves(void);
 // OXT-Beyond: how far, in points, the cursor now shown reaches below its hot
 // spot, as drawn (the accessibility pointer size included); 0 if unknown.
 // For placing tooltips clear of it (tooltip-placement.h).
-int32_t MCPlatformGetCursorExtentBelowHotSpot(void);
+int32_t OXTPlatformGetCursorExtentBelowHotSpot(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformPasteboard *MCPlatformPasteboardRef;
+typedef class OXTPlatformPasteboard *OXTPlatformPasteboardRef;
 
-typedef uint32_t MCPlatformAllowedDragOperations;
+typedef uint32_t OXTPlatformAllowedDragOperations;
 
-enum MCPlatformDragOperation
+enum OXTPlatformDragOperation
 {
-	kMCPlatformDragOperationNone = 0,
-	kMCPlatformDragOperationCopy = 1 << 0,
-	kMCPlatformDragOperationLink = 1 << 1,
-	kMCPlatformDragOperationMove = 1 << 2,
+	kOXTPlatformDragOperationNone = 0,
+	kOXTPlatformDragOperationCopy = 1 << 0,
+	kOXTPlatformDragOperationLink = 1 << 1,
+	kOXTPlatformDragOperationMove = 1 << 2,
 	
 	// COCOA-TODO: Add other drag operation types.
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformDoDragDrop(MCPlatformWindowRef window, MCPlatformAllowedDragOperations allowed_operations, MCImageBitmap *image, const MCPoint *image_loc, MCPlatformDragOperation& r_operation);
+void OXTPlatformDoDragDrop(OXTPlatformWindowRef window, OXTPlatformAllowedDragOperations allowed_operations, OXTImageBitmap *image, const OXTPoint *image_loc, OXTPlatformDragOperation& r_operation);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformWindow *MCPlatformWindowRef;
+typedef class OXTPlatformWindow *OXTPlatformWindowRef;
 
-enum MCPlatformWindowStyle
+enum OXTPlatformWindowStyle
 {
-	kMCPlatformWindowStyleNone,
-	kMCPlatformWindowStyleDocument,
-	kMCPlatformWindowStylePalette,
-	kMCPlatformWindowStyleDialog,
-	kMCPlatformWindowStyleUtility,
-	kMCPlatformWindowStylePopUp,
-	kMCPlatformWindowStyleToolTip,
+	kOXTPlatformWindowStyleNone,
+	kOXTPlatformWindowStyleDocument,
+	kOXTPlatformWindowStylePalette,
+	kOXTPlatformWindowStyleDialog,
+	kOXTPlatformWindowStyleUtility,
+	kOXTPlatformWindowStylePopUp,
+	kOXTPlatformWindowStyleToolTip,
 };
 
-enum MCPlatformWindowEdge
+enum OXTPlatformWindowEdge
 {
-	kMCPlatformWindowEdgeNone,
+	kOXTPlatformWindowEdgeNone,
 	
 	KMCPlatformWindowEdgeTop,
-	kMCPlatformWindowEdgeLeft,
-	kMCPlatformWindowEdgeBottom,
-	kMCPlatformWindowEdgeRight,
+	kOXTPlatformWindowEdgeLeft,
+	kOXTPlatformWindowEdgeBottom,
+	kOXTPlatformWindowEdgeRight,
 };
 
-void MCPlatformCreateWindow(MCPlatformWindowRef& r_window);
-void MCPlatformRetainWindow(MCPlatformWindowRef window);
-void MCPlatformReleaseWindow(MCPlatformWindowRef window);
+void OXTPlatformCreateWindow(OXTPlatformWindowRef& r_window);
+void OXTPlatformRetainWindow(OXTPlatformWindowRef window);
+void OXTPlatformReleaseWindow(OXTPlatformWindowRef window);
 
-void MCPlatformInvalidateWindow(MCPlatformWindowRef window, MCRegionRef region);
-void MCPlatformUpdateWindow(MCPlatformWindowRef window);
-void MCPlatformFlushWindowPendingDraws(MCPlatformWindowRef window);
+void OXTPlatformInvalidateWindow(OXTPlatformWindowRef window, OXTRegionRef region);
+void OXTPlatformUpdateWindow(OXTPlatformWindowRef window);
+void OXTPlatformFlushWindowPendingDraws(OXTPlatformWindowRef window);
 
-void MCPlatformShowWindow(MCPlatformWindowRef window);
-void MCPlatformShowWindowAsSheet(MCPlatformWindowRef window, MCPlatformWindowRef parent_window);
-void MCPlatformShowWindowAsDrawer(MCPlatformWindowRef window, MCPlatformWindowRef parent_window, MCPlatformWindowEdge edge);
-void MCPlatformHideWindow(MCPlatformWindowRef window);
-void MCPlatformFocusWindow(MCPlatformWindowRef window);
-void MCPlatformRaiseWindow(MCPlatformWindowRef window);
-void MCPlatformIconifyWindow(MCPlatformWindowRef window);
-void MCPlatformUniconifyWindow(MCPlatformWindowRef window);
+void OXTPlatformShowWindow(OXTPlatformWindowRef window);
+void OXTPlatformShowWindowAsSheet(OXTPlatformWindowRef window, OXTPlatformWindowRef parent_window);
+void OXTPlatformShowWindowAsDrawer(OXTPlatformWindowRef window, OXTPlatformWindowRef parent_window, OXTPlatformWindowEdge edge);
+void OXTPlatformHideWindow(OXTPlatformWindowRef window);
+void OXTPlatformFocusWindow(OXTPlatformWindowRef window);
+void OXTPlatformRaiseWindow(OXTPlatformWindowRef window);
+void OXTPlatformIconifyWindow(OXTPlatformWindowRef window);
+void OXTPlatformUniconifyWindow(OXTPlatformWindowRef window);
 
-bool MCPlatformIsWindowVisible(MCPlatformWindowRef window);
+bool OXTPlatformIsWindowVisible(OXTPlatformWindowRef window);
 
-void MCPlatformSetWindowContentRect(MCPlatformWindowRef window, MCRectangle content_rect);
-void MCPlatformGetWindowContentRect(MCPlatformWindowRef window, MCRectangle& r_content_rect);
+void OXTPlatformSetWindowContentRect(OXTPlatformWindowRef window, OXTRectangle content_rect);
+void OXTPlatformGetWindowContentRect(OXTPlatformWindowRef window, OXTRectangle& r_content_rect);
 
-void MCPlatformSetWindowFrameRect(MCPlatformWindowRef window, MCRectangle frame_rect);
-void MCPlatformGetWindowFrameRect(MCPlatformWindowRef window, MCRectangle& r_frame_rect);
+void OXTPlatformSetWindowFrameRect(OXTPlatformWindowRef window, OXTRectangle frame_rect);
+void OXTPlatformGetWindowFrameRect(OXTPlatformWindowRef window, OXTRectangle& r_frame_rect);
 
-enum MCPlatformWindowProperty
+enum OXTPlatformWindowProperty
 {
-	kMCPlatformWindowPropertyUnknown,
+	kOXTPlatformWindowPropertyUnknown,
 	
-	kMCPlatformWindowPropertyTitle,
-	kMCPlatformWindowPropertyStyle,
-	kMCPlatformWindowPropertyOpacity,
-	kMCPlatformWindowPropertyMask,
-	kMCPlatformWindowPropertyFrameRect,
-	kMCPlatformWindowPropertyContentRect,
-	kMCPlatformWindowPropertyIsOpaque,
+	kOXTPlatformWindowPropertyTitle,
+	kOXTPlatformWindowPropertyStyle,
+	kOXTPlatformWindowPropertyOpacity,
+	kOXTPlatformWindowPropertyMask,
+	kOXTPlatformWindowPropertyFrameRect,
+	kOXTPlatformWindowPropertyContentRect,
+	kOXTPlatformWindowPropertyIsOpaque,
 	
-	kMCPlatformWindowPropertyHasTitleWidget,
-	kMCPlatformWindowPropertyHasCloseWidget,
-	kMCPlatformWindowPropertyHasCollapseWidget,
-	kMCPlatformWindowPropertyHasZoomWidget,
-	kMCPlatformWindowPropertyHasSizeWidget,
+	kOXTPlatformWindowPropertyHasTitleWidget,
+	kOXTPlatformWindowPropertyHasCloseWidget,
+	kOXTPlatformWindowPropertyHasCollapseWidget,
+	kOXTPlatformWindowPropertyHasZoomWidget,
+	kOXTPlatformWindowPropertyHasSizeWidget,
 	
-	kMCPlatformWindowPropertyHasShadow,
+	kOXTPlatformWindowPropertyHasShadow,
 	
-	kMCPlatformWindowPropertyHasModifiedMark,
+	kOXTPlatformWindowPropertyHasModifiedMark,
 
-	kMCPlatformWindowPropertyUseLiveResizing,
+	kOXTPlatformWindowPropertyUseLiveResizing,
 	
-	kMCPlatformWindowPropertySystemId,
-	kMCPlatformWindowPropertySystemHandle,
+	kOXTPlatformWindowPropertySystemId,
+	kOXTPlatformWindowPropertySystemHandle,
 	
-	kMCPlatformWindowPropertyCursor,
+	kOXTPlatformWindowPropertyCursor,
     
-    kMCPlatformWindowPropertyHideOnSuspend,
+    kOXTPlatformWindowPropertyHideOnSuspend,
     
-    kMCPlatformWindowPropertyIgnoreMouseEvents,
+    kOXTPlatformWindowPropertyIgnoreMouseEvents,
     
-    kMCPlatformWindowPropertyDocumentFilename,
+    kOXTPlatformWindowPropertyDocumentFilename,
 };
 
-void MCPlatformSetWindowProperty(MCPlatformWindowRef window, MCPlatformWindowProperty property, MCPlatformPropertyType type, const void *value);
-void MCPlatformGetWindowProperty(MCPlatformWindowRef window, MCPlatformWindowProperty property, MCPlatformPropertyType type, void *value);
+void OXTPlatformSetWindowProperty(OXTPlatformWindowRef window, OXTPlatformWindowProperty property, OXTPlatformPropertyType type, const void *value);
+void OXTPlatformGetWindowProperty(OXTPlatformWindowRef window, OXTPlatformWindowProperty property, OXTPlatformPropertyType type, void *value);
 
-void MCPlatformSetWindowBoolProperty(MCPlatformWindowRef window, MCPlatformWindowProperty property, bool value);
-void MCPlatformSetWindowFloatProperty(MCPlatformWindowRef window, MCPlatformWindowProperty property, float value);
+void OXTPlatformSetWindowBoolProperty(OXTPlatformWindowRef window, OXTPlatformWindowProperty property, bool value);
+void OXTPlatformSetWindowFloatProperty(OXTPlatformWindowRef window, OXTPlatformWindowProperty property, float value);
 
-void MCPlatformMapPointFromWindowToScreen(MCPlatformWindowRef window, MCPoint window_point, MCPoint& r_screen_point);
-void MCPlatformMapPointFromScreenToWindow(MCPlatformWindowRef window, MCPoint screen_point, MCPoint& r_window_point);
+void OXTPlatformMapPointFromWindowToScreen(OXTPlatformWindowRef window, OXTPoint window_point, OXTPoint& r_screen_point);
+void OXTPlatformMapPointFromScreenToWindow(OXTPlatformWindowRef window, OXTPoint screen_point, OXTPoint& r_window_point);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPlatformTextInputAction
+enum OXTPlatformTextInputAction
 {
-	kMCPlatformTextInputActionCapitalizeWord,
-	kMCPlatformTextInputActionChangeCaseOfLetter,
-	kMCPlatformTextInputActionDeleteBackward,
-	kMCPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter,
-	kMCPlatformTextInputActionDeleteForward,
-	kMCPlatformTextInputActionDeleteToBeginningOfLine,
-	kMCPlatformTextInputActionDeleteToBeginningOfParagraph,
-	kMCPlatformTextInputActionDeleteToEndOfLine,
-	kMCPlatformTextInputActionDeleteToEndOfParagraph,
-	kMCPlatformTextInputActionDeleteWordBackward,
-	kMCPlatformTextInputActionDeleteWordForward,
-	kMCPlatformTextInputActionInsertBacktab,
-	kMCPlatformTextInputActionInsertContainerBreak,
-	kMCPlatformTextInputActionInsertLineBreak,
-	kMCPlatformTextInputActionInsertNewline,
-	kMCPlatformTextInputActionInsertParagraphSeparator,
-	kMCPlatformTextInputActionInsertTab,
-	kMCPlatformTextInputActionLowercaseWord,
-	kMCPlatformTextInputActionMoveBackward,
-	kMCPlatformTextInputActionMoveBackwardAndModifySelection,
-	kMCPlatformTextInputActionMoveParagraphForwardAndModifySelection,
-	kMCPlatformTextInputActionMoveParagraphBackwardAndModifySelection,
-	kMCPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection,
-	kMCPlatformTextInputActionMoveToEndOfDocumentAndModfySelection,
-	kMCPlatformTextInputActionMoveToBeginningOfLineAndModfySelection,
-	kMCPlatformTextInputActionMoveToEndOfLineAndModfySelection,
-	kMCPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection,
-	kMCPlatformTextInputActionMoveToEndOfParagraphAndModfySelection,
-	kMCPlatformTextInputActionMoveToLeftEndOfLine,
-	kMCPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection,
-	kMCPlatformTextInputActionMoveToRightEndOfLine,
-	kMCPlatformTextInputActionMoveToRightEndOfLineAndModfySelection,
-	kMCPlatformTextInputActionMoveDown,
-	kMCPlatformTextInputActionMoveDownAndModifySelection,
-	kMCPlatformTextInputActionMoveForward,
-	kMCPlatformTextInputActionMoveForwardAndModifySelection,
-	kMCPlatformTextInputActionMoveLeft,
-	kMCPlatformTextInputActionMoveLeftAndModifySelection,
-	kMCPlatformTextInputActionMoveRight,
-	kMCPlatformTextInputActionMoveRightAndModifySelection,
-	kMCPlatformTextInputActionMoveToBeginningOfDocument,
-	kMCPlatformTextInputActionMoveToBeginningOfLine,
-	kMCPlatformTextInputActionMoveToBeginningOfParagraph,
-	kMCPlatformTextInputActionMoveToEndOfDocument,
-	kMCPlatformTextInputActionMoveToEndOfLine,
-	kMCPlatformTextInputActionMoveToEndOfParagraph,
-	kMCPlatformTextInputActionMoveUp,
-	kMCPlatformTextInputActionMoveUpAndModifySelection,
-	kMCPlatformTextInputActionMoveWordBackward,
-	kMCPlatformTextInputActionMoveWordBackwardAndModifySelection,
-	kMCPlatformTextInputActionMoveWordForward,
-	kMCPlatformTextInputActionMoveWordForwardAndModifySelection,
-	kMCPlatformTextInputActionMoveWordLeft,
-	kMCPlatformTextInputActionMoveWordLeftAndModifySelection,
-	kMCPlatformTextInputActionMoveWordRight,
-	kMCPlatformTextInputActionMoveWordRightAndModifySelection,
-	kMCPlatformTextInputActionPageUp,
-	kMCPlatformTextInputActionPageUpAndModifySelection,
-	kMCPlatformTextInputActionPageDown,
-	kMCPlatformTextInputActionPageDownAndModifySelection,
-	kMCPlatformTextInputActionScrollToBeginningOfDocument,
-	kMCPlatformTextInputActionScrollToEndOfDocument,
-	kMCPlatformTextInputActionScrollLineUp,
-	kMCPlatformTextInputActionScrollLineDown,
-	kMCPlatformTextInputActionScrollPageUp,
-	kMCPlatformTextInputActionScrollPageDown,
-	kMCPlatformTextInputActionSelectAll,
-	kMCPlatformTextInputActionSelectLine,
-	kMCPlatformTextInputActionSelectParagraph,
-	kMCPlatformTextInputActionSelectWord,
-	kMCPlatformTextInputActionTranspose,
-	kMCPlatformTextInputActionTransposeWords,
-	kMCPlatformTextInputActionUppercaseWord,
-	kMCPlatformTextInputActionYank,
-	kMCPlatformTextInputActionCut,
-	kMCPlatformTextInputActionCopy,
-	kMCPlatformTextInputActionPaste,
-	kMCPlatformTextInputActionUndo,
-	kMCPlatformTextInputActionRedo,
-	kMCPlatformTextInputActionDelete,
+	kOXTPlatformTextInputActionCapitalizeWord,
+	kOXTPlatformTextInputActionChangeCaseOfLetter,
+	kOXTPlatformTextInputActionDeleteBackward,
+	kOXTPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter,
+	kOXTPlatformTextInputActionDeleteForward,
+	kOXTPlatformTextInputActionDeleteToBeginningOfLine,
+	kOXTPlatformTextInputActionDeleteToBeginningOfParagraph,
+	kOXTPlatformTextInputActionDeleteToEndOfLine,
+	kOXTPlatformTextInputActionDeleteToEndOfParagraph,
+	kOXTPlatformTextInputActionDeleteWordBackward,
+	kOXTPlatformTextInputActionDeleteWordForward,
+	kOXTPlatformTextInputActionInsertBacktab,
+	kOXTPlatformTextInputActionInsertContainerBreak,
+	kOXTPlatformTextInputActionInsertLineBreak,
+	kOXTPlatformTextInputActionInsertNewline,
+	kOXTPlatformTextInputActionInsertParagraphSeparator,
+	kOXTPlatformTextInputActionInsertTab,
+	kOXTPlatformTextInputActionLowercaseWord,
+	kOXTPlatformTextInputActionMoveBackward,
+	kOXTPlatformTextInputActionMoveBackwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveParagraphForwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveParagraphBackwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection,
+	kOXTPlatformTextInputActionMoveToEndOfDocumentAndModfySelection,
+	kOXTPlatformTextInputActionMoveToBeginningOfLineAndModfySelection,
+	kOXTPlatformTextInputActionMoveToEndOfLineAndModfySelection,
+	kOXTPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection,
+	kOXTPlatformTextInputActionMoveToEndOfParagraphAndModfySelection,
+	kOXTPlatformTextInputActionMoveToLeftEndOfLine,
+	kOXTPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection,
+	kOXTPlatformTextInputActionMoveToRightEndOfLine,
+	kOXTPlatformTextInputActionMoveToRightEndOfLineAndModfySelection,
+	kOXTPlatformTextInputActionMoveDown,
+	kOXTPlatformTextInputActionMoveDownAndModifySelection,
+	kOXTPlatformTextInputActionMoveForward,
+	kOXTPlatformTextInputActionMoveForwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveLeft,
+	kOXTPlatformTextInputActionMoveLeftAndModifySelection,
+	kOXTPlatformTextInputActionMoveRight,
+	kOXTPlatformTextInputActionMoveRightAndModifySelection,
+	kOXTPlatformTextInputActionMoveToBeginningOfDocument,
+	kOXTPlatformTextInputActionMoveToBeginningOfLine,
+	kOXTPlatformTextInputActionMoveToBeginningOfParagraph,
+	kOXTPlatformTextInputActionMoveToEndOfDocument,
+	kOXTPlatformTextInputActionMoveToEndOfLine,
+	kOXTPlatformTextInputActionMoveToEndOfParagraph,
+	kOXTPlatformTextInputActionMoveUp,
+	kOXTPlatformTextInputActionMoveUpAndModifySelection,
+	kOXTPlatformTextInputActionMoveWordBackward,
+	kOXTPlatformTextInputActionMoveWordBackwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveWordForward,
+	kOXTPlatformTextInputActionMoveWordForwardAndModifySelection,
+	kOXTPlatformTextInputActionMoveWordLeft,
+	kOXTPlatformTextInputActionMoveWordLeftAndModifySelection,
+	kOXTPlatformTextInputActionMoveWordRight,
+	kOXTPlatformTextInputActionMoveWordRightAndModifySelection,
+	kOXTPlatformTextInputActionPageUp,
+	kOXTPlatformTextInputActionPageUpAndModifySelection,
+	kOXTPlatformTextInputActionPageDown,
+	kOXTPlatformTextInputActionPageDownAndModifySelection,
+	kOXTPlatformTextInputActionScrollToBeginningOfDocument,
+	kOXTPlatformTextInputActionScrollToEndOfDocument,
+	kOXTPlatformTextInputActionScrollLineUp,
+	kOXTPlatformTextInputActionScrollLineDown,
+	kOXTPlatformTextInputActionScrollPageUp,
+	kOXTPlatformTextInputActionScrollPageDown,
+	kOXTPlatformTextInputActionSelectAll,
+	kOXTPlatformTextInputActionSelectLine,
+	kOXTPlatformTextInputActionSelectParagraph,
+	kOXTPlatformTextInputActionSelectWord,
+	kOXTPlatformTextInputActionTranspose,
+	kOXTPlatformTextInputActionTransposeWords,
+	kOXTPlatformTextInputActionUppercaseWord,
+	kOXTPlatformTextInputActionYank,
+	kOXTPlatformTextInputActionCut,
+	kOXTPlatformTextInputActionCopy,
+	kOXTPlatformTextInputActionPaste,
+	kOXTPlatformTextInputActionUndo,
+	kOXTPlatformTextInputActionRedo,
+	kOXTPlatformTextInputActionDelete,
 };
 
-void MCPlatformConfigureTextInputInWindow(MCPlatformWindowRef window, bool activate);
-void MCPlatformResetTextInputInWindow(MCPlatformWindowRef window);
+void OXTPlatformConfigureTextInputInWindow(OXTPlatformWindowRef window, bool activate);
+void OXTPlatformResetTextInputInWindow(OXTPlatformWindowRef window);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformConfigureBackdrop(MCPlatformWindowRef backdrop_window);
+void OXTPlatformConfigureBackdrop(OXTPlatformWindowRef backdrop_window);
 // All windows of the program come to the front, the backdrop behind them
-void MCPlatformRaiseWindowsWithBackdrop(void);
+void OXTPlatformRaiseWindowsWithBackdrop(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformSurface *MCPlatformSurfaceRef;
+typedef class OXTPlatformSurface *OXTPlatformSurfaceRef;
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to match new platform surface API.
-bool MCPlatformSurfaceLockGraphics(MCPlatformSurfaceRef surface, MCGIntegerRectangle region, MCGContextRef& r_context, MCGRaster& r_raster);
-void MCPlatformSurfaceUnlockGraphics(MCPlatformSurfaceRef surface, MCGIntegerRectangle region, MCGContextRef p_context, MCGRaster& p_raster);
+bool OXTPlatformSurfaceLockGraphics(OXTPlatformSurfaceRef surface, OXTGIntegerRectangle region, OXTGContextRef& r_context, OXTGRaster& r_raster);
+void OXTPlatformSurfaceUnlockGraphics(OXTPlatformSurfaceRef surface, OXTGIntegerRectangle region, OXTGContextRef p_context, OXTGRaster& p_raster);
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to match new platform surface API.
 // IM-2014-08-26: [[ Bug 13261 ]] Return the actual locked area covered by the pixels
-bool MCPlatformSurfaceLockPixels(MCPlatformSurfaceRef surface, MCGIntegerRectangle region, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area);
-void MCPlatformSurfaceUnlockPixels(MCPlatformSurfaceRef surface, MCGIntegerRectangle region, MCGRaster& p_raster);
+bool OXTPlatformSurfaceLockPixels(OXTPlatformSurfaceRef surface, OXTGIntegerRectangle region, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area);
+void OXTPlatformSurfaceUnlockPixels(OXTPlatformSurfaceRef surface, OXTGIntegerRectangle region, OXTGRaster& p_raster);
 
-bool MCPlatformSurfaceLockSystemContext(MCPlatformSurfaceRef surface, void*& r_context);
-void MCPlatformSurfaceUnlockSystemContext(MCPlatformSurfaceRef surface);
+bool OXTPlatformSurfaceLockSystemContext(OXTPlatformSurfaceRef surface, void*& r_context);
+void OXTPlatformSurfaceUnlockSystemContext(OXTPlatformSurfaceRef surface);
 
-MCGFloat MCPlatformSurfaceGetBackingScaleFactor(MCPlatformSurfaceRef surface);
+OXTGFloat OXTPlatformSurfaceGetBackingScaleFactor(OXTPlatformSurfaceRef surface);
 
-bool MCPlatformSurfaceComposite(MCPlatformSurfaceRef surface, MCGRectangle dst_rect, MCGImageRef src_image, MCGRectangle src_rect, MCGFloat alpha, MCGBlendMode blend);
-
-////////////////////////////////////////////////////////////////////////////////
-
-typedef class MCPlatformPrintSession *MCPlatformPrintSessionRef;
-
-enum MCPlatformPrintDialogResult
-{
-	kMCPlatformPrintDialogResultContinue,
-	kMCPlatformPrintDialogResultError,
-	kMCPlatformPrintDialogResultSuccess,
-	kMCPlatformPrintDialogResultCancel
-};
-
-void MCPlatformBeginPrintSettingsDialog(MCPlatformWindowRef owner, void *session, void *settings, void *page_format);
-void MCPlatformBeginPageSetupDialog(MCPlatformWindowRef owner, void *session, void *settings, void *page_format);
-MCPlatformPrintDialogResult MCPlatformEndPrintDialog(void);
+bool OXTPlatformSurfaceComposite(OXTPlatformSurfaceRef surface, OXTGRectangle dst_rect, OXTGImageRef src_image, OXTGRectangle src_rect, OXTGFloat alpha, OXTGBlendMode blend);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPlatformDialogResult
+typedef class OXTPlatformPrintSession *OXTPlatformPrintSessionRef;
+
+enum OXTPlatformPrintDialogResult
 {
-	kMCPlatformDialogResultContinue,
-	kMCPlatformDialogResultError,
-	kMCPlatformDialogResultSuccess,
-	kMCPlatformDialogResultCancel,
+	kOXTPlatformPrintDialogResultContinue,
+	kOXTPlatformPrintDialogResultError,
+	kOXTPlatformPrintDialogResultSuccess,
+	kOXTPlatformPrintDialogResultCancel
 };
 
-enum MCPlatformFileDialogKind
-{
-	kMCPlatformFileDialogKindSave,
-	kMCPlatformFileDialogKindOpen,
-	kMCPlatformFileDialogKindOpenMultiple,
-    kMCPlatformFileDialogKindFolder,
-};
-
-void MCPlatformBeginFolderOrFileDialog(MCPlatformFileDialogKind p_kind, MCPlatformWindowRef p_owner, MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef *p_types = nullptr, uint4 p_type_count = 0);
-MCPlatformDialogResult MCPlatformEndFolderDialog(MCStringRef & r_selected_folder);
-
-
-MCPlatformDialogResult MCPlatformEndFileDialog(MCPlatformFileDialogKind p_kind, MCStringRef& r_paths, MCStringRef& r_type);
-
-void MCPlatformBeginColorDialog(MCStringRef p_title, const MCColor& p_color);
-MCPlatformDialogResult MCPlatformEndColorDialog(MCColor& r_new_color);
+void OXTPlatformBeginPrintSettingsDialog(OXTPlatformWindowRef owner, void *session, void *settings, void *page_format);
+void OXTPlatformBeginPageSetupDialog(OXTPlatformWindowRef owner, void *session, void *settings, void *page_format);
+OXTPlatformPrintDialogResult OXTPlatformEndPrintDialog(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCPlatformPlayer *MCPlatformPlayerRef;
-
-enum MCPlatformPlayerProperty
+enum OXTPlatformDialogResult
 {
-	kMCPlatformPlayerPropertyURL,
-	kMCPlatformPlayerPropertyFilename,
-    kMCPlatformPlayerPropertyInvalidFilename,
+	kOXTPlatformDialogResultContinue,
+	kOXTPlatformDialogResultError,
+	kOXTPlatformDialogResultSuccess,
+	kOXTPlatformDialogResultCancel,
+};
+
+enum OXTPlatformFileDialogKind
+{
+	kOXTPlatformFileDialogKindSave,
+	kOXTPlatformFileDialogKindOpen,
+	kOXTPlatformFileDialogKindOpenMultiple,
+    kOXTPlatformFileDialogKindFolder,
+};
+
+void OXTPlatformBeginFolderOrFileDialog(OXTPlatformFileDialogKind p_kind, OXTPlatformWindowRef p_owner, OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef *p_types = nullptr, uint4 p_type_count = 0);
+OXTPlatformDialogResult OXTPlatformEndFolderDialog(OXTStringRef & r_selected_folder);
+
+
+OXTPlatformDialogResult OXTPlatformEndFileDialog(OXTPlatformFileDialogKind p_kind, OXTStringRef& r_paths, OXTStringRef& r_type);
+
+void OXTPlatformBeginColorDialog(OXTStringRef p_title, const OXTColor& p_color);
+OXTPlatformDialogResult OXTPlatformEndColorDialog(OXTColor& r_new_color);
+
+////////////////////////////////////////////////////////////////////////////////
+
+typedef class OXTPlatformPlayer *OXTPlatformPlayerRef;
+
+enum OXTPlatformPlayerProperty
+{
+	kOXTPlatformPlayerPropertyURL,
+	kOXTPlatformPlayerPropertyFilename,
+    kOXTPlatformPlayerPropertyInvalidFilename,
 	
-	kMCPlatformPlayerPropertyOffscreen,
-	kMCPlatformPlayerPropertyRect,
-	kMCPlatformPlayerPropertyMovieRect,
-	kMCPlatformPlayerPropertyVisible,
-	kMCPlatformPlayerPropertyMediaTypes,
+	kOXTPlatformPlayerPropertyOffscreen,
+	kOXTPlatformPlayerPropertyRect,
+	kOXTPlatformPlayerPropertyMovieRect,
+	kOXTPlatformPlayerPropertyVisible,
+	kOXTPlatformPlayerPropertyMediaTypes,
 	
-	kMCPlatformPlayerPropertyDuration,
-	kMCPlatformPlayerPropertyTimescale,
-	kMCPlatformPlayerPropertyCurrentTime,
-	kMCPlatformPlayerPropertyStartTime,
-	kMCPlatformPlayerPropertyFinishTime,
-	kMCPlatformPlayerPropertyPlayRate,
-	kMCPlatformPlayerPropertyVolume,
-    kMCPlatformPlayerPropertyMarkers,
-    kMCPlatformPlayerPropertyLoadedTime,
+	kOXTPlatformPlayerPropertyDuration,
+	kOXTPlatformPlayerPropertyTimescale,
+	kOXTPlatformPlayerPropertyCurrentTime,
+	kOXTPlatformPlayerPropertyStartTime,
+	kOXTPlatformPlayerPropertyFinishTime,
+	kOXTPlatformPlayerPropertyPlayRate,
+	kOXTPlatformPlayerPropertyVolume,
+    kOXTPlatformPlayerPropertyMarkers,
+    kOXTPlatformPlayerPropertyLoadedTime,
 	
-    kMCPlatformPlayerPropertyLeftBalance,
-    kMCPlatformPlayerPropertyRightBalance,
-    kMCPlatformPlayerPropertyPan,
+    kOXTPlatformPlayerPropertyLeftBalance,
+    kOXTPlatformPlayerPropertyRightBalance,
+    kOXTPlatformPlayerPropertyPan,
     
-    kMCPlatformPlayerPropertyShowSelection,
-	kMCPlatformPlayerPropertyOnlyPlaySelection,
+    kOXTPlatformPlayerPropertyShowSelection,
+	kOXTPlatformPlayerPropertyOnlyPlaySelection,
 	
-	kMCPlatformPlayerPropertyLoop,
-    kMCPlatformPlayerPropertyMirrored,
-	kMCPlatformPlayerPropertyScalefactor,
+	kOXTPlatformPlayerPropertyLoop,
+    kOXTPlatformPlayerPropertyMirrored,
+	kOXTPlatformPlayerPropertyScalefactor,
     	
-	kMCPlatformPlayerPropertyQTVRNode,
-	kMCPlatformPlayerPropertyQTVRPan,
-	kMCPlatformPlayerPropertyQTVRTilt,
-	kMCPlatformPlayerPropertyQTVRZoom,
-	kMCPlatformPlayerPropertyQTVRConstraints,
+	kOXTPlatformPlayerPropertyQTVRNode,
+	kOXTPlatformPlayerPropertyQTVRPan,
+	kOXTPlatformPlayerPropertyQTVRTilt,
+	kOXTPlatformPlayerPropertyQTVRZoom,
+	kOXTPlatformPlayerPropertyQTVRConstraints,
 };
 
-typedef uint32_t MCPlatformPlayerMediaTypes;
-enum MCPlatformPlayerMediaType
+typedef uint32_t OXTPlatformPlayerMediaTypes;
+enum OXTPlatformPlayerMediaType
 {
-	kMCPlatformPlayerMediaTypeVideoBit,
-	kMCPlatformPlayerMediaTypeAudioBit,
-	kMCPlatformPlayerMediaTypeTextBit,
-	kMCPlatformPlayerMediaTypeQTVRBit,
-	kMCPlatformPlayerMediaTypeSpriteBit,
-	kMCPlatformPlayerMediaTypeFlashBit,
+	kOXTPlatformPlayerMediaTypeVideoBit,
+	kOXTPlatformPlayerMediaTypeAudioBit,
+	kOXTPlatformPlayerMediaTypeTextBit,
+	kOXTPlatformPlayerMediaTypeQTVRBit,
+	kOXTPlatformPlayerMediaTypeSpriteBit,
+	kOXTPlatformPlayerMediaTypeFlashBit,
 
-	kMCPlatformPlayerMediaTypeVideo = 1 << kMCPlatformPlayerMediaTypeVideoBit,
-	kMCPlatformPlayerMediaTypeAudio = 1 << kMCPlatformPlayerMediaTypeAudioBit,
-	kMCPlatformPlayerMediaTypeText = 1 << kMCPlatformPlayerMediaTypeTextBit,
-	kMCPlatformPlayerMediaTypeQTVR = 1 << kMCPlatformPlayerMediaTypeQTVRBit,
-	kMCPlatformPlayerMediaTypeSprite = 1 << kMCPlatformPlayerMediaTypeSpriteBit,
-	kMCPlatformPlayerMediaTypeFlash = 1 << kMCPlatformPlayerMediaTypeFlashBit,
+	kOXTPlatformPlayerMediaTypeVideo = 1 << kOXTPlatformPlayerMediaTypeVideoBit,
+	kOXTPlatformPlayerMediaTypeAudio = 1 << kOXTPlatformPlayerMediaTypeAudioBit,
+	kOXTPlatformPlayerMediaTypeText = 1 << kOXTPlatformPlayerMediaTypeTextBit,
+	kOXTPlatformPlayerMediaTypeQTVR = 1 << kOXTPlatformPlayerMediaTypeQTVRBit,
+	kOXTPlatformPlayerMediaTypeSprite = 1 << kOXTPlatformPlayerMediaTypeSpriteBit,
+	kOXTPlatformPlayerMediaTypeFlash = 1 << kOXTPlatformPlayerMediaTypeFlashBit,
 };
 
-enum MCPlatformPlayerTrackProperty
+enum OXTPlatformPlayerTrackProperty
 {
-	kMCPlatformPlayerTrackPropertyId,
-	kMCPlatformPlayerTrackPropertyMediaTypeName,
-	kMCPlatformPlayerTrackPropertyOffset,
-	kMCPlatformPlayerTrackPropertyDuration,
-	kMCPlatformPlayerTrackPropertyEnabled,
+	kOXTPlatformPlayerTrackPropertyId,
+	kOXTPlatformPlayerTrackPropertyMediaTypeName,
+	kOXTPlatformPlayerTrackPropertyOffset,
+	kOXTPlatformPlayerTrackPropertyDuration,
+	kOXTPlatformPlayerTrackPropertyEnabled,
 };
 
-enum MCPlatformPlayerNodeProperty
+enum OXTPlatformPlayerNodeProperty
 {
 };
 
-enum MCPlatformPlayerHotSpotProperty
+enum OXTPlatformPlayerHotSpotProperty
 {
 };
 
 // SN-2014-06-25 [[ PlatformPlayer ]]
-// MCPlatformPlayerQTVRConstraints must follow the definition of MCMultimediaQTVRConstraints
-struct MCPlatformPlayerQTVRConstraints
+// OXTPlatformPlayerQTVRConstraints must follow the definition of OXTMultimediaQTVRConstraints
+struct OXTPlatformPlayerQTVRConstraints
 {
 	double x_min, x_max;
 	double y_min, y_max;
 	double z_min, z_max;
 };
 
-typedef uint64_t MCPlatformPlayerDuration;
-typedef array_t<MCPlatformPlayerDuration> MCPlatformPlayerDurationArray;
-#define kMCPlatformPropertyTypePlayerDuration kMCPlatformPropertyTypeUInt64
-#define kMCPlatformPropertyTypePlayerDurationArray kMCPlatformPropertyTypeUInt64Array
-#define MCPlatformPlayerDurationMax UINT64_MAX
+typedef uint64_t OXTPlatformPlayerDuration;
+typedef array_t<OXTPlatformPlayerDuration> OXTPlatformPlayerDurationArray;
+#define kOXTPlatformPropertyTypePlayerDuration kOXTPlatformPropertyTypeUInt64
+#define kOXTPlatformPropertyTypePlayerDurationArray kOXTPlatformPropertyTypeUInt64Array
+#define OXTPlatformPlayerDurationMax UINT64_MAX
 
 // The engine, as the players of the system know it: whom they tell what happens. They tell it
 // on the main thread
-class MCPlatformPlayerHost
+class OXTPlatformPlayerHost
 {
 public:
-	virtual void FrameChanged(MCPlatformPlayerRef p_player) = 0;
-	virtual void MarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time) = 0;
-	virtual void CurrentTimeChanged(MCPlatformPlayerRef p_player) = 0;
-	virtual void Finished(MCPlatformPlayerRef p_player) = 0;
-	virtual void BufferUpdated(MCPlatformPlayerRef p_player) = 0;
+	virtual void FrameChanged(OXTPlatformPlayerRef p_player) = 0;
+	virtual void MarkerChanged(OXTPlatformPlayerRef p_player, OXTPlatformPlayerDuration p_time) = 0;
+	virtual void CurrentTimeChanged(OXTPlatformPlayerRef p_player) = 0;
+	virtual void Finished(OXTPlatformPlayerRef p_player) = 0;
+	virtual void BufferUpdated(OXTPlatformPlayerRef p_player) = 0;
 
 	// Waits until something has happened, or for a minute. A player that has to wait for its
 	// film does so again and again
 	virtual void WaitForEvent(void) = 0;
 
 protected:
-	~MCPlatformPlayerHost(void) = default;
+	~OXTPlatformPlayerHost(void) = default;
 };
 
 // The host is the caller's, and is there before the first player
-void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host);
+void OXTPlatformPlayerSetHost(OXTPlatformPlayerHost *p_host);
 
-void MCPlatformCreatePlayer(bool dontuseqt, MCPlatformPlayerRef& r_player);
+void OXTPlatformCreatePlayer(bool dontuseqt, OXTPlatformPlayerRef& r_player);
 
-void MCPlatformPlayerRetain(MCPlatformPlayerRef player);
-void MCPlatformPlayerRelease(MCPlatformPlayerRef player);
+void OXTPlatformPlayerRetain(OXTPlatformPlayerRef player);
+void OXTPlatformPlayerRelease(OXTPlatformPlayerRef player);
 
-void *MCPlatformPlayerGetNativeView(MCPlatformPlayerRef player);
-bool MCPlatformPlayerSetNativeParentView(MCPlatformPlayerRef p_player, void *p_parent_view);
+void *OXTPlatformPlayerGetNativeView(OXTPlatformPlayerRef player);
+bool OXTPlatformPlayerSetNativeParentView(OXTPlatformPlayerRef p_player, void *p_parent_view);
 
-bool MCPlatformPlayerIsPlaying(MCPlatformPlayerRef player);
+bool OXTPlatformPlayerIsPlaying(OXTPlatformPlayerRef player);
 
-void MCPlatformStepPlayer(MCPlatformPlayerRef player, int amount);
-void MCPlatformStartPlayer(MCPlatformPlayerRef player, double rate);
-//void MCPlatformFastPlayer(MCPlatformPlayerRef player, Boolean forward);
-//void MCPlatformFastForwardPlayer(MCPlatformPlayerRef player);
-//void MCPlatformFastBackPlayer(MCPlatformPlayerRef player);
-void MCPlatformStopPlayer(MCPlatformPlayerRef player);
+void OXTPlatformStepPlayer(OXTPlatformPlayerRef player, int amount);
+void OXTPlatformStartPlayer(OXTPlatformPlayerRef player, double rate);
+//void OXTPlatformFastPlayer(OXTPlatformPlayerRef player, Boolean forward);
+//void OXTPlatformFastForwardPlayer(OXTPlatformPlayerRef player);
+//void OXTPlatformFastBackPlayer(OXTPlatformPlayerRef player);
+void OXTPlatformStopPlayer(OXTPlatformPlayerRef player);
 
-bool MCPlatformLockPlayerBitmap(MCPlatformPlayerRef player, const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap);
-void MCPlatformUnlockPlayerBitmap(MCPlatformPlayerRef player, MCImageBitmap *bitmap);
+bool OXTPlatformLockPlayerBitmap(OXTPlatformPlayerRef player, const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap);
+void OXTPlatformUnlockPlayerBitmap(OXTPlatformPlayerRef player, OXTImageBitmap *bitmap);
 
-void MCPlatformSetPlayerProperty(MCPlatformPlayerRef player, MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformGetPlayerProperty(MCPlatformPlayerRef player, MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
+void OXTPlatformSetPlayerProperty(OXTPlatformPlayerRef player, OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformGetPlayerProperty(OXTPlatformPlayerRef player, OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
 
-void MCPlatformCountPlayerTracks(MCPlatformPlayerRef player, uindex_t& r_track_count);
-void MCPlatformGetPlayerTrackProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSetPlayerTrackProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
-bool MCPlatformFindPlayerTrackWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
+void OXTPlatformCountPlayerTracks(OXTPlatformPlayerRef player, uindex_t& r_track_count);
+void OXTPlatformGetPlayerTrackProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformSetPlayerTrackProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
+bool OXTPlatformFindPlayerTrackWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
 
-void MCPlatformCountPlayerNodes(MCPlatformPlayerRef player, uindex_t& r_node_count);
-void MCPlatformGetPlayerNodeProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerNodeProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSetPlayerNodeProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerNodeProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformFindPlayerNodeWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
+void OXTPlatformCountPlayerNodes(OXTPlatformPlayerRef player, uindex_t& r_node_count);
+void OXTPlatformGetPlayerNodeProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerNodeProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformSetPlayerNodeProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerNodeProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformFindPlayerNodeWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
 
-void MCPlatformCountPlayerHotSpots(MCPlatformPlayerRef player, uindex_t& r_node_count);
-void MCPlatformGetPlayerHotSpotProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerHotSpotProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSetPlayerHotSpotProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerHotSpotProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformFindPlayerHotSpotWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
+void OXTPlatformCountPlayerHotSpots(OXTPlatformPlayerRef player, uindex_t& r_node_count);
+void OXTPlatformGetPlayerHotSpotProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerHotSpotProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformSetPlayerHotSpotProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerHotSpotProperty property, OXTPlatformPropertyType type, void *value);
+void OXTPlatformFindPlayerHotSpotWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct MCPlatformScriptEnvironment *MCPlatformScriptEnvironmentRef;
+typedef struct OXTPlatformScriptEnvironment *OXTPlatformScriptEnvironmentRef;
 
-typedef char *(*MCPlatformScriptEnvironmentCallback)(const char * const *arguments, uindex_t argument_count);
+typedef char *(*OXTPlatformScriptEnvironmentCallback)(const char * const *arguments, uindex_t argument_count);
 
 // SN-2014-07-23: [[ Bug 12907 ]]
-//  Update as well MCSreenDC::createscriptenvironment (and callees)
-void MCPlatformScriptEnvironmentCreate(MCStringRef language, MCPlatformScriptEnvironmentRef& r_env);
-void MCPlatformScriptEnvironmentRetain(MCPlatformScriptEnvironmentRef env);
-void MCPlatformScriptEnvironmentRelease(MCPlatformScriptEnvironmentRef env);
-bool MCPlatformScriptEnvironmentDefine(MCPlatformScriptEnvironmentRef env, const char *function, MCPlatformScriptEnvironmentCallback callback);
-void MCPlatformScriptEnvironmentRun(MCPlatformScriptEnvironmentRef env, MCStringRef script, MCStringRef& r_result);
-void MCPlatformScriptEnvironmentCall(MCPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result);
+//  Update as well OXTSreenDC::createscriptenvironment (and callees)
+void OXTPlatformScriptEnvironmentCreate(OXTStringRef language, OXTPlatformScriptEnvironmentRef& r_env);
+void OXTPlatformScriptEnvironmentRetain(OXTPlatformScriptEnvironmentRef env);
+void OXTPlatformScriptEnvironmentRelease(OXTPlatformScriptEnvironmentRef env);
+bool OXTPlatformScriptEnvironmentDefine(OXTPlatformScriptEnvironmentRef env, const char *function, OXTPlatformScriptEnvironmentCallback callback);
+void OXTPlatformScriptEnvironmentRun(OXTPlatformScriptEnvironmentRef env, OXTStringRef script, OXTStringRef& r_result);
+void OXTPlatformScriptEnvironmentCall(OXTPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformSwitchFocusToView(MCPlatformWindowRef window, uint32_t id);
+void OXTPlatformSwitchFocusToView(OXTPlatformWindowRef window, uint32_t id);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPlatformControlType
+enum OXTPlatformControlType
 {
-    kMCPlatformControlTypeGeneric = 0,  // Global theming (i.e the theme inherited by all controls)
-    kMCPlatformControlTypeButton,       // Buttons not covered more specifically
-    kMCPlatformControlTypeCheckbox,     // On-off tick box
-    kMCPlatformControlTypeRadioButton,  // One-of-many selection button
-    kMCPlatformControlTypeTabButton,    // Selector buttons on a tab control
-    kMCPlatformControlTypeTabPane,      // Pane area of a tab control
-    kMCPlatformControlTypeLabel,        // Non-modifiable text
-    kMCPlatformControlTypeInputField,   // Standard text entry box
-    kMCPlatformControlTypeList,         // Itemised text box
-    kMCPlatformControlTypeMenu,         // Menus not covered more specifically
-    kMCPlatformControlTypeMenuItem,     // Item within a menu
-    kMCPlatformControlTypeOptionMenu,   // Select a single item
-    kMCPlatformControlTypePulldownMenu, // Menu as found in menubars
-    kMCPlatformControlTypeComboBox,     // Input field/option menu combination
-    kMCPlatformControlTypePopupMenu,    // Menu as appears when right-clicking
-    kMCPlatformControlTypeProgressBar,  // Visual indicator of progress
-    kMCPlatformControlTypeRichText,     // Text editing with user formatting control
-    kMCPlatformControlTypeScrollBar,    // For scrolling, apparently
-    kMCPlatformControlTypeSlider,       // Selects a value between two extremes
-    kMCPlatformControlTypeSpinArrows,   // Up-down arrows for value adjustment
-    kMCPlatformControlTypeTooltip,      // Tooltip popups
-    kMCPlatformControlTypeWindow,       // Windows can have theming props too
-    kMCPlatformControlTypeMessageBox    // Pop-up alert dialogue
+    kOXTPlatformControlTypeGeneric = 0,  // Global theming (i.e the theme inherited by all controls)
+    kOXTPlatformControlTypeButton,       // Buttons not covered more specifically
+    kOXTPlatformControlTypeCheckbox,     // On-off tick box
+    kOXTPlatformControlTypeRadioButton,  // One-of-many selection button
+    kOXTPlatformControlTypeTabButton,    // Selector buttons on a tab control
+    kOXTPlatformControlTypeTabPane,      // Pane area of a tab control
+    kOXTPlatformControlTypeLabel,        // Non-modifiable text
+    kOXTPlatformControlTypeInputField,   // Standard text entry box
+    kOXTPlatformControlTypeList,         // Itemised text box
+    kOXTPlatformControlTypeMenu,         // Menus not covered more specifically
+    kOXTPlatformControlTypeMenuItem,     // Item within a menu
+    kOXTPlatformControlTypeOptionMenu,   // Select a single item
+    kOXTPlatformControlTypePulldownMenu, // Menu as found in menubars
+    kOXTPlatformControlTypeComboBox,     // Input field/option menu combination
+    kOXTPlatformControlTypePopupMenu,    // Menu as appears when right-clicking
+    kOXTPlatformControlTypeProgressBar,  // Visual indicator of progress
+    kOXTPlatformControlTypeRichText,     // Text editing with user formatting control
+    kOXTPlatformControlTypeScrollBar,    // For scrolling, apparently
+    kOXTPlatformControlTypeSlider,       // Selects a value between two extremes
+    kOXTPlatformControlTypeSpinArrows,   // Up-down arrows for value adjustment
+    kOXTPlatformControlTypeTooltip,      // Tooltip popups
+    kOXTPlatformControlTypeWindow,       // Windows can have theming props too
+    kOXTPlatformControlTypeMessageBox    // Pop-up alert dialogue
 };
 
-typedef unsigned int MCPlatformControlState;
+typedef unsigned int OXTPlatformControlState;
 enum
 {
-    kMCPlatformControlStateDisabled         = (1<<0),   // Control is disabled
-    kMCPlatformControlStateOn               = (1<<1),   // Control is "on" (e.g. ticked checkbox)
-    kMCPlatformControlStateMouseOver        = (1<<2),   // Mouse is within the control's bounds
-    kMCPlatformControlStateMouseFocus       = (1<<3),   // Control has mouse focus
-    kMCPlatformControlStatePressed          = (1<<5),   // Mouse is down (and this control has mouse focus)
-    kMCPlatformControlStateDefault          = (1<<6),   // Control is the default action
-    kMCPlatformControlStateReadOnly         = (1<<7),   // Control is not modifiable
-    kMCPlatformControlStateSelected         = (1<<8),   // Control is selected
-    kMCPlatformControlStateWindowActive     = (1<<9),   // Control is in focused window
+    kOXTPlatformControlStateDisabled         = (1<<0),   // Control is disabled
+    kOXTPlatformControlStateOn               = (1<<1),   // Control is "on" (e.g. ticked checkbox)
+    kOXTPlatformControlStateMouseOver        = (1<<2),   // Mouse is within the control's bounds
+    kOXTPlatformControlStateMouseFocus       = (1<<3),   // Control has mouse focus
+    kOXTPlatformControlStatePressed          = (1<<5),   // Mouse is down (and this control has mouse focus)
+    kOXTPlatformControlStateDefault          = (1<<6),   // Control is the default action
+    kOXTPlatformControlStateReadOnly         = (1<<7),   // Control is not modifiable
+    kOXTPlatformControlStateSelected         = (1<<8),   // Control is selected
+    kOXTPlatformControlStateWindowActive     = (1<<9),   // Control is in focused window
     
     // OXT-Beyond: the colours of the light appearance, whatever the
     // system's (macOS: a stack or card printed in the dark appearance)
-    kMCPlatformControlStateLightAppearance  = (1<<10),
+    kOXTPlatformControlStateLightAppearance  = (1<<10),
     
-    kMCPlatformControlStateCompatibility    = (1<<31),   // Use backwards-compatible theming
+    kOXTPlatformControlStateCompatibility    = (1<<31),   // Use backwards-compatible theming
     
-    kMCPlatformControlStateNormal           = 0
+    kOXTPlatformControlStateNormal           = 0
 };
 
-enum MCPlatformControlPart
+enum OXTPlatformControlPart
 {
-    kMCPlatformControlPartNone              // No sub-part of the control
+    kOXTPlatformControlPartNone              // No sub-part of the control
 };
 
-enum MCPlatformThemeProperty
+enum OXTPlatformThemeProperty
 {
     // These properties may vary by control type
-    kMCPlatformThemePropertyTextFont,               // [Font]       Font for text drawing
-    kMCPlatformThemePropertyTextColor,              // [Color]      Text color
-    kMCPlatformThemePropertyTextSize,               // [Integer]    Text point size
-    kMCPlatformThemePropertyBackgroundColor,        // [Color]      Background color
-    kMCPlatformThemePropertyAlpha,                  // [Integer]    Whole-control transparency
-    kMCPlatformThemePropertyShadowColor,            // [Color]      Color for control shadow
-    kMCPlatformThemePropertyBorderColor,            // [Color]      Color for control borders
-    kMCPlatformThemePropertyFocusColor,             // [Color]      Color for keyboard focus indicator
-    kMCPlatformThemePropertyTopEdgeColor,           // [Color]      Color for the top edge of 3D controls
-    kMCPlatformThemePropertyBottomEdgeColor,        // [Color]      Color for the bottom edge of 3D controls
-    kMCPlatformThemePropertyLeftEdgeColor,          // [Color]      Color for the left edge of 3D controls
-    kMCPlatformThemePropertyRightEdgeColor          // [Color]      Color for the right edge of 3D controls
+    kOXTPlatformThemePropertyTextFont,               // [Font]       Font for text drawing
+    kOXTPlatformThemePropertyTextColor,              // [Color]      Text color
+    kOXTPlatformThemePropertyTextSize,               // [Integer]    Text point size
+    kOXTPlatformThemePropertyBackgroundColor,        // [Color]      Background color
+    kOXTPlatformThemePropertyAlpha,                  // [Integer]    Whole-control transparency
+    kOXTPlatformThemePropertyShadowColor,            // [Color]      Color for control shadow
+    kOXTPlatformThemePropertyBorderColor,            // [Color]      Color for control borders
+    kOXTPlatformThemePropertyFocusColor,             // [Color]      Color for keyboard focus indicator
+    kOXTPlatformThemePropertyTopEdgeColor,           // [Color]      Color for the top edge of 3D controls
+    kOXTPlatformThemePropertyBottomEdgeColor,        // [Color]      Color for the bottom edge of 3D controls
+    kOXTPlatformThemePropertyLeftEdgeColor,          // [Color]      Color for the left edge of 3D controls
+    kOXTPlatformThemePropertyRightEdgeColor          // [Color]      Color for the right edge of 3D controls
 };
 
-enum MCPlatformThemePropertyType
+enum OXTPlatformThemePropertyType
 {
-    kMCPlatformThemePropertyTypeFont,
-    kMCPlatformThemePropertyTypeColor,
-    kMCPlatformThemePropertyTypeInteger
+    kOXTPlatformThemePropertyTypeFont,
+    kOXTPlatformThemePropertyTypeColor,
+    kOXTPlatformThemePropertyTypeInteger
 };
 
-bool MCPlatformGetControlThemePropBool(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, bool&);
-bool MCPlatformGetControlThemePropInteger(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, int&);
-bool MCPlatformGetControlThemePropColor(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, MCColor&);
-bool MCPlatformGetControlThemePropFont(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, MCFontRef&);
-bool MCPlatformGetControlThemePropString(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, MCStringRef&);
+bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&);
+bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, int&);
+bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTColor&);
+bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTFontRef&);
+bool OXTPlatformGetControlThemePropString(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTStringRef&);
 
 ////////////////////////////////////////////////////////////////////////////////
 

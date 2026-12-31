@@ -57,7 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCLinuxPageSetup
+struct OXTLinuxPageSetup
 {
 	int32_t paper_width;
 	int32_t paper_height;
@@ -65,17 +65,17 @@ struct MCLinuxPageSetup
 	uint32_t orientation;
 };
 
-bool MCLinuxPageSetupEncode(const MCLinuxPageSetup& setup, MCDataRef& r_data);
-bool MCLinuxPageSetupDecode(MCDataRef p_data, MCLinuxPageSetup& setup);
+bool OXTLinuxPageSetupEncode(const OXTLinuxPageSetup& setup, OXTDataRef& r_data);
+bool OXTLinuxPageSetupDecode(OXTDataRef p_data, OXTLinuxPageSetup& setup);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCLinuxPrintSetup
+struct OXTLinuxPrintSetup
 {
 };
 
-bool MCLinuxPrintSetupEncode(const MCLinuxPrintSetup& setup, MCDataRef& r_data);
-bool MCLinuxPrintSetupDecode(MCDataRef p_data, MCLinuxPrintSetup& setup);
+bool OXTLinuxPrintSetupEncode(const OXTLinuxPrintSetup& setup, OXTDataRef& r_data);
+bool OXTLinuxPrintSetupDecode(OXTDataRef p_data, OXTLinuxPrintSetup& setup);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -110,8 +110,8 @@ static bool session_bus_exists(void)
 	const char *t_folder = getenv("XDG_RUNTIME_DIR");
 	if (t_folder == NULL)
 		return false;
-	MCAutoCustomPointer<char, MCCStringFree> t_path;
-	/* UNCHECKED */ MCCStringFormat(&t_path, "%s/bus", t_folder);
+	OXTAutoCustomPointer<char, OXTCStringFree> t_path;
+	/* UNCHECKED */ OXTCStringFormat(&t_path, "%s/bus", t_folder);
 	struct stat t_info;
 	return stat(*t_path, &t_info) == 0 && S_ISSOCK(t_info.st_mode);
 }
@@ -146,11 +146,11 @@ void gtk_init(void)
 			unsetenv("NO_AT_BRIDGE");
 #endif
 		
-        gdk_event_handler_set(&gdk_event_fn, MCscreen, &gdk_event_fn_lost);
+        gdk_event_handler_set(&gdk_event_fn, OXTscreen, &gdk_event_fn_lost);
 		gdk_error_trap_push(); 		// Disable all x-error trapping ...
 		
 		
-		// These are free'd in gtk_file_tidy_up that is called from MCscreen::close()
+		// These are free'd in gtk_file_tidy_up that is called from OXTscreen::close()
 		G_last_opened_path =(char*)g_malloc(1);
 		G_last_saved_path = (char*)g_malloc(1);
 		
@@ -314,8 +314,8 @@ char * get_filter_mask ( uint4 p_mask_id, char * p_masks )
 // OXT-Beyond: the dialog has lost the keyboard (lnxmisc.cpp)
 static gboolean dialog_focus_out_callback(GtkWidget *p_widget, GdkEventFocus *p_event, gpointer p_data)
 {
-	extern bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
-	MCLinuxDialogKeepKeyboard(p_event->window);
+	extern bool OXTLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
+	OXTLinuxDialogKeepKeyboard(p_event->window);
 	return FALSE;
 }
 
@@ -323,9 +323,9 @@ static gboolean dialog_focus_out_callback(GtkWidget *p_widget, GdkEventFocus *p_
 // default stack -- i.e. it will float above it.
 void make_front_widget ( GtkWidget *p_widget)
 {
-	Window t_window = MCDefaultStackGet() -> getwindow();
-	if (t_window == DNULL && MCTopStackGet() != nil)
-		t_window = MCTopStackGet() -> getwindow();
+	Window t_window = OXTDefaultStackGet() -> getwindow();
+	if (t_window == DNULL && OXTTopStackGet() != nil)
+		t_window = OXTTopStackGet() -> getwindow();
 
 	gtk_widget_realize( GTK_WIDGET( p_widget )) ;
 	
@@ -342,8 +342,8 @@ void make_front_widget ( GtkWidget *p_widget)
 			// modal (lnxmisc.cpp). gtk_dialog_run makes it modal and tells it,
 			// but only when it is not modal yet, so it is made so here and the
 			// mark is taken away again.
-			extern bool MCLinuxDialogWouldDragOwner(GdkWindow *p_owner);
-			if (MCLinuxDialogWouldDragOwner(t_window))
+			extern bool OXTLinuxDialogWouldDragOwner(GdkWindow *p_owner);
+			if (OXTLinuxDialogWouldDragOwner(t_window))
 			{
 				gtk_window_set_modal(GTK_WINDOW(p_widget), TRUE);
 				gdk_window_set_modal_hint(gdk_window, FALSE);
@@ -365,7 +365,7 @@ void make_front_widget ( GtkWidget *p_widget)
 #ifdef _LINUX_GTK3
 // OXT-Beyond: [[ HiDPI ]] The size of GTK's Open and Save dialogs on a desktop
 // that scales. For GTK the engine is a program that does not scale its windows
-// (MCLinuxInitGDK): its dialogs are as large as other programs' because the
+// (OXTLinuxInitGDK): its dialogs are as large as other programs' because the
 // desktop's fonts are larger. Their own size is not right by itself:
 //
 //  - The first time, GTK works it out from the font's size times the screen's
@@ -389,7 +389,7 @@ extern g_settings_setPTR g_settings_set_ptr;
 extern g_object_getPTR g_object_get_ptr;
 extern "C" int initialise_weak_link_gio(void);
 
-struct MCLinuxFileDialogSize
+struct OXTLinuxFileDialogSize
 {
 	int width, height, x, y, places;
 
@@ -403,20 +403,20 @@ struct MCLinuxFileDialogSize
 // The settings of GTK's dialogs, nil when there is nothing to be done; what
 // they had before the dialog; and how many pixels a point of the desktop has.
 static GSettings *s_file_dialog_settings = nil;
-static MCLinuxFileDialogSize s_file_dialog_kept;
+static OXTLinuxFileDialogSize s_file_dialog_kept;
 static int s_file_dialog_scale = 1;
 static bool s_file_dialog_opening = false;
 
-static MCLinuxFileDialogSize file_dialog_get_size(void)
+static OXTLinuxFileDialogSize file_dialog_get_size(void)
 {
-	MCLinuxFileDialogSize t_size;
+	OXTLinuxFileDialogSize t_size;
 	g_settings_get_ptr(s_file_dialog_settings, "window-size", "(ii)", &t_size . width, &t_size . height);
 	g_settings_get_ptr(s_file_dialog_settings, "window-position", "(ii)", &t_size . x, &t_size . y);
 	g_settings_get_ptr(s_file_dialog_settings, "sidebar-width", "i", &t_size . places);
 	return t_size;
 }
 
-static void file_dialog_set_size(const MCLinuxFileDialogSize& p_size)
+static void file_dialog_set_size(const OXTLinuxFileDialogSize& p_size)
 {
 	g_settings_set_ptr(s_file_dialog_settings, "window-size", "(ii)", p_size . width, p_size . height);
 	g_settings_set_ptr(s_file_dialog_settings, "window-position", "(ii)", p_size . x, p_size . y);
@@ -478,7 +478,7 @@ static void file_dialog_work_out_size(int p_scale, int& r_width, int& r_height)
 static void file_dialog_size_open(void)
 {
 	int t_window_scale, t_font_scale;
-	MCLinuxGetDesktopOwnScale(((MCScreenDC *)MCscreen) -> getDisplay(), t_window_scale, t_font_scale);
+	OXTLinuxGetDesktopOwnScale(((OXTScreenDC *)OXTscreen) -> getDisplay(), t_window_scale, t_font_scale);
 	if (t_font_scale == 1)
 		return;
 	
@@ -489,7 +489,7 @@ static void file_dialog_size_open(void)
 	s_file_dialog_scale = t_window_scale;
 	s_file_dialog_kept = file_dialog_get_size();
 	
-	MCLinuxFileDialogSize t_size;
+	OXTLinuxFileDialogSize t_size;
 	t_size = s_file_dialog_kept;
 	t_size . places *= t_window_scale;
 	if (t_size . IsKept())
@@ -527,7 +527,7 @@ static void file_dialog_size_closed(void)
 	
 	file_dialog_size_opened();
 	
-	MCLinuxFileDialogSize t_size;
+	OXTLinuxFileDialogSize t_size;
 	t_size = file_dialog_get_size();
 	if (t_size . width != s_file_dialog_kept . width || t_size . height != s_file_dialog_kept . height)
 	{
@@ -543,14 +543,14 @@ static void file_dialog_size_closed(void)
 }
 #endif
 
-GtkWidget * create_open_dialog (MCStringRef p_title , GtkFileChooserAction action)
+GtkWidget * create_open_dialog (OXTStringRef p_title , GtkFileChooserAction action)
 {
 	
 	gtk_init();
 	
 	GtkWidget *dialog;
 
-    MCAutoStringRefAsSysString t_title;
+    OXTAutoStringRefAsSysString t_title;
     t_title.Lock(p_title);
     dialog = gtk_file_chooser_dialog_new_ptr(*t_title, NULL, action,
 											 GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
@@ -566,9 +566,9 @@ GtkWidget * create_open_dialog (MCStringRef p_title , GtkFileChooserAction actio
 
 static gboolean gtk_idle_callback (gpointer data)
 {
-	MCscreen -> expose();
+	OXTscreen -> expose();
 	// (the dialog's loop runs in place of the engine's own)
-	MCS_answerendsignal();
+	OXTS_answerendsignal();
 #ifdef _LINUX_GTK3
 	file_dialog_size_opened();
 #endif
@@ -589,7 +589,7 @@ static void remove_idle_callback(guint p_id)
 }
  
 
-void run_dialog(GtkWidget *dialog, MCStringRef &r_value)
+void run_dialog(GtkWidget *dialog, OXTStringRef &r_value)
 {
 	// TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()
 	guint t_idle_id;
@@ -605,11 +605,11 @@ void run_dialog(GtkWidget *dialog, MCStringRef &r_value)
 
 	if (t_response == GTK_RESPONSE_ACCEPT)
     {
-        MCAutoStringRef t_filename;
+        OXTAutoStringRef t_filename;
 		if ( gtk_file_chooser_get_select_multiple ( GTK_FILE_CHOOSER ( dialog ) ) )
 		{
-            MCAutoListRef t_filenames;
-             /* UNCHECKED */ MCListCreateMutable('\n', &t_filenames);
+            OXTAutoListRef t_filenames;
+             /* UNCHECKED */ OXTListCreateMutable('\n', &t_filenames);
 
             GSList * t_filename_list ;
 			
@@ -618,27 +618,27 @@ void run_dialog(GtkWidget *dialog, MCStringRef &r_value)
 			GSList *t_iter = t_filename_list;
 			while ( t_iter != NULL )
             {
-                MCAutoStringRef t_item;
-                /* UNCHECKED */ MCStringCreateWithSysString((char*)t_iter -> data, &t_item);
-                /* UNCHECKED */ MCListAppend(*t_filenames, *t_item);
+                OXTAutoStringRef t_item;
+                /* UNCHECKED */ OXTStringCreateWithSysString((char*)t_iter -> data, &t_item);
+                /* UNCHECKED */ OXTListAppend(*t_filenames, *t_item);
 
 				g_free(t_iter -> data);
 				t_iter = t_iter -> next ;
 			}
 			g_slist_free(t_filename_list);
 
-            /* UNCHECKED */ MCListCopyAsString(*t_filenames, &t_filename);
+            /* UNCHECKED */ OXTListCopyAsString(*t_filenames, &t_filename);
 		}
 		else
         {
             gchar *t_cstr_filename;
             t_cstr_filename = gtk_file_chooser_get_filename (GTK_FILE_CHOOSER (dialog));
-            /* UNCHECKED */ MCStringCreateWithSysString((char*)t_cstr_filename, &t_filename);
+            /* UNCHECKED */ OXTStringCreateWithSysString((char*)t_cstr_filename, &t_filename);
             g_free(t_cstr_filename);
 		}
 
         if (*t_filename != nil)
-            r_value = MCValueRetain(*t_filename);
+            r_value = OXTValueRetain(*t_filename);
 	}
 }
 
@@ -658,7 +658,7 @@ void close_dialog ( GtkWidget *dialog )
 }
 
 
-void add_dialog_filters(GtkWidget *dialog, MCStringRef *p_types, uint4 p_type_count)
+void add_dialog_filters(GtkWidget *dialog, OXTStringRef *p_types, uint4 p_type_count)
 {
 	GtkFileFilter *filter ;
 	
@@ -668,7 +668,7 @@ void add_dialog_filters(GtkWidget *dialog, MCStringRef *p_types, uint4 p_type_co
 		{
             // OXT-Beyond: a type with a character that the system's encoding
             // does not have is left out of the list. The engine ended.
-            MCAutoStringRefAsSysString t_type_str;
+            OXTAutoStringRefAsSysString t_type_str;
             if (!t_type_str.Lock(p_types[a]))
                 continue;
 
@@ -697,11 +697,11 @@ void add_dialog_filters(GtkWidget *dialog, MCStringRef *p_types, uint4 p_type_co
 					
 					char *filter_mask;
 					filter_mask = nil;
-					MCCStringFormat(filter_mask, "*.%s", t_filter_mask);
+					OXTCStringFormat(filter_mask, "*.%s", t_filter_mask);
 
 					gtk_file_filter_add_pattern(filter, filter_mask);
 
-					MCCStringFree(filter_mask);
+					OXTCStringFree(filter_mask);
 					delete t_filter_mask;
 				}
 			}
@@ -719,32 +719,32 @@ void add_dialog_filters(GtkWidget *dialog, MCStringRef *p_types, uint4 p_type_co
 
 
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 
 // Add the filters of an 'answer file' or 'ask file' "with filter" clause.
 // The filter has the form the Windows dialog takes: either a single pattern
 // ("*.txt"), or descriptions and patterns separated by commas or line feeds
 // ("Text files,*.txt,JPEG images,*.jpg;*.jpeg"), several patterns for one
 // description being separated by semicolons.
-static void add_dialog_filter_string(GtkWidget *dialog, MCStringRef p_filter)
+static void add_dialog_filter_string(GtkWidget *dialog, OXTStringRef p_filter)
 {
-    if (p_filter == nil || MCStringIsEmpty(p_filter))
+    if (p_filter == nil || OXTStringIsEmpty(p_filter))
         return;
 
-    MCAutoStringRef t_filter;
-    if (!MCStringMutableCopy(p_filter, &t_filter) ||
-        !MCStringFindAndReplaceChar(*t_filter, '\n', ',', kMCStringOptionCompareExact))
+    OXTAutoStringRef t_filter;
+    if (!OXTStringMutableCopy(p_filter, &t_filter) ||
+        !OXTStringFindAndReplaceChar(*t_filter, '\n', ',', kOXTStringOptionCompareExact))
         return;
 
-    MCAutoStringRefArray t_parts;
-    if (!MCStringsSplit(*t_filter, ',', t_parts.PtrRef(), t_parts.CountRef()))
+    OXTAutoStringRefArray t_parts;
+    if (!OXTStringsSplit(*t_filter, ',', t_parts.PtrRef(), t_parts.CountRef()))
         return;
 
     uindex_t t_count = t_parts.Count();
     for (uindex_t i = 0; i < t_count; i += 2)
     {
         // A single item is both the description and the pattern
-        MCStringRef t_patterns;
+        OXTStringRef t_patterns;
         if (t_count == 1)
             t_patterns = t_parts[0];
         else if (i + 1 < t_count)
@@ -752,12 +752,12 @@ static void add_dialog_filter_string(GtkWidget *dialog, MCStringRef p_filter)
         else
             break;
 
-        MCStringRef t_name = t_parts[i];
-        if (MCStringIsEmpty(t_name))
+        OXTStringRef t_name = t_parts[i];
+        if (OXTStringIsEmpty(t_name))
             t_name = t_patterns;
 
-        MCAutoStringRefAsSysString t_name_sys, t_patterns_sys;
-        if (MCStringIsEmpty(t_patterns) ||
+        OXTAutoStringRefAsSysString t_name_sys, t_patterns_sys;
+        if (OXTStringIsEmpty(t_patterns) ||
             !t_name_sys.Lock(t_name) || !t_patterns_sys.Lock(t_patterns))
             continue;
 
@@ -832,35 +832,35 @@ const char * get_current_filter_name ( GtkWidget * dialog )
 
 
 
-bool file_has_path(MCStringRef p_file)
+bool file_has_path(OXTStringRef p_file)
 {
-    return ((MCStringGetNativeCharAtIndex(p_file, 0) == '/' ) ||
-            (MCStringGetNativeCharAtIndex(p_file, 0) == '~' ) ||
-            (MCStringGetNativeCharAtIndex(p_file, 0) == '.' ) );
+    return ((OXTStringGetNativeCharAtIndex(p_file, 0) == '/' ) ||
+            (OXTStringGetNativeCharAtIndex(p_file, 0) == '~' ) ||
+            (OXTStringGetNativeCharAtIndex(p_file, 0) == '.' ) );
 }
 
 
 
-void set_initial_file ( GtkWidget *dialog, MCStringRef p_initial, char * p_last_path)
+void set_initial_file ( GtkWidget *dialog, OXTStringRef p_initial, char * p_last_path)
 {
-    MCAutoStringRef t_resolved;
+    OXTAutoStringRef t_resolved;
 
 	if ( p_initial != NULL )
     {
         if (file_has_path(p_initial))
-            MCS_resolvepath(p_initial, &t_resolved);
+            OXTS_resolvepath(p_initial, &t_resolved);
 		else
         {
-            MCAutoStringRef t_current_dir;
-            MCAutoStringRef t_folder;
-            /* UNCHECKED */ MCS_getcurdir(&t_current_dir);
-            /* UNCHECKED */ MCStringFormat(&t_folder, "%@/%@", *t_current_dir, p_initial);
-            /* UNCHECKED */ MCS_resolvepath(*t_folder, &t_resolved);
+            OXTAutoStringRef t_current_dir;
+            OXTAutoStringRef t_folder;
+            /* UNCHECKED */ OXTS_getcurdir(&t_current_dir);
+            /* UNCHECKED */ OXTStringFormat(&t_folder, "%@/%@", *t_current_dir, p_initial);
+            /* UNCHECKED */ OXTS_resolvepath(*t_folder, &t_resolved);
         }
 			
-        MCAutoStringRefAsSysString t_resolved_sys;
+        OXTAutoStringRefAsSysString t_resolved_sys;
         t_resolved_sys.Lock(*t_resolved);
-        if (MCS_exists(*t_resolved, True)) // file
+        if (OXTS_exists(*t_resolved, True)) // file
             gtk_file_chooser_set_filename ( GTK_FILE_CHOOSER ( dialog ), *t_resolved_sys);
         else // folder
             gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), *t_resolved_sys);
@@ -880,16 +880,16 @@ void set_initial_file ( GtkWidget *dialog, MCStringRef p_initial, char * p_last_
 
 // ---===================================================---
 //
-//           MCA_* functions start here
+//           OXTA_* functions start here
 //
 // ---===================================================---
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 
 
-static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
+static int do_answer_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
 
-int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {	
     return do_answer_file(p_title, p_prompt, NULL, 0, p_filter, p_initial, p_options, r_value, r_result);
 }
@@ -897,12 +897,12 @@ int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MC
 
 
 
-int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
     return do_answer_file(p_title, p_prompt, p_types, p_type_count, nil, p_initial, p_options, r_value, r_result);
 }
 
-static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+static int do_answer_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	//////////
 
@@ -910,7 +910,7 @@ static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef
 	
 	
     // Create the file dialog with the correct prompt
-    dialog = create_open_dialog ( p_title == NULL || MCStringIsEmpty(p_title) ? p_prompt : p_title, GTK_FILE_CHOOSER_ACTION_OPEN );
+    dialog = create_open_dialog ( p_title == NULL || OXTStringIsEmpty(p_title) ? p_prompt : p_title, GTK_FILE_CHOOSER_ACTION_OPEN );
 	
 	// If we have any filters, add them.
 	if ( p_type_count > 0 ) 
@@ -919,7 +919,7 @@ static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef
         add_dialog_filter_string(dialog, p_filter);
 
 	
-	if ( p_options & MCA_OPTION_PLURAL ) 
+	if ( p_options & OXTA_OPTION_PLURAL ) 
 		gtk_file_chooser_set_select_multiple ( GTK_FILE_CHOOSER ( dialog ) ,true );
 	
     // If we have an initial file/folder then set it.
@@ -930,9 +930,9 @@ static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef
     run_dialog(dialog, r_value);
 
     if (r_value == nil)
-        /* UNCHECKED */ MCStringCreateWithCString(MCcancelstring, r_result);
-    else if ((p_options & MCA_OPTION_RETURN_FILTER) != 0)
-        /* UNCHECKED */ MCStringCreateWithSysString(get_current_filter_name(dialog), r_result);
+        /* UNCHECKED */ OXTStringCreateWithCString(OXTcancelstring, r_result);
+    else if ((p_options & OXTA_OPTION_RETURN_FILTER) != 0)
+        /* UNCHECKED */ OXTStringCreateWithSysString(get_current_filter_name(dialog), r_result);
 
 	
 	if (G_last_opened_path != nil)
@@ -947,20 +947,20 @@ static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef
 
 
 
-static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
+static int do_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result);
 
-int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
     return do_ask_file(p_title, p_prompt, NULL, 0, p_filter, p_initial, p_options, r_value, r_result);
 }
 
 
-int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
     return do_ask_file(p_title, p_prompt, p_types, p_type_count, nil, p_initial, p_options, r_value, r_result);
 }
 
-static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+static int do_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	GtkWidget *dialog ;
 	
@@ -974,41 +974,41 @@ static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p
 	// If we are given an initial
     if (p_initial != nil)
 	{
-		if (MCS_exists(p_initial, True))
+		if (OXTS_exists(p_initial, True))
         {
-            MCAutoStringRef t_resolved;
-            /* UNCHECKED */ MCS_resolvepath(p_initial, &t_resolved);
-            MCAutoStringRefAsSysString t_resolved_sys;
+            OXTAutoStringRef t_resolved;
+            /* UNCHECKED */ OXTS_resolvepath(p_initial, &t_resolved);
+            OXTAutoStringRefAsSysString t_resolved_sys;
             t_resolved_sys.Lock(*t_resolved);
             gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(dialog), *t_resolved_sys);
 		}
 		else
 		{
-            MCAutoStringRef t_folder;
-            MCAutoStringRef t_name;
+            OXTAutoStringRef t_folder;
+            OXTAutoStringRef t_name;
             uindex_t t_last_slash;
             bool t_folder_exists;
 
-            if (!MCStringLastIndexOfChar(p_initial, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+            if (!OXTStringLastIndexOfChar(p_initial, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
             {
-                /* UNCHECKED */ MCStringCopy(p_initial, &t_name);
+                /* UNCHECKED */ OXTStringCopy(p_initial, &t_name);
                 t_folder_exists = false;
             }
             else
             {
-                MCAutoStringRef t_tmp_folder;
-                MCStringCopySubstring(p_initial, MCRangeMakeMinMax(t_last_slash + 1, MCStringGetLength(p_initial)), &t_name);
-                MCStringCopySubstring(p_initial, MCRangeMake(0, t_last_slash), &t_tmp_folder);
+                OXTAutoStringRef t_tmp_folder;
+                OXTStringCopySubstring(p_initial, OXTRangeMakeMinMax(t_last_slash + 1, OXTStringGetLength(p_initial)), &t_name);
+                OXTStringCopySubstring(p_initial, OXTRangeMake(0, t_last_slash), &t_tmp_folder);
 
-                if (MCS_exists(*t_tmp_folder, False))
-                    /* UNCHECKED */ MCS_resolvepath(*t_tmp_folder, &t_folder);
+                if (OXTS_exists(*t_tmp_folder, False))
+                    /* UNCHECKED */ OXTS_resolvepath(*t_tmp_folder, &t_folder);
                 else
-                    /* UNCHECKED */ MCStringCopy(*t_tmp_folder, &t_folder);
+                    /* UNCHECKED */ OXTStringCopy(*t_tmp_folder, &t_folder);
 
                 t_folder_exists = true;
             }
 
-            MCAutoStringRefAsSysString t_folder_sys, t_name_sys;
+            OXTAutoStringRefAsSysString t_folder_sys, t_name_sys;
 
             if (t_folder_exists)
             {
@@ -1029,7 +1029,7 @@ static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p
 	
     run_dialog(dialog, r_value) ;
 
-    MCStringCreateWithSysString(get_current_filter_name(dialog), r_result);
+    OXTStringCreateWithSysString(get_current_filter_name(dialog), r_result);
 
 	if (G_last_saved_path != NULL)
 		g_free(G_last_saved_path);
@@ -1044,22 +1044,22 @@ static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p
 
 
 
-int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
-    MCAutoStringRef t_resolved;
+    OXTAutoStringRef t_resolved;
     if (p_initial != nil)
-        /* UNCHECKED */ MCS_resolvepath(p_initial, &t_resolved);
+        /* UNCHECKED */ OXTS_resolvepath(p_initial, &t_resolved);
     else
-        MCS_getcurdir(&t_resolved);
+        OXTS_getcurdir(&t_resolved);
 
 	//////////
 
 	GtkWidget *dialog ;
 	
 	
-    dialog = create_open_dialog(p_title == nil || MCStringGetLength(p_title) == 0  ? p_prompt : p_title, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER );
+    dialog = create_open_dialog(p_title == nil || OXTStringGetLength(p_title) == 0  ? p_prompt : p_title, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER );
 
-    MCAutoStringRefAsSysString t_resolved_sys;
+    OXTAutoStringRefAsSysString t_resolved_sys;
     /* UNCHECKED */ t_resolved_sys.Lock(*t_resolved);
     if (p_initial != NULL)
         gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), *t_resolved_sys);
@@ -1083,7 +1083,7 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
 // ---===================================================---
 
 
-bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bool& r_chosen, MCColor& r_chosen_color)
+bool OXTA_color(OXTStringRef p_title, OXTColor p_initial_color, bool p_as_sheet, bool& r_chosen, OXTColor& r_chosen_color)
 {
 	GtkWidget * dialog ;
 	GtkColorSelection *colorsel;
@@ -1095,7 +1095,7 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bo
     gdk_color . green = p_initial_color . green;
     gdk_color . blue = p_initial_color . blue;
 		
-    MCAutoStringRefAsSysString t_title;
+    OXTAutoStringRefAsSysString t_title;
     /* UNCHECKED */ t_title.Lock(p_title);
     dialog = gtk_color_selection_dialog_new  (*t_title);
 	make_front_widget ( dialog ) ;
@@ -1138,12 +1138,12 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bo
 }
 
 // MERG-2013-08-18: Stubs for colorDialogColors.
-void MCA_setcolordialogcolors(MCColor* p_colors, uindex_t p_count)
+void OXTA_setcolordialogcolors(OXTColor* p_colors, uindex_t p_count)
 {
 
 }
 
-void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
+void OXTA_getcolordialogcolors(OXTColor*& r_colors, uindex_t& r_count)
 {
 	r_count = 0;
 }
@@ -1162,11 +1162,11 @@ void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
 // (of GTK 2.12: the headers in thirdparty/ are GTK 2.10's)
 extern "C" GList *gtk_paper_size_get_paper_sizes(gboolean include_custom);
 
-static MCStringRef copy_utf8_string(const char *p_text)
+static OXTStringRef copy_utf8_string(const char *p_text)
 {
-	MCStringRef t_string;
+	OXTStringRef t_string;
 	if (p_text == NULL ||
-		!MCStringCreateWithBytes((const byte_t *)p_text, strlen(p_text), kMCStringEncodingUTF8, false, t_string))
+		!OXTStringCreateWithBytes((const byte_t *)p_text, strlen(p_text), kOXTStringEncodingUTF8, false, t_string))
 		return nil;
 	return t_string;
 }
@@ -1177,10 +1177,10 @@ static MCStringRef copy_utf8_string(const char *p_text)
 static void add_print_option(const gchar *p_key, const gchar *p_value, gpointer p_options)
 {
 	if (strcmp(p_key, GTK_PRINT_SETTINGS_REVERSE) == 0 && strcmp(p_value, "true") == 0)
-		MCLinuxPrintAppendOption((MCStringRef)p_options, "OutputOrder", "Reverse");
+		OXTLinuxPrintAppendOption((OXTStringRef)p_options, "OutputOrder", "Reverse");
 	else if (strncmp(p_key, "cups-", 5) == 0 && *p_value != '\0' && strcmp(p_value, "gtk-ignore-value") != 0 &&
 		strcmp(p_key, "cups-Duplex") != 0 && strcmp(p_key, "cups-sides") != 0)
-		MCLinuxPrintAppendOption((MCStringRef)p_options, p_key + 5, p_value);
+		OXTLinuxPrintAppendOption((OXTStringRef)p_options, p_key + 5, p_value);
 }
 
 // The paper of that size in points: one with a name, such as A4, if there is one
@@ -1225,11 +1225,11 @@ static GtkPageSetup *create_page_setup(const PSPrinterSettings &p_settings, bool
 	return t_setup;
 }
 
-MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
+OXTPrinterDialogResult OXTA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 {
 	GtkPrintUnixDialog * dialog ;
 	gint ret_code ;
-	MCPrinterDialogResult result  = PRINTER_DIALOG_RESULT_CANCEL ;
+	OXTPrinterDialogResult result  = PRINTER_DIALOG_RESULT_CANCEL ;
 
 	gtk_init();
 	
@@ -1240,8 +1240,8 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 
     GtkPrintSettings *t_settings;
     t_settings = gtk_print_settings_new();
-	MCAutoStringRefAsUTF8String t_printer_name;
-	if (p_settings . printername != nil && !MCStringIsEmpty(p_settings . printername) && t_printer_name . Lock(p_settings . printername))
+	OXTAutoStringRefAsUTF8String t_printer_name;
+	if (p_settings . printername != nil && !OXTStringIsEmpty(p_settings . printername) && t_printer_name . Lock(p_settings . printername))
 		gtk_print_settings_set_printer(t_settings, *t_printer_name);
     gtk_print_settings_set_n_copies(t_settings, p_settings . copies);
 	// (Neither says whether the script has set it, so without them it is the
@@ -1254,7 +1254,7 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 	if (p_settings . page_range_count > 0)
 	{
 		// (GTK's first page is 0)
-		MCAutoArray<GtkPageRange> t_ranges;
+		OXTAutoArray<GtkPageRange> t_ranges;
 		if (t_ranges . New(p_settings . page_range_count))
 		{
 			for (int4 i = 0; i < p_settings . page_range_count; i++)
@@ -1286,7 +1286,7 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 	{
 		result = PRINTER_DIALOG_RESULT_OKAY ;
 		
-		MCValueRelease(p_settings . printername);
+		OXTValueRelease(p_settings . printername);
 		p_settings . printername = copy_utf8_string(gtk_printer_get_name ( t_printer ));
 
         GtkPrintSettings* t_printer_settings ;
@@ -1298,7 +1298,7 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 		t_uri = gtk_print_settings_get ( t_printer_settings, GTK_PRINT_SETTINGS_OUTPUT_URI);
 		gchar *t_path;
 		t_path = t_uri != NULL ? g_filename_from_uri(t_uri, NULL, NULL) : NULL;
-		MCValueRelease(p_settings . outputfilename);
+		OXTValueRelease(p_settings . outputfilename);
 		p_settings . outputfilename = copy_utf8_string(t_path);
 		p_settings . printertype = t_path != NULL ? PRINTER_OUTPUT_FILE : PRINTER_OUTPUT_DEVICE ;
 		g_free(t_path);
@@ -1307,7 +1307,7 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 		// then says 1 and false)
 		if (p_settings . printertype == PRINTER_OUTPUT_DEVICE)
 		{
-			p_settings . copies = MCMax(gtk_print_settings_get_n_copies  ( t_printer_settings ), 1) ;
+			p_settings . copies = OXTMax(gtk_print_settings_get_n_copies  ( t_printer_settings ), 1) ;
 			if (p_settings . copies > 1)
 				p_settings . collate = gtk_print_settings_get_collate ( t_printer_settings ) ;
 		}
@@ -1337,13 +1337,13 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 			t_ranges = gtk_print_settings_get_page_ranges(t_printer_settings, &t_count);
 			for (gint i = 0; i < t_count; i++)
 				// ("5-" has no last page)
-				MCU_disjointrangeinclude(p_settings . page_ranges, p_settings . page_range_count, t_ranges[i] . start + 1, t_ranges[i] . end >= 0 ? t_ranges[i] . end + 1 : 65535);
+				OXTU_disjointrangeinclude(p_settings . page_ranges, p_settings . page_range_count, t_ranges[i] . start + 1, t_ranges[i] . end >= 0 ? t_ranges[i] . end + 1 : 65535);
 			g_free(t_ranges);
 		}
 
-		MCValueRelease(p_settings . options);
+		OXTValueRelease(p_settings . options);
 		p_settings . options = nil;
-		if (MCStringCreateMutable(0, p_settings . options))
+		if (OXTStringCreateMutable(0, p_settings . options))
 			gtk_print_settings_foreach(t_printer_settings, add_print_option, p_settings . options);
         
         g_object_unref(t_printer_settings);
@@ -1357,12 +1357,12 @@ MCPrinterDialogResult MCA_gtk_printer_setup ( PSPrinterSettings &p_settings )
 	return (result);
 }
 
-MCPrinterDialogResult MCA_gtk_page_setup (PSPrinterSettings &p_settings)
+OXTPrinterDialogResult OXTA_gtk_page_setup (PSPrinterSettings &p_settings)
 {
 	GtkWidget * dialog ;
 	
 	gint ret_code ;
-	MCPrinterDialogResult result  = PRINTER_DIALOG_RESULT_CANCEL ;
+	OXTPrinterDialogResult result  = PRINTER_DIALOG_RESULT_CANCEL ;
 	
 	
 	gtk_init();
@@ -1430,24 +1430,24 @@ MCPrinterDialogResult MCA_gtk_page_setup (PSPrinterSettings &p_settings)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLinuxPageSetupEncode(const MCLinuxPageSetup& setup, MCDataRef &r_data)
+bool OXTLinuxPageSetupEncode(const OXTLinuxPageSetup& setup, OXTDataRef &r_data)
 {
 	return false;
 }
 
-bool MCLinuxPageSetupDecode(MCDataRef p_data, MCLinuxPageSetup& setup)
+bool OXTLinuxPageSetupDecode(OXTDataRef p_data, OXTLinuxPageSetup& setup)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLinuxPrintSetupEncode(const MCLinuxPrintSetup& setup, MCDataRef &r_data)
+bool OXTLinuxPrintSetupEncode(const OXTLinuxPrintSetup& setup, OXTDataRef &r_data)
 {
 	return false;
 }
 
-bool MCLinuxPrintSetupDecode(MCDataRef p_data, MCLinuxPrintSetup& setup)
+bool OXTLinuxPrintSetupDecode(OXTDataRef p_data, OXTLinuxPrintSetup& setup)
 {
 	return false;
 }

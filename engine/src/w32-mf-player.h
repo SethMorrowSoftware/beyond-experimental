@@ -41,7 +41,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What the playback tells the player that owns it. Called on the thread
 // that opened it (MFPlay delivers its events through that thread's
 // message loop), never from a thread of Media Foundation's own.
-class MCWin32MFPlaybackOwner
+class OXTWin32MFPlaybackOwner
 {
 public:
 	// The movie reached its end, or Media Foundation stopped it with an
@@ -49,11 +49,11 @@ public:
 	virtual void MFPlaybackEnded(void) = 0;
 };
 
-class MCWin32MFPlaybackCallback;
+class OXTWin32MFPlaybackCallback;
 struct IMFPMediaPlayer;
 struct IMFPMediaItem;
 
-class MCWin32MFPlayback
+class OXTWin32MFPlayback
 {
 public:
 	// Pumps the thread's messages for a moment while the playback waits for
@@ -70,10 +70,10 @@ public:
 	// (both steps are asynchronous, so a slow URL or network file never
 	// holds the thread longer), so that its duration, size and media types
 	// are known when this returns, as DirectShow's are.
-	static MCWin32MFPlayback *Open(const wchar_t *p_path, HWND p_video_window, MCWin32MFPlaybackOwner *p_owner,
+	static OXTWin32MFPlayback *Open(const wchar_t *p_path, HWND p_video_window, OXTWin32MFPlaybackOwner *p_owner,
 	                               WaitFunction p_wait, DWORD p_timeout_ms);
 
-	~MCWin32MFPlayback(void);
+	~OXTWin32MFPlayback(void);
 
 	bool HasVideo(void) const { return m_has_video; }
 	bool HasAudio(void) const { return m_has_audio; }
@@ -109,15 +109,15 @@ public:
 	void HandleEnded(void);
 
 private:
-	MCWin32MFPlayback(void);
+	OXTWin32MFPlayback(void);
 
 	bool SetItem(const wchar_t *p_path, bool p_without_audio, WaitFunction p_wait, DWORD p_timeout_ms,
 	             HRESULT &r_result);
 	void ReleaseCreatedItem(void);
 
 	IMFPMediaPlayer *m_player;
-	MCWin32MFPlaybackCallback *m_callback;
-	MCWin32MFPlaybackOwner *m_owner;
+	OXTWin32MFPlaybackCallback *m_callback;
+	OXTWin32MFPlaybackOwner *m_owner;
 
 	bool m_has_video;
 	bool m_has_audio;

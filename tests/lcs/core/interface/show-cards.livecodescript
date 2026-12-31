@@ -18,7 +18,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- OXT-Beyond: tests of "show <number> cards", "show all cards" and "show
 -- marked cards", which go through that many cards of the defaultStack
--- (MCStack::flip in engine/src/stack3.cpp). A count of 0 ended the
+-- (OXTStack::flip in engine/src/stack3.cpp). A count of 0 ended the
 -- engine, and "show 0 cards", "show -1 cards" (the number -1 is 0 cards),
 -- "show 65536 cards" (the count has 16 bits), an empty count and "show
 -- marked cards" with no card marked all ask for it (openxtalk.org

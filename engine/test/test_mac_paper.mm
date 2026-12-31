@@ -39,21 +39,21 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What is drawn on paper, which is white, while the Mac is in its dark appearance. How it
 // looks as a whole is for tools/ci/theme_check.py.
 
-extern bool MCPlatformGetSystemAppearanceIsDark(void);
-extern void MCMacReadOSVersion(void);
+extern bool OXTPlatformGetSystemAppearanceIsDark(void);
+extern void OXTMacReadOSVersion(void);
 
 namespace
 {
 
-class Paper: public MCGraphicsContext
+class Paper: public OXTGraphicsContext
 {
 public:
-	explicit Paper(MCGContextRef p_context)
-		: MCGraphicsContext(p_context)
+	explicit Paper(OXTGContextRef p_context)
+		: OXTGraphicsContext(p_context)
 	{
 	}
 
-	MCContextType gettype(void) const override
+	OXTContextType gettype(void) const override
 	{
 		return CONTEXT_TYPE_PRINTER;
 	}
@@ -68,7 +68,7 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (the chosen tab was blue, with white words, before macOS 11)
-		MCMacReadOSVersion();
+		OXTMacReadOSVersion();
 		m_appearance = [[[NSApplication sharedApplication] appearance] retain];
 		if (@available(macOS 10.14, *))
 			[NSApp setAppearance: [NSAppearance appearanceNamed: NSAppearanceNameDarkAqua]];
@@ -82,10 +82,10 @@ protected:
 	}
 
 	// The green of the words of a button with tabs
-	static uint2 WordsOf(MCButton *p_button, uint2 p_which, MCContextType p_type)
+	static uint2 WordsOf(OXTButton *p_button, uint2 p_which, OXTContextType p_type)
 	{
-		MCColor t_color = {};
-		MCPatternRef t_pattern = nil;
+		OXTColor t_color = {};
+		OXTPatternRef t_pattern = nil;
 		int2 x, y;
 		EXPECT_TRUE(p_button -> getforecolor(p_which, False, p_which == DI_PSEUDO_BUTTON_TEXT_SEL, t_color, t_pattern, x, y, p_type, p_button));
 		return t_color . green;
@@ -97,12 +97,12 @@ private:
 
 TEST_F(mac_paper, the_words_of_the_chosen_tab_are_dark)
 {
-	if (!MCPlatformGetSystemAppearanceIsDark())
+	if (!OXTPlatformGetSystemAppearanceIsDark())
 		GTEST_SKIP() << "this Mac has no dark appearance";
 
-	MCExecContext ctxt;
-	MCStack *t_stack = make_stack();
-	MCButton *t_button = new MCButton;
+	OXTExecContext ctxt;
+	OXTStack *t_stack = make_stack();
+	OXTButton *t_button = new OXTButton;
 	t_button -> setparent(t_stack);
 	t_button -> SetStyle(ctxt, F_MENU);
 	t_button -> setmenumode(WM_TOP_LEVEL);
@@ -114,13 +114,13 @@ TEST_F(mac_paper, the_words_of_the_chosen_tab_are_dark)
 
 TEST_F(mac_paper, what_has_the_focus_has_no_ring)
 {
-	const MCRectangle t_rect = MCU_make_rect(10, 10, 60, 30);
+	const OXTRectangle t_rect = OXTU_make_rect(10, 10, 60, 30);
 	for (bool t_on_paper : { true, false })
 	{
-		MCGContextRef t_context = nullptr;
-		ASSERT_TRUE(MCGContextCreate(80, 50, true, t_context));
+		OXTGContextRef t_context = nullptr;
+		ASSERT_TRUE(OXTGContextCreate(80, 50, true, t_context));
 		{
-			MCNativeTheme t_theme;
+			OXTNativeTheme t_theme;
 			if (t_on_paper)
 			{
 				Paper t_paper(t_context);
@@ -128,17 +128,17 @@ TEST_F(mac_paper, what_has_the_focus_has_no_ring)
 			}
 			else
 			{
-				MCGraphicsContext t_screen(t_context);
+				OXTGraphicsContext t_screen(t_context);
 				EXPECT_TRUE(t_theme . drawfocusborder(&t_screen, t_rect, t_rect));
 			}
 		}
-		MCGImageRef t_picture = nullptr;
-		EXPECT_TRUE(MCGContextCopyImage(t_context, t_picture));
-		MCGContextRelease(t_context);
+		OXTGImageRef t_picture = nullptr;
+		EXPECT_TRUE(OXTGContextCopyImage(t_context, t_picture));
+		OXTGContextRelease(t_context);
 		ASSERT_NE(nullptr, t_picture);
 		uint32_t t_pixel = 0;
-		EXPECT_TRUE(MCGImageGetPixel(t_picture, 11, 25, t_pixel));
-		MCGImageRelease(t_picture);
+		EXPECT_TRUE(OXTGImageGetPixel(t_picture, 11, 25, t_pixel));
+		OXTGImageRelease(t_picture);
 		EXPECT_EQ(t_on_paper, t_pixel == 0);
 	}
 }

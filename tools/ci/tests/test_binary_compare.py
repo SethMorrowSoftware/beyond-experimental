@@ -150,20 +150,20 @@ class Reports(unittest.TestCase):
 
 class Compared(Reports):
     def test_the_same_files(self):
-        files = {'engine.exe': make_pe(['MCStringCreate'], [('kernel32.dll', ['Sleep'])]), 'notes.txt': b'text'}
+        files = {'engine.exe': make_pe(['OXTStringCreate'], [('kernel32.dll', ['Sleep'])]), 'notes.txt': b'text'}
         code, text = self.compare(files, files, '--fail-on-missing')
         self.assertEqual(code, 0, text)
         self.assertIn('1 programs and libraries in both, 1 exported names.', text)
         self.assertIn('Nothing they export, need or ask for differs.', text)
 
     def test_a_name_that_is_gone_fails_when_asked(self):
-        before = {'engine.exe': make_pe(['MCStringCreate', 'MCStringCopy'])}
-        after = {'engine.exe': make_pe(['MCStringCreate', 'MCStringNew'])}
+        before = {'engine.exe': make_pe(['OXTStringCreate', 'OXTStringCopy'])}
+        after = {'engine.exe': make_pe(['OXTStringCreate', 'OXTStringNew'])}
         code, text = self.compare(before, after)
         self.assertEqual(code, 0)
-        self.assertIn('- **engine.exe**\n  - no longer exports 1: `MCStringCopy`\n  - exports 1 more: `MCStringNew`', text)
+        self.assertIn('- **engine.exe**\n  - no longer exports 1: `OXTStringCopy`\n  - exports 1 more: `OXTStringNew`', text)
         self.assertIn('**A file or an exported name is gone: what was made to use it no longer works.**\n\n'
-                      '- **engine.exe**: `MCStringCopy`\n', text)
+                      '- **engine.exe**: `OXTStringCopy`\n', text)
         self.assertEqual(self.compare(before, after, '--fail-on-missing')[0], 1)
 
     def test_a_new_name_is_no_failure(self):
@@ -179,21 +179,33 @@ class Compared(Reports):
         self.assertIn('- **c.dll** is new', text)
 
     def test_what_was_removed_on_purpose_does_not_fail(self):
-        before = {'engine.exe': make_pe(['MCTextCellGetX', 'MCTextCellGetY', 'MCStringCopy']), 'old.dll': make_pe()}
-        after = {'engine.exe': make_pe(['MCStringCopy'])}
+        before = {'engine.exe': make_pe(['OXTTextCellGetX', 'OXTTextCellGetY', 'OXTStringCopy']), 'old.dll': make_pe()}
+        after = {'engine.exe': make_pe(['OXTStringCopy'])}
         with tempfile.TemporaryDirectory() as temp:
             listed = os.path.join(temp, 'removed.txt')
-            for text, expected in (('# nothing\n', 1), ('MCTextCell*  # never made\nold.dll\n', 0),
-                                   ('MCTextCellGetX\nold.dll\n', 1), ('MCTextCell*\n', 1)):
+            for text, expected in (('# nothing\n', 1), ('OXTTextCell*  # never made\nold.dll\n', 0),
+                                   ('OXTTextCellGetX\nold.dll\n', 1), ('OXTTextCell*\n', 1)):
                 with open(listed, 'w', encoding='utf-8') as f:
                     f.write(text)
                 code, printed = self.compare(before, after, '--fail-on-missing', '--removed', listed)
                 self.assertEqual(code, expected, text)
                 # It is reported all the same
-                self.assertIn('no longer exports 2: `MCTextCellGetX`, `MCTextCellGetY`', printed)
+                self.assertIn('no longer exports 2: `OXTTextCellGetX`, `OXTTextCellGetY`', printed)
                 self.assertIn('- **old.dll** is gone', printed)
                 self.assertEqual('is gone: what was made' in printed, expected == 1)
         self.assertEqual(self.compare(before, after, '--removed', listed)[0], 2)
+
+    def test_a_name_that_was_removed_from_one_file(self):
+        before = {'engine.exe': make_pe(['oldOne', 'oldTwo']), 'bin/tool.exe': make_pe(['oldOne'])}
+        after = {'engine.exe': make_pe(['oldOne', 'oldTwo']), 'bin/tool.exe': make_pe(['newOne'])}
+        without = {'engine.exe': make_pe(['oldTwo']), 'bin/tool.exe': make_pe(['newOne'])}
+        with tempfile.TemporaryDirectory() as temp:
+            listed = os.path.join(temp, 'removed.txt')
+            for text, expected in (('*tool*:old*\n', (0, 1)), ('engine*:old*\n', (1, 1)), ('old*\n', (0, 0))):
+                with open(listed, 'w', encoding='utf-8') as f:
+                    f.write(text)
+                self.assertEqual(tuple(self.compare(before, new, '--fail-on-missing', '--removed', listed)[0]
+                                       for new in (after, without)), expected, text)
 
     def test_chromiums_own_files_do_not_count(self):
         before = {'Externals/CEF/libcef.dll': make_pe(['cef_one', 'cef_two']), 'Externals/CEF/vulkan-1.dll': make_pe()}
@@ -203,7 +215,7 @@ class Compared(Reports):
         self.assertIn('no longer exports 1: `cef_one`', text)
         self.assertIn('- **Externals/CEF/vulkan-1.dll** is gone', text)
         # The part of the browser that is built here does
-        self.assertEqual(self.compare({'Externals/CEF/libbrowser-cef.dll': make_pe(['MCBrowserFactoryCreate'])},
+        self.assertEqual(self.compare({'Externals/CEF/libbrowser-cef.dll': make_pe(['OXTBrowserFactoryCreate'])},
                                       {'Externals/CEF/libbrowser-cef.dll': make_pe()}, '--fail-on-missing')[0], 1)
 
     def test_what_it_needs_of_windows(self):
@@ -255,7 +267,7 @@ class Compared(Reports):
 
 class LinuxAndMac(Reports):
     def test_the_same_files(self):
-        files = {'standalone-community': make_elf(['MCStringCreate', '_edata']), 'revdb.so': make_elf(['getXtable']),
+        files = {'standalone-community': make_elf(['OXTStringCreate', '_edata']), 'revdb.so': make_elf(['getXtable']),
                  'tz.dylib': make_universal(('x86_64', make_macho('x86_64', ['mktime_tz'])),
                                             ('arm64', make_macho('arm64', ['mktime_tz']))), 'notes.txt': b'text'}
         code, text = self.compare(files, files, '--fail-on-missing')
@@ -266,20 +278,20 @@ class LinuxAndMac(Reports):
 
     def test_a_name_that_is_gone_fails(self):
         for before, after, name in (
-                (make_elf(['MCStringCreate', 'MCStringCopy']), make_elf(['MCStringCreate']), 'engine'),
+                (make_elf(['OXTStringCreate', 'OXTStringCopy']), make_elf(['OXTStringCreate']), 'engine'),
                 # A name that it keeps to itself is one that nobody finds
-                (make_elf(['MCStringCreate', 'MCStringCopy']), make_elf(['MCStringCreate'], hidden=['MCStringCopy']),
+                (make_elf(['OXTStringCreate', 'OXTStringCopy']), make_elf(['OXTStringCreate'], hidden=['OXTStringCopy']),
                  'engine'),
-                (make_macho('arm64', ['MCStringCreate', 'MCStringCopy']), make_macho('arm64', ['MCStringCreate']),
+                (make_macho('arm64', ['OXTStringCreate', 'OXTStringCopy']), make_macho('arm64', ['OXTStringCreate']),
                  'engine (arm64)')):
             code, text = self.compare({'engine': before}, {'engine': after}, '--fail-on-missing')
             self.assertEqual(code, 1, text)
-            self.assertIn('- **%s**\n  - no longer exports 1: `MCStringCopy`\n' % name, text)
+            self.assertIn('- **%s**\n  - no longer exports 1: `OXTStringCopy`\n' % name, text)
 
     def test_the_compilers_own_names_do_not_count(self):
-        before = ['MCStringCreate', '_ZNSt6vectorIiSaIiEED1Ev', '__cxa_throw', '_edata']
+        before = ['OXTStringCreate', '_ZNSt6vectorIiSaIiEED1Ev', '__cxa_throw', '_edata']
         for make, name in ((make_elf, 'engine'), (lambda names: make_macho('arm64', names), 'engine (arm64)')):
-            code, text = self.compare({'engine': make(before)}, {'engine': make(['MCStringCreate'])}, '--fail-on-missing')
+            code, text = self.compare({'engine': make(before)}, {'engine': make(['OXTStringCreate'])}, '--fail-on-missing')
             self.assertEqual(code, 0, text)
             self.assertIn('- **%s**\n  - no longer exports 3: `_ZNSt6vectorIiSaIiEED1Ev`, `__cxa_throw`, `_edata`' % name,
                           text)
@@ -289,13 +301,13 @@ class LinuxAndMac(Reports):
 
     def test_a_new_version_of_icu(self):
         icu = ['u_toupper_78', 'icudt78_dat']
-        after = {'engine': make_elf(['MCStringCreate', 'u_toupper_79', 'icudt79_dat'])}
-        code, text = self.compare({'engine': make_elf(['MCStringCreate'] + icu)}, after, '--fail-on-missing')
+        after = {'engine': make_elf(['OXTStringCreate', 'u_toupper_79', 'icudt79_dat'])}
+        code, text = self.compare({'engine': make_elf(['OXTStringCreate'] + icu)}, after, '--fail-on-missing')
         self.assertEqual(code, 0, text)
         self.assertIn('no longer exports 2: `icudt78_dat`, `u_toupper_78`', text)
         # Other names that end in a number, and the same ones without ICU
         for names in (icu + ['EVP_rc4_40'], ['u_toupper_78']):
-            code, text = self.compare({'engine': make_elf(['MCStringCreate'] + names)}, after, '--fail-on-missing')
+            code, text = self.compare({'engine': make_elf(['OXTStringCreate'] + names)}, after, '--fail-on-missing')
             self.assertEqual(code, 1, text)
             # The one name that counts, not only among all that are gone
             self.assertIn('no longer works.**\n\n- **engine**: `%s`\n' % names[-1], text)
@@ -407,7 +419,7 @@ class LinuxAndMac(Reports):
 
     def test_a_windows_program_of_another_name(self):
         # The Standalone of the runtimes has no .exe at its end
-        code, text = self.compare({'Standalone': make_pe(['MCStringCopy'])}, {'Standalone': make_pe(['MCStringNew'])},
+        code, text = self.compare({'Standalone': make_pe(['OXTStringCopy'])}, {'Standalone': make_pe(['OXTStringNew'])},
                                   '--fail-on-missing')
         self.assertEqual(code, 1)
         # ... and a text that begins as one does is none

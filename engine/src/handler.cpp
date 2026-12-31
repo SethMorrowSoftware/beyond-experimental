@@ -47,11 +47,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCHandler::gotpass;
+Boolean OXTHandler::gotpass;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCHandler::MCHandler(uint1 htype, bool p_is_private)
+OXTHandler::OXTHandler(uint1 htype, bool p_is_private)
     : hlist(),
       npassedparams(),
       firstline(),
@@ -77,9 +77,9 @@ MCHandler::MCHandler(uint1 htype, bool p_is_private)
 	m_it = nil;
 }
 
-MCHandler::~MCHandler()
+OXTHandler::~OXTHandler()
 {
-	MCStatement *stmp;
+	OXTStatement *stmp;
 	while (statements != NULL)
 	{
 		stmp = statements;
@@ -89,38 +89,38 @@ MCHandler::~MCHandler()
 
 	for(uint32_t i = 0; i < nvnames; i++)
 	{
-		MCValueRelease(vinfo[i] . name);
-		MCValueRelease(vinfo[i] . init);
+		OXTValueRelease(vinfo[i] . name);
+		OXTValueRelease(vinfo[i] . init);
 	}
 	delete[] vinfo; /* Allocated with new[] */
 
 	for(uint32_t i = 0; i < npnames; i++)
-		MCValueRelease(pinfo[i] . name);
+		OXTValueRelease(pinfo[i] . name);
 	delete[] pinfo; /* Allocated with new[] */
 
 	delete[] globals; /* Allocated with new[] */
 
 	for(uint32_t i = 0; i < nconstants; i++)
 	{
-		MCValueRelease(cinfo[i] . name);
-		MCValueRelease(cinfo[i] . value);
+		OXTValueRelease(cinfo[i] . name);
+		OXTValueRelease(cinfo[i] . value);
 	}
 	delete[] cinfo; /* Allocated with new[] */
 	
 	// MW-2013-11-08: [[ RefactorIt ]] Delete the it varref.
 	delete m_it;
 
-	MCValueRelease(name);
+	OXTValueRelease(name);
 }
 
-Parse_stat MCHandler::newparam(MCScriptPoint& sp)
+Parse_stat OXTHandler::newparam(OXTScriptPoint& sp)
 {
-	MCStringRef t_token;
+	OXTStringRef t_token;
 	t_token = sp . gettoken_stringref();
 
-	MCAutoStringRef t_token_name;
+	OXTAutoStringRef t_token_name;
 	bool t_is_reference;
-	if (MCStringGetNativeCharAtIndex(t_token, 0) != '@')
+	if (OXTStringGetNativeCharAtIndex(t_token, 0) != '@')
 	{
 		t_is_reference = false;
 		t_token_name = t_token;
@@ -128,24 +128,24 @@ Parse_stat MCHandler::newparam(MCScriptPoint& sp)
 	else
 	{
 		t_is_reference = true;
-		/* UNCHECKED */ MCStringCopySubstring(t_token, MCRangeMakeMinMax(1, MCStringGetLength(t_token)), &t_token_name);
+		/* UNCHECKED */ OXTStringCopySubstring(t_token, OXTRangeMakeMinMax(1, OXTStringGetLength(t_token)), &t_token_name);
 	}
 
-	MCNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(*t_token_name, t_name);
+	OXTNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(*t_token_name, t_name);
 
 	// OK-2010-01-11: [[Bug 7744]] - Check existing parsed parameters for duplicates.
 	for (uindex_t i = 0; i < npnames; i++)
 	{
-		if (MCNameIsEqualToCaseless(pinfo[i] . name, t_name))
+		if (OXTNameIsEqualToCaseless(pinfo[i] . name, t_name))
 		{
-			MCValueRelease(t_name);
+			OXTValueRelease(t_name);
 			sp.adderror(PE_HANDLER_DUPPARAM);
 			return PS_ERROR;
 		}
 	}
 		
-	MCU_realloc((char **)&pinfo, npnames, npnames + 1, sizeof(MCHandlerParamInfo));
+	OXTU_realloc((char **)&pinfo, npnames, npnames + 1, sizeof(OXTHandlerParamInfo));
 	pinfo[npnames] . is_reference = t_is_reference;
 	pinfo[npnames] . name = t_name;
 	npnames++;
@@ -153,7 +153,7 @@ Parse_stat MCHandler::newparam(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
+Parse_stat OXTHandler::parse(OXTScriptPoint &sp, Boolean isprop)
 {
 	Parse_stat stat;
 	Symbol_type t_type;
@@ -168,16 +168,16 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 		return PS_ERROR;
 	}
 
-    name = MCValueRetain(sp . gettoken_nameref());
+    name = OXTValueRetain(sp . gettoken_nameref());
 	
 	const LT *te;
 	// MW-2010-01-08: [[Bug 7792]] Check whether the handler name is a reserved function identifier
     // special case log command is a permitted handler name
     // OXT-Beyond: and doMenu in a stack whose hyperTalkCompatible is true,
-    //   where doMenu is sent as a message before it runs (MCLegacyExecDoMenu)
+    //   where doMenu is sent as a message before it runs (OXTLegacyExecDoMenu)
 	if (t_type != ST_ID ||
 			(sp.lookup(SP_COMMAND, te) != PS_NO_MATCH && te -> which != S_LOG &&
-			 !(te -> which == S_DOMENU && MCScriptObjectIsHyperTalkCompatible(sp.getobj()))) ||
+			 !(te -> which == S_DOMENU && OXTScriptObjectIsHyperTalkCompatible(sp.getobj()))) ||
 			(sp.lookup(SP_FACTOR, te) != PS_NO_MATCH &&
 			te -> type == TT_FUNCTION))
 	{
@@ -220,7 +220,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 			continue;
 		const LT *t_te;
 		
-        MCExpression *newfact = NULL;
+        OXTExpression *newfact = NULL;
 		if (t_type != ST_ID
 		        || sp.lookup(SP_FACTOR, t_te) != PS_NO_MATCH
 		        || sp.lookupconstant(&newfact) == PS_NORMAL)
@@ -234,20 +234,20 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
             return PS_ERROR;
         
         // AL-2014-11-04: [[ Bug 13902 ]] Check if the param we just created was called 'it'.
-        if (MCNameIsEqualToCaseless(pinfo[npnames - 1] . name, MCN_it))
+        if (OXTNameIsEqualToCaseless(pinfo[npnames - 1] . name, OXTN_it))
         {
             t_needs_it = false;
             // OXT-Beyond: then this is what get and the like put their value
             //   into. (It was made anew at each call that gave a value for the
             //   parameter, and never deleted. A call that gave none ended the
             //   engine at the first get)
-            m_it = new (nothrow) MCVarref(this, npnames - 1, True);
+            m_it = new (nothrow) OXTVarref(this, npnames - 1, True);
         }
     }
 		
     // AL-2014-11-04: [[ Bug 13902 ]] Only define it as a var if it wasn't one of the parameter names.
     if (t_needs_it)
-        /* UNCHECKED */ newvar(MCN_it, kMCEmptyName, &m_it);
+        /* UNCHECKED */ newvar(OXTN_it, kOXTEmptyName, &m_it);
     
 	if (sp.skip_eol() != PS_NORMAL)
 	{
@@ -255,8 +255,8 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 		return PS_ERROR;
 	}
 	sp.sethandler(this);
-	MCStatement *curstatement = NULL;
-	MCStatement *newstatement = NULL;
+	OXTStatement *curstatement = NULL;
+	OXTStatement *newstatement = NULL;
 	while (True)
 	{
 		if ((stat = sp.next(t_type)) != PS_NORMAL)
@@ -278,7 +278,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 			}
 		}
 		if (t_type == ST_DATA)
-			newstatement = MCN_new_statement(S_ECHO);
+			newstatement = OXTN_new_statement(S_ECHO);
 		else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 		{
 			if (t_type != ST_ID)
@@ -286,14 +286,14 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 				sp.adderror(PE_HANDLER_NOCOMMAND);
 				return PS_ERROR;
 			}
-			newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+			newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
 		}
 		else
 		{
 			switch (te->type)
 			{
 			case TT_STATEMENT:
-				newstatement = MCN_new_statement(te->which);
+				newstatement = OXTN_new_statement(te->which);
 				break;
 			case TT_END:
 				if ((stat = sp.next(t_type)) != PS_NORMAL)
@@ -301,7 +301,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 					sp.adderror(PE_HANDLER_NOEND);
 					return PS_ERROR;
 				}
-				if (!MCNameIsEqualToCaseless(name, sp.gettoken_nameref()))
+				if (!OXTNameIsEqualToCaseless(name, sp.gettoken_nameref()))
 				{
 					sp.adderror(PE_HANDLER_BADEND);
 					return PS_ERROR;
@@ -331,22 +331,22 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 	return PS_NORMAL;
 }
 
-Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
+Exec_stat OXTHandler::exec(OXTExecContext& ctxt, OXTParameter *plist)
 {
 	uindex_t i;
-	MCParameter *tptr = plist;
+	OXTParameter *tptr = plist;
 	if (prop && !array && plist != NULL)
 		plist = plist->getnext();
 	for (npassedparams = 0 ; tptr != NULL ; npassedparams++)
 		tptr = tptr->getnext();
-	uindex_t newnparams = MCU_max(npassedparams, npnames);
+	uindex_t newnparams = OXTU_max(npassedparams, npnames);
     
     // AL-2014-08-20: [[ ArrayElementRefParams ]] All handler params are now containers
-	MCContainer **newparams;
+	OXTContainer **newparams;
 	if (newnparams == 0)
 		newparams = NULL;
 	else
-		newparams = static_cast<MCContainer **>(MCFrameAllocate(newnparams * sizeof(MCContainer *)));
+		newparams = static_cast<OXTContainer **>(OXTFrameAllocate(newnparams * sizeof(OXTContainer *)));
     
 	Boolean err = False;
 	for (i = 0 ; i < newnparams ; i++)
@@ -363,16 +363,16 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 			}
 			else
 			{
-                MCExecValue t_value;
+                OXTExecValue t_value;
 				if (!plist->eval_argument_ctxt(ctxt, t_value))
 				{
 					err = True;
 					break;
 				}
                 
-                MCVariable *t_new_var;
-                /* UNCHECKED */ MCVariable::createwithname(i < npnames ? pinfo[i] . name : kMCEmptyName, t_new_var);
-                /* UNCHECKED */ newparams[i] = new(nothrow) MCContainer(t_new_var);
+                OXTVariable *t_new_var;
+                /* UNCHECKED */ OXTVariable::createwithname(i < npnames ? pinfo[i] . name : kOXTEmptyName, t_new_var);
+                /* UNCHECKED */ newparams[i] = new(nothrow) OXTContainer(t_new_var);
                 
 				newparams[i]->give_value(ctxt, t_value);
 			}
@@ -386,9 +386,9 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 				err = True;
 				break;
 			}
-            MCVariable *t_new_var;
-            /* UNCHECKED */ MCVariable::createwithname(i < npnames ? pinfo[i] . name : kMCEmptyName, t_new_var);
-            /* UNCHECKED */ newparams[i] = new(nothrow) MCContainer(t_new_var);
+            OXTVariable *t_new_var;
+            /* UNCHECKED */ OXTVariable::createwithname(i < npnames ? pinfo[i] . name : kOXTEmptyName, t_new_var);
+            /* UNCHECKED */ newparams[i] = new(nothrow) OXTContainer(t_new_var);
 		}
 	}
 	if (err)
@@ -402,13 +402,13 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
                 delete newparams[i];
             }
         }
-		MCFrameDeallocate(newparams, newnparams * sizeof(MCContainer *));
-		MCeerror->add(EE_HANDLER_BADPARAM, firstline - 1, 1, name);
+		OXTFrameDeallocate(newparams, newnparams * sizeof(OXTContainer *));
+		OXTeerror->add(EE_HANDLER_BADPARAM, firstline - 1, 1, name);
 		return ES_ERROR;
 	}
     
-	MCContainer **oldparams = params;
-	MCVariable **oldvars = vars;
+	OXTContainer **oldparams = params;
+	OXTVariable **oldvars = vars;
 	uindex_t oldnparams = nparams;
 	uindex_t oldnvnames = nvnames;
 	uindex_t oldnconstants = nconstants;
@@ -418,21 +418,21 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		vars = NULL;
 	else
 	{
-		vars = static_cast<MCVariable **>(MCFrameAllocate(nvnames * sizeof(MCVariable *)));
+		vars = static_cast<OXTVariable **>(OXTFrameAllocate(nvnames * sizeof(OXTVariable *)));
 		i = nvnames;
 		while (i--)
 		{
 			// OXT-Beyond: the variable is made with its first value in one
-			//   step (MCVariable::createwithinit), which does what was done
+			//   step (OXTVariable::createwithinit), which does what was done
 			//   here, below, less the release of the empty value a variable
 			//   is made with
-			if (MCfastpaths)
+			if (OXTfastpaths)
 			{
-				/* UNCHECKED */ MCVariable::createwithinit(vinfo[i] . name, vinfo[i] . init, vars[i]);
+				/* UNCHECKED */ OXTVariable::createwithinit(vinfo[i] . name, vinfo[i] . init, vars[i]);
 				continue;
 			}
 			
-			/* UNCHECKED */ MCVariable::createwithname(vinfo[i] . name, vars[i]);
+			/* UNCHECKED */ OXTVariable::createwithname(vinfo[i] . name, vars[i]);
             
 			// A UQL is indicated by 'init' being nil.
 			if (vinfo[i] . init != nil)
@@ -451,22 +451,22 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 	executing++;
 	ctxt . SetTheResultToEmpty();
 	Exec_stat stat = ES_NORMAL;
-	MCStatement *tspr = statements;
+	OXTStatement *tspr = statements;
     
-	if (MCScriptDebugger::IsFollowing() && tspr != NULL)
+	if (OXTScriptDebugger::IsFollowing() && tspr != NULL)
 	{
-		MCB_trace(ctxt, firstline, 0);
+		OXTB_trace(ctxt, firstline, 0);
         
 		// OK-2008-09-05: [[Bug 7115]] - Debugger doesn't stop if traceAbort is set following a breakpoint on the first line of a handler.
-		if (MCExitToTop::IsAsked())
+		if (OXTExitToTop::IsAsked())
 			tspr = NULL;
 	}
 	while (tspr != NULL)
 	{
-		if (MCScriptDebugger::IsFollowing())
+		if (OXTScriptDebugger::IsFollowing())
 		{
-			MCB_trace(ctxt, tspr->getline(), tspr->getpos());
-			if (MCExitToTop::IsAsked())
+			OXTB_trace(ctxt, tspr->getline(), tspr->getpos());
+			if (OXTExitToTop::IsAsked())
 				break;
 		}
 		ctxt.SetLineAndPos(tspr->getline(), tspr->getpos());
@@ -474,16 +474,16 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
         tspr->exec_ctxt(ctxt);
 		stat = ctxt . GetExecStat();
         
-        MCActionsRunAfterStatement();
+        OXTActionsRunAfterStatement();
         
         // (An exit repeat or a next repeat outside of any repeat is an error too)
         if (stat == ES_ERROR || stat == ES_EXIT_REPEAT || stat == ES_NEXT_REPEAT)
-            stat = MCB_retrystatement(ctxt, tspr, EE_HANDLER_BADSTATEMENT);
+            stat = OXTB_retrystatement(ctxt, tspr, EE_HANDLER_BADSTATEMENT);
         
 		switch(stat)
 		{
             case ES_NORMAL:
-                if (MCExitToTop::IsAsked())
+                if (OXTExitToTop::IsAsked())
                     tspr = NULL;
                 else
                     tspr = tspr->getnext();
@@ -491,8 +491,8 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
             case ES_EXIT_REPEAT:
             case ES_NEXT_REPEAT:
             case ES_ERROR:
-                MCeerror->add(EE_HANDLER_BADSTATEMENT, tspr->getline(), tspr->getpos(), name);
-                if (MCExitToTop::IsAsked())
+                OXTeerror->add(EE_HANDLER_BADSTATEMENT, tspr->getline(), tspr->getpos(), name);
+                if (OXTExitToTop::IsAsked())
                     stat = ES_NORMAL;
                 else
                     stat = ES_ERROR;
@@ -519,8 +519,8 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 	if (stat == ES_RETURN_HANDLER)
 		stat = ES_NORMAL;
     
-	if (!MCExitToTop::IsAsked() && MCScriptDebugger::IsFollowing())
-		MCB_trace(ctxt, lastline, 0);
+	if (!OXTExitToTop::IsAsked() && OXTScriptDebugger::IsFollowing())
+		OXTB_trace(ctxt, lastline, 0);
     
 	executing--;
 	if (params != NULL)
@@ -537,7 +537,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
                 delete params[i];
             }
         }
-		MCFrameDeallocate(params, newnparams * sizeof(MCContainer *));
+		OXTFrameDeallocate(params, newnparams * sizeof(OXTContainer *));
 	}
 	if (vars != NULL)
 	{
@@ -547,12 +547,12 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		{
 			if (nvnames >= oldnvnames)
 			{
-				MCValueRelease(vinfo[nvnames] . name);
-				MCValueRelease(vinfo[nvnames] . init);
+				OXTValueRelease(vinfo[nvnames] . name);
+				OXTValueRelease(vinfo[nvnames] . init);
 			}
 			delete vars[nvnames];
 		}
-		MCFrameDeallocate(vars, t_var_count * sizeof(MCVariable *));
+		OXTFrameDeallocate(vars, t_var_count * sizeof(OXTVariable *));
 	}
 	params = oldparams;
 	nparams = oldnparams;
@@ -560,53 +560,53 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 	nvnames = oldnvnames;
 	nconstants = oldnconstants;
 	if (stat == ES_PASS)
-		gotpass = True;  // so MCObject::timer can distinguish pass from not handled
+		gotpass = True;  // so OXTObject::timer can distinguish pass from not handled
 	return stat;
 }
 
 
-MCContainer *MCHandler::getcontainer(uindex_t index, Boolean isparam)
+OXTContainer *OXTHandler::getcontainer(uindex_t index, Boolean isparam)
 {
     return isparam ? params[index] : nil;
 }
 
-integer_t MCHandler::getnparams(void)
+integer_t OXTHandler::getnparams(void)
 {
 	return npassedparams;
 }
 
 // MW-2007-07-03: [[ Bug 3174 ]] - Non-declared parameters accessed via 'param' should
 //   be considered to be both empty and 0 as they are akin to undeclared variables.
-MCValueRef MCHandler::getparam(uindex_t p_index)
+OXTValueRef OXTHandler::getparam(uindex_t p_index)
 {
     if (p_index == 0)
         return name;
     else if (p_index > nparams)
-        return kMCEmptyString;
+        return kOXTEmptyString;
     else
         return params[p_index - 1]->get_valueref();
 }
 
 // MW-2013-11-08: [[ RefactorIt ]] Changed to return the 'm_it' varref we always have now.
-MCVarref *MCHandler::getit(void)
+OXTVarref *OXTHandler::getit(void)
 {
 	return m_it;
 }
 
-Parse_stat MCHandler::findvar(MCNameRef p_name, MCVarref **dptr)
+Parse_stat OXTHandler::findvar(OXTNameRef p_name, OXTVarref **dptr)
 {
 	uindex_t i;
 	for (i = 0 ; i < nvnames ; i++)
-		if (MCNameIsEqualToCaseless(p_name, vinfo[i] . name))
+		if (OXTNameIsEqualToCaseless(p_name, vinfo[i] . name))
 		{
-			*dptr = new (nothrow) MCVarref(this, i, False);
+			*dptr = new (nothrow) OXTVarref(this, i, False);
 			return PS_NORMAL;
 		}
 
 	for (i = 0 ; i < npnames ; i++)
-		if (MCNameIsEqualToCaseless(p_name, pinfo[i] . name))
+		if (OXTNameIsEqualToCaseless(p_name, pinfo[i] . name))
 	{
-			*dptr = new (nothrow) MCVarref(this, i, True);
+			*dptr = new (nothrow) OXTVarref(this, i, True);
 			return PS_NORMAL;
 		}
 
@@ -619,10 +619,10 @@ Parse_stat MCHandler::findvar(MCNameRef p_name, MCVarref **dptr)
 		}
 	}
 
-	if (MCStringGetNativeCharAtIndex(MCNameGetString(p_name), 0) == '$')
+	if (OXTStringGetNativeCharAtIndex(OXTNameGetString(p_name), 0) == '$')
 	{
-		MCVariable *t_global;
-		/* UNCHECKED */ MCVariable::ensureglobal(p_name, t_global);
+		OXTVariable *t_global;
+		/* UNCHECKED */ OXTVariable::ensureglobal(p_name, t_global);
 		*dptr = t_global -> newvarref();
 		return PS_NORMAL;
 	}
@@ -632,15 +632,15 @@ Parse_stat MCHandler::findvar(MCNameRef p_name, MCVarref **dptr)
 	return hlist->findvar(p_name, true, dptr);
 }
 
-Parse_stat MCHandler::newvar(MCNameRef p_name, MCValueRef p_init, MCVarref **r_ref)
+Parse_stat OXTHandler::newvar(OXTNameRef p_name, OXTValueRef p_init, OXTVarref **r_ref)
 {
 	// OXT-Beyond: there is room for as many as the next power of two is, so that the others
 	//   are not copied for each new one
 	if ((nvnames & (nvnames - 1)) == 0)
-		MCU_realloc((char **)&vinfo, nvnames, MCU_max(nvnames * 2, 1u), sizeof(MCHandlerVarInfo));
-    vinfo[nvnames] . name = MCValueRetain(p_name);
+		OXTU_realloc((char **)&vinfo, nvnames, OXTU_max(nvnames * 2, 1u), sizeof(OXTHandlerVarInfo));
+    vinfo[nvnames] . name = OXTValueRetain(p_name);
 	if (p_init != nil)
-		/* UNCHECKED */ vinfo[nvnames] . init = MCValueRetain(p_init);
+		/* UNCHECKED */ vinfo[nvnames] . init = OXTValueRetain(p_init);
 	else
 		vinfo[nvnames] . init = nil;
 
@@ -648,14 +648,14 @@ Parse_stat MCHandler::newvar(MCNameRef p_name, MCValueRef p_init, MCVarref **r_r
 	{
 		// The array of the frame that is running comes from the frame
 		// allocator (see exec), so grow it the same way.
-		MCVariable **t_new_vars = static_cast<MCVariable **>(MCFrameAllocate((nvnames + 1) * sizeof(MCVariable *)));
+		OXTVariable **t_new_vars = static_cast<OXTVariable **>(OXTFrameAllocate((nvnames + 1) * sizeof(OXTVariable *)));
 		if (vars != NULL)
 		{
-			memcpy(t_new_vars, vars, nvnames * sizeof(MCVariable *));
-			MCFrameDeallocate(vars, nvnames * sizeof(MCVariable *));
+			memcpy(t_new_vars, vars, nvnames * sizeof(OXTVariable *));
+			OXTFrameDeallocate(vars, nvnames * sizeof(OXTVariable *));
 		}
 		vars = t_new_vars;
-		/* UNCHECKED */ MCVariable::createwithname(p_name, vars[nvnames]);
+		/* UNCHECKED */ OXTVariable::createwithname(p_name, vars[nvnames]);
 
 		if (p_init != nil)
 			vars[nvnames] -> setvalueref(p_init);
@@ -666,39 +666,39 @@ Parse_stat MCHandler::newvar(MCNameRef p_name, MCValueRef p_init, MCVarref **r_r
 		}
 	}
 
-	*r_ref = new (nothrow) MCVarref(this, nvnames++, False);
+	*r_ref = new (nothrow) OXTVarref(this, nvnames++, False);
 
 	return PS_NORMAL;
 }
 
-Parse_stat MCHandler::findconstant(MCNameRef p_name, MCExpression **dptr)
+Parse_stat OXTHandler::findconstant(OXTNameRef p_name, OXTExpression **dptr)
 {
 	uindex_t i;
 	for (i = 0 ; i < nconstants ; i++)
-		if (MCNameIsEqualToCaseless(p_name, cinfo[i].name))
+		if (OXTNameIsEqualToCaseless(p_name, cinfo[i].name))
 		{
-			*dptr = new (nothrow) MCLiteral(cinfo[i].value);
+			*dptr = new (nothrow) OXTLiteral(cinfo[i].value);
 			return PS_NORMAL;
 		}
 	return hlist->findconstant(p_name, dptr);
 }
 
-Parse_stat MCHandler::newconstant(MCNameRef p_name, MCValueRef p_value)
+Parse_stat OXTHandler::newconstant(OXTNameRef p_name, OXTValueRef p_value)
 {
-	MCU_realloc((char **)&cinfo, nconstants, nconstants + 1, sizeof(MCHandlerConstantInfo));
-    cinfo[nconstants].name = MCValueRetain(p_name);
-	cinfo[nconstants++].value = MCValueRetain(p_value);
+	OXTU_realloc((char **)&cinfo, nconstants, nconstants + 1, sizeof(OXTHandlerConstantInfo));
+    cinfo[nconstants].name = OXTValueRetain(p_name);
+	cinfo[nconstants++].value = OXTValueRetain(p_value);
 	return PS_NORMAL;
 }
 
-bool MCHandler::getconstantnames_as_properlist(MCProperListRef& r_list)
+bool OXTHandler::getconstantnames_as_properlist(OXTProperListRef& r_list)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
         return false;
     
     for (uinteger_t i = 0; i < nconstants; i++)
-        if (!MCProperListPushElementOntoBack(*t_list, cinfo[i].name))
+        if (!OXTProperListPushElementOntoBack(*t_list, cinfo[i].name))
             return false;
     
     if (!t_list.MakeImmutable())
@@ -712,34 +712,34 @@ bool MCHandler::getconstantnames_as_properlist(MCProperListRef& r_list)
 }
 
 
-void MCHandler::newglobal(MCNameRef p_name)
+void OXTHandler::newglobal(OXTNameRef p_name)
 {
 	uindex_t i;
 	for (i = 0 ; i < nglobals ; i++)
 		if (globals[i]->hasname(p_name))
 			return;
 
-	MCVariable *gptr;
-	/* UNCHECKED */ MCVariable::ensureglobal(p_name, gptr);
+	OXTVariable *gptr;
+	/* UNCHECKED */ OXTVariable::ensureglobal(p_name, gptr);
 
-	MCU_realloc((char **)&globals, nglobals, nglobals + 1, sizeof(MCVariable *));
+	OXTU_realloc((char **)&globals, nglobals, nglobals + 1, sizeof(OXTVariable *));
 	globals[nglobals++] = gptr;
 }
 
-void MCHandler::getdeclarations(uindex_t r_counts[3])
+void OXTHandler::getdeclarations(uindex_t r_counts[3])
 {
 	r_counts[0] = nvnames;
 	r_counts[1] = nconstants;
 	r_counts[2] = nglobals;
 }
 
-void MCHandler::undeclare(const uindex_t p_counts[3])
+void OXTHandler::undeclare(const uindex_t p_counts[3])
 {
 	while (nvnames > p_counts[0])
 	{
 		nvnames--;
-		MCValueRelease(vinfo[nvnames] . name);
-		MCValueRelease(vinfo[nvnames] . init);
+		OXTValueRelease(vinfo[nvnames] . name);
+		OXTValueRelease(vinfo[nvnames] . init);
 
 		// While the handler runs, newvar makes each its variable too
 		if (executing)
@@ -749,8 +749,8 @@ void MCHandler::undeclare(const uindex_t p_counts[3])
 	while (nconstants > p_counts[1])
 	{
 		nconstants--;
-		MCValueRelease(cinfo[nconstants] . name);
-		MCValueRelease(cinfo[nconstants] . value);
+		OXTValueRelease(cinfo[nconstants] . name);
+		OXTValueRelease(cinfo[nconstants] . value);
 	}
 
 	// (Only the references: the globals themselves are nobody's, variable.h)
@@ -758,27 +758,27 @@ void MCHandler::undeclare(const uindex_t p_counts[3])
 		nglobals = p_counts[2];
 }
 
-bool MCHandler::getparamnames(MCListRef& r_list)
+bool OXTHandler::getparamnames(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(',', &t_list))
 		return false;
 
 	for (uinteger_t i = 0; i < npnames; i++)
-		if (!MCListAppend(*t_list, pinfo[i].name))
+		if (!OXTListAppend(*t_list, pinfo[i].name))
 			return false;
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-bool MCHandler::getparamnames_as_properlist(MCProperListRef& r_list)
+bool OXTHandler::getparamnames_as_properlist(OXTProperListRef& r_list)
 {
-	MCAutoProperListRef t_list;
-	if (!MCProperListCreateMutable(&t_list))
+	OXTAutoProperListRef t_list;
+	if (!OXTProperListCreateMutable(&t_list))
 		return false;
 	
 	for (uinteger_t i = 0; i < npnames; i++)
-		if (!MCProperListPushElementOntoBack(*t_list, pinfo[i].name))
+		if (!OXTProperListPushElementOntoBack(*t_list, pinfo[i].name))
 			return false;
 	
 	if (!t_list.MakeImmutable())
@@ -791,27 +791,27 @@ bool MCHandler::getparamnames_as_properlist(MCProperListRef& r_list)
 	return true;
 }
 
-bool MCHandler::getvariablenames(MCListRef& r_list)
+bool OXTHandler::getvariablenames(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(',', &t_list))
 		return false;
 
 	for (uinteger_t i = 0; i < nvnames; i++)
-		if (!MCListAppend(*t_list, vinfo[i].name))
+		if (!OXTListAppend(*t_list, vinfo[i].name))
 			return false;
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-bool MCHandler::getvariablenames_as_properlist(MCProperListRef& r_list)
+bool OXTHandler::getvariablenames_as_properlist(OXTProperListRef& r_list)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
         return false;
     
     for (uinteger_t i = 0; i < nvnames; i++)
-        if (!MCProperListPushElementOntoBack(*t_list, vinfo[i].name))
+        if (!OXTProperListPushElementOntoBack(*t_list, vinfo[i].name))
             return false;
     
     if (!t_list.MakeImmutable())
@@ -824,41 +824,41 @@ bool MCHandler::getvariablenames_as_properlist(MCProperListRef& r_list)
     return true;
 }
 
-bool MCHandler::getglobalnames(MCListRef& r_list)
+bool OXTHandler::getglobalnames(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(',', &t_list))
 		return false;
 
 	// OK-2008-06-25: <Bug where the variableNames property would return duplicate global names>
 	for (uindex_t i = 0 ; i < nglobals ; i++)
-		if (!MCListAppend(*t_list, globals[i]->getname()))
+		if (!OXTListAppend(*t_list, globals[i]->getname()))
 			return false;
 
 	for (uindex_t i = 0; i < hlist -> getnglobals(); i++)
 	{
-		MCNameRef t_global_name = hlist->getglobal(i)->getname();
+		OXTNameRef t_global_name = hlist->getglobal(i)->getname();
 		bool t_already_appended;
 		t_already_appended = false;
 		for (uindex_t j = 0; (!t_already_appended) && j < nglobals; j++)
 			t_already_appended = globals[j] -> hasname(t_global_name);
 
 		if (!t_already_appended)
-			if (!MCListAppend(*t_list, t_global_name))
+			if (!OXTListAppend(*t_list, t_global_name))
 				return false;
 	}
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-bool MCHandler::getglobalnames_as_properlist(MCProperListRef& r_list)
+bool OXTHandler::getglobalnames_as_properlist(OXTProperListRef& r_list)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
         return false;
     
     for (uinteger_t i = 0; i < nglobals; i++)
-        if (!MCProperListPushElementOntoBack(*t_list, globals[i]->getname()))
+        if (!OXTProperListPushElementOntoBack(*t_list, globals[i]->getname()))
             return false;
     
     if (!t_list.MakeImmutable())
@@ -872,40 +872,40 @@ bool MCHandler::getglobalnames_as_properlist(MCProperListRef& r_list)
 }
 
 
-bool MCHandler::getvarnames(bool p_all, MCListRef& r_list)
+bool OXTHandler::getvarnames(bool p_all, OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	MCAutoListRef t_param_list, t_variable_list, t_script_variable_list;
+	OXTAutoListRef t_param_list, t_variable_list, t_script_variable_list;
 	if (!(getparamnames(&t_param_list) &&
-		MCListAppend(*t_list, *t_param_list)))
+		OXTListAppend(*t_list, *t_param_list)))
 		return false;
 
 	if (!(getvariablenames(&t_variable_list) &&
-		MCListAppend(*t_list, *t_variable_list)))
+		OXTListAppend(*t_list, *t_variable_list)))
 		return false;
 
 	if (!(hlist->getlocalnames(&t_script_variable_list) &&
-		MCListAppend(*t_list, *t_script_variable_list)))
+		OXTListAppend(*t_list, *t_script_variable_list)))
 		return false;
 
 	if (p_all)
 	{
-		MCAutoListRef t_global_list;
+		OXTAutoListRef t_global_list;
 		if (!(getglobalnames(&t_global_list) &&
-			MCListAppend(*t_list, *t_global_list)))
+			OXTListAppend(*t_list, *t_global_list)))
 			return false;
 	}
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-uint4 MCHandler::linecount()
+uint4 OXTHandler::linecount()
 {
 	uint4 count = 0;
-	MCStatement *stmp = statements;
+	OXTStatement *stmp = statements;
 	while (stmp != NULL)
 	{
 		count += stmp->linecount();

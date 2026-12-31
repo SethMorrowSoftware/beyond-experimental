@@ -18,52 +18,52 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_DEBUGGER_STATE__
-#define __MC_DEBUGGER_STATE__
+#ifndef __OXT_DEBUGGER_STATE__
+#define __OXT_DEBUGGER_STATE__
 
 #include "objecthandle.h"
 
 #include <vector>
 
 // What the debugger keeps (debuggerstate.cpp). This is only for the debugger itself (debug.cpp),
-// which is what it does: everything else asks MCDebugger (debug.h).
+// which is what it does: everything else asks OXTDebugger (debug.h).
 
 // MW-2009-11-03: Add an 'info' field to the breakpoints
 // "button 1, 3, some info"
-struct MCBreakpoint
+struct OXTBreakpoint
 {
 	// (none if that object has been deleted)
-	MCObjectHandle object;
+	OXTObjectHandle object;
 	uint4 line = 0;
-	MCAutoStringRef info;
+	OXTAutoStringRef info;
 };
 
 // "button 1, somehandler, somevar, someexp"
-struct MCWatchedVariable
+struct OXTWatchedVariable
 {
 	// (none for a global variable, which is watched in all scripts)
-	MCObjectHandle object;
+	OXTObjectHandle object;
 	// (none if it is watched in the whole script of the object)
-	MCNewAutoNameRef handlername;
-	MCNewAutoNameRef varname;
-	MCAutoStringRef expression;
+	OXTNewAutoNameRef handlername;
+	OXTNewAutoNameRef varname;
+	OXTAutoStringRef expression;
 };
 
-struct MCDebuggerState
+struct OXTDebuggerState
 {
-	std::vector<MCBreakpoint> breakpoints;
-	std::vector<MCWatchedVariable> watched_variables;
+	std::vector<OXTBreakpoint> breakpoints;
+	std::vector<OXTWatchedVariable> watched_variables;
 
 	bool trace_abort = false;
 	uint4 trace_until = MAXUINT2;
 
 	// The object whose script has stood still last. It hears that it is over when nothing runs
-	MCObjectHandle stopped_object;
+	OXTObjectHandle stopped_object;
 
 	// While the debugger is told of an error: one in its own scripts is not told to it
 	bool in_trace_error = false;
 };
 
-MCDebuggerState& MCDebuggerGetState(void);
+OXTDebuggerState& OXTDebuggerGetState(void);
 
 #endif

@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCParameter class declarations
+// OXTParameter class declarations
 //
 #ifndef	PARAMETER_H
 #define	PARAMETER_H
@@ -29,65 +29,65 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <utility>
 
-class MCParameter
+class OXTParameter
 {
 public:
-	MCParameter(void)
+	OXTParameter(void)
 	{
 		exp = nil;
 		next = nil;
         container = nil;
-		value . type = kMCExecValueTypeNone;
+		value . type = kOXTExecValueTypeNone;
         value . valueref_value = nil;
 	}
 
-	~MCParameter(void)
+	~OXTParameter(void)
 	{
 		delete exp;
-		MCExecTypeRelease(value);
+		OXTExecTypeRelease(value);
 	}
 
-	void setnext(MCParameter *n)
+	void setnext(OXTParameter *n)
 	{
 		next = n;
 	}
 
-	MCParameter *getnext(void)
+	OXTParameter *getnext(void)
 	{
 		return next;
 	}
 
 	// OXT-Beyond: the expression of the parameter as written (nil if it has
-	// none), for MCExpression::findnonstatic
-	MCExpression *getexpression(void)
+	// none), for OXTExpression::findnonstatic
+	OXTExpression *getexpression(void)
 	{
 		return exp;
 	}
 
-	void setvalueref_argument(MCValueRef name);
-	void give_exec_argument(MCExecValue name);
+	void setvalueref_argument(OXTValueRef name);
+	void give_exec_argument(OXTExecValue name);
 	void setn_argument(real8 n);
-    void setrect_argument(MCRectangle rect);
+    void setrect_argument(OXTRectangle rect);
 	void clear_argument(void);
 	
 	// MW-2014-01-22: [[ CompatV1 ]] Used by the V1 interface to get the arg value.
-	MCValueRef getvalueref_argument(void);
+	OXTValueRef getvalueref_argument(void);
 
 	// Evaluate the value *stored* in the parameter - i.e. Used by
     // the callee in a function/command invocation.
-    MCContainer *eval_argument_container(void);
+    OXTContainer *eval_argument_container(void);
     
-    bool eval_argument(MCExecContext& ctxt, MCValueRef &r_value);
-    bool eval_argument_ctxt(MCExecContext& ctxt, MCExecValue &r_value);
+    bool eval_argument(OXTExecContext& ctxt, OXTValueRef &r_value);
+    bool eval_argument_ctxt(OXTExecContext& ctxt, OXTExecValue &r_value);
 
 	// Set the value of the parameter to be used by the callee.
-    void set_argument(MCExecContext &ctxt, MCValueRef p_value);
-    void set_exec_argument(MCExecContext& ctxt, MCExecValue p_value);
-    void set_argument_container(MCContainer* container);
+    void set_argument(OXTExecContext &ctxt, OXTValueRef p_value);
+    void set_exec_argument(OXTExecContext& ctxt, OXTExecValue p_value);
+    void set_argument_container(OXTContainer* container);
 
 	// OXT-Beyond: exchanges the argument that is stored here with another
 	// one, so that it can be put aside and put back
-	void swap_argument(MCContainer*& x_container, MCExecValue& x_value)
+	void swap_argument(OXTContainer*& x_container, OXTExecValue& x_value)
 	{
 		std::swap(container, x_container);
 		std::swap(value, x_value);
@@ -95,10 +95,10 @@ public:
 
 	// Evaluate the value of the given parameter in the context of
 	// <ep>.
-    bool eval(MCExecContext& ctxt, MCValueRef &r_value);
-    bool eval_ctxt(MCExecContext& ctxt, MCExecValue &r_value);
-    bool evalcontainer(MCExecContext& ctxt, MCContainer& r_container);
-	Parse_stat parse(MCScriptPoint &);
+    bool eval(OXTExecContext& ctxt, OXTValueRef &r_value);
+    bool eval_ctxt(OXTExecContext& ctxt, OXTExecValue &r_value);
+    bool evalcontainer(OXTExecContext& ctxt, OXTContainer& r_container);
+	Parse_stat parse(OXTScriptPoint &);
     
     /* Count the number of containers which is needed to evaluate the parameter
      * list. This is the number of expressions which have a root var-ref. */
@@ -108,16 +108,16 @@ private:
 	// Parameter as syntax (i.e. location of the expression
 	// being passed to a function/command).
 	uint2 line, pos;
-	MCExpression *exp;
+	OXTExpression *exp;
 	
 	// Linkage for the parameter list.
-	MCParameter *next;
+	OXTParameter *next;
 
 	// Parameter as value (i.e. value of the argument when
 	// passed to a function/command).
     // Note: The container member is not owned by the parameter instance.
-    MCContainer *container;
-	MCExecValue value;
+    OXTContainer *container;
+	OXTExecValue value;
 };
 
 #endif

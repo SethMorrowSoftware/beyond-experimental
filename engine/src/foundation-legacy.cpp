@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCStringClone(const char *p_string, char *& r_new_string)
+bool OXTCStringClone(const char *p_string, char *& r_new_string)
 {
 	if (p_string == nil)
 	{
@@ -37,36 +37,36 @@ bool MCCStringClone(const char *p_string, char *& r_new_string)
 		return true;
 	}
 
-	if (!MCMemoryAllocate(strlen(p_string) + 1, r_new_string))
+	if (!OXTMemoryAllocate(strlen(p_string) + 1, r_new_string))
 		return false;
 	strcpy(r_new_string, p_string);
 	return true;
 }
 
-bool MCCStringAppend(char*& x_string, const char *p_extra_string)
+bool OXTCStringAppend(char*& x_string, const char *p_extra_string)
 {
 	uint32_t t_old_length, t_new_length;
-	t_old_length = MCCStringLength(x_string);
-	t_new_length = MCCStringLength(p_extra_string);
+	t_old_length = OXTCStringLength(x_string);
+	t_new_length = OXTCStringLength(p_extra_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
 		return false;
 	
-	MCMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
+	OXTMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
 
 	return true;
 }
 
-bool MCCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
+bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
 {
-	if (!MCMemoryAllocate(p_length + 1, r_new_string))
+	if (!OXTMemoryAllocate(p_length + 1, r_new_string))
 		return false;
-	MCMemoryCopy(r_new_string, p_string, p_length);
+	OXTMemoryCopy(r_new_string, p_string, p_length);
 	r_new_string[p_length] = '\0';
 	return true;
 }
 
-bool MCCStringFormat(char*& r_string, const char *p_format, ...)
+bool OXTCStringFormat(char*& r_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -79,11 +79,11 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	va_start(t_args, p_format);
@@ -95,7 +95,7 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	return true;
 }
 
-bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
+bool OXTCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 {
 	int t_count;
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
@@ -103,11 +103,11 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 #elif defined(_MACOSX) || defined(_LINUX) || defined(TARGET_SUBPLATFORM_ANDROID) || defined(_MAC_SERVER) || defined(_LINUX_SERVER) || defined(__EMSCRIPTEN__)
 	t_count = vsnprintf(nil, 0, p_format, p_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	vsprintf(t_new_string, p_format, p_args);
@@ -117,7 +117,7 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 	return true;
 }
 
-bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
+bool OXTCStringAppendFormat(char*& x_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -130,13 +130,13 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringAppendFormat"
+#error "Implement OXTCStringAppendFormat"
 #endif
 
 	uint32_t t_old_length;
-	t_old_length = MCCStringLength(x_string);
+	t_old_length = OXTCStringLength(x_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
 		return false;
 	
 	va_start(t_args, p_format);
@@ -146,24 +146,24 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	return true;
 }
 
-void MCCStringFree(char *p_string)
+void OXTCStringFree(char *p_string)
 {
-	MCMemoryDeallocate(p_string);
+	OXTMemoryDeallocate(p_string);
 }
 
-uint32_t MCCStringLength(const char *p_string)
+uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
 	return strlen(p_string);
 }
 
-bool MCCStringEqual(const char *p_left, const char *p_right)
+bool OXTCStringEqual(const char *p_left, const char *p_right)
 {
 	return strcmp(p_left, p_right) == 0;
 }
 
-bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
+bool OXTCStringEqualCaseless(const char *p_left, const char *p_right)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _stricmp(p_left, p_right) == 0;
@@ -172,12 +172,12 @@ bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
 #endif
 }
 
-bool MCCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
 {
 	return strncmp(p_left, p_right, p_length) == 0;
 }
 
-bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _strnicmp(p_left, p_right, p_length) == 0;
@@ -186,27 +186,27 @@ bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, in
 #endif
 }
 
-bool MCCStringBeginsWith(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 {
 	return strlen(p_string) >= strlen(p_prefix) && strncmp(p_string, p_prefix, strlen(p_prefix)) == 0;
 }
 
-bool MCCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
 {
-	return strlen(p_string) >= strlen(p_prefix) && MCCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
+	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
 }
 
-bool MCCStringEndsWith(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)
 {
 	return strlen(p_string) >= strlen(p_suffix) && strcmp(p_string + strlen(p_string) - strlen(p_suffix), p_suffix) == 0;
 }
 
-bool MCCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
 {
-	return strlen(p_string) >= strlen(p_suffix) && MCCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
+	return strlen(p_string) >= strlen(p_suffix) && OXTCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
 }
 
-bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -230,9 +230,9 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 			t_next = strchr(t_ptr, p_split_char);
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_ptr, (t_next == nil) ? MCCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_ptr, (t_next == nil) ? OXTCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
 			t_ptr = t_next + 1;
 		}
 	}
@@ -245,33 +245,33 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-void MCCStringArrayFree(char **p_strings, uint32_t p_count)
+void OXTCStringArrayFree(char **p_strings, uint32_t p_count)
 {
 	if (p_strings == nil)
 		return;
 
 	for(uint32_t i = 0; i < p_count; i++)
-		MCCStringFree(p_strings[i]);
-	MCMemoryDeleteArray(p_strings);
+		OXTCStringFree(p_strings[i]);
+	OXTMemoryDeleteArray(p_strings);
 }
 
 
-bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
+bool OXTCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 {
 	uint32_t t_cstring_length;
-	t_cstring_length = MCCStringLength(p_string);
+	t_cstring_length = OXTCStringLength(p_string);
 	
 	uint32_t t_length;
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, nil, 0) / 2;
 	
-	if (!MCMemoryNewArray(t_length + 1, r_unicode_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_unicode_string))
 		return false;
 	
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, (uint16_t *)r_unicode_string, t_length * 2) / 2;
@@ -280,12 +280,12 @@ bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 	return true;
 }
 
-bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
+bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, nil, 0);
 	
-	if (!MCMemoryNewArray(t_length + 1, r_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_string))
 		return false;
 
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, r_string, t_length);
@@ -294,7 +294,7 @@ bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_cou
 	return true;
 }
 
-bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
+bool OXTCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 {
 	if (NULL == p_unicode_string)
 		return false;
@@ -304,7 +304,7 @@ bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 	while(p_unicode_string[t_wstring_length] != 0)
 		t_wstring_length++;
 	
-	return MCCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
+	return OXTCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -514,12 +514,12 @@ int32_t UnicodeToUTF8(const uint16_t *p_src, int32_t p_src_count, char *p_dst, i
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCList
+struct OXTList
 {
-	MCList *next;
+	OXTList *next;
 };
 
-void MCListPushBack(void*& x_list, void *p_element)
+void OXTListPushBack(void*& x_list, void *p_element)
 {
 	if (x_list == nil)
 	{
@@ -527,15 +527,15 @@ void MCListPushBack(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_list, *t_element, *t_previous;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element, *t_previous;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 	for(t_previous = t_list; t_previous -> next != nil; t_previous = t_previous -> next)
 		;
 	t_previous -> next = t_element;
 }
 
-void *MCListPopFront(void*& x_list)
+void *OXTListPopFront(void*& x_list)
 {
 	void *t_element;
 	t_element = x_list;
@@ -543,7 +543,7 @@ void *MCListPopFront(void*& x_list)
 	return t_element;
 }
 
-void MCListPushFront(void*& x_list, void *p_element)
+void OXTListPushFront(void*& x_list, void *p_element)
 {
 	if (x_list == nil)
 	{
@@ -551,19 +551,19 @@ void MCListPushFront(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_list, *t_element;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 	t_element -> next = t_list;
 
 	x_list = t_element;
 }
 
-void MCListRemove(void*& x_list, void *p_element)
+void OXTListRemove(void*& x_list, void *p_element)
 {
-	MCList *t_list, *t_element;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 
 	if (t_list == t_element)
 	{
@@ -571,7 +571,7 @@ void MCListRemove(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_previous;
+	OXTList *t_previous;
 	for(t_previous = t_list; t_previous != nil && t_previous -> next != t_element; t_previous = t_previous -> next)
 		;
 	if (t_previous != nil)
@@ -580,86 +580,86 @@ void MCListRemove(void*& x_list, void *p_element)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCValueConvertToStringForSave(MCValueRef self, MCStringRef& r_string)
+bool OXTValueConvertToStringForSave(OXTValueRef self, OXTStringRef& r_string)
 {
 	bool t_success;
 	t_success = true;
 
-	switch(MCValueGetTypeCode(self))
+	switch(OXTValueGetTypeCode(self))
 	{
-	case kMCValueTypeCodeNull:
-		r_string = MCValueRetain(kMCEmptyString);
+	case kOXTValueTypeCodeNull:
+		r_string = OXTValueRetain(kOXTEmptyString);
 		break;
-	case kMCValueTypeCodeBoolean:
-		r_string = MCValueRetain(self == kMCTrue ? kMCTrueString : kMCFalseString);
+	case kOXTValueTypeCodeBoolean:
+		r_string = OXTValueRetain(self == kOXTTrue ? kOXTTrueString : kOXTFalseString);
 		break;
-	case kMCValueTypeCodeName:
-		r_string = MCValueRetain(MCNameGetString((MCNameRef)self));
+	case kOXTValueTypeCodeName:
+		r_string = OXTValueRetain(OXTNameGetString((OXTNameRef)self));
 		break;
-	case kMCValueTypeCodeNumber:
-		t_success = MCU_r8tos(MCNumberFetchAsReal(static_cast<MCNumberRef>(self)),
+	case kOXTValueTypeCodeNumber:
+		t_success = OXTU_r8tos(OXTNumberFetchAsReal(static_cast<OXTNumberRef>(self)),
 		                      8, 6, 0, r_string);
 		break;
-	case kMCValueTypeCodeString:
-		t_success = MCStringCopy((MCStringRef)self, r_string);
+	case kOXTValueTypeCodeString:
+		t_success = OXTStringCopy((OXTStringRef)self, r_string);
 		break;
-    case kMCValueTypeCodeData:
-        t_success = MCStringDecode((MCDataRef)self, kMCStringEncodingNative, false, r_string);
+    case kOXTValueTypeCodeData:
+        t_success = OXTStringDecode((OXTDataRef)self, kOXTStringEncodingNative, false, r_string);
         break;
-	case kMCValueTypeCodeArray:
-		r_string = MCValueRetain(kMCEmptyString);
+	case kOXTValueTypeCodeArray:
+		r_string = OXTValueRetain(kOXTEmptyString);
 		break;
 	default:
-		MCAssert(false);
+		OXTAssert(false);
 		break;
 	}
 
 	return t_success;
 }
 
-bool MCValueIsEmpty(MCValueRef p_value)
+bool OXTValueIsEmpty(OXTValueRef p_value)
 {
-    // AL-2014-10-31: [[ Bug 13890 ]] An empty array is not necessarily equal to kMCEmptyArray,
-    //  so we need to use MCArrayIsEmpty instead.
-    return p_value == kMCNull ||
-            p_value == kMCEmptyName ||
-            (MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray && MCArrayIsEmpty((MCArrayRef)p_value)) ||
-            (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString && MCStringIsEmpty((MCStringRef)p_value)) ||
-            (MCValueGetTypeCode(p_value) == kMCValueTypeCodeName && MCNameIsEmpty((MCNameRef)p_value)) ||
-            (MCValueGetTypeCode(p_value) == kMCValueTypeCodeData && MCDataIsEmpty((MCDataRef)p_value)) ||
-            (MCValueGetTypeCode(p_value) == kMCValueTypeCodeList && MCListIsEmpty((MCListRef)p_value));
+    // AL-2014-10-31: [[ Bug 13890 ]] An empty array is not necessarily equal to kOXTEmptyArray,
+    //  so we need to use OXTArrayIsEmpty instead.
+    return p_value == kOXTNull ||
+            p_value == kOXTEmptyName ||
+            (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray && OXTArrayIsEmpty((OXTArrayRef)p_value)) ||
+            (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString && OXTStringIsEmpty((OXTStringRef)p_value)) ||
+            (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeName && OXTNameIsEmpty((OXTNameRef)p_value)) ||
+            (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeData && OXTDataIsEmpty((OXTDataRef)p_value)) ||
+            (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeList && OXTListIsEmpty((OXTListRef)p_value));
 }
 
-bool MCValueIsArray(MCValueRef p_value)
+bool OXTValueIsArray(OXTValueRef p_value)
 {
-	return MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray;
+	return OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringCreateWithOldString(const MCString& p_old_string, MCStringRef& r_string)
+bool OXTStringCreateWithOldString(const OXTString& p_old_string, OXTStringRef& r_string)
 {
-	return MCStringCreateWithNativeChars((const char_t *)p_old_string . getstring(), p_old_string . getlength(), r_string);
+	return OXTStringCreateWithNativeChars((const char_t *)p_old_string . getstring(), p_old_string . getlength(), r_string);
 }
 
-bool MCStringIsEqualToOldString(MCStringRef p_string, const MCString& p_oldstring, MCCompareOptions p_options)
+bool OXTStringIsEqualToOldString(OXTStringRef p_string, const OXTString& p_oldstring, OXTCompareOptions p_options)
 {
-	return MCStringIsEqualToNativeChars(p_string, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength(), p_options);
+	return OXTStringIsEqualToNativeChars(p_string, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength(), p_options);
 }
 
-bool MCStringToInteger(MCStringRef p_string, integer_t& r_integer)
+bool OXTStringToInteger(OXTStringRef p_string, integer_t& r_integer)
 {
 	// OXT-Beyond: The number is read from a native copy of the string.
-	//   MCStringGetCString made the string itself native, a character with
+	//   OXTStringGetCString made the string itself native, a character with
 	//   no native form becoming "?", and the string is the caller's: a
 	//   script's resource or control name, whose every holder then saw the
 	//   "?". A string with such a character is no integer either way.
-	MCAutoStringRef t_native;
-	if (!MCStringNativeCopy(p_string, &t_native))
+	OXTAutoStringRef t_native;
+	if (!OXTStringNativeCopy(p_string, &t_native))
 		return false;
 
 	const char *t_chars;
-	t_chars = MCStringGetCString(*t_native);
+	t_chars = OXTStringGetCString(*t_native);
 	if (t_chars == nil)
 		return false;
 
@@ -676,12 +676,12 @@ bool MCStringToInteger(MCStringRef p_string, integer_t& r_integer)
 	return true;
 }
 
-bool MCStringToDouble(MCStringRef p_string, double& r_real)
+bool OXTStringToDouble(OXTStringRef p_string, double& r_real)
 {
 	char *t_end;
 	t_end = nil;
 	
-    MCAutoStringRefAsCString t_string;
+    OXTAutoStringRefAsCString t_string;
     t_string . Lock(p_string);
     
 	double t_value;
@@ -694,16 +694,16 @@ bool MCStringToDouble(MCStringRef p_string, double& r_real)
 	return true;
 }
 
-MCString MCDataGetOldString(MCDataRef p_data)
+OXTString OXTDataGetOldString(OXTDataRef p_data)
 {
-	return MCString((const char *)MCDataGetBytePtr(p_data), MCDataGetLength(p_data));
+	return OXTString((const char *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data));
 }
 
 #if defined(_LINUX) || defined (_LINUX_SERVER)
-bool MCCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring)
+bool OXTCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring)
 {
 	char *t_native;
-	if (!MCMemoryNewArray(p_length * 2 + 1, t_native))
+	if (!OXTMemoryNewArray(p_length * 2 + 1, t_native))
 		return false;
 
 	const uint8_t *t_string;
@@ -728,7 +728,7 @@ bool MCCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*
 }
 #endif
 
-bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -776,9 +776,9 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 				break;
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
 		}
 	}
 	
@@ -790,14 +790,14 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -813,7 +813,7 @@ bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_inde
 		return false;
 }
 
-bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -829,7 +829,7 @@ bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t 
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -845,7 +845,7 @@ bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -867,20 +867,20 @@ bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &
 		return false;
 }
 
-bool MCCStringContains(const char *p_haystack, const char *p_needle)
+bool OXTCStringContains(const char *p_haystack, const char *p_needle)
 {
 	return strstr(p_haystack, p_needle) != nil;
 }
 
-bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
+bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = 0;
 	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += MCCStringLength(p_elements[i]) + 1;
+		t_length += OXTCStringLength(p_elements[i]) + 1;
 	
 	char *t_string;
-	if (!MCMemoryNewArray(t_length, t_string))
+	if (!OXTMemoryNewArray(t_length, t_string))
 		return false;
 	
 	char *t_ptr;
@@ -891,8 +891,8 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 			*t_ptr++ = p_separator;
 		
 		uint32_t t_element_length;
-		t_element_length = MCCStringLength(p_elements[i]);
-		MCMemoryCopy(t_ptr, p_elements[i], t_element_length);
+		t_element_length = OXTCStringLength(p_elements[i]);
+		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
 		t_ptr += t_element_length;
 	}
 	*t_ptr = '\0';
@@ -902,12 +902,12 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 	return true;
 }
 
-bool MCCStringIsEmpty(const char *p_string)
+bool OXTCStringIsEmpty(const char *p_string)
 {
 	return p_string == nil || *p_string == '\0';
 }
 
-bool MCCStringIsInteger(const char *p_string)
+bool OXTCStringIsInteger(const char *p_string)
 {
 	if (p_string == nil)
 		return false;
@@ -934,7 +934,7 @@ template<typename CharAt>
 static bool get_chars_as_index(const CharAt& p_char_at, uindex_t p_length, index_t& r_index)
 {
     // A key is an index only when it is an integer written the way
-    // MCArrayFetchValueAtIndex looks it up: digits, after a '-' for a
+    // OXTArrayFetchValueAtIndex looks it up: digits, after a '-' for a
     // negative number, with no leading zero. Other keys are keys of their
     // own, even when they have the same numeric value: "01" (AL-2015-01-05:
     // [[ Bug 14303 ]]), "1.5", "2.00", "+1" or " 1". (The number the engine
@@ -972,13 +972,13 @@ static bool get_chars_as_index(const CharAt& p_char_at, uindex_t p_length, index
     return true;
 }
 
-static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
+static bool get_name_as_index(OXTNameRef p_name, index_t& r_index)
 {
-    MCStringRef t_key;
-    t_key = MCNameGetString(p_name);
+    OXTStringRef t_key;
+    t_key = OXTNameGetString(p_name);
     
     uindex_t t_length;
-    t_length = MCStringGetLength(t_key);
+    t_length = OXTStringGetLength(t_key);
     
     // OXT-Beyond: a key in native characters, as nearly every one is, is
     //  read from its characters. Asking the string for each codepoint took
@@ -986,16 +986,16 @@ static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
     //  reads every key twice. The answer is the same: a native character is
     //  a digit or a '-' only where its codepoint is.
     const char_t *t_native;
-    t_native = MCStringGetNativeCharPtr(t_key);
+    t_native = OXTStringGetNativeCharPtr(t_key);
     if (t_native != nil)
         return get_chars_as_index([t_native](uindex_t i) -> codepoint_t { return t_native[i]; },
                                   t_length, r_index);
     
-    return get_chars_as_index([t_key](uindex_t i) -> codepoint_t { return MCStringGetCodepointAtIndex(t_key, i); },
+    return get_chars_as_index([t_key](uindex_t i) -> codepoint_t { return OXTStringGetCodepointAtIndex(t_key, i); },
                               t_length, r_index);
 }
 
-static bool get_array_extent(void *context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool get_array_extent(void *context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	get_array_extent_context_t *ctxt;
 	ctxt = (get_array_extent_context_t *)context;
@@ -1004,28 +1004,28 @@ static bool get_array_extent(void *context, MCArrayRef p_array, MCNameRef p_key,
 	if (!get_name_as_index(p_key, t_index))
 		return false;
 
-	ctxt -> minimum = MCMin(ctxt -> minimum, t_index);
-	ctxt -> maximum = MCMax(ctxt -> maximum, t_index);
+	ctxt -> minimum = OXTMin(ctxt -> minimum, t_index);
+	ctxt -> maximum = OXTMax(ctxt -> maximum, t_index);
 
 	return true;
 }
 
-bool MCArrayIsSequence(MCArrayRef self)
+bool OXTArrayIsSequence(OXTArrayRef self)
 {
     int32_t t_start_index;
     
     // IsSequence returns true if the sequence starts with 1 only
-    return MCArrayIsNumericSequence(self, t_start_index) && t_start_index == 1;
+    return OXTArrayIsNumericSequence(self, t_start_index) && t_start_index == 1;
 }
 
-bool MCArrayIsNumericSequence(MCArrayRef self, int32_t &r_start_index)
+bool OXTArrayIsNumericSequence(OXTArrayRef self, int32_t &r_start_index)
 {
     get_array_extent_context_t ctxt;
     ctxt . minimum = INDEX_MAX;
     ctxt . maximum = INDEX_MIN;
     
-    if (MCArrayApply(self, get_array_extent, &ctxt) &&
-            (ctxt . maximum - ctxt . minimum + 1) == MCArrayGetCount(self))
+    if (OXTArrayApply(self, get_array_extent, &ctxt) &&
+            (ctxt . maximum - ctxt . minimum + 1) == OXTArrayGetCount(self))
     {
         r_start_index = ctxt . minimum;
         return true;
@@ -1038,11 +1038,11 @@ struct list_numeric_sequence_context_t
 {
     index_t start;
     uindex_t count;
-    MCNameRef *keys;
-    MCValueRef *values;
+    OXTNameRef *keys;
+    OXTValueRef *values;
 };
 
-static bool list_numeric_sequence(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool list_numeric_sequence(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
     list_numeric_sequence_context_t *ctxt;
     ctxt = (list_numeric_sequence_context_t *)p_context;
@@ -1065,58 +1065,58 @@ static bool list_numeric_sequence(void *p_context, MCArrayRef p_array, MCNameRef
 //  so that "repeat for each key" and "repeat for each element" of a
 //  numeric sequence go in order without looking each key up by its number
 //  (the number made into a name, twice, and the name found in the array)
-bool MCArrayListNumericSequence(MCArrayRef self, index_t p_start, MCNameRef *r_keys, MCValueRef *r_values)
+bool OXTArrayListNumericSequence(OXTArrayRef self, index_t p_start, OXTNameRef *r_keys, OXTValueRef *r_values)
 {
     list_numeric_sequence_context_t ctxt;
     ctxt . start = p_start;
-    ctxt . count = MCArrayGetCount(self);
+    ctxt . count = OXTArrayGetCount(self);
     ctxt . keys = r_keys;
     ctxt . values = r_values;
     
-    return MCArrayApply(self, list_numeric_sequence, &ctxt);
+    return OXTArrayApply(self, list_numeric_sequence, &ctxt);
 }
 
-static bool list_keys(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool list_keys(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
-	MCListRef t_list = (MCListRef)p_context;
+	OXTListRef t_list = (OXTListRef)p_context;
 
-	return MCListAppend(t_list, p_key);
+	return OXTListAppend(t_list, p_key);
 }
 
-bool MCArrayListKeys(MCArrayRef self, char p_delimiter, MCStringRef& r_list)
+bool OXTArrayListKeys(OXTArrayRef self, char p_delimiter, OXTStringRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(p_delimiter, &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(p_delimiter, &t_list))
 		return false;
 
-	return MCArrayApply(self, list_keys, *t_list) &&
-		MCListCopyAsString(*t_list, r_list);
+	return OXTArrayApply(self, list_keys, *t_list) &&
+		OXTListCopyAsString(*t_list, r_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCListAppendCString(MCListRef self, const char *p_cstring)
+bool OXTListAppendCString(OXTListRef self, const char *p_cstring)
 {
-	return MCListAppendNativeChars(self, (const char_t *)p_cstring, MCCStringLength(p_cstring));
+	return OXTListAppendNativeChars(self, (const char_t *)p_cstring, OXTCStringLength(p_cstring));
 }
 
-bool MCListAppendOldString(MCListRef self, const MCString& p_oldstring)
+bool OXTListAppendOldString(OXTListRef self, const OXTString& p_oldstring)
 {
-	return MCListAppendNativeChars(self, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength());
+	return OXTListAppendNativeChars(self, (const char_t *)p_oldstring . getstring(), p_oldstring . getlength());
 }
 
-bool MCListAppendInteger(MCListRef self, integer_t p_value)
+bool OXTListAppendInteger(OXTListRef self, integer_t p_value)
 {
 	char_t t_buffer[16];
 	sprintf((char *)t_buffer, "%d", p_value);
-	return MCListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
+	return OXTListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
 }
 
-bool MCListAppendUnsignedInteger(MCListRef self, uinteger_t p_value)
+bool OXTListAppendUnsignedInteger(OXTListRef self, uinteger_t p_value)
 {
 	char_t t_buffer[16];
 	sprintf((char *)t_buffer, "%u", p_value);
-	return MCListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
+	return OXTListAppendNativeChars(self, t_buffer, strlen((char *)t_buffer));
 }
 
 ////////////////////////////////////////////////////////////////////////////////

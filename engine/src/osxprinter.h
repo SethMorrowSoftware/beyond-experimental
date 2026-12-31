@@ -18,39 +18,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_OSXPRINTER__
-#define __MC_OSXPRINTER__
+#ifndef __OXT_OSXPRINTER__
+#define __OXT_OSXPRINTER__
 
-#ifndef __MC_PRINTER__
+#ifndef __OXT_PRINTER__
 #include "printer.h"
 #endif
 
-class MCMacOSXPrinterDevice: public MCPrinterDevice
+class OXTMacOSXPrinterDevice: public OXTPrinterDevice
 {
 public:
-	MCMacOSXPrinterDevice(void);
-	~MCMacOSXPrinterDevice(void);
+	OXTMacOSXPrinterDevice(void);
+	~OXTMacOSXPrinterDevice(void);
 
-	MCPrinterResult Start(PMPrintSession p_session, PMPrintSettings p_settings, PMPageFormat p_page_format, bool p_color);
-	MCPrinterResult Finish(void);
+	OXTPrinterResult Start(PMPrintSession p_session, PMPrintSettings p_settings, PMPageFormat p_page_format, bool p_color);
+	OXTPrinterResult Finish(void);
 
 	const char *Error(void) const;
 
-	MCPrinterResult Cancel(void);
+	OXTPrinterResult Cancel(void);
 
-	MCPrinterResult Show(void);
+	OXTPrinterResult Show(void);
 
-	MCPrinterResult Begin(const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, MCContext*& r_context);
-	MCPrinterResult End(MCContext *p_context);
+	OXTPrinterResult Begin(const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, OXTContext*& r_context);
+	OXTPrinterResult End(OXTContext *p_context);
 
-	MCPrinterResult Anchor(const char *name, double x, double y);
-	MCPrinterResult Link(const char *dest, const MCPrinterRectangle& area, MCPrinterLinkType type);
-	MCPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed);
+	OXTPrinterResult Anchor(const char *name, double x, double y);
+	OXTPrinterResult Link(const char *dest, const OXTPrinterRectangle& area, OXTPrinterLinkType type);
+	OXTPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed);
 
 private:
-	MCPrinterResult BeginPage(void);
+	OXTPrinterResult BeginPage(void);
 
-	MCPrinterResult HandleError(OSStatus p_error, const char *p_message);
+	OXTPrinterResult HandleError(OSStatus p_error, const char *p_message);
 
 	PMPrintSession m_session;
 	PMPrintSettings m_settings;
@@ -60,10 +60,10 @@ private:
 	bool m_has_pages;
 	bool m_color;
 
-	MCPrinterRectangle m_src_rect, m_dst_rect;
+	OXTPrinterRectangle m_src_rect, m_dst_rect;
 };
 
-class MCMacOSXPrinter: public MCPrinter
+class OXTMacOSXPrinter: public OXTPrinter
 {
 public:
 
@@ -71,22 +71,22 @@ protected:
 	void DoInitialize(void);
 	void DoFinalize(void);
 
-	bool DoReset(MCStringRef p_name);
-	bool DoResetSettings(MCDataRef p_settings);
+	bool DoReset(OXTStringRef p_name);
+	bool DoResetSettings(OXTDataRef p_settings);
 
 	void DoFetchSettings(void*& r_buffer, uint4& r_length);
-	bool DoFetchName(MCStringRef& r_name);
+	bool DoFetchName(OXTStringRef& r_name);
 
 	void DoResync(void);
 
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
 
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device);
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device);
+	OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device);
+	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device);
 
 private:
-	bool Reset(MCStringRef p_name, PMPrintSettings p_settings, PMPageFormat p_page_format);
+	bool Reset(OXTStringRef p_name, PMPrintSettings p_settings, PMPageFormat p_page_format);
 
 	void ResetSession(void);
 
@@ -98,7 +98,7 @@ private:
 	// This call updates the device rect and device features props.
 	void SetDerivedProperties(void);
 	
-	MCPrinterDialogResult DoDialog(bool p_window_modal, Window p_owner, bool p_is_settings);
+	OXTPrinterDialogResult DoDialog(bool p_window_modal, Window p_owner, bool p_is_settings);
 
 	//
 

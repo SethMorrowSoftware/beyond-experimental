@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Shapes text as the web and Android engines do
-   (libgraphics/src/harfbuzztext.cpp, MCHarfbuzzShape) and prints every
+   (libgraphics/src/harfbuzztext.cpp, OXTHarfbuzzShape) and prints every
    glyph it gets: its number, its cluster, its advance and its offset. The
    font file is the argument; each line of the input is a size, 0 or 1
    (right to left), and the text's characters in hexadecimal with commas
@@ -71,11 +71,11 @@ int main(int argc, char **argv)
 	if (FT_New_Size(face, &size) != 0)
 		return 2;
 
-	/* MCHarfbuzzGetFaceForSkiaTypeface */
+	/* OXTHarfbuzzGetFaceForSkiaTypeface */
 #ifdef HARFBUZZ_AS_0_9_28
 	font = hb_ft_font_create(face, NULL);
 #else
-	font = MCHarfbuzzCompatFontCreate(face);
+	font = OXTHarfbuzzCompatFontCreate(face);
 #endif
 
 	while (fgets(s_line, sizeof s_line, stdin) != NULL)
@@ -105,11 +105,11 @@ int main(int argc, char **argv)
 				s_text[length++] = (uint16_t)c;
 		}
 
-		/* MCHarfbuzzLockFont */
+		/* OXTHarfbuzzLockFont */
 #ifdef HARFBUZZ_AS_0_9_28
 		if (FT_Activate_Size(size) != 0 || FT_Set_Char_Size(face, points * HB_SCALE_FACTOR, 0, 0, 0) != 0)
 #else
-		if (FT_Activate_Size(size) != 0 || !MCHarfbuzzCompatSetSize(face, points, &scale))
+		if (FT_Activate_Size(size) != 0 || !OXTHarfbuzzCompatSetSize(face, points, &scale))
 #endif
 		{
 			printf("no size\n");
@@ -118,7 +118,7 @@ int main(int argc, char **argv)
 		hb_font_set_scale(font, HB_SCALE_FACTOR, HB_SCALE_FACTOR);
 		hb_font_set_ppem(font, size->metrics.x_ppem, size->metrics.y_ppem);
 
-		/* MCHarfbuzzShape, with HBScriptFromText (MCUnicodeIsWhitespace
+		/* OXTHarfbuzzShape, with HBScriptFromText (OXTUnicodeIsWhitespace
 		   is ICU's u_isUWhiteSpace) */
 		buffer = hb_buffer_create();
 		hb_buffer_set_unicode_funcs(buffer, hb_icu_get_unicode_funcs());
@@ -131,7 +131,7 @@ int main(int argc, char **argv)
 #ifdef HARFBUZZ_AS_0_9_28
 		hb_buffer_add_utf16(buffer, s_text, length, 0, length);
 #else
-		MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length);
+		OXTHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length);
 #endif
 		hb_shape(font, buffer, NULL, 0);
 

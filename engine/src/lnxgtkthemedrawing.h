@@ -56,7 +56,7 @@
 #include <gtk/gtk.h>
 
 // GTK 3 draws with cairo, and has no names for which way a progress bar goes
-typedef cairo_t MCThemeDrawable;
+typedef cairo_t OXTThemeDrawable;
 enum
 {
 	GTK_PROGRESS_LEFT_TO_RIGHT,
@@ -67,7 +67,7 @@ enum
 #else
 #include <gtk/gtkstyle.h>
 
-typedef GdkDrawable MCThemeDrawable;
+typedef GdkDrawable OXTThemeDrawable;
 #endif
 
 #ifdef __cplusplus
@@ -177,7 +177,7 @@ extern "C"
 	 * flags:    widget-dependant flags; see the GtkThemeWidgetType definition.
 	 */
 	gint
-	moz_gtk_widget_paint(GtkThemeWidgetType widget, MCThemeDrawable* drawable,
+	moz_gtk_widget_paint(GtkThemeWidgetType widget, OXTThemeDrawable* drawable,
 	                     GdkRectangle* rect, GdkRectangle* cliprect,
 	                     GtkWidgetState* state, gint flags);
 
@@ -243,14 +243,14 @@ extern "C"
 		MOZ_GTK3_COLOR_MENU_TEXT,
 
 		MOZ_GTK3_COLOR_COUNT
-	} MCGtk3ColorKind;
+	} OXTGtk3ColorKind;
 
 	typedef struct
 	{
 		uint2 red, green, blue;
-	} MCGtk3Color;
+	} OXTGtk3Color;
 
-	void moz_gtk3_get_color(MCGtk3ColorKind kind, GtkStateType state, MCGtk3Color &color);
+	void moz_gtk3_get_color(OXTGtk3ColorKind kind, GtkStateType state, OXTGtk3Color &color);
 
 	/* The theme's font: free it with pango_font_description_free */
 	PangoFontDescription *moz_gtk3_copy_font(void);

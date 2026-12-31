@@ -14,19 +14,23 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __LIBBROWSER_NSVALUE_H__
 #define __LIBBROWSER_NSVALUE_H__
 
 #include "libbrowser.h"
 #include "libbrowser_internal.h"
 
-typedef bool (*MCCustomNSObjectConverter)(id p_obj, MCBrowserValue &r_value);
+typedef bool (*OXTCustomNSObjectConverter)(id p_obj, OXTBrowserValue &r_value);
 
-bool MCNSArrayToBrowserList(NSArray *p_array, MCBrowserListRef &r_list, MCCustomNSObjectConverter p_converter = nil);
+bool OXTNSArrayToBrowserList(NSArray *p_array, OXTBrowserListRef &r_list, OXTCustomNSObjectConverter p_converter = nil);
 
-bool MCNSNumberToBrowserValue(NSNumber *p_number, MCBrowserValue &r_value);
-bool MCNSObjectToBrowserValue(id p_obj, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
-bool MCNSDictionaryToBrowserValue(NSDictionary *p_dictionary, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
-bool MCNSArrayToBrowserValue(NSArray * p_array, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
+bool OXTNSNumberToBrowserValue(NSNumber *p_number, OXTBrowserValue &r_value);
+bool OXTNSObjectToBrowserValue(id p_obj, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
+bool OXTNSDictionaryToBrowserValue(NSDictionary *p_dictionary, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
+bool OXTNSArrayToBrowserValue(NSArray * p_array, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
 
 #endif // __LIBBROWSER_NSVALUE_H__

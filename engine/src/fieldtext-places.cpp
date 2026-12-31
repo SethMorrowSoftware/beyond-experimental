@@ -33,16 +33,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "line.h"
 #include "segment.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "util.h"
 #include "mctheme.h"
 #include "globals.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, int4 yoffset, bool primary)
+void OXTField::positioncursor(Boolean force, Boolean goal, OXTRectangle &drect, int4 yoffset, bool primary)
 {
-	if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
+	if (flags & F_LIST_BEHAVIOR && OXTThemeGetLook() != LF_WIN95)
 	{
 		drect.y -= 2;
 		drect.height += 4;
@@ -64,7 +64,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 	newx = drect . x + getcontentx();
 	newy = yoffset + drect . y + getcontenty();
 
-	MCRectangle mrect = getfrect();
+	OXTRectangle mrect = getfrect();
 	if (force)
 	{
 		Boolean reset = False;
@@ -114,7 +114,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 					dx = (getcontentx() + textwidth + rightmargin - DEFAULT_BORDER) - (mrect . x + mrect . width);
 					if (dx < 0)
 					{
-						dx =  MCU_max(-textx, dx);
+						dx =  OXTU_max(-textx, dx);
 						hscroll(dx, True);
 						newx -= dx;
 						reset = True;
@@ -141,7 +141,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 	// MW-2012-01-25: [[ FieldMetrics ]] Compute the dirty rect of the cursor.
 	drect.x = newx;
 	drect.y = newy;
-	drect = MCU_intersect_rect(drect, mrect);
+	drect = OXTU_intersect_rect(drect, mrect);
 	if (drect.width && drect.height
 	        && opened && state & (CS_KFOCUSED | CS_DRAG_TEXT))
 	{
@@ -149,7 +149,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MCThemeGetLook() != LF_WIN95)
+			if (OXTThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -179,10 +179,10 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 
 ////////////////////////////////////////////////////////////////////////////////
 
-findex_t MCField::ytooffset(int4 y)
+findex_t OXTField::ytooffset(int4 y)
 {
 	findex_t si = 0;
-	MCParagraph *tptr = paragraphs;
+	OXTParagraph *tptr = paragraphs;
 	while (True)
 	{
 		y -= tptr->getheight(fixedheight);
@@ -194,10 +194,10 @@ findex_t MCField::ytooffset(int4 y)
 	return si;
 }
 
-int4 MCField::paragraphtoy(MCParagraph *target)
+int4 OXTField::paragraphtoy(OXTParagraph *target)
 {
 	int4 y = cury;
-	MCParagraph *tptr = curparagraph;
+	OXTParagraph *tptr = curparagraph;
 	
 	while (tptr != target)
 	{
@@ -219,7 +219,7 @@ int4 MCField::paragraphtoy(MCParagraph *target)
 	return y;
 }
 
-Boolean MCField::locmarkpoint(MCPoint p, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, int4 &si, int4 &ei)
+Boolean OXTField::locmarkpoint(OXTPoint p, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, int4 &si, int4 &ei)
 {
 	int4 cx, cy;
 	
@@ -230,7 +230,7 @@ Boolean MCField::locmarkpoint(MCPoint p, Boolean wholeline, Boolean wholeword, B
 	cx -= getcontentx();
 	cy -= getcontenty() + cury;
 	
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	si = 0;
 	while (pgptr != curparagraph)
 	{
@@ -268,9 +268,9 @@ Boolean MCField::locmarkpoint(MCPoint p, Boolean wholeline, Boolean wholeword, B
 	return True;
 }
 
-MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
+OXTRectangle OXTField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 {
-	MCParagraph *pgptr = resolveparagraphs(0);
+	OXTParagraph *pgptr = resolveparagraphs(0);
 	
 	// These will be paragraph relative (after indextoparagraph).
 	int32_t t_si, t_ei;
@@ -279,7 +279,7 @@ MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 	
 	// Fetch the paragraph and indicies within it.
 	int4 t_line_index;
-	MCParagraph *sptr;
+	OXTParagraph *sptr;
 	sptr = indextoparagraph(pgptr, t_si, t_ei, &t_line_index);
 	
 	// Restrict the range to the line t_si starts on.
@@ -300,7 +300,7 @@ MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 	coord_t minx, maxx;
 	sptr -> getxextents(t_si, t_ei, minx, maxx);
 	
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect . x = minx + getcontentx();
 	t_rect . y = y + yoffset;
 	t_rect . width = maxx - minx;
@@ -311,9 +311,9 @@ MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCLine *MCParagraph::indextoline(findex_t tindex)
+OXTLine *OXTParagraph::indextoline(findex_t tindex)
 {
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	findex_t i, l;
 	do
 	{
@@ -328,7 +328,7 @@ MCLine *MCParagraph::indextoline(findex_t tindex)
 
 // MW-2012-01-25: [[ ParaStyles ]] The 'include_space' parameter, if true, means that
 //   the returned rect will take into account space before and after.
-MCRectangle MCParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_include_space, MCParagraphCursorType p_type)
+OXTRectangle OXTParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_include_space, OXTParagraphCursorType p_type)
 {
 	if (fi < 0)
 		fi = focusedindex;
@@ -344,10 +344,10 @@ MCRectangle MCParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_in
 	t_space_below = computebottommargin();
 
 	// MW-2012-01-08: [[ ParaStyles ]] Top of text starts after spacing above.
-	MCRectangle drect;
+	OXTRectangle drect;
 	drect.y = int2(1 + t_space_above);
 
-	MCLine *lptr;
+	OXTLine *lptr;
 	findex_t i, l;
 	bool t_first_line;
 	lptr = lines;
@@ -367,8 +367,8 @@ MCRectangle MCParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_in
 		drect.height = uint2(ceilf(lptr->GetHeight()) - 2);
 	else
 		drect.height = fixedheight - 2;
-    if (p_type == kMCParagraphCursorTypeFull ||
-        p_type == kMCParagraphCursorTypePrimary)
+    if (p_type == kOXTParagraphCursorTypeFull ||
+        p_type == kOXTParagraphCursorTypePrimary)
     {
         drect.x = int2(lptr->GetCursorXPrimary(fi, moving_forward));
 	}
@@ -398,11 +398,11 @@ MCRectangle MCParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_in
 	drect.width = cursorwidth;
 
     // Adjust the height - if primary or secondary cursor is requested.
-    if (p_type == kMCParagraphCursorTypePrimary)
+    if (p_type == kOXTParagraphCursorTypePrimary)
     {
         drect.height /= 2;
     }
-    else if (p_type == kMCParagraphCursorTypeSecondary)
+    else if (p_type == kOXTParagraphCursorTypeSecondary)
     {
         drect.y += drect.height/2;
         drect.height /= 2;
@@ -411,12 +411,12 @@ MCRectangle MCParagraph::getcursorrect(findex_t fi, uint2 fixedheight, bool p_in
 	return drect;
 }
 
-void MCParagraph::indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coord_t &y)
+void OXTParagraph::indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coord_t &y)
 {
 	// MW-2012-01-08: [[ ParaStyles ]] Text starts after spacing above.
 	y = computetopmargin();
 	
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	while (True)
 	{
 		findex_t i, l;
@@ -435,15 +435,15 @@ void MCParagraph::indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coo
 }
 
 // OXT-Beyond: the baseline of the line that holds tindex, from the top of the
-//   paragraph, for "the formattedBaseline" (MCField::GetFormattedBaselineOfCharChunk).
+//   paragraph, for "the formattedBaseline" (OXTField::GetFormattedBaselineOfCharChunk).
 //   The line's top is found as indextoloc finds it (so as the formattedTop
 //   does), and the baseline is where draw() hands the line its text: the top
 //   plus the line's ascent (the field's fixed ascent with a fixedLineHeight),
 //   less one, rounded up.
-coord_t MCParagraph::indextobaseline(findex_t tindex, uint2 fixedheight, uint2 fixedascent)
+coord_t OXTParagraph::indextobaseline(findex_t tindex, uint2 fixedheight, uint2 fixedascent)
 {
 	coord_t y = computetopmargin();
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	if (lptr == nil)
 		return y;
 	while (True)
@@ -468,10 +468,10 @@ coord_t MCParagraph::indextobaseline(findex_t tindex, uint2 fixedheight, uint2 f
 	return y + t_ascent - 1;
 }
 
-uint2 MCParagraph::getyextent(findex_t tindex, uint2 fixedheight)
+uint2 OXTParagraph::getyextent(findex_t tindex, uint2 fixedheight)
 {
 	uint2 y;
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	findex_t i, l;
 
 	// MW-2012-01-08: [[ ParaStyles ]] Text starts after spacing above.
@@ -495,7 +495,7 @@ uint2 MCParagraph::getyextent(findex_t tindex, uint2 fixedheight)
 	return y;
 }
 
-coord_t MCParagraph::getx(findex_t tindex, MCLine *lptr)
+coord_t OXTParagraph::getx(findex_t tindex, OXTLine *lptr)
 {
 	coord_t x = lptr->GetCursorXPrimary(tindex, moving_forward);
 
@@ -508,7 +508,7 @@ coord_t MCParagraph::getx(findex_t tindex, MCLine *lptr)
 	return x;
 }
 
-void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t &maxx)
+void OXTParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t &maxx)
 {
 	if (lines == NULL)
 	{
@@ -517,9 +517,9 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 	}
 
 	bool t_is_list;
-	t_is_list = getliststyle() != kMCParagraphListStyleNone;
+	t_is_list = getliststyle() != kOXTParagraphListStyleNone;
 	
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	findex_t i, l;
 	do
 	{
@@ -528,7 +528,7 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 		{
 			// The part of the line that is in the range.
 			findex_t t_start, t_end;
-			t_start = MCMax(si, i);
+			t_start = OXTMax(si, i);
 			if (ei <= i + l)
 				t_end = ei;
 			else
@@ -542,7 +542,7 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 				//   after another, went on into the line above, and a place that is
 				//   not in the line was asked for: "the formattedRect of line 1"
 				//   ended the engine (inherited from LiveCode).
-				MCBlock *bptr = indextoblock(t_end, False);
+				OXTBlock *bptr = indextoblock(t_end, False);
 				bptr->GetRange(bindex, blength);
 				while (t_end > i && TextIsWordBreak(GetCodepointAtIndex(DecrementIndex(t_end))))
 				{
@@ -599,7 +599,7 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 	ei -= gettextlengthcr();
 }
 
-void MCParagraph::getclickindex(int2 x, int2 y,
+void OXTParagraph::getclickindex(int2 x, int2 y,
                                    uint2 fixedheight, findex_t &si, findex_t &ei,
                                    Boolean wholeword, Boolean chunk)
 {
@@ -612,7 +612,7 @@ void MCParagraph::getclickindex(int2 x, int2 y,
 	// MW-2012-01-08: [[ ParaStyles ]] Text starts after spacing above.
 	uint2 ty = computetopmargin();
 
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	while (y > ty + theight && lptr->next() != lines)
 	{
 		ty += theight;
@@ -645,7 +645,7 @@ void MCParagraph::getclickindex(int2 x, int2 y,
 		return;
 	}
 
-	MCBlock *bptr = NULL;
+	OXTBlock *bptr = NULL;
 	bptr = indextoblock(si, False);
 	if (!wholeword)
 	{
@@ -691,10 +691,10 @@ void MCParagraph::getclickindex(int2 x, int2 y,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-coord_t MCLine::GetCursorXHelper(findex_t fi, bool prefer_forward)
+coord_t OXTLine::GetCursorXHelper(findex_t fi, bool prefer_forward)
 {
-    MCBlock *bptr = firstblock;
-    MCSegment *sgptr = firstsegment;
+    OXTBlock *bptr = firstblock;
+    OXTSegment *sgptr = firstsegment;
 	findex_t i, l;
 	bptr->GetRange(i, l);
     
@@ -716,24 +716,24 @@ coord_t MCLine::GetCursorXHelper(findex_t fi, bool prefer_forward)
     return bptr->GetCursorX(fi) + sgptr->GetLeftEdge();
 }
 
-coord_t MCLine::GetCursorXPrimary(findex_t fi, bool moving_forward)
+coord_t OXTLine::GetCursorXPrimary(findex_t fi, bool moving_forward)
 {
 	return GetCursorXHelper(fi, !moving_forward);
 }
 
-coord_t MCLine::GetCursorXSecondary(findex_t fi, bool moving_forward)
+coord_t OXTLine::GetCursorXSecondary(findex_t fi, bool moving_forward)
 {
     return GetCursorXHelper(fi, moving_forward);
 }
 
-bool MCLine::GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, coord_t& r_right)
+bool OXTLine::GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, coord_t& r_right)
 {
     bool t_right_to_left = false;
     bool t_found = false;
     coord_t t_left = 0, t_right = 0;
     
-    MCSegment *sgptr = firstsegment;
-    MCBlock *bptr = firstblock;
+    OXTSegment *sgptr = firstsegment;
+    OXTBlock *bptr = firstblock;
     while (true)
     {
         if (bptr->is_rtl())
@@ -743,17 +743,17 @@ bool MCLine::GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, co
         bptr->GetRange(i, l);
         
         findex_t t_start, t_end;
-        t_start = MCMax(i, si);
-        t_end = MCMin(i + l, ei);
+        t_start = OXTMax(i, si);
+        t_end = OXTMin(i + l, ei);
         if (t_start < t_end)
         {
             coord_t t_from, t_to;
             t_from = bptr->GetCursorX(t_start) + sgptr->GetLeftEdge();
             t_to = bptr->GetCursorX(t_end) + sgptr->GetLeftEdge();
-            if (!t_found || MCMin(t_from, t_to) < t_left)
-                t_left = MCMin(t_from, t_to);
-            if (!t_found || MCMax(t_from, t_to) > t_right)
-                t_right = MCMax(t_from, t_to);
+            if (!t_found || OXTMin(t_from, t_to) < t_left)
+                t_left = OXTMin(t_from, t_to);
+            if (!t_found || OXTMax(t_from, t_to) > t_right)
+                t_right = OXTMax(t_from, t_to);
             t_found = true;
         }
         
@@ -773,18 +773,18 @@ bool MCLine::GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, co
     return true;
 }
 
-findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
+findex_t OXTLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
 {    
     // BIDIRECTIONAL SUPPORT -
     //  Blocks cannot be assumed to be in visual order
     
-    MCBlock *bptr = firstblock;
-    MCSegment *sgptr = firstsegment;
+    OXTBlock *bptr = firstblock;
+    OXTSegment *sgptr = firstsegment;
     bool done = false;
     do
     {
         // Temporaries for visual ordering
-        MCBlock *t_firstvisual, *t_lastvisual;
+        OXTBlock *t_firstvisual, *t_lastvisual;
         t_firstvisual = t_lastvisual = bptr;
         
         bptr = sgptr->GetFirstBlock()->prev();
@@ -798,7 +798,7 @@ findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
             // Different cases, according to the alignment:
             //  right-aligned: the origin belongs to the previous block
             //  others:        the origin belongs to the current block
-            if ((sgptr -> GetHorizontalAlignment() == kMCSegmentTextHAlignRight
+            if ((sgptr -> GetHorizontalAlignment() == kOXTSegmentTextHAlignRight
                         && cx > origin && cx <= (origin + bptr->getwidth()))
                     || (cx >= origin && cx <= (origin + bptr->getwidth())))
             {
@@ -895,62 +895,62 @@ findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-coord_t MCSegment::GetLeftEdge()
+coord_t OXTSegment::GetLeftEdge()
 {
     // The offset depends on the alignment of the segment
     // SN-2014-08-14: [[ Bug 13106 ]] GetLeftEdge updated to adapt to the VGrid mode
     switch (m_HAlign)
     {
-        case kMCSegmentTextHAlignLeft:
-        case kMCSegmentTextHAlignJustify:
+        case kOXTSegmentTextHAlignLeft:
+        case kOXTSegmentTextHAlignJustify:
             return m_LeftEdge + m_Padding;
-        case kMCSegmentTextHAlignCenter:
+        case kOXTSegmentTextHAlignCenter:
             if (m_Parent -> getparent() -> getvgrid())
-                return MCMax(m_LeftEdge + (GetWidth() - GetContentLength()) / 2,
+                return OXTMax(m_LeftEdge + (GetWidth() - GetContentLength()) / 2,
                              m_LeftEdge + m_Padding);
             else
                 return m_LeftEdge + (GetWidth() - GetContentLength()) / 2;
-        case kMCSegmentTextHAlignRight:
+        case kOXTSegmentTextHAlignRight:
             if (m_Parent -> getparent() -> getvgrid())
-                return MCMax(m_RightEdge - m_Padding - GetContentLength(),
+                return OXTMax(m_RightEdge - m_Padding - GetContentLength(),
                              m_LeftEdge + m_Padding);
             else
                 return m_RightEdge - GetContentLength();
         default:
-            MCAssert(false);
+            OXTAssert(false);
             return 0;
     }
 }
 
-coord_t MCSegment::GetRightEdge()
+coord_t OXTSegment::GetRightEdge()
 {
     // The right limit depends on the TAB alignment
     // SN-2014-08-14: [[ Bug 13106 ]] GetRightEdge updated to adapt to the VGrid mode
     switch(m_HAlign)
     {
-        case kMCSegmentTextHAlignLeft:   
+        case kOXTSegmentTextHAlignLeft:   
             if (m_Parent -> getparent() -> getvgrid())
-                return MCMin(m_LeftEdge + m_Padding + GetContentLength(),
+                return OXTMin(m_LeftEdge + m_Padding + GetContentLength(),
                              m_RightEdge - m_Padding);
             else
                 return ((coord_t)m_LeftEdge + m_Padding) + GetContentLength();
-        case kMCSegmentTextHAlignCenter:
+        case kOXTSegmentTextHAlignCenter:
             if (m_Parent -> getparent() -> getvgrid())
-                return MCMin(m_RightEdge - (GetWidth() - GetContentLength()) / 2,
+                return OXTMin(m_RightEdge - (GetWidth() - GetContentLength()) / 2,
                              m_RightEdge - m_Padding);
             else
                 return m_RightEdge - (GetWidth() - GetContentLength()) / 2;
-        case kMCSegmentTextHAlignRight:
+        case kOXTSegmentTextHAlignRight:
             return m_RightEdge - m_Padding;
         default:
-            MCAssert(false);
+            OXTAssert(false);
             return 0;
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-coord_t MCBlock::GetCursorX(findex_t fi)
+coord_t OXTBlock::GetCursorX(findex_t fi)
 {
 	findex_t j = fi - m_index;
 	if (j > m_size)
@@ -973,7 +973,7 @@ coord_t MCBlock::GetCursorX(findex_t fi)
         return origin + getsubwidth(NULL, tabpos, m_index, j);
 }
 
-findex_t MCBlock::GetCursorIndex(coord_t x, Boolean chunk, Boolean last, bool moving_forward)
+findex_t OXTBlock::GetCursorIndex(coord_t x, Boolean chunk, Boolean last, bool moving_forward)
 {
     // The x coordinate is relative to the segment, not ourselves
     x -= getorigin();

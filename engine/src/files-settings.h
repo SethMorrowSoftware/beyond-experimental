@@ -14,48 +14,48 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FILES_SETTINGS__
-#define __MC_FILES_SETTINGS__
+#ifndef __OXT_FILES_SETTINGS__
+#define __OXT_FILES_SETTINGS__
 
 // What scripts set for files, and for the programs that they start. The
 // functions of these global properties, in exec-files.cpp, change it: the rest of
 // the engine only reads it. All of it is on the thread that scripts run on.
 //
-// A setting begins as MCFilesInitializeSettings says, in a new process and in one
+// A setting begins as OXTFilesInitializeSettings says, in a new process and in one
 // that had an engine before.
 
-void MCFilesInitializeSettings(void);
-void MCFilesFinalizeSettings(void);
+void OXTFilesInitializeSettings(void);
+void OXTFilesFinalizeSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCFileSettings
+struct OXTFileSettings
 {
 	// The fileType, for macOS: the creator of the files that the engine makes,
 	// and their type, four characters each
-	MCStringRef file_type = nil;
+	OXTStringRef file_type = nil;
 	// The serialControlString: "baud=9600 parity=N ..."
-	MCStringRef serial_control = nil;
+	OXTStringRef serial_control = nil;
 	// The textLineEndings: 0 is "default", 1 "lf", 2 "cr" and 3 "crlf" (see
-	// MCFilesGetTextLineEndings)
+	// OXTFilesGetTextLineEndings)
 	intenum_t text_line_endings = 0;
 };
 
-const MCFileSettings& MCFilesFileSettings(void);
+const OXTFileSettings& OXTFilesFileSettings(void);
 
-void MCFilesChangeFileType(MCStringRef p_value);
-void MCFilesChangeSerialControl(MCStringRef p_value);
-void MCFilesChangeTextLineEndings(intenum_t p_value);
+void OXTFilesChangeFileType(OXTStringRef p_value);
+void OXTFilesChangeSerialControl(OXTStringRef p_value);
+void OXTFilesChangeTextLineEndings(intenum_t p_value);
 
 // The line ending that the textLineEndings give text which is written
-MCStringLineEndingStyle MCFilesTextLineEndingStyle(void);
+OXTStringLineEndingStyle OXTFilesTextLineEndingStyle(void);
 
-struct MCProcessSettings
+struct OXTProcessSettings
 {
 	// What shell() runs its command with. Linux, macOS and Windows each set theirs
 	// as the engine starts (dsklnx.cpp, dskmac.cpp and dskw32.cpp); it is empty where
 	// a script can start no program.
-	MCStringRef shell_command = nil;
+	OXTStringRef shell_command = nil;
 	// For Windows: whether a program starts without its console window
 	bool hide_console_windows = false;
 	// Whether a process whose output was read to its end is taken off the
@@ -63,27 +63,27 @@ struct MCProcessSettings
 	bool close_ended_processes = false;
 };
 
-const MCProcessSettings& MCFilesProcessSettings(void);
+const OXTProcessSettings& OXTFilesProcessSettings(void);
 
-void MCFilesChangeShellCommand(MCStringRef p_value);
-void MCFilesChangeHideConsoleWindows(bool p_value);
-void MCFilesChangeCloseEndedProcesses(bool p_value);
+void OXTFilesChangeShellCommand(OXTStringRef p_value);
+void OXTFilesChangeHideConsoleWindows(bool p_value);
+void OXTFilesChangeCloseEndedProcesses(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Gives the files that are made while this is there another type than the
 // fileType, as a stack's file has the stackFileType. When it goes, or before that
 // with Restore(), the fileType is again what it was.
-class MCFilesFileTypeOverride
+class OXTFilesFileTypeOverride
 {
 public:
-	explicit MCFilesFileTypeOverride(MCStringRef p_type);
-	~MCFilesFileTypeOverride(void);
+	explicit OXTFilesFileTypeOverride(OXTStringRef p_type);
+	~OXTFilesFileTypeOverride(void);
 
 	void Restore(void);
 
 private:
-	MCAutoStringRef m_file_type;
+	OXTAutoStringRef m_file_type;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

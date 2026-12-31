@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define UINDEX_MAX 4294967295U
 #endif
 
-static hash_t MCGHashBytes(const void *p_bytes, size_t length)
+static hash_t OXTGHashBytes(const void *p_bytes, size_t length)
 {
     // 32-bit FNV-1a hash algorithm
     const uint32_t t_prime = 16777619;
@@ -46,7 +46,7 @@ static hash_t MCGHashBytes(const void *p_bytes, size_t length)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCGCacheTableEntry
+struct __OXTGCacheTableEntry
 {
 	hash_t		hash;
 	uint32_t	key_length;
@@ -54,19 +54,19 @@ struct __MCGCacheTableEntry
 	uintptr_t	*value;
 };
 
-struct __MCGCacheTable
+struct __OXTGCacheTable
 {
 	uindex_t				total_buckets;
 	uint32_t				used_buckets;
 	uindex_t				max_occupancy;
 	uindex_t				max_bytes;
 	uint32_t				bytes_used;
-	__MCGCacheTableEntry	*pairs;
+	__OXTGCacheTableEntry	*pairs;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static uindex_t MCGCacheTableLookup(MCGCacheTableRef self, void *p_key, uint32_t p_key_length, hash_t p_hash)
+static uindex_t OXTGCacheTableLookup(OXTGCacheTableRef self, void *p_key, uint32_t p_key_length, hash_t p_hash)
 {
 	uindex_t t_probe;
 	t_probe = p_hash % self -> total_buckets;	
@@ -75,7 +75,7 @@ static uindex_t MCGCacheTableLookup(MCGCacheTableRef self, void *p_key, uint32_t
 	{
 		for (uindex_t i = 0; i < self -> total_buckets; i++)
 		{
-			__MCGCacheTableEntry *t_pair;
+			__OXTGCacheTableEntry *t_pair;
 			t_pair = &self -> pairs[t_probe];
 			
 			// OXT-Beyond: it is the key that says whether a bucket is in use. This
@@ -87,7 +87,7 @@ static uindex_t MCGCacheTableLookup(MCGCacheTableRef self, void *p_key, uint32_t
 			// keys have addresses in them, that was so in some runs and not in
 			// others.
 			// tools/ci/tests/test_fontfile_check.py (TheMeasureCache) runs it.
-			if (t_pair -> key == NULL || (t_pair -> hash == p_hash && t_pair -> key_length == p_key_length && MCMemoryEqual(p_key, t_pair -> key, p_key_length)))
+			if (t_pair -> key == NULL || (t_pair -> hash == p_hash && t_pair -> key_length == p_key_length && OXTMemoryEqual(p_key, t_pair -> key, p_key_length)))
 				return t_probe;
 			
 			t_probe++;
@@ -99,12 +99,12 @@ static uindex_t MCGCacheTableLookup(MCGCacheTableRef self, void *p_key, uint32_t
 	return UINDEX_MAX;
 }
 
-static inline void MCGCacheTableDiscardPair(MCGCacheTableRef self, uindex_t p_pair)
+static inline void OXTGCacheTableDiscardPair(OXTGCacheTableRef self, uindex_t p_pair)
 {
 	self -> used_buckets--;
 	self -> bytes_used -= self -> pairs[p_pair] . key_length;
     
-	MCMemoryDelete(self -> pairs[p_pair] . key);
+	OXTMemoryDelete(self -> pairs[p_pair] . key);
 	
 	self -> pairs[p_pair] . hash = 0;
 	self -> pairs[p_pair] . key_length = 0;
@@ -114,20 +114,20 @@ static inline void MCGCacheTableDiscardPair(MCGCacheTableRef self, uindex_t p_pa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGCacheTableCreate(uindex_t p_size, uindex_t p_max_occupancy, uindex_t p_max_bytes, MCGCacheTableRef &r_cache_table)
+bool OXTGCacheTableCreate(uindex_t p_size, uindex_t p_max_occupancy, uindex_t p_max_bytes, OXTGCacheTableRef &r_cache_table)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGCacheTable *t_cache_table;
+	__OXTGCacheTable *t_cache_table;
 	t_cache_table = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_cache_table);
+		t_success = OXTMemoryNew(t_cache_table);
 	
-	__MCGCacheTableEntry *t_pairs;
+	__OXTGCacheTableEntry *t_pairs;
 	t_pairs = NULL;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_size, t_pairs);
+		t_success = OXTMemoryNewArray(p_size, t_pairs);
 	
 	if (t_success)
 	{
@@ -135,7 +135,7 @@ bool MCGCacheTableCreate(uindex_t p_size, uindex_t p_max_occupancy, uindex_t p_m
 		t_cache_table -> used_buckets = 0;
 		t_cache_table -> max_occupancy = p_max_occupancy;
 		t_cache_table -> max_bytes = p_max_bytes;
-		t_cache_table -> bytes_used = sizeof(__MCGCacheTable) + sizeof(__MCGCacheTableEntry) * p_size;
+		t_cache_table -> bytes_used = sizeof(__OXTGCacheTable) + sizeof(__OXTGCacheTableEntry) * p_size;
 		t_cache_table -> pairs = t_pairs;
 		
 		t_success =  p_max_bytes > t_cache_table -> bytes_used;
@@ -145,14 +145,14 @@ bool MCGCacheTableCreate(uindex_t p_size, uindex_t p_max_occupancy, uindex_t p_m
 		r_cache_table = t_cache_table;
 	else
 	{
-		MCMemoryDeleteArray(t_pairs);
-		MCMemoryDelete(t_cache_table);
+		OXTMemoryDeleteArray(t_pairs);
+		OXTMemoryDelete(t_cache_table);
 	}
 	
 	return t_success;
 }
 
-void MCGCacheTableDestroy(MCGCacheTableRef self)
+void OXTGCacheTableDestroy(OXTGCacheTableRef self)
 {
 	if (self == NULL)
 		return;
@@ -160,37 +160,37 @@ void MCGCacheTableDestroy(MCGCacheTableRef self)
 	if (self -> pairs != NULL)
 	{
 		for (uindex_t i = 0; i < self -> total_buckets; i++)
-			MCMemoryDelete(self -> pairs[i] . key);		
-		MCMemoryDeleteArray(self -> pairs);
+			OXTMemoryDelete(self -> pairs[i] . key);		
+		OXTMemoryDeleteArray(self -> pairs);
 	}
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-void MCGCacheTableCompact(MCGCacheTableRef self)
+void OXTGCacheTableCompact(OXTGCacheTableRef self)
 {
 	if (self == NULL)
 		return;
 
 	// OXT-Beyond: discard the pairs that hold a key, and only those.
-	// MCGCacheTableDiscardPair counts one bucket fewer in use for each call,
+	// OXTGCacheTableDiscardPair counts one bucket fewer in use for each call,
 	// so calling it on every bucket, as this did, took used_buckets below
-	// zero (it wraps to its largest value). The next MCGCacheTableSet then
+	// zero (it wraps to its largest value). The next OXTGCacheTableSet then
 	// found the table over its occupancy and looked for a pair to discard
 	// in a table that had none: it never returned. Nothing called this until
-	// MCDispatch::flushfonts empties the text measure cache with it.
+	// OXTDispatch::flushfonts empties the text measure cache with it.
 	// tools/ci/tests/test_fontfile_check.py (TheMeasureCache) runs it.
 	for (uindex_t i = 0; i < self -> total_buckets; i++)
 		if (self -> pairs[i] . key != NULL)
-			MCGCacheTableDiscardPair(self, i);
+			OXTGCacheTableDiscardPair(self, i);
 }
 
-void MCGCacheTableSet(MCGCacheTableRef self, void *p_key, uint32_t p_key_length, void *p_value, uint32_t p_value_length)
+void OXTGCacheTableSet(OXTGCacheTableRef self, void *p_key, uint32_t p_key_length, void *p_value, uint32_t p_value_length)
 {
 	if (self == NULL)
 		return;
 	
-	MCAssert(sizeof(uintptr_t) >= p_value_length);
+	OXTAssert(sizeof(uintptr_t) >= p_value_length);
 	
 	if (self -> bytes_used >= self -> max_bytes)
 	{
@@ -205,9 +205,9 @@ void MCGCacheTableSet(MCGCacheTableRef self, void *p_key, uint32_t p_key_length,
 					t_discard_bucket -= self -> total_buckets;
 			}
 			
-			MCGCacheTableDiscardPair(self, t_discard_bucket);
+			OXTGCacheTableDiscardPair(self, t_discard_bucket);
 			
-			//MCLog("MCGCacheTableSet: Max bytes reached. Hash %d discarded.", t_discard_bucket);
+			//OXTLog("OXTGCacheTableSet: Max bytes reached. Hash %d discarded.", t_discard_bucket);
 		}
 	}
 	
@@ -222,21 +222,21 @@ void MCGCacheTableSet(MCGCacheTableRef self, void *p_key, uint32_t p_key_length,
 				t_discard_bucket -= self -> total_buckets;
 		}
 		
-		MCGCacheTableDiscardPair(self, t_discard_bucket);
+		OXTGCacheTableDiscardPair(self, t_discard_bucket);
 		
-		//MCLog("MCGCacheTableSet: Max occupancy reached. Hash %d discarded.", t_discard_bucket);
+		//OXTLog("OXTGCacheTableSet: Max occupancy reached. Hash %d discarded.", t_discard_bucket);
 	}
 		
 	hash_t t_hash;
-	t_hash = MCGHashBytes(p_key, p_key_length);
+	t_hash = OXTGHashBytes(p_key, p_key_length);
 	
 	uindex_t t_target_bucket;
-	t_target_bucket = MCGCacheTableLookup(self, p_key, p_key_length, t_hash);
+	t_target_bucket = OXTGCacheTableLookup(self, p_key, p_key_length, t_hash);
 	
 	if (t_target_bucket == UINDEX_MAX)
 	{
 		t_target_bucket = t_hash % self -> total_buckets;
-		MCMemoryDelete(self -> pairs[t_target_bucket] . key);
+		OXTMemoryDelete(self -> pairs[t_target_bucket] . key);
         
 		self -> bytes_used -= self -> pairs[t_target_bucket] . key_length;
 		
@@ -245,61 +245,61 @@ void MCGCacheTableSet(MCGCacheTableRef self, void *p_key, uint32_t p_key_length,
 		self -> pairs[t_target_bucket] . key_length = p_key_length;
 		
 		self -> pairs[t_target_bucket] . value = NULL;
-		MCMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
+		OXTMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
 		
 		self -> bytes_used += p_key_length;
 		
-		//MCLog("MCGCacheTableSet: Cache table overflow. Hash %d thrown out.", t_target_bucket);
+		//OXTLog("OXTGCacheTableSet: Cache table overflow. Hash %d thrown out.", t_target_bucket);
 	}
 	else if (self -> pairs[t_target_bucket] . key != NULL)
 	{
-		MCMemoryDelete(p_key);
+		OXTMemoryDelete(p_key);
         
 		self -> pairs[t_target_bucket] . value = NULL;
-		MCMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
+		OXTMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
 		
-		//MCLog("MCGCacheTableSet: Cache table overwrite. Hash %d rewritten.", t_target_bucket);
+		//OXTLog("OXTGCacheTableSet: Cache table overwrite. Hash %d rewritten.", t_target_bucket);
 	}
 	else
 	{
 		self -> pairs[t_target_bucket] . hash = t_hash;
 		self -> pairs[t_target_bucket] . key = p_key;
 		self -> pairs[t_target_bucket] . key_length = p_key_length;
-		MCMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
+		OXTMemoryCopy(&self -> pairs[t_target_bucket] . value, p_value, p_value_length);
 		
 		self -> bytes_used += p_key_length;
 		self -> used_buckets++;
 		
-		//MCLog("MCGCacheTableSet: Cache table write. Hash %d written.", t_target_bucket);
+		//OXTLog("OXTGCacheTableSet: Cache table write. Hash %d written.", t_target_bucket);
 	}
 }
 
-void *MCGCacheTableGet(MCGCacheTableRef self, void *p_key, uint32_t p_key_length)
+void *OXTGCacheTableGet(OXTGCacheTableRef self, void *p_key, uint32_t p_key_length)
 {
 	if (self == NULL)
 		return NULL;	
 	
 	hash_t t_hash;
-	t_hash = MCGHashBytes(p_key, p_key_length);
+	t_hash = OXTGHashBytes(p_key, p_key_length);
 	
 	uindex_t t_target_bucket;
-	t_target_bucket = MCGCacheTableLookup(self, p_key, p_key_length, t_hash);
+	t_target_bucket = OXTGCacheTableLookup(self, p_key, p_key_length, t_hash);
 	
 	if (t_target_bucket == UINDEX_MAX)
 	{
-		//MCLog("MCGCacheTableGet: No value found for key. Table full.", NULL);
+		//OXTLog("OXTGCacheTableGet: No value found for key. Table full.", NULL);
 		return NULL;
 	}
 	else
 	{
 		if (self -> pairs[t_target_bucket] . key == NULL)
 		{
-			//MCLog("MCGCacheTableGet: No value found for key. Bucket empty", NULL);
+			//OXTLog("OXTGCacheTableGet: No value found for key. Bucket empty", NULL);
 			return NULL;
 		}
 		else
 		{
-			//MCLog("MCGCacheTableGet: Value found for key in bucket %d.", t_target_bucket);
+			//OXTLog("OXTGCacheTableGet: Value found for key in bucket %d.", t_target_bucket);
 			return &self -> pairs[t_target_bucket] . value;
 		}
 	}

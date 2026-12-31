@@ -36,26 +36,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCIdeExecEditScriptOfObject(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_at)
+void OXTIdeExecEditScriptOfObject(OXTExecContext &ctxt, OXTObject *p_object, OXTStringRef p_at)
 {
 	// MW-2010-10-13: [[ Bug 7476 ]] Make sure we temporarily turn off lock messages
 	//   before invoking the method - since it requires message sending to work!
-	MCMessagesUnlocked t_unlocked;
+	OXTMessagesUnlocked t_unlocked;
 	p_object->editscript(p_at);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCIdeExecHideMessageBox(MCExecContext& ctxt)
+void OXTIdeExecHideMessageBox(OXTExecContext& ctxt)
 {
-	MCStack *mb = ctxt . GetObject()->getstack()->findstackname(MCN_messagename);
+	OXTStack *mb = ctxt . GetObject()->getstack()->findstackname(OXTN_messagename);
 	if (mb != NULL)
 		mb->close();
 }
 
-void MCIdeExecShowMessageBox(MCExecContext& ctxt)
+void OXTIdeExecShowMessageBox(OXTExecContext& ctxt)
 {
-	MCStack *mb = ctxt . GetObject()->getstack()->findstackname(MCN_messagename);
+	OXTStack *mb = ctxt . GetObject()->getstack()->findstackname(OXTN_messagename);
 
 	// MW-2007-08-14: [[ Bug 3310 ]] - "show message box" toplevels rather than palettes
 	if (mb != NULL)

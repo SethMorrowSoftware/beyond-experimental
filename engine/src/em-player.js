@@ -36,7 +36,7 @@ mergeInto(LibraryManager.library, {
 		// The players, by the engine's id for them
 		_players: {},
 
-		// The events the engine hears of (enum MCEmscriptenPlayerEvent,
+		// The events the engine hears of (enum OXTEmscriptenPlayerEvent,
 		// em-player.cpp); a callback's is kCallback plus its index
 		kReady: 1,
 		kEnded: 2,
@@ -167,7 +167,7 @@ mergeInto(LibraryManager.library, {
 		_notify: function(player, event) {
 			var id = player.id;
 			LiveCodeAsync.resume(function() {
-				Module.ccall('MCEmscriptenPlayerHandleEvent', null,
+				Module.ccall('OXTEmscriptenPlayerHandleEvent', null,
 				             ['number', 'number'], [id, event]);
 			});
 		},
@@ -483,98 +483,98 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 
-	MCEmscriptenPlayerCreate__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerCreate: function(p_id) {
+	OXTEmscriptenPlayerCreate__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerCreate: function(p_id) {
 		return LiveCodePlayer.create(p_id);
 	},
 
-	MCEmscriptenPlayerDestroy__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerDestroy: function(p_id) {
+	OXTEmscriptenPlayerDestroy__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerDestroy: function(p_id) {
 		LiveCodePlayer.destroy(p_id);
 	},
 
-	MCEmscriptenPlayerSetSource__deps: ['$LiveCodePlayer', '$LiveCodeUtil'],
-	MCEmscriptenPlayerSetSource: function(p_id, p_path, p_length) {
+	OXTEmscriptenPlayerSetSource__deps: ['$LiveCodePlayer', '$LiveCodeUtil'],
+	OXTEmscriptenPlayerSetSource: function(p_id, p_path, p_length) {
 		return LiveCodePlayer.setSource(p_id, LiveCodeUtil.stringFromUTF16(p_path, p_length));
 	},
 
-	MCEmscriptenPlayerGetState__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetState: function(p_id) {
+	OXTEmscriptenPlayerGetState__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetState: function(p_id) {
 		return LiveCodePlayer.state(p_id);
 	},
 
-	MCEmscriptenPlayerPlay__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerPlay: function(p_id) {
+	OXTEmscriptenPlayerPlay__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerPlay: function(p_id) {
 		LiveCodePlayer.play(p_id);
 	},
 
-	MCEmscriptenPlayerPause__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerPause: function(p_id) {
+	OXTEmscriptenPlayerPause__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerPause: function(p_id) {
 		LiveCodePlayer.pause(p_id);
 	},
 
-	MCEmscriptenPlayerIsPaused__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerIsPaused: function(p_id) {
+	OXTEmscriptenPlayerIsPaused__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerIsPaused: function(p_id) {
 		return LiveCodePlayer.isPaused(p_id);
 	},
 
-	MCEmscriptenPlayerGetTime__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetTime: function(p_id) {
+	OXTEmscriptenPlayerGetTime__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetTime: function(p_id) {
 		return LiveCodePlayer.getTime(p_id);
 	},
 
-	MCEmscriptenPlayerSetTime__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetTime: function(p_id, p_time) {
+	OXTEmscriptenPlayerSetTime__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetTime: function(p_id, p_time) {
 		LiveCodePlayer.setTime(p_id, p_time);
 	},
 
-	MCEmscriptenPlayerGetDuration__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetDuration: function(p_id) {
+	OXTEmscriptenPlayerGetDuration__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetDuration: function(p_id) {
 		return LiveCodePlayer.getDuration(p_id);
 	},
 
-	MCEmscriptenPlayerGetLoaded__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetLoaded: function(p_id) {
+	OXTEmscriptenPlayerGetLoaded__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetLoaded: function(p_id) {
 		return LiveCodePlayer.getLoaded(p_id);
 	},
 
-	MCEmscriptenPlayerGetVideoSize__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetVideoSize: function(p_id, r_width, r_height) {
+	OXTEmscriptenPlayerGetVideoSize__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetVideoSize: function(p_id, r_width, r_height) {
 		LiveCodePlayer.getVideoSize(p_id, r_width, r_height);
 	},
 
-	MCEmscriptenPlayerSetLooping__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetLooping: function(p_id, p_looping) {
+	OXTEmscriptenPlayerSetLooping__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetLooping: function(p_id, p_looping) {
 		LiveCodePlayer.setLooping(p_id, p_looping);
 	},
 
-	MCEmscriptenPlayerSetRate__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetRate: function(p_id, p_rate) {
+	OXTEmscriptenPlayerSetRate__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetRate: function(p_id, p_rate) {
 		LiveCodePlayer.setRate(p_id, p_rate);
 	},
 
-	MCEmscriptenPlayerSetVolume__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetVolume: function(p_id, p_volume) {
+	OXTEmscriptenPlayerSetVolume__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetVolume: function(p_id, p_volume) {
 		LiveCodePlayer.setVolume(p_id, p_volume);
 	},
 
-	MCEmscriptenPlayerGetVolume__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerGetVolume: function(p_id) {
+	OXTEmscriptenPlayerGetVolume__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerGetVolume: function(p_id) {
 		return LiveCodePlayer.getVolume(p_id);
 	},
 
-	MCEmscriptenPlayerSetControls__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetControls: function(p_id, p_show) {
+	OXTEmscriptenPlayerSetControls__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetControls: function(p_id, p_show) {
 		LiveCodePlayer.setControls(p_id, p_show);
 	},
 
-	MCEmscriptenPlayerSetSelection__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetSelection: function(p_id, p_start, p_end, p_only) {
+	OXTEmscriptenPlayerSetSelection__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetSelection: function(p_id, p_start, p_end, p_only) {
 		LiveCodePlayer.setSelection(p_id, p_start, p_end, p_only);
 	},
 
-	MCEmscriptenPlayerSetCallbacks__deps: ['$LiveCodePlayer'],
-	MCEmscriptenPlayerSetCallbacks: function(p_id, p_times, p_count) {
+	OXTEmscriptenPlayerSetCallbacks__deps: ['$LiveCodePlayer'],
+	OXTEmscriptenPlayerSetCallbacks: function(p_id, p_times, p_count) {
 		LiveCodePlayer.setCallbacks(p_id, p_times, p_count);
 	},
 });

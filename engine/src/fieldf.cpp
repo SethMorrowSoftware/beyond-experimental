@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "button.h"
 #include "field.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "paragraf.h"
 #include "sellst.h"
 #include "undolst.h"
@@ -55,7 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #ifndef _MACOSX
 //normal, control, alt, alt-control
-const Keytranslations MCField::emacs_keys[] =
+const Keytranslations OXTField::emacs_keys[] =
 {
 	{XK_Home, {FT_HOME, FT_FOCUSFIRST, FT_HOME, FT_FOCUSFIRST}},
 	{XK_Left, {FT_LEFTCHAR, FT_LEFTWORD, FT_LEFTCHAR, FT_FOCUSPREV}},
@@ -117,7 +117,7 @@ const Keytranslations MCField::emacs_keys[] =
 	{0x0000, {FT_UNDEFINED, FT_UNDEFINED, FT_UNDEFINED, FT_UNDEFINED}},
 };
 
-const Keytranslations MCField::std_keys[] =
+const Keytranslations OXTField::std_keys[] =
 {
 	{XK_Home, {FT_BOL, FT_BOF, FT_BOF, FT_FOCUSFIRST}},
 	{XK_Left, {FT_LEFTCHAR, FT_LEFTWORD, FT_LEFTCHAR, FT_FOCUSPREV}},
@@ -162,7 +162,7 @@ const Keytranslations MCField::std_keys[] =
 	{0x0000, {FT_UNDEFINED, FT_UNDEFINED, FT_UNDEFINED, FT_UNDEFINED}},
 };
 
-Field_translations MCField::trans_lookup(const Keytranslations table[], KeySym key,
+Field_translations OXTField::trans_lookup(const Keytranslations table[], KeySym key,
 										 uint2 modifiers)
 {
 	uint2 i = 0;
@@ -178,7 +178,7 @@ Field_translations MCField::trans_lookup(const Keytranslations table[], KeySym k
 #endif
 
 #ifdef _MACOSX
-struct MCKeyBinding
+struct OXTKeyBinding
 {
 	unsigned key : 16;
 	unsigned modifiers : 8;
@@ -193,7 +193,7 @@ struct MCKeyBinding
 #define MK_OPT 0x08
 #define MK_IGNORE_SHIFT 0x80
 
-static MCKeyBinding s_mac_keybindings[] =
+static OXTKeyBinding s_mac_keybindings[] =
 {
 	// Selection
 	{ XK_A, MK_CMD | MK_IGNORE_SHIFT, FT_SELECTALL },
@@ -302,7 +302,7 @@ static MCKeyBinding s_mac_keybindings[] =
 	{ 0, 0, (Field_translations)0 }
 };
 
-Field_translations MCField::lookup_mac_keybinding(KeySym p_key, uint32_t p_modifiers)
+Field_translations OXTField::lookup_mac_keybinding(KeySym p_key, uint32_t p_modifiers)
 {
 	// Translate old modifiers to Mac-specific ones
 	uint32_t t_mk_modifiers;
@@ -342,14 +342,14 @@ Field_translations MCField::lookup_mac_keybinding(KeySym p_key, uint32_t p_modif
 
 #endif
 
-MCCdata *MCField::getcarddata(MCCdata *&list, uint4 parid, Boolean create)
+OXTCdata *OXTField::getcarddata(OXTCdata *&list, uint4 parid, Boolean create)
 {
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
-	MCCdata *foundptr = NULL;
+	OXTCdata *foundptr = NULL;
 	if (list != NULL)
 	{
-		MCCdata *tptr = list;
+		OXTCdata *tptr = list;
 		do
 		{
 			if (tptr->getid() == parid)
@@ -363,15 +363,15 @@ MCCdata *MCField::getcarddata(MCCdata *&list, uint4 parid, Boolean create)
 	}
 	if (foundptr == NULL && create)
 	{
-		foundptr = new (nothrow) MCCdata(parid);
+		foundptr = new (nothrow) OXTCdata(parid);
 		foundptr->appendto(list);
 	}
 	return foundptr;
 }
 
-void MCField::openparagraphs()
+void OXTField::openparagraphs()
 {
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	uint1 oldopened = opened;
 	opened = 0; // suppress redraws if open pg causes URL download
 	do
@@ -387,9 +387,9 @@ void MCField::openparagraphs()
 	resetparagraphs();
 }
 
-void MCField::closeparagraphs(MCParagraph *pgptr)
+void OXTField::closeparagraphs(OXTParagraph *pgptr)
 {
-	MCParagraph *tpgptr = pgptr;
+	OXTParagraph *tpgptr = pgptr;
 	do
 	{
 		tpgptr->close();
@@ -399,31 +399,31 @@ void MCField::closeparagraphs(MCParagraph *pgptr)
 }
 
 // A field whose text can be changed takes text without a handler: a cursor shows where it would be
-void MCField::dragentered(void)
+void OXTField::dragentered(void)
 {
-	if (flags & F_LOCK_TEXT || !MCClipboard::GetSystemDragboard()->HasTextOrCompatible())
+	if (flags & F_LOCK_TEXT || !OXTClipboard::GetSystemDragboard()->HasTextOrCompatible())
 		return;
 
 	state |= CS_DRAG_TEXT;
 	state &= ~CS_MFOCUSED;
-	MCDragDropSetAction(DRAG_ACTION_COPY);
+	OXTDragDropSetAction(DRAG_ACTION_COPY);
 	dragtext();
-	MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
+	OXTscreen->addtimer(this, OXTM_internal2, OXTInterfaceRateSettings() . sync_rate);
 }
 
 // MW-2013-08-08: [[ Bug 10655 ]] If a field has dragText set, then make sure we unset it
 //   (otherwise the caret will continue moving around on mouseMove).
-void MCField::dragleft(MCStack *p_stack)
+void OXTField::dragleft(OXTStack *p_stack)
 {
 	if (!getstate(CS_DRAG_TEXT))
 		return;
 
 	removecursor();
-	MCFieldGetHost() -> SetIBeam(p_stack, false);
+	OXTFieldGetHost() -> SetIBeam(p_stack, false);
 	state &= ~(CS_DRAG_TEXT | CS_IBEAM);
 }
 
-void MCField::dragtext()
+void OXTField::dragtext()
 {
 	removecursor();
 
@@ -433,7 +433,7 @@ void MCField::dragtext()
 	cx = mx - getcontentx();
 	cy = my - (cury + getcontenty());
 
-	MCParagraph *pgptr = curparagraph;
+	OXTParagraph *pgptr = curparagraph;
 	int4 y = 0;
 	uint2 pgheight = pgptr->getheight(fixedheight);
 	while (pgptr->next() != paragraphs && y + pgheight <= cy)
@@ -447,34 +447,34 @@ void MCField::dragtext()
 	pgptr->getclickindex(cx, cy, fixedheight, ssi, sei, False, False);
 
 	// MW-2012-01-25: [[ ParaStyles ]] Request the cursor rect without spacing.
-	MCRectangle drect = pgptr->getcursorrect(ssi, fixedheight, false);
+	OXTRectangle drect = pgptr->getcursorrect(ssi, fixedheight, false);
 	positioncursor(True, False, drect, paragraphtoy(pgptr), true);
 
 	// Compute the appropriate drag action depending the state of the keyboard
 	// MW-2007-12-11: [[ Bug 5542 ]] Wrong keyboard modifier for copying/moving text on OS X
-	if (MCDragDropIsSource())
+	if (OXTDragDropIsSource())
 	{
 #ifdef _MACOSX
-		if ((MCInputGetModifiers() & MS_MOD1) != 0)
+		if ((OXTInputGetModifiers() & MS_MOD1) != 0)
 #else
-		if ((MCInputGetModifiers() & MS_CONTROL) != 0)
+		if ((OXTInputGetModifiers() & MS_CONTROL) != 0)
 #endif
-			MCDragDropSetAction(DRAG_ACTION_COPY);
+			OXTDragDropSetAction(DRAG_ACTION_COPY);
 		else
-			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
+			OXTDragDropSetAction((OXTDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 	}
 	else
 	{
 #ifndef _MACOSX
-		if ((MCInputGetModifiers() & MS_MOD1) != 0)
-			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
+		if ((OXTInputGetModifiers() & MS_MOD1) != 0)
+			OXTDragDropSetAction((OXTDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 		else
 #endif
-			MCDragDropSetAction(DRAG_ACTION_COPY);
+			OXTDragDropSetAction(DRAG_ACTION_COPY);
 	}
 }
 
-void MCField::computedrag()
+void OXTField::computedrag()
 {
 	// (nothing of a field that is closed is laid out)
 	if (opened == 0)
@@ -485,14 +485,14 @@ void MCField::computedrag()
 	selectedmark(False, si, ei, False);
 	uint2 c = ti >= si && ti < ei ? PI_ARROW : PI_IBEAM;
 
-	MCFieldGetHost() -> SetCursor(getstack(), MCCursorsGetStandard(c));
+	OXTFieldGetHost() -> SetCursor(getstack(), OXTCursorsGetStandard(c));
 	//XCURSORS
 	getstack()->cursoroverride = ( c==PI_ARROW) ;
 }
 
-void MCField::setfocus(int2 x, int2 y)
+void OXTField::setfocus(int2 x, int2 y)
 {
-	MCParagraph *spg = focusedparagraph;
+	OXTParagraph *spg = focusedparagraph;
 	int4 sy = focusedy;
 	state &= ~(CS_DELETING | CS_PARTIAL);
 
@@ -592,7 +592,7 @@ void MCField::setfocus(int2 x, int2 y)
 			if (state & CS_MFOCUSED)
 			{
 				signallisteners(P_HILITED_LINES);
-				message(MCM_selection_changed);
+				message(OXTM_selection_changed);
 			}
 
 			extendwords = extendlines = False;
@@ -602,7 +602,7 @@ void MCField::setfocus(int2 x, int2 y)
 			if (flags & F_MULTIPLE_HILITES && extend && firstparagraph != NULL
 			        && lastparagraph != NULL)
 			{
-				MCParagraph *pgptr = firstparagraph;
+				OXTParagraph *pgptr = firstparagraph;
 				do
 				{
 					pgptr->sethilite(True);
@@ -633,8 +633,8 @@ void MCField::setfocus(int2 x, int2 y)
 		//   that is hidden has no height, so the next one is at the same y: the
 		//   selection was not drawn there when it went on into it.
 		int32_t t_redraw_y, t_redraw_height;
-		t_redraw_y = MCMin(sy, focusedy);
-		t_redraw_height = MCMax(sy + spg->getheight(fixedheight), focusedy + focusedparagraph->getheight(fixedheight)) - t_redraw_y;
+		t_redraw_y = OXTMin(sy, focusedy);
+		t_redraw_height = OXTMax(sy + spg->getheight(fixedheight), focusedy + focusedparagraph->getheight(fixedheight)) - t_redraw_y;
 		// MW-2012-01-25: [[ FieldMetrics ]] Compute the dirty-rect (in card coords).
 		//   Note that we redraw the entire width of the field rect.
 		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
@@ -647,9 +647,9 @@ void MCField::setfocus(int2 x, int2 y)
 //   focus to the one that gets it: a line that a script had hilited, or that had
 //   its hilite when an edit took the selection, stayed on the screen as it was
 //   when a key or a click moved the hilite.
-uint4 MCField::clearhilites()
+uint4 OXTField::clearhilites()
 {
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	uint4 done = 0;
 	int32_t t_y;
 	t_y = opened ? getcontenty() + paragraphtoy(paragraphs) : 0;
@@ -671,9 +671,9 @@ uint4 MCField::clearhilites()
 	return done;
 }
 
-void MCField::reverse()
+void OXTField::reverse()
 {
-	MCParagraph *pgptr = firstparagraph;
+	OXTParagraph *pgptr = firstparagraph;
 	while (pgptr != lastparagraph)
 	{
 		pgptr->reverseselection();
@@ -699,7 +699,7 @@ void MCField::reverse()
 //               the anchor to the end
 //     Within    the selection gives the return up, and the focus stays on the
 //               last line
-void MCField::readylineextend(LineExtend p_how)
+void OXTField::readylineextend(LineExtend p_how)
 {
 	if (flags & F_LIST_BEHAVIOR || state & CS_SELECTING || focusedparagraph == NULL
 			|| firstparagraph == NULL || firstparagraph == lastparagraph)
@@ -707,7 +707,7 @@ void MCField::readylineextend(LineExtend p_how)
 
 	// Every other selection of more than one paragraph marks its last one as
 	//   selected from the front, even when none of its text is.
-	MCParagraph *t_line = lastparagraph->prev();
+	OXTParagraph *t_line = lastparagraph->prev();
 	if (lastparagraph->isselection() || !t_line->isselection())
 		return;
 
@@ -749,18 +749,18 @@ void MCField::readylineextend(LineExtend p_how)
 	goalx = focusedparagraph->getcursorrect(-1, fixedheight, true).x;
 }
 
-void MCField::startselection(int2 x, int2 y, Boolean words)
+void OXTField::startselection(int2 x, int2 y, Boolean words)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_NO_AUTO_HILITE)
 		return;
 	removecursor();
 	extendwords = words;
-	extendlines = MCscreen->istripleclick();
+	extendlines = OXTscreen->istripleclick();
 	if (activefield && activefield != this)
 		activefield->unselect(True, True);
-	if (MCInputGetModifiers() & MS_SHIFT
+	if (OXTInputGetModifiers() & MS_SHIFT
 	        && (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES))
 	{
 		// OXT-Beyond: a click outside selected lines extends them. One in them
@@ -805,7 +805,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	else
 	{
 		if (flags & F_LIST_BEHAVIOR)
-			if ((MCInputGetModifiers() & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
+			if ((OXTInputGetModifiers() & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
 			        || flags & F_TOGGLE_HILITE)
 				contiguous = False;
 			else
@@ -848,19 +848,19 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	if (!(flags & F_LOCK_TEXT))
 	{
 		replacecursor(True, True);
-		MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
+		OXTscreen->addtimer(this, OXTM_internal2, OXTInterfaceRateSettings() . sync_rate);
 	}
 	else
 		if (flags & F_LIST_BEHAVIOR)
 		{
 			replacecursor(True, False);
-			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
+			OXTscreen->addtimer(this, OXTM_internal2, OXTInterfaceRateSettings() . sync_rate);
 		}
 }
 
-void MCField::extendselection(int2 x, int2 y)
+void OXTField::extendselection(int2 x, int2 y)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_NO_AUTO_HILITE)
 		return;
@@ -878,7 +878,7 @@ void MCField::extendselection(int2 x, int2 y)
 	replacecursor(True, True);
 }
 
-void MCField::endselection()
+void OXTField::endselection()
 {
 	if (flags & F_NO_AUTO_HILITE || !opened)
 		return;
@@ -898,8 +898,8 @@ void MCField::endselection()
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
-            MCClipboard::GetSystemSelectionClipboard()->Clear();
+        if (OXTClipboard::GetSystemSelectionClipboard()->IsOwned())
+            OXTClipboard::GetSystemSelectionClipboard()->Clear();
 	}
 	else
 	{
@@ -913,17 +913,17 @@ void MCField::endselection()
 				lastparagraph -> setselectionindex(0, 0, False, False);
 			}
 		}
-		if (MCscreen -> hasfeature(PLATFORM_FEATURE_TRANSIENT_SELECTION))
+		if (OXTscreen -> hasfeature(PLATFORM_FEATURE_TRANSIENT_SELECTION))
 		{
             // Grab the currently selected text so we can place it on the OS'
             // transient-selection clipboard.
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
 			selectedtext(&t_string);
 				
             if (*t_string != nil)
             {
                 // Place the data on the selection clipboard
-                bool t_success = MCClipboard::GetSystemSelectionClipboard()->AddText(*t_string);
+                bool t_success = OXTClipboard::GetSystemSelectionClipboard()->AddText(*t_string);
                 
                 // If successful and this field is focusable, make it the currently
                 // focused field.
@@ -932,20 +932,20 @@ void MCField::endselection()
             }
         }
 
-		if (!(flags & F_LOCK_TEXT) && MCU_point_in_rect(rect, mx, my))
+		if (!(flags & F_LOCK_TEXT) && OXTU_point_in_rect(rect, mx, my))
 		{
 			findex_t ti, si, ei;
 			locmark(False, False, False, False, True, ti, ei);
 			selectedmark(False, si, ei, False);
 			uint2 c = ti >= si && ti <= ei ? PI_ARROW : PI_IBEAM;
-			MCFieldGetHost() -> SetCursor(getstack(), MCCursorsGetStandard(c));
+			OXTFieldGetHost() -> SetCursor(getstack(), OXTCursorsGetStandard(c));
 		}
 	}
 }
 
-void MCField::unselect(Boolean clear, Boolean internal)
+void OXTField::unselect(Boolean clear, Boolean internal)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (state & CS_SELECTING)
 		endselection();
@@ -955,8 +955,8 @@ void MCField::unselect(Boolean clear, Boolean internal)
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
-            MCClipboard::GetSystemSelectionClipboard()->Clear();
+        if (OXTClipboard::GetSystemSelectionClipboard()->IsOwned())
+            OXTClipboard::GetSystemSelectionClipboard()->Clear();
     }
 	if (clear || (activefield == this && !(state & CS_KFOCUSED)))
 		activefield = nil;
@@ -979,7 +979,7 @@ void MCField::unselect(Boolean clear, Boolean internal)
 	{
 		// MW-2012-01-25: [[ ParaStyles ]] Fetch the cursor-rect including any
 		//   space above/below.
-		MCRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
+		OXTRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
 
 		// MW-2012-01-25: [[ FieldMetrics ]] Convert the cursor-rect to card coords.
 		drect.x += getcontentx();
@@ -1003,10 +1003,10 @@ void MCField::unselect(Boolean clear, Boolean internal)
 	firstparagraph = lastparagraph = NULL;
 }
 
-// MCField::deleteselection == TRUE => reflow
-Boolean MCField::deleteselection(Boolean force)
+// OXTField::deleteselection == TRUE => reflow
+Boolean OXTField::deleteselection(Boolean force)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (focusedparagraph == NULL)
 		return False;
@@ -1017,7 +1017,7 @@ Boolean MCField::deleteselection(Boolean force)
 		endselection();
 
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (focusedparagraph->isselection() ||
 	        firstparagraph != lastparagraph)
 	{
@@ -1035,8 +1035,8 @@ Boolean MCField::deleteselection(Boolean force)
 		Ustruct *us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 		us->ud.text.index = si;
 		us->ud.text.data = cloneselection();
-		MCUndoForget();
-		bool t_can_undo = MCUndoSave(this, us);
+		OXTUndoForget();
+		bool t_can_undo = OXTUndoSave(this, us);
 
 		// A handler of undoChanged may have closed the field, too, or selected something
 		// else, which is what is deleted then
@@ -1052,15 +1052,15 @@ Boolean MCField::deleteselection(Boolean force)
 		if (t_can_undo && us->type == UT_DELETE_TEXT
 			&& (t_selected_si != si || t_selected_ei != ei))
 		{
-			MCFieldFreeParagraphs(us->ud.text.data);
+			OXTFieldFreeParagraphs(us->ud.text.data);
 			us->ud.text.index = t_selected_si;
 			if (t_selected_si != t_selected_ei)
 				us->ud.text.data = cloneselection();
 			else
-				MCUndoForget();
+				OXTUndoForget();
 		}
 
-		// Calls MCParagraph::deletestring - may require reflow
+		// Calls OXTParagraph::deletestring - may require reflow
 		focusedparagraph->deleteselection();
 	}
 	if (firstparagraph != lastparagraph)
@@ -1068,13 +1068,13 @@ Boolean MCField::deleteselection(Boolean force)
 		firstparagraph = firstparagraph->next();
 		while (firstparagraph != lastparagraph)
 		{
-			MCParagraph *pgptr = firstparagraph->remove(firstparagraph);
+			OXTParagraph *pgptr = firstparagraph->remove(firstparagraph);
 			textheight -= pgptr->getheight(fixedheight);
 			delete pgptr;
 		}
 		lastparagraph->deleteselection();
 
-		// Calls MCParagraph::updateparagraph - will reflow
+		// Calls OXTParagraph::updateparagraph - will reflow
 		joinparagraphs();
 	}
 
@@ -1087,15 +1087,15 @@ Boolean MCField::deleteselection(Boolean force)
 	return True;
 }
 
-void MCField::centerfound()
+void OXTField::centerfound()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	removecursor();
 	findex_t fstart = foundoffset;
 	findex_t fend = foundoffset + foundlength;
 	fstart = foundoffset;
-	MCParagraph *foundpgptr = indextoparagraph(paragraphs, fstart, fend);
+	OXTParagraph *foundpgptr = indextoparagraph(paragraphs, fstart, fend);
 	fstart += (fend - fstart) >> 1;
 	coord_t x, smally;
 	foundpgptr->indextoloc(fstart, fixedheight, x, smally);
@@ -1103,7 +1103,7 @@ void MCField::centerfound()
 	// MW-2012-01-25: [[ FieldMetrics ]] Convert x and y to card co-ords.
 	x += getcontentx();
 	int4 y = getcontenty() + paragraphtoy(foundpgptr) + smally;
-	MCRectangle mrect = getfrect();
+	OXTRectangle mrect = getfrect();
 
 	if (y < mrect.y - rect.y)
 	{
@@ -1127,7 +1127,7 @@ void MCField::centerfound()
 	replacecursor(True, True);
 }
 
-void MCField::clearfound()
+void OXTField::clearfound()
 {
 	if (foundlength != 0)
 	{
@@ -1143,9 +1143,9 @@ void MCField::clearfound()
 	}
 }
 
-void MCField::joinparagraphs()
+void OXTField::joinparagraphs()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	textheight -= focusedparagraph->getheight(fixedheight);
 	textheight -= ((focusedparagraph->next()))->getheight(fixedheight);
@@ -1153,7 +1153,7 @@ void MCField::joinparagraphs()
 	updateparagraph(True, True);
 }
 
-void MCField::fnop(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fnop(Field_translations function, OXTStringRef p_string, KeySym key)
 {
 }
 
@@ -1163,9 +1163,9 @@ void MCField::fnop(Field_translations function, MCStringRef p_string, KeySym key
 // record of the typing just before them, or of a selection the typing
 // replaced, or start a record of their own. (Moved here from finsertnew,
 // as it was, for freturn too.)
-void MCField::recordtyping(findex_t p_index, findex_t p_length)
+void OXTField::recordtyping(findex_t p_index, findex_t p_length)
 {
-	Ustruct *us = MCUndoGetState(this);
+	Ustruct *us = OXTUndoGetState(this);
 	
 	// MW-UNDO-FIX: Make sure we only append to a previous record if it
 	//   is immediately after the last one.
@@ -1173,7 +1173,7 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 	// has been undone holds what was typed then)
 	if (us != NULL &&
 	    ((us->type == UT_DELETE_TEXT && us->ud.text.data != NULL) ||
-	     (us->type == UT_TYPE_TEXT && !MCUndoIsUndone())) &&
+	     (us->type == UT_TYPE_TEXT && !OXTUndoIsUndone())) &&
 	    (findex_t) (us->ud.text.index+us->ud.text.newchars) == p_index)
 	{
 		if (us->type == UT_DELETE_TEXT)
@@ -1186,31 +1186,31 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 	}
 	else
 	{
-		MCUndoForget();
+		OXTUndoForget();
 		us = new (nothrow) Ustruct(UT_TYPE_TEXT);
 		
 		// MW-UNDO-FIX: Store the index this record starts at
 		us->ud.text.index=p_index;
 
 		us->ud.text.newchars = p_length;
-		MCUndoSave(this, us);
+		OXTUndoSave(this, us);
 	}
 }
 
-void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeySym p_key)
+void OXTField::finsertnew(Field_translations function, OXTStringRef p_string, KeySym p_key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// If there is nothing to insert, do nothing.
-	if (MCStringIsEmpty(p_string))
+	if (OXTStringIsEmpty(p_string))
 		return;
 
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	
 	// Mark the field as changed.
 	state |= CS_CHANGED;
@@ -1220,7 +1220,7 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	deleteselection(False);
 	if (!stillopen())
 	{
-		MCRedrawUnlockScreen();
+		OXTRedrawUnlockScreen();
 		return;
 	}
 	deletecomposition();
@@ -1245,7 +1245,7 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	if (!stillopen())
 	{
 		// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
-		MCRedrawUnlockScreen();
+		OXTRedrawUnlockScreen();
 		return; // in case scroll changed contents
 	}
 	
@@ -1262,7 +1262,7 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 		
 	if (!composing)
 	{
@@ -1272,16 +1272,16 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	}
 }
 
-void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fdel(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 
 	removecursor();
 	uint2 oldwidth = focusedparagraph->getwidth();
@@ -1295,7 +1295,7 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		bool t_cleared;
 		t_cleared = focusedparagraph->clearzeros() == True;
 		Ustruct *us = NULL;
-		MCParagraph *undopgptr;
+		OXTParagraph *undopgptr;
 		int2 deleted = focusedparagraph->fdelete(function, undopgptr);
 		if (deleted < 0)
 		{
@@ -1306,7 +1306,7 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 				replacecursor(False, False);
 
 				// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
-				MCRedrawUnlockScreen();
+				OXTRedrawUnlockScreen();
 				return;
 			}
 			else
@@ -1330,7 +1330,7 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 					replacecursor(False, False);
 
 					// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
-					MCRedrawUnlockScreen();
+					OXTRedrawUnlockScreen();
 					return;
 				}
 				else
@@ -1351,8 +1351,8 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		findex_t si, ei;
 		selectedmark(False, si, ei, False);
 		us->ud.text.index = si;
-		MCUndoForget();
-		MCUndoSave(this, us);
+		OXTUndoForget();
+		OXTUndoSave(this, us);
 	}
 	if (oldwidth == textwidth)
 	{
@@ -1365,57 +1365,57 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 
 	// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 	//   was called as a result of a user action (delete key).
 	textchanged();
 }
 
-void MCField::fhelp(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fhelp(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	message(MCM_help);
+	message(OXTM_help);
 }
 
-void MCField::fundo(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fundo(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCUndoPerform();
+	OXTUndoPerform();
 }
 
-void MCField::fcut(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fcut(Field_translations function, OXTStringRef p_string, KeySym key)
 {
 	cuttext();
 }
 
-void MCField::fcutline(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fcutline(Field_translations function, OXTStringRef p_string, KeySym key)
 {
 }
 
-void MCField::fcopy(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fcopy(Field_translations function, OXTStringRef p_string, KeySym key)
 {
 	copytext();
 }
 
-void MCField::fpaste(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fpaste(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCFieldGetHost() -> Paste();
+	OXTFieldGetHost() -> Paste();
 }
 
-void MCField::ftab(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::ftab(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	if (message_with_valueref_args(MCM_tab_key, p_string) == ES_NORMAL)
+	if (message_with_valueref_args(OXTM_tab_key, p_string) == ES_NORMAL)
 		return;
     // MW-2014-08-12: [[ Bug 13166 ]] If we get a tab key message then we always insert \t
 	if (ntabs != 0 && !(flags & F_LOCK_TEXT))
-		finsertnew(FT_UNDEFINED, MCSTR("\t"), key);
+		finsertnew(FT_UNDEFINED, OXTSTR("\t"), key);
 	else
-		if (MCInputGetModifiers() & MS_SHIFT)
+		if (OXTInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
 }
 
-void MCField::ffocus(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::ffocus(Field_translations function, OXTStringRef p_string, KeySym key)
 {
 	switch (function)
 	{
@@ -1447,7 +1447,7 @@ void MCField::ffocus(Field_translations function, MCStringRef p_string, KeySym k
 //   the field (forum p=25398). In that case alone they are found
 //   here as positioncursor would set them in the other looks (without
 //   scrolling, and not drawn); elsewhere they are what it set.
-void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondary)
+void OXTField::autotabcursorrects(OXTRectangle &x_primary, OXTRectangle &x_secondary)
 {
 	if (!opened || focusedparagraph == NULL || !focusedparagraph->isselection())
 		return;
@@ -1456,11 +1456,11 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 	if (!(state & CS_KFOCUSED) || (!(flags & F_LIST_BEHAVIOR) && flags & F_LOCK_TEXT))
 		return;
 
-	MCRectangle mrect = getfrect();
+	OXTRectangle mrect = getfrect();
 	for (int t_pass = 0; t_pass < 2; t_pass++)
 	{
 		bool t_primary = t_pass == 0;
-		MCRectangle drect;
+		OXTRectangle drect;
 		if (flags & F_LIST_BEHAVIOR)
 		{
 			// replacecursor: a list field's cursor is the primary rect alone
@@ -1469,10 +1469,10 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 			drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
 		}
 		else
-			drect = focusedparagraph->getcursorrect(-1, fixedheight, false, t_primary ? kMCParagraphCursorTypePrimary : kMCParagraphCursorTypeSecondary);
+			drect = focusedparagraph->getcursorrect(-1, fixedheight, false, t_primary ? kOXTParagraphCursorTypePrimary : kOXTParagraphCursorTypeSecondary);
 
 		// positioncursor's rect, in card coords
-		if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
+		if (flags & F_LIST_BEHAVIOR && OXTThemeGetLook() != LF_WIN95)
 		{
 			drect.y -= 2;
 			drect.height += 4;
@@ -1484,14 +1484,14 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 		}
 		drect.x += getcontentx();
 		drect.y += focusedy + getcontenty();
-		drect = MCU_intersect_rect(drect, mrect);
+		drect = OXTU_intersect_rect(drect, mrect);
 		if (!drect.width || !drect.height)
 			continue;
 		if (flags & F_LIST_BEHAVIOR)
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MCThemeGetLook() != LF_WIN95)
+			if (OXTThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -1504,14 +1504,14 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 	}
 }
 
-void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::freturn(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
-	MCRectangle t_cursor_p, t_cursor_s;
+	OXTRectangle t_cursor_p, t_cursor_s;
 	t_cursor_p = cursorrectp;
 	t_cursor_s = cursorrects;
 	if (flags & F_AUTO_TAB)
@@ -1524,7 +1524,7 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 	{
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
-		MCRedrawLockScreen();
+		OXTRedrawLockScreen();
 
 		// MW-2011-08-17: [[ Redraw ]] As updates are deferred the lock and update
 		//   are no longer needed.
@@ -1533,7 +1533,7 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 			focusedparagraph->clearzeros();
 		else if (!stillopen())
 		{
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 			return;
 		}
 
@@ -1562,7 +1562,7 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
-		MCRedrawUnlockScreen();
+		OXTRedrawUnlockScreen();
 			
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 		//   was called as a result of a user action (return key).
@@ -1570,21 +1570,21 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 	}
 }
 
-void MCField::fcenter(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fcenter(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// MW-2012-01-25: [[ ParaStyles ]] Fetch the cursor rect, including any space
 	//   above and below.
-	MCRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
+	OXTRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
 	drect.y += focusedy;
 	vscroll(drect.y - (getfheight() >> 1), True);
 	resetscrollbars(True);
 }
 
-void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fscroll(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// OK-2009-03-19: [[Bug 7667]] - If we are scrolling horizontally and have no horizontal scrollbar, do nothing
 	if (!(flags & F_HSCROLLBAR) && (function == FT_SCROLLLEFT || function == FT_SCROLLRIGHT))
@@ -1608,7 +1608,7 @@ void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym 
 		bool t_horiz;
 		t_horiz = (function == FT_SCROLLLEFT || function == FT_SCROLLRIGHT);
 
-		if (MCInputGetModifiers() & MS_SHIFT)
+		if (OXTInputGetModifiers() & MS_SHIFT)
 			t_horiz = !t_horiz;
 
 		int2 direction = function == FT_SCROLLUP || function == FT_SCROLLLEFT ? 1 : -1;
@@ -1646,12 +1646,12 @@ void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym 
         return;
 	}
 	resetscrollbars(True);
-	MCScrollMessagesScrolled(this, newval);
+	OXTScrollMessagesScrolled(this, newval);
 }
 
-void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym key)
+void OXTField::fmove(Field_translations function, OXTStringRef p_string, KeySym key)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	removecursor();
 
@@ -1694,11 +1694,11 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 		contiguous = True;
 		replacecursor(True, False);
 		signallisteners(P_HILITED_LINES);
-		message(MCM_selection_changed);
+		message(OXTM_selection_changed);
 		return;
 	}
 	
-	if (MCInputGetModifiers() & MS_SHIFT)
+	if (OXTInputGetModifiers() & MS_SHIFT)
 	{
 		// OXT-Beyond: a selection of whole lines already reaches the end of the
 		//   last one, so the key for that leaves it as it is.
@@ -1748,7 +1748,7 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 
 	// MW-2012-01-25: [[ ParaStyles ]] Fetch the cursor rect including any space above
 	//   and below.
-	MCRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
+	OXTRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
 	switch (function)
 	{
 		case FT_UP:
@@ -1787,8 +1787,8 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 			uint1 moved = focusedparagraph->fmovefocus(function);
 			// MW-2012-01-25: [[ ParaStyles ]] Fetch the cursor rect including any space.
 			drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
-			MCParagraph *tptr;
-			MCRectangle trect;
+			OXTParagraph *tptr;
+			OXTRectangle trect;
 			switch (moved)
 			{
 				case FT_BACKCHAR:
@@ -1844,17 +1844,17 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 	if (state & CS_SELECTING)
 	{
 		state &= ~CS_SELECTING;
-		MCUndoForget();
+		OXTUndoForget();
 	}
 	
 	signallisteners(P_HILITED_LINES);
-	message(MCM_selection_changed);
+	message(OXTM_selection_changed);
 	
 	extend = extendwords = extendlines = False;
 	contiguous = True;
 }
 
-void MCField::setupmenu(MCStringRef p_string, uint2 fheight, Boolean scrolling)
+void OXTField::setupmenu(OXTStringRef p_string, uint2 fheight, Boolean scrolling)
 {
 	flags = F_VISIBLE | F_SHOW_BORDER | F_ALIGN_LEFT
 	| F_TRAVERSAL_ON | F_F_AUTO_ARM | F_SHARED_TEXT | F_FIXED_HEIGHT
@@ -1875,15 +1875,15 @@ void MCField::setupmenu(MCStringRef p_string, uint2 fheight, Boolean scrolling)
 	setstate(True, CS_MENUFIELD);
 }
 
-void MCField::setupentry(MCButton *bptr, MCStringRef p_string)
+void OXTField::setupentry(OXTButton *bptr, OXTStringRef p_string)
 {
 	parent = bptr;
 	obj_id = bptr->getid();
 	setname(bptr -> getname());
 	borderwidth = 0;
-	if (MCThemeGetLook() == LF_WIN95)
+	if (OXTThemeGetLook() == LF_WIN95)
 	{
-		if (MCFontGetAscent(bptr->getfontref()) < 11)
+		if (OXTFontGetAscent(bptr->getfontref()) < 11)
 			topmargin = 9;
 		else
 			topmargin = 5;
@@ -1898,37 +1898,37 @@ void MCField::setupentry(MCButton *bptr, MCStringRef p_string)
 
 // MW-2014-05-21: [[ Bug 11878 ]] Operate on a c-string copy of newtext as the caller
 //   owns it.
-void MCField::typetext(MCStringRef newtext)
+void OXTField::typetext(OXTStringRef newtext)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
-	if (MCStringIsEmpty(newtext))
+	if (OXTStringIsEmpty(newtext))
 		return;
     
 	// (A handler of the messages may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (activefield == this)
 		unselect(False, True);
 	
-	MCAutoStringRef t_remaining;
-	/* UNCHECKED */ MCStringCreateMutable(0, &t_remaining);
-	if (MCStringGetLength(newtext) < MAX_PASTE_MESSAGES)
+	OXTAutoStringRef t_remaining;
+	/* UNCHECKED */ OXTStringCreateMutable(0, &t_remaining);
+	if (OXTStringGetLength(newtext) < MAX_PASTE_MESSAGES)
 	{
 		uindex_t t_index = 0;
-		uindex_t t_length = MCStringGetLength(newtext);
+		uindex_t t_length = OXTStringGetLength(newtext);
 		while (t_index < t_length)
 		{
 			// Send the next character in the buffer as a key down event
-			MCAutoStringRef t_string;
-			/* UNCHECKED */ MCStringCopySubstring(newtext, MCRangeMake(t_index, 1), &t_string);
-			if (message_with_valueref_args(MCM_key_down, *t_string) != ES_NORMAL)
+			OXTAutoStringRef t_string;
+			/* UNCHECKED */ OXTStringCopySubstring(newtext, OXTRangeMake(t_index, 1), &t_string);
+			if (message_with_valueref_args(OXTM_key_down, *t_string) != ES_NORMAL)
 			{
 				// Nothing responded to the key; keep it as text
-				/* UNCHECKED */ MCStringAppendChar(*t_remaining, MCStringGetCharAtIndex(newtext, t_index));
+				/* UNCHECKED */ OXTStringAppendChar(*t_remaining, OXTStringGetCharAtIndex(newtext, t_index));
 			}
 			
 			// Key up event then move on
-			message_with_valueref_args(MCM_key_up, *t_string);
+			message_with_valueref_args(OXTM_key_up, *t_string);
 			t_index++;
 		}	
 		
@@ -1943,12 +1943,12 @@ void MCField::typetext(MCStringRef newtext)
     focusedparagraph->getselectionindex(oldfocused, oldfocused);
     state |= CS_CHANGED;
 
-    if (!MCStringIsEmpty(newtext) && focusedparagraph->finsertnew(newtext))
+    if (!OXTStringIsEmpty(newtext) && focusedparagraph->finsertnew(newtext))
 	{
 		recompute();
-        findex_t endindex = oldfocused + MCStringGetLength(newtext);
+        findex_t endindex = oldfocused + OXTStringGetLength(newtext);
         findex_t junk;
-		MCParagraph *newfocused = indextoparagraph(focusedparagraph, endindex, junk);
+		OXTParagraph *newfocused = indextoparagraph(focusedparagraph, endindex, junk);
 		while (focusedparagraph != newfocused)
 		{
 			focusedy += focusedparagraph->getheight(fixedheight);
@@ -1962,7 +1962,7 @@ void MCField::typetext(MCStringRef newtext)
 		updateparagraph(True, False);
 }
 
-void MCField::startcomposition()
+void OXTField::startcomposition()
 {
 	if (composing)
 		return;
@@ -1970,12 +1970,12 @@ void MCField::startcomposition()
 	composelength = 0;
 }
 
-void MCField::setcompositioncursoroffset(findex_t coffset)
+void OXTField::setcompositioncursoroffset(findex_t coffset)
 {
 	composecursorindex = coffset;
 }
 
-bool MCField::getcompositionrange(findex_t& si, findex_t& ei)
+bool OXTField::getcompositionrange(findex_t& si, findex_t& ei)
 {
 	if (!composing)
 		return false;
@@ -1986,21 +1986,21 @@ bool MCField::getcompositionrange(findex_t& si, findex_t& ei)
 	return true;
 }
 
-void MCField::setcompositionconvertingrange(findex_t si, findex_t ei)
+void OXTField::setcompositionconvertingrange(findex_t si, findex_t ei)
 {
 	composeconvertingsi = si;
 	composeconvertingei = ei;
 }
 
-void MCField::stopcomposition(Boolean del,Boolean force)
+void OXTField::stopcomposition(Boolean del,Boolean force)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!composing)
 		return;
 	if (force)
 	{
-		MCFieldGetHost() -> ClearInputMethod(getstack());
+		OXTFieldGetHost() -> ClearInputMethod(getstack());
 	}
 	if (!composing)
 		return;
@@ -2017,7 +2017,7 @@ void MCField::stopcomposition(Boolean del,Boolean force)
 	composing = False;
 }
 
-void MCField::deletecomposition()
+void OXTField::deletecomposition()
 {
 	if (!composing)
 		return;
@@ -2026,7 +2026,7 @@ void MCField::deletecomposition()
 		findex_t composesi, composeei;
 		composesi = composeoffset;
 		composeei = composeoffset+composelength;
-		MCParagraph *pgptr = indextoparagraph(paragraphs, composesi, composeei);
+		OXTParagraph *pgptr = indextoparagraph(paragraphs, composesi, composeei);
 		pgptr->deletestring(composesi,composeei);
 		state |= CS_CHANGED;
 	}
@@ -2036,12 +2036,12 @@ void MCField::deletecomposition()
     composecursorindex = 0;
 }
 
-Boolean MCField::getcompositionrect(MCRectangle &r, findex_t offset)
+Boolean OXTField::getcompositionrect(OXTRectangle &r, findex_t offset)
 {
 	findex_t si,ei;
 	if (!composing)
 		return False;
-	MCParagraph *pgptr = NULL;
+	OXTParagraph *pgptr = NULL;
 	if (composelength)
 	{
 		if (offset > composelength)

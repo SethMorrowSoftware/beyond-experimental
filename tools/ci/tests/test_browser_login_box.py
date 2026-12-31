@@ -236,11 +236,11 @@ class Sources(unittest.TestCase):
                          r'ResetAuthRequests\(p_frame->IsMain\(\)\);')
         # Both are called on CEF's threads, with the lock held that closing a
         # browser waits for: they post to the engine's thread, and that is all
-        for method, message in (('bool MCCefWin32Browser::PlatformRequestAuthCredentials(', 'AUTH_REQUEST'),
-                                ('void MCCefWin32Browser::PlatformResetAuthRequests(', 'RESET_AUTH_REQUESTS')):
+        for method, message in (('bool OXTCefWin32Browser::PlatformRequestAuthCredentials(', 'AUTH_REQUEST'),
+                                ('void OXTCefWin32Browser::PlatformResetAuthRequests(', 'RESET_AUTH_REQUESTS')):
             body = self.body(self.windows, method)
-            self.assertIn('PostMessage(m_message_window, MCCEFWIN32_MESSAGE_%s, ' % message, body)
-            self.assertEqual(set(re.findall(r'\b(\w+)\(', body)) - {'if', 'nothrow', 'MCCefAuthRequest'},
+            self.assertIn('PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_%s, ' % message, body)
+            self.assertEqual(set(re.findall(r'\b(\w+)\(', body)) - {'if', 'nothrow', 'OXTCefAuthRequest'},
                              {'PostMessage', method[:-1].split(':')[-1]})
 
     def test_the_box_is_not_modal(self):
@@ -248,10 +248,10 @@ class Sources(unittest.TestCase):
         # runs, and disable the stack
         self.assertNotIn('DialogBox', self.windows)
         self.assertEqual(self.windows.count('CreateDialogParamW('), 1)
-        self.assertIn('CreateDialogParamW(', self.body(self.windows, 'void MCCefWin32Browser::OpenAuthDialog()'))
+        self.assertIn('CreateDialogParamW(', self.body(self.windows, 'void OXTCefWin32Browser::OpenAuthDialog()'))
 
     def test_what_is_typed_gets_to_cef(self):
-        answer = self.body(self.windows, 'void MCCefWin32Browser::AnswerAuthDialog(')
+        answer = self.body(self.windows, 'void OXTCefWin32Browser::AnswerAuthDialog(')
         self.assertIn('callback->Continue(t_user, t_password);', answer)
         self.assertIn('callback->Cancel();', answer)
         # (an empty password is a password)
@@ -260,20 +260,20 @@ class Sources(unittest.TestCase):
     def test_what_was_cancelled_is_not_asked_for_again(self):
         # Only six pictures of a page are loaded at a time: with twenty of them
         # Cancel had to be pressed four times. Another page asks again.
-        self.assertRegex(self.body(self.windows, 'void MCCefWin32Browser::AnswerAuthDialog('),
+        self.assertRegex(self.body(self.windows, 'void OXTCefWin32Browser::AnswerAuthDialog('),
                          r'if \(!p_login\)\s+m_auth_cancelled\.push_back\(t_answered\);')
-        add = self.body(self.windows, 'void MCCefWin32Browser::AddAuthRequest(')
-        self.assertLess(add.index('MCCefAuthRequestsMatch(t_cancelled, p_request)'), add.index('OpenAuthDialog();'))
-        self.assertRegex(self.windows, r'case MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS:\s+'
+        add = self.body(self.windows, 'void OXTCefWin32Browser::AddAuthRequest(')
+        self.assertLess(add.index('OXTCefAuthRequestsMatch(t_cancelled, p_request)'), add.index('OpenAuthDialog();'))
+        self.assertRegex(self.windows, r'case OXTCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS:\s+'
                                        r't_browser->m_auth_cancelled\.clear\(\);\s+'
                                        r'if \(p_wparam\)\s+t_browser->CancelAuthRequests\(\);')
 
     def test_the_box_goes_with_its_browser(self):
-        end = self.body(self.windows, 'MCCefWin32Browser::~MCCefWin32Browser(')
+        end = self.body(self.windows, 'OXTCefWin32Browser::~OXTCefWin32Browser(')
         self.assertLess(end.index('CancelAuthRequests();'), end.index('DestroyMessageWindow();'))
 
     def test_each_message_has_a_number_of_its_own(self):
-        numbers = re.findall(r'#define MCCEFWIN32_MESSAGE_\w+ (\(WM_\w+ \+ \d+\))', self.windows)
+        numbers = re.findall(r'#define OXTCEFWIN32_MESSAGE_\w+ (\(WM_\w+ \+ \d+\))', self.windows)
         self.assertGreaterEqual(len(numbers), 6)
         self.assertEqual(len(numbers), len(set(numbers)))
 

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "module-resources.h"
@@ -22,18 +26,18 @@
 #include "filepath.h"
 #include "foundation-auto.h"
 
-extern bool MCEngineLookupResourcePathForModule(MCScriptModuleRef p_module, MCStringRef &r_resource_path);
+extern bool OXTEngineLookupResourcePathForModule(OXTScriptModuleRef p_module, OXTStringRef &r_resource_path);
 
-bool MCResourceResolvePath(MCStringRef p_name, MCStringRef &r_path)
+bool OXTResourceResolvePath(OXTStringRef p_name, OXTStringRef &r_path)
 {
-	MCScriptModuleRef t_module;
-	t_module = MCScriptGetCurrentModule();
+	OXTScriptModuleRef t_module;
+	t_module = OXTScriptGetCurrentModule();
 	if (t_module == nil)
 		return false;
 	
-	MCAutoStringRef t_path;
-	if (!MCEngineLookupResourcePathForModule(t_module, &t_path))
+	OXTAutoStringRef t_path;
+	if (!OXTEngineLookupResourcePathForModule(t_module, &t_path))
 		return false;
 	
-	return MCPathAppend(*t_path, p_name, r_path);
+	return OXTPathAppend(*t_path, p_name, r_path);
 }

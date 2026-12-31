@@ -14,44 +14,48 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <jsobject.h>
 #include <em-javascript.h>
 #include <foundation.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-MCTypeInfoRef MCJSObjectTypeInfo()
+extern "C" OXT_DLLEXPORT_DEF
+OXTTypeInfoRef OXTJSObjectTypeInfo()
 {
-	return kMCJSObjectTypeInfo;
+	return kOXTJSObjectTypeInfo;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(__EMSCRIPTEN__)
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenEvaluateJavaScriptWithArguments(MCStringRef p_script, MCProperListRef p_args, MCValueRef &r_result)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenEvaluateJavaScriptWithArguments(OXTStringRef p_script, OXTProperListRef p_args, OXTValueRef &r_result)
 {
-	return MCEmscriptenJSEvaluateScriptWithArguments(p_script, p_args, r_result);
+	return OXTEmscriptenJSEvaluateScriptWithArguments(p_script, p_args, r_result);
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenWrapJSEventHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wrapper)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenWrapJSEventHandler(OXTHandlerRef p_handler, OXTJSObjectRef &r_wrapper)
 {
-	return MCEmscriptenJSWrapHandler(p_handler, r_wrapper);
+	return OXTEmscriptenJSWrapHandler(p_handler, r_wrapper);
 }
 
 #else // !defined(__EMSCRIPTEN__)
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenEvaluateJavaScriptWithArguments(MCStringRef p_script, MCProperListRef p_args, MCStringRef &r_result)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenEvaluateJavaScriptWithArguments(OXTStringRef p_script, OXTProperListRef p_args, OXTStringRef &r_result)
 {
 	return false;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenWrapJSEventHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wrapper)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenWrapJSEventHandler(OXTHandlerRef p_handler, OXTJSObjectRef &r_wrapper)
 {
 	return false;
 }
@@ -60,17 +64,17 @@ bool MCEmscriptenWrapJSEventHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wra
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-void MCEmscriptenPointerFromJSObject(MCJSObjectRef p_object, void *&r_ptr)
+extern "C" OXT_DLLEXPORT_DEF
+void OXTEmscriptenPointerFromJSObject(OXTJSObjectRef p_object, void *&r_ptr)
 {
 	r_ptr = reinterpret_cast<void*>(p_object);
 }
 
-extern "C" MC_DLLEXPORT_DEF
-void MCEmscriptenPointerToJSObject(void *p_ptr, MCJSObjectRef &r_obj)
+extern "C" OXT_DLLEXPORT_DEF
+void OXTEmscriptenPointerToJSObject(void *p_ptr, OXTJSObjectRef &r_obj)
 {
-	// Out-params of type MCValueRef should be retained
-	r_obj = MCValueRetain(reinterpret_cast<MCJSObjectRef>(p_ptr));
+	// Out-params of type OXTValueRef should be retained
+	r_obj = OXTValueRetain(reinterpret_cast<OXTJSObjectRef>(p_ptr));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -79,7 +83,7 @@ void MCEmscriptenPointerToJSObject(void *p_ptr, MCJSObjectRef &r_obj)
 extern "C"
 bool com_livecode_emscripten_Initialize (void)
 {
-	if (!MCJSCreateJSObjectTypeInfo())
+	if (!OXTJSCreateJSObjectTypeInfo())
 		return false;
 		
 	return true;

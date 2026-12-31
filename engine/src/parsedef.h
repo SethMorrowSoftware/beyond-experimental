@@ -31,8 +31,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef struct _constant
 {
-	MCString name;
-	MCString value;
+	OXTString name;
+	OXTString value;
 }
 constant;
 
@@ -620,15 +620,15 @@ enum Functions {
     F_EVENT_SHIFT_KEY,
 
     // OXT-Beyond: HyperXTalk's "the microseconds", read only after "the"
-    // (MCScriptPoint::parseexp, MCProperty::parse) and where what holds it
-    // did not compile without it (MCNewSyntax): no token of the factor
+    // (OXTScriptPoint::parseexp, OXTProperty::parse) and where what holds it
+    // did not compile without it (OXTNewSyntax): no token of the factor
     // table, so "microseconds" stays free as a name. At the end, so that no
     // other value moves
     F_MICROSECS,
 };
 
 /* The HT_MIN and HT_MAX elements of the enum delimit the range of the handler
- * arrays in MCHandlerlst so iteration over the type should be
+ * arrays in OXTHandlerlst so iteration over the type should be
  * HT_MIN <= i <= HT_MAX */
 enum Handler_type {
     
@@ -642,7 +642,7 @@ enum Handler_type {
     HT_SETPROP,
 	
 	// MW-2012-08-08: [[ BeforeAfter ]] New handler types - stored in separate
-	//   lists in MCHandlerArray.
+	//   lists in OXTHandlerArray.
 	HT_BEFORE,
 	HT_AFTER,
 
@@ -721,7 +721,7 @@ enum Is_validation {
     IV_REAL,
 
     // OXT-Beyond: LiveCode 11's "is [strictly] a sequence", "is [strictly]
-    // a dictionary" and "is a numeric sequence" (MCIs). No word of the
+    // a dictionary" and "is a numeric sequence" (OXTIs). No word of the
     // validation table names them, so that "x is sequence" and the like,
     // with a variable of that name, mean what they did
     IV_SEQUENCE,
@@ -744,12 +744,12 @@ enum Lock_constants {
 };
 
 enum Mark_constants {
-    MC_UNDEFINED,
-    MC_ALL,
-    MC_BY,
-    MC_CARDS,
-    MC_FINDING,
-    MC_WHERE
+    OXT_UNDEFINED,
+    OXT_ALL,
+    OXT_BY,
+    OXT_CARDS,
+    OXT_FINDING,
+    OXT_WHERE
 };
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Tags for the type of pattern matcher to use.
@@ -1810,33 +1810,33 @@ enum Properties {
     P_FRAME_DURATIONS,
 
     // OXT-Beyond: the handler-local sequencesAsLists, read only after "the"
-    // and where what holds it did not compile without it (MCProperty::parse,
-    // MCNewSyntax): no token of the factor table, so "sequencesAsLists"
+    // and where what holds it did not compile without it (OXTProperty::parse,
+    // OXTNewSyntax): no token of the factor table, so "sequencesAsLists"
     // stays free as a name, and "the sequencesAsLists of" an object is the
     // custom property it was
     P_SEQUENCES_AS_LISTS,
 
     // OXT-Beyond: the global closeEndedProcesses, read as the
-    // sequencesAsLists is (MCProperty::parse): no token, so the name stays
+    // sequencesAsLists is (OXTProperty::parse): no token, so the name stays
     // free; at the end, so that no other value moves
     P_CLOSE_ENDED_PROCESSES,
 
     // OXT-Beyond: the global textLineEndings, read as the
-    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // closeEndedProcesses is (OXTProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_TEXT_LINE_ENDINGS,
     // OXT-Beyond: the global modifierRawKeys, read as the
-    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // closeEndedProcesses is (OXTProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_MODIFIER_RAW_KEYS,
     
     // OXT-Beyond: the server's sessionStrictMode, read as the
-    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // closeEndedProcesses is (OXTProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_SESSION_STRICT_MODE,
 
     // OXT-Beyond: the global legacyCharBreaks, read as the
-    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // closeEndedProcesses is (OXTProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_LEGACY_CHAR_BREAKS,
     

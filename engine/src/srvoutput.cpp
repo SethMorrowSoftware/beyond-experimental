@@ -34,53 +34,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#define kMCServerOutputBufferSize 64
+#define kOXTServerOutputBufferSize 64
 
 // The outputTextEncoding and the outputLineEndings.
-static MCSOutputTextEncoding s_text_encoding = kMCSOutputTextEncodingNative;
-static MCSOutputLineEndings s_line_endings = kMCSOutputLineEndingsNative;
+static OXTSOutputTextEncoding s_text_encoding = kOXTSOutputTextEncodingNative;
+static OXTSOutputLineEndings s_line_endings = kOXTSOutputLineEndingsNative;
 
 // The headers that a script put, in the order in which they are sent.
 static char **s_headers = nullptr;
 static uint32_t s_header_count = 0;
 
 // The cookies that a script put, and the session's.
-static MCServerCookie *s_cookies = nullptr;
+static OXTServerCookie *s_cookies = nullptr;
 static uint32_t s_cookie_count = 0;
 
-void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding)
+void OXTS_set_outputtextencoding(OXTSOutputTextEncoding encoding)
 {
 	s_text_encoding = encoding;
 }
 
-MCSOutputTextEncoding MCS_get_outputtextencoding(void)
+OXTSOutputTextEncoding OXTS_get_outputtextencoding(void)
 {
 	return s_text_encoding;
 }
 
-void MCS_set_outputlineendings(MCSOutputLineEndings ending)
+void OXTS_set_outputlineendings(OXTSOutputLineEndings ending)
 {
 	s_line_endings = ending;
 }
 
-MCSOutputLineEndings MCS_get_outputlineendings(void)
+OXTSOutputLineEndings OXTS_get_outputlineendings(void)
 {
 	return s_line_endings;
 }
 
 // Do EOL conversion on the given char, placing the result in the output
 // buffer.
-static inline void MCServerOutputLineEnding(char *p_output, uint32_t& x_output_count)
+static inline void OXTServerOutputLineEnding(char *p_output, uint32_t& x_output_count)
 {
 	switch(s_line_endings)
 	{
-		case kMCSOutputLineEndingsLF:
+		case kOXTSOutputLineEndingsLF:
 			p_output[x_output_count++] = 10;
 			break;
-		case kMCSOutputLineEndingsCR:
+		case kOXTSOutputLineEndingsCR:
 			p_output[x_output_count++] = 13;
 			break;
-		case kMCSOutputLineEndingsCRLF:
+		case kOXTSOutputLineEndingsCRLF:
 			p_output[x_output_count++] = 13;
 			p_output[x_output_count++] = 10;
 			break;
@@ -90,7 +90,7 @@ static inline void MCServerOutputLineEnding(char *p_output, uint32_t& x_output_c
 }
 
 // Output a unicode character in UTF-8 encoding to the given output buffer.
-static inline void MCServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p_output, uint32_t& x_output_count)
+static inline void OXTServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p_output, uint32_t& x_output_count)
 {
 	if (p_codepoint < 0x80)
 		p_output[x_output_count++] = p_codepoint;
@@ -115,34 +115,34 @@ static inline void MCServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p
 }
 
 // Output a native char in UTF-8 encoding to the given output buffer.
-static inline void MCServerOutputNativeCharAsUTF8(uint8_t p_native_char, char *p_output, uint32_t& x_output_count)
+static inline void OXTServerOutputNativeCharAsUTF8(uint8_t p_native_char, char *p_output, uint32_t& x_output_count)
 {
 	// OXT-Beyond: (what is above U+07FF was left out: on Windows and Mac a euro
 	// sign, a dash, or a quotation mark that is no straight one)
-	MCServerOutputUnicodeCharAsUTF8(MCUnicodeMapFromNative(p_native_char), p_output, x_output_count);
+	OXTServerOutputUnicodeCharAsUTF8(OXTUnicodeMapFromNative(p_native_char), p_output, x_output_count);
 }
 
 // Attempt to map a full unicode cluster to a native char, returning
 // false if this can't be done.
-static inline bool MCServerOutputMapUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint8_t& r_char)
+static inline bool OXTServerOutputMapUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint8_t& r_char)
 {
 	switch(s_text_encoding)
 	{
-		case kMCSOutputTextEncodingWindows1252:
-			if (MCUnicodeMapToNative_Windows1252(p_chars, p_char_count, r_char))
+		case kOXTSOutputTextEncodingWindows1252:
+			if (OXTUnicodeMapToNative_Windows1252(p_chars, p_char_count, r_char))
 				return true;
 			break;
 			
-		case kMCSOutputTextEncodingMacRoman:
-			if (MCUnicodeMapToNative_MacRoman(p_chars, p_char_count, r_char))
+		case kOXTSOutputTextEncodingMacRoman:
+			if (OXTUnicodeMapToNative_MacRoman(p_chars, p_char_count, r_char))
 				return true;
 			break;
 			
-		case kMCSOutputTextEncodingISO8859_1:
+		case kOXTSOutputTextEncodingISO8859_1:
 			// OXT-Beyond: (this was the other way round: each character that
 			// ISO 8859-1 has was a "?" or an entity, and in place of one that
 			// it has not came whatever byte was here)
-			if (MCUnicodeMapToNative_ISO8859_1(p_chars, p_char_count, r_char))
+			if (OXTUnicodeMapToNative_ISO8859_1(p_chars, p_char_count, r_char))
 				return true;
 			break;
 		default:
@@ -153,7 +153,7 @@ static inline bool MCServerOutputMapUnicodeCluster(const unichar_t *p_chars, uin
 }
 
 // Output a (decimal) markup character entity.
-static void MCServerOutputCharEntity(uint32_t p_codepoint, char *p_output, uint32_t& x_output_count)
+static void OXTServerOutputCharEntity(uint32_t p_codepoint, char *p_output, uint32_t& x_output_count)
 {
 	char t_entity[16];
 	sprintf(t_entity, "&#%u;", p_codepoint);
@@ -163,14 +163,14 @@ static void MCServerOutputCharEntity(uint32_t p_codepoint, char *p_output, uint3
 
 // Output a markup character, producing entities for special characters
 // if 'is_content' is true.
-static void MCServerOutputMarkupChar(char p_char, bool p_is_content, char *p_output, uint32_t& x_output_count)
+static void OXTServerOutputMarkupChar(char p_char, bool p_is_content, char *p_output, uint32_t& x_output_count)
 {
 	if (!p_is_content)
 	{
 		if (p_char != 10)
 			p_output[x_output_count++] = p_char;
 		else
-			MCServerOutputLineEnding(p_output, x_output_count);
+			OXTServerOutputLineEnding(p_output, x_output_count);
 		
 		return;
 	}
@@ -178,7 +178,7 @@ static void MCServerOutputMarkupChar(char p_char, bool p_is_content, char *p_out
 	switch(p_char)
 	{
 		case 10:
-			MCServerOutputLineEnding(p_output, x_output_count);
+			OXTServerOutputLineEnding(p_output, x_output_count);
 			break;
 		case '&':
 			p_output[x_output_count++] = '&';
@@ -215,12 +215,12 @@ static void MCServerOutputMarkupChar(char p_char, bool p_is_content, char *p_out
 
 // Take the chars in native encoding and map through to the output encoding,
 // performing any end of line conversion as it goes.
-static void MCServerOutputNativeChars(const char *p_chars, uint32_t p_char_count)
+static void OXTServerOutputNativeChars(const char *p_chars, uint32_t p_char_count)
 {
 	// We ensure there are two chars of 'slop' in the output buffer. This
 	// is because LF can map to CR LF, and UTF-8 needs up to 3 bytes for high
 	// bit chars.
-	char t_output[kMCServerOutputBufferSize + 2];
+	char t_output[kOXTServerOutputBufferSize + 2];
 	uint32_t t_output_count;
 	t_output_count = 0;
 
@@ -231,44 +231,44 @@ static void MCServerOutputNativeChars(const char *p_chars, uint32_t p_char_count
 		p_chars += 1;
 		p_char_count -= 1;
 		
-		if (t_char < 128 || s_text_encoding == kMCSOutputTextEncodingNative)
+		if (t_char < 128 || s_text_encoding == kOXTSOutputTextEncodingNative)
 		{
 			if (t_char != 10)
 				t_output[t_output_count++] = t_char;
 			else
-				MCServerOutputLineEnding(t_output, t_output_count);
+				OXTServerOutputLineEnding(t_output, t_output_count);
 		}
-		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
-			MCServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
+		else if (s_text_encoding == kOXTSOutputTextEncodingUTF8)
+			OXTServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
 		else
 		{
 			unichar_t t_codepoint;
-			t_codepoint = MCUnicodeMapFromNative(t_char);
-			if (!MCServerOutputMapUnicodeCluster(&t_codepoint, 1, t_char))
+			t_codepoint = OXTUnicodeMapFromNative(t_char);
+			if (!OXTServerOutputMapUnicodeCluster(&t_codepoint, 1, t_char))
 				t_char = '?';
 			
 			t_output[t_output_count++] = t_char;
 		}
 		
-		if (t_output_count >= kMCServerOutputBufferSize)
+		if (t_output_count >= kOXTServerOutputBufferSize)
 		{
-			MCS_write(t_output, 1, t_output_count, IO_stdout);
+			OXTS_write(t_output, 1, t_output_count, IO_stdout);
 			t_output_count = 0;
 		}
 	}
 	
-	MCS_write(t_output, 1, t_output_count, IO_stdout);
+	OXTS_write(t_output, 1, t_output_count, IO_stdout);
 }
 
 // Take the chars in native encoding and map through to the output encoding,
 // mapping undefined characters to entities, and treating some characters
 // specially if 'p_is_content' is true.
-static void MCServerOutputNativeMarkup(const char *p_chars, uint32_t p_char_count, bool p_is_content)
+static void OXTServerOutputNativeMarkup(const char *p_chars, uint32_t p_char_count, bool p_is_content)
 {
 	// Our buffer has a certain amout of 'slop' to account for one-to-many char
 	// mappings. LF can map to CR LF, UTF-8 requires 2 chars for chars 128-255 and
 	// char entities can be up to 10 chars (&#xxxxxxx;)
-	char t_output[kMCServerOutputBufferSize + 9];
+	char t_output[kOXTServerOutputBufferSize + 9];
 	uint32_t t_output_count;
 	t_output_count = 0;
 	while(p_char_count > 0)
@@ -278,44 +278,44 @@ static void MCServerOutputNativeMarkup(const char *p_chars, uint32_t p_char_coun
 		p_chars += 1;
 		p_char_count -= 1;
 		
-		if (t_char < 128 || s_text_encoding == kMCSOutputTextEncodingNative)
-			MCServerOutputMarkupChar(t_char, p_is_content, t_output, t_output_count);
-		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
-			MCServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
+		if (t_char < 128 || s_text_encoding == kOXTSOutputTextEncodingNative)
+			OXTServerOutputMarkupChar(t_char, p_is_content, t_output, t_output_count);
+		else if (s_text_encoding == kOXTSOutputTextEncodingUTF8)
+			OXTServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
 		else
 		{
 			unichar_t t_codepoint;
-			t_codepoint = MCUnicodeMapFromNative(t_char);
-			if (MCServerOutputMapUnicodeCluster(&t_codepoint, 1, t_char))
+			t_codepoint = OXTUnicodeMapFromNative(t_char);
+			if (OXTServerOutputMapUnicodeCluster(&t_codepoint, 1, t_char))
 				t_output[t_output_count++] = t_char;
 			else
-				MCServerOutputCharEntity(t_codepoint, t_output, t_output_count);
+				OXTServerOutputCharEntity(t_codepoint, t_output, t_output_count);
 		}
 		
-		if (t_output_count >= kMCServerOutputBufferSize)
+		if (t_output_count >= kOXTServerOutputBufferSize)
 		{
-			MCS_write(t_output, 1, t_output_count, IO_stdout);
+			OXTS_write(t_output, 1, t_output_count, IO_stdout);
 			t_output_count = 0;
 		}
 	}
 	
-	MCS_write(t_output, 1, t_output_count, IO_stdout);
+	OXTS_write(t_output, 1, t_output_count, IO_stdout);
 	
 }
 
-static void MCServerOutputAdvanceUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint32_t& x_index)
+static void OXTServerOutputAdvanceUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint32_t& x_index)
 {
 	uint32_t t_codepoint;
-	t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
+	t_codepoint = OXTUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
 	
 	while(x_index < p_char_count)
 	{
 		uint4 t_old_index;
 		t_old_index = x_index;
 		
-		t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
+		t_codepoint = OXTUnicodeCodepointAdvance(p_chars, p_char_count, x_index);
 		
-		if (MCUnicodeCodepointIsBase(t_codepoint))
+		if (OXTUnicodeCodepointIsBase(t_codepoint))
 		{
 			x_index = t_old_index;
 			break;
@@ -323,12 +323,12 @@ static void MCServerOutputAdvanceUnicodeCluster(const unichar_t *p_chars, uint32
 	}
 }
 
-static void MCServerOutputUnicodeChars(const unichar_t *p_chars, uint32_t p_char_count)
+static void OXTServerOutputUnicodeChars(const unichar_t *p_chars, uint32_t p_char_count)
 {
 	// We ensure there is one char of 'slop' in the output buffer. This
 	// is because LF can map to CR LF, and UTF-8 needs up to 4 bytes for
 	// any single input character.
-	char t_output[kMCServerOutputBufferSize + 3];
+	char t_output[kOXTServerOutputBufferSize + 3];
 	uint32_t t_output_count;
 	t_output_count = 0;
 	
@@ -342,46 +342,46 @@ static void MCServerOutputUnicodeChars(const unichar_t *p_chars, uint32_t p_char
 			if (p_chars[t_index] != 10)
 				t_output[t_output_count++] = (char)p_chars[t_index];
 			else
-				MCServerOutputLineEnding(t_output, t_output_count);
+				OXTServerOutputLineEnding(t_output, t_output_count);
 			
 			t_index += 1;
 		}
-		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kOXTSOutputTextEncodingUTF8)
 		{
 			uint32_t t_codepoint;
-			t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
-			MCServerOutputUnicodeCharAsUTF8(t_codepoint, t_output, t_output_count);
+			t_codepoint = OXTUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
+			OXTServerOutputUnicodeCharAsUTF8(t_codepoint, t_output, t_output_count);
 		}
 		else
 		{
 			uint32_t t_start;
 			t_start = t_index;
 			
-			MCServerOutputAdvanceUnicodeCluster(p_chars, p_char_count, t_index);
+			OXTServerOutputAdvanceUnicodeCluster(p_chars, p_char_count, t_index);
 
 			uint8_t t_char;
-			if (!MCServerOutputMapUnicodeCluster(p_chars + t_start, t_index - t_start, t_char))
+			if (!OXTServerOutputMapUnicodeCluster(p_chars + t_start, t_index - t_start, t_char))
 				t_char = '?';
 			
 			t_output[t_output_count++] = t_char;
 		}
 		
-		if (t_output_count >= kMCServerOutputBufferSize)
+		if (t_output_count >= kOXTServerOutputBufferSize)
 		{
-			MCS_write(t_output, 1, t_output_count, IO_stdout);
+			OXTS_write(t_output, 1, t_output_count, IO_stdout);
 			t_output_count = 0;
 		}
 	}
 
-	MCS_write(t_output, 1, t_output_count, IO_stdout);
+	OXTS_write(t_output, 1, t_output_count, IO_stdout);
 }
 
-static void MCServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_char_count, bool p_is_content)
+static void OXTServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_char_count, bool p_is_content)
 {
 	// Our buffer has a certain amout of 'slop' to account for one-to-many char
 	// mappings. LF can map to CR LF, UTF-8 requires up to 4 chars and char
 	// entities can be up to 10 chars (&#xxxxxxx;)
-	char t_output[kMCServerOutputBufferSize + 9];
+	char t_output[kOXTServerOutputBufferSize + 9];
 	uint32_t t_output_count;
 	t_output_count = 0;
 	
@@ -393,24 +393,24 @@ static void MCServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_cha
 			(p_is_content && (p_chars[t_index] == '&' || p_chars[t_index] == '<' || p_chars[t_index] == '>' || p_chars[t_index] == '"')) ||
 			(p_chars[t_index] < 128 && (t_index == p_char_count - 1 || p_chars[t_index + 1] < 128)))
 		{
-			MCServerOutputMarkupChar((char)p_chars[t_index], p_is_content, t_output, t_output_count);
+			OXTServerOutputMarkupChar((char)p_chars[t_index], p_is_content, t_output, t_output_count);
 			t_index += 1;
 		}
-		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kOXTSOutputTextEncodingUTF8)
 		{
 			uint32_t t_codepoint;
-			t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
-			MCServerOutputUnicodeCharAsUTF8(t_codepoint, t_output, t_output_count);
+			t_codepoint = OXTUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
+			OXTServerOutputUnicodeCharAsUTF8(t_codepoint, t_output, t_output_count);
 		}
 		else
 		{
 			uint32_t t_start;
 			t_start = t_index;
 			
-			MCServerOutputAdvanceUnicodeCluster(p_chars, p_char_count, t_index);
+			OXTServerOutputAdvanceUnicodeCluster(p_chars, p_char_count, t_index);
 			
 			uint8_t t_char;
-			if (MCServerOutputMapUnicodeCluster(p_chars + t_start, t_index - t_start, t_char))
+			if (OXTServerOutputMapUnicodeCluster(p_chars + t_start, t_index - t_start, t_char))
 				t_output[t_output_count++] = t_char;
 			else
 			{
@@ -418,71 +418,71 @@ static void MCServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_cha
 				// which a browser shows as two characters that it doesn't know
 				while(t_start < t_index)
 				{
-					MCServerOutputCharEntity(MCUnicodeCodepointAdvance(p_chars, t_index, t_start), t_output, t_output_count);
+					OXTServerOutputCharEntity(OXTUnicodeCodepointAdvance(p_chars, t_index, t_start), t_output, t_output_count);
 					
 					// OXT-Beyond: (a letter can have more accents than there is room for.
 					// That was looked at behind the whole letter only)
-					if (t_output_count >= kMCServerOutputBufferSize)
+					if (t_output_count >= kOXTServerOutputBufferSize)
 					{
-						MCS_write(t_output, 1, t_output_count, IO_stdout);
+						OXTS_write(t_output, 1, t_output_count, IO_stdout);
 						t_output_count = 0;
 					}
 				}
 			}
 		}
 		
-		if (t_output_count >= kMCServerOutputBufferSize)
+		if (t_output_count >= kOXTServerOutputBufferSize)
 		{
-			MCS_write(t_output, 1, t_output_count, IO_stdout);
+			OXTS_write(t_output, 1, t_output_count, IO_stdout);
 			t_output_count = 0;
 		}
 	}
 	
-	MCS_write(t_output, 1, t_output_count, IO_stdout);
+	OXTS_write(t_output, 1, t_output_count, IO_stdout);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCServerPutBinaryOutput(MCDataRef s)
+void OXTServerPutBinaryOutput(OXTDataRef s)
 {
 	// Binary data so output verbatim.
-	MCS_write((const void*) MCDataGetBytePtr(s), 1, MCDataGetLength(s), IO_stdout);
+	OXTS_write((const void*) OXTDataGetBytePtr(s), 1, OXTDataGetLength(s), IO_stdout);
 }
 
-void MCServerPutOutput(MCStringRef s)
+void OXTServerPutOutput(OXTStringRef s)
 {
-    if (MCStringIsNative(s))
+    if (OXTStringIsNative(s))
     {
         const char *t_chars;
         uindex_t t_length;
-        t_chars = (const char *)MCStringGetNativeCharPtr(s);
-        t_length = MCStringGetLength(s);
-        if (s_text_encoding == kMCSOutputTextEncodingNative && s_line_endings == kMCSOutputLineEndingsLF)
+        t_chars = (const char *)OXTStringGetNativeCharPtr(s);
+        t_length = OXTStringGetLength(s);
+        if (s_text_encoding == kOXTSOutputTextEncodingNative && s_line_endings == kOXTSOutputLineEndingsLF)
         {
-            MCS_write(t_chars, 1, t_length, IO_stdout);
+            OXTS_write(t_chars, 1, t_length, IO_stdout);
             return;
         }
 	
-        MCServerOutputNativeChars(t_chars, t_length);
+        OXTServerOutputNativeChars(t_chars, t_length);
     }
     else
     {
         const unichar_t *t_chars;
         uindex_t t_length;
-        t_chars = MCStringGetCharPtr(s);
-        t_length = MCStringGetLength(s);
-        MCServerOutputUnicodeChars(t_chars, t_length);
+        t_chars = OXTStringGetCharPtr(s);
+        t_length = OXTStringGetLength(s);
+        OXTServerOutputUnicodeChars(t_chars, t_length);
     }
 }
 
-void MCServerPutHeader(MCStringRef s, bool p_new)
+void OXTServerPutHeader(OXTStringRef s, bool p_new)
 {
 	// Find where the ':' is
 	const char *t_loc;
-	t_loc = MCStringGetCString(s);
+	t_loc = OXTStringGetCString(s);
 	uint4 t_loc_len;
-	t_loc_len = MCStringGetLength(s);
-	if (!MCU_strchr(t_loc, t_loc_len, ':', False))
+	t_loc_len = OXTStringGetLength(s);
+	if (!OXTU_strchr(t_loc, t_loc_len, ':', False))
 		return;
 	
 	// Loop through to see if we are replacing one (we replace the last)
@@ -492,7 +492,7 @@ void MCServerPutHeader(MCStringRef s, bool p_new)
 	else
 		for(i = s_header_count; i > 0; i--)
 		{
-			if (MCU_strncasecmp(MCStringGetCString(s), s_headers[i - 1], t_loc - MCStringGetCString(s)) == 0)
+			if (OXTU_strncasecmp(OXTStringGetCString(s), s_headers[i - 1], t_loc - OXTStringGetCString(s)) == 0)
 				break;
 		}
 	
@@ -505,61 +505,61 @@ void MCServerPutHeader(MCStringRef s, bool p_new)
 	else
 		free(s_headers[i - 1]);
 	
-	s_headers[i - 1] = strdup(MCStringGetCString(s));
+	s_headers[i - 1] = strdup(OXTStringGetCString(s));
 }
 
-uint32_t MCServerGetHeaderCount(void)
+uint32_t OXTServerGetHeaderCount(void)
 {
 	return s_header_count;
 }
 
-const char *MCServerGetHeader(uint32_t p_index)
+const char *OXTServerGetHeader(uint32_t p_index)
 {
 	return s_headers[p_index];
 }
 
-void MCServerPutContent(MCStringRef s)
+void OXTServerPutContent(OXTStringRef s)
 {
-    if (MCStringIsNative(s))
-        MCServerOutputNativeMarkup((const char *)MCStringGetNativeCharPtr(s), MCStringGetLength(s), true);
+    if (OXTStringIsNative(s))
+        OXTServerOutputNativeMarkup((const char *)OXTStringGetNativeCharPtr(s), OXTStringGetLength(s), true);
     else
-        MCServerOutputUnicodeMarkup(MCStringGetCharPtr(s), MCStringGetLength(s), true);
+        OXTServerOutputUnicodeMarkup(OXTStringGetCharPtr(s), OXTStringGetLength(s), true);
 }
 
-void MCServerPutMarkup(MCStringRef s)
+void OXTServerPutMarkup(OXTStringRef s)
 {
-    if (MCStringIsNative(s))
-        MCServerOutputNativeMarkup((const char *)MCStringGetNativeCharPtr(s), MCStringGetLength(s), false);
+    if (OXTStringIsNative(s))
+        OXTServerOutputNativeMarkup((const char *)OXTStringGetNativeCharPtr(s), OXTStringGetLength(s), false);
     else
-        MCServerOutputUnicodeMarkup(MCStringGetCharPtr(s), MCStringGetLength(s), false);
+        OXTServerOutputUnicodeMarkup(OXTStringGetCharPtr(s), OXTStringGetLength(s), false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expires, MCStringRef p_path, MCStringRef p_domain, bool p_secure, bool p_http_only)
+bool OXTServerSetCookie(OXTStringRef p_name, OXTStringRef p_value, uint32_t p_expires, OXTStringRef p_path, OXTStringRef p_domain, bool p_secure, bool p_http_only)
 {
 	bool t_success = true;
 	uint32_t t_index = 0;
 	
-	if (t_success && !MCStringIsEmpty(p_name) && !MCStringIsEmpty(p_path) && !MCStringIsEmpty(p_domain))
+	if (t_success && !OXTStringIsEmpty(p_name) && !OXTStringIsEmpty(p_path) && !OXTStringIsEmpty(p_domain))
 		t_success = true;
 	
-	MCAutoStringRef t_encoded;
-	if (t_success && !MCStringIsEmpty(p_value))
-		t_success = MCU_urlencode(p_value, false, &t_encoded);
+	OXTAutoStringRef t_encoded;
+	if (t_success && !OXTStringIsEmpty(p_value))
+		t_success = OXTU_urlencode(p_value, false, &t_encoded);
 	
 	if (t_success)
 	{
 		// try to find matching cookie (name, path, domain)
 		for (; t_index < s_cookie_count; t_index++)
 		{
-			if (MCStringIsEqualToCString(p_name, s_cookies[t_index].name, kMCCompareExact) &&
-                (!MCStringIsEmpty(p_path) && MCStringIsEqualToCString(p_path, s_cookies[t_index].path, kMCCompareExact)) &&
-                !(MCStringIsEmpty(p_domain) && MCStringIsEqualToCString(p_domain, s_cookies[t_index].domain, kMCCompareExact)))
+			if (OXTStringIsEqualToCString(p_name, s_cookies[t_index].name, kOXTCompareExact) &&
+                (!OXTStringIsEmpty(p_path) && OXTStringIsEqualToCString(p_path, s_cookies[t_index].path, kOXTCompareExact)) &&
+                !(OXTStringIsEmpty(p_domain) && OXTStringIsEqualToCString(p_domain, s_cookies[t_index].domain, kOXTCompareExact)))
 				break;
 		}
 		if (t_index == s_cookie_count)
-			t_success = MCMemoryResizeArray(s_cookie_count + 1, s_cookies, s_cookie_count);
+			t_success = OXTMemoryResizeArray(s_cookie_count + 1, s_cookies, s_cookie_count);
 		else
 		{
 			// This one takes its place
@@ -572,15 +572,15 @@ bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expir
 	
 	if (t_success)
 	{
-        s_cookies[t_index].name = MCStringIsEmpty(p_name) ? strdup("") : strdup(MCStringGetCString(p_name));
-		s_cookies[t_index].value = MCStringIsEmpty(p_value) ? strdup("") :strdup(MCStringGetCString(*t_encoded));
-        s_cookies[t_index].path = MCStringIsEmpty(p_path) ? strdup("") : strdup(MCStringGetCString(p_path));
-        s_cookies[t_index].domain = MCStringIsEmpty(p_domain) ? strdup("") : strdup(MCStringGetCString(p_domain));
+        s_cookies[t_index].name = OXTStringIsEmpty(p_name) ? strdup("") : strdup(OXTStringGetCString(p_name));
+		s_cookies[t_index].value = OXTStringIsEmpty(p_value) ? strdup("") :strdup(OXTStringGetCString(*t_encoded));
+        s_cookies[t_index].path = OXTStringIsEmpty(p_path) ? strdup("") : strdup(OXTStringGetCString(p_path));
+        s_cookies[t_index].domain = OXTStringIsEmpty(p_domain) ? strdup("") : strdup(OXTStringGetCString(p_domain));
 
 		s_cookies[t_index].expires = p_expires;
 		s_cookies[t_index].secure = p_secure;
 		s_cookies[t_index].http_only = p_http_only;
-		s_cookies[t_index].same_site = kMCServerCookieSameSiteNone;
+		s_cookies[t_index].same_site = kOXTServerCookieSameSiteNone;
 	}
 	
 	return t_success;
@@ -591,27 +591,27 @@ bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expir
 // OXT-Beyond: the session cookie, which alone takes the attributes of the
 // sessionCookieSecure and the sessionCookieSameSite. The cookie it has just
 // set (or replaced) is the last one whose name matches.
-bool MCServerSetSessionCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expires)
+bool OXTServerSetSessionCookie(OXTStringRef p_name, OXTStringRef p_value, uint32_t p_expires)
 {
-	if (!MCServerSetCookie(p_name, p_value, p_expires, nil, nil, MCServerGetSessionSettings() . cookie_secure, true))
+	if (!OXTServerSetCookie(p_name, p_value, p_expires, nil, nil, OXTServerGetSessionSettings() . cookie_secure, true))
 		return false;
 	
 	for (uint32_t i = s_cookie_count; i > 0; i--)
-		if (MCStringIsEqualToCString(p_name, s_cookies[i - 1].name, kMCCompareExact))
+		if (OXTStringIsEqualToCString(p_name, s_cookies[i - 1].name, kOXTCompareExact))
 		{
-			s_cookies[i - 1].same_site = MCServerGetSessionSettings() . cookie_same_site;
+			s_cookies[i - 1].same_site = OXTServerGetSessionSettings() . cookie_same_site;
 			break;
 		}
 	
 	return true;
 }
 
-uint32_t MCServerGetCookieCount(void)
+uint32_t OXTServerGetCookieCount(void)
 {
 	return s_cookie_count;
 }
 
-const MCServerCookie &MCServerGetCookie(uint32_t p_index)
+const OXTServerCookie &OXTServerGetCookie(uint32_t p_index)
 {
 	return s_cookies[p_index];
 }

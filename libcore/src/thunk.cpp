@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "core.h"
 #include "thunk.h"
 
@@ -52,7 +56,7 @@ struct TrampolineStdCall
 #pragma pack(pop)
 };
 
-bool MCThunkInitialize(void)
+bool OXTThunkInitialize(void)
 {
 	s_thunk_heap = HeapCreate(HEAP_CREATE_ENABLE_EXECUTE, 0, 0);
 	if (s_thunk_heap == nil)
@@ -60,7 +64,7 @@ bool MCThunkInitialize(void)
 	return true;
 }
 
-void MCThunkFinalize(void)
+void OXTThunkFinalize(void)
 {
 	if (s_thunk_heap != nil)
 	{
@@ -69,7 +73,7 @@ void MCThunkFinalize(void)
 	}
 }
 
-bool MCThunkNew(void *p_object, void *p_method, void*& r_closure)
+bool OXTThunkNew(void *p_object, void *p_method, void*& r_closure)
 {
 	// If the heap isn't initialized yet, then initialize it.
 	if (s_thunk_heap == nil)
@@ -101,7 +105,7 @@ bool MCThunkNew(void *p_object, void *p_method, void*& r_closure)
 	return true;
 }
 
-bool MCThunkNewStdCall(void *p_object, void *p_method, void*& r_closure)
+bool OXTThunkNewStdCall(void *p_object, void *p_method, void*& r_closure)
 {
 	// If the heap isn't initialized yet, then initialize it.
 	if (s_thunk_heap == nil)
@@ -137,7 +141,7 @@ bool MCThunkNewStdCall(void *p_object, void *p_method, void*& r_closure)
 	return true;
 }
 
-void MCThunkDelete(void *p_closure)
+void OXTThunkDelete(void *p_closure)
 {
 	if (p_closure == nil)
 		return;
@@ -147,12 +151,12 @@ void MCThunkDelete(void *p_closure)
 
 #else
 
-bool MCThunkNew(void *p_object, void *p_method, void*& r_closure)
+bool OXTThunkNew(void *p_object, void *p_method, void*& r_closure)
 {
 	return false;
 }
 
-void MCThunKDelete(void *p_closure)
+void OXTThunKDelete(void *p_closure)
 {
 }
 

@@ -18,22 +18,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_PRINTER__
-#define __MC_PRINTER__
+#ifndef __OXT_PRINTER__
+#define __OXT_PRINTER__
 
 #include "parsedef.h"
 #include "util.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPrinterDialogResult
+enum OXTPrinterDialogResult
 {
 	PRINTER_DIALOG_RESULT_OKAY,
 	PRINTER_DIALOG_RESULT_CANCEL,
 	PRINTER_DIALOG_RESULT_ERROR
 };
 
-struct MCPrinterRectangle
+struct OXTPrinterRectangle
 {
 	float64_t left;
 	float64_t top;
@@ -42,12 +42,12 @@ struct MCPrinterRectangle
 };
 
 /// Whether there is nothing in a rectangle.
-inline bool MCPrinterRectangleIsEmpty(const MCPrinterRectangle& p_rect)
+inline bool OXTPrinterRectangleIsEmpty(const OXTPrinterRectangle& p_rect)
 {
 	return !(p_rect . right > p_rect . left && p_rect . bottom > p_rect . top);
 }
 
-enum MCPrinterResult
+enum OXTPrinterResult
 {
 	PRINTER_RESULT_SUCCESS, ///< The operation succeeded
 	PRINTER_RESULT_FAILURE, ///< The operation failured due to an avoidable problem (programmer error)
@@ -55,17 +55,17 @@ enum MCPrinterResult
 	PRINTER_RESULT_ERROR 	///< A printer error occurred during the requested (or since the last) operation
 };
 
-enum MCPrinterLinkType
+enum OXTPrinterLinkType
 {
-	kMCPrinterLinkUnspecified = 0,
-	kMCPrinterLinkAnchor = 1,
-	kMCPrinterLinkURI = 2,
+	kOXTPrinterLinkUnspecified = 0,
+	kOXTPrinterLinkAnchor = 1,
+	kOXTPrinterLinkURI = 2,
 };
 
-class MCPrinterDevice
+class OXTPrinterDevice
 {
 public:
-	virtual ~MCPrinterDevice(void) {};
+	virtual ~OXTPrinterDevice(void) {};
 
 	// Return a descriptive string of the last printer error that occurred. This
 	// call should return NULL if ERROR has not been returned by any method of
@@ -81,7 +81,7 @@ public:
 	// If an error has occurred with printing, ERROR should be returned, else
 	// CANCEL should be returned.
 	//
-	virtual MCPrinterResult Cancel(void) = 0;
+	virtual OXTPrinterResult Cancel(void) = 0;
 
 	// Show the current page, sending it to the printer.
 	//
@@ -89,7 +89,7 @@ public:
 	// If the job has been cancelled, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
 	//
-	virtual MCPrinterResult Show(void) = 0;
+	virtual OXTPrinterResult Show(void) = 0;
 
 	// Return a graphics context using p_src_rect as the source co-ordinate
 	// system.
@@ -101,7 +101,7 @@ public:
 	// If the job has been cancelld, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
 	//
-	virtual MCPrinterResult Begin(const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, MCContext*& r_context) = 0;
+	virtual OXTPrinterResult Begin(const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, OXTContext*& r_context) = 0;
 
 	// Finish using the given graphics context for rendering to the printer.
 	// After this call, the graphics context ceases to be valid.
@@ -110,7 +110,7 @@ public:
 	// If the job has been cancelled, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
 	//
-	virtual MCPrinterResult End(MCContext *p_context) = 0;
+	virtual OXTPrinterResult End(OXTContext *p_context) = 0;
 
 	// The texts that the three methods below take are UTF-8.
 
@@ -122,7 +122,7 @@ public:
 	// If the job has been cancelled, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
 	//
-	virtual MCPrinterResult Anchor(const char *name, double x, double y) = 0;
+	virtual OXTPrinterResult Anchor(const char *name, double x, double y) = 0;
 
 	// Make a link to the given named anchor or URI. The location coords are
 	// in points. If the device does not support anchors, this should be
@@ -131,7 +131,7 @@ public:
 	// If the call succeeds, SUCCESS should be returned.
 	// If the job has been cancelled, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
-	virtual MCPrinterResult Link(const char *destination, const MCPrinterRectangle& area, MCPrinterLinkType type) = 0;
+	virtual OXTPrinterResult Link(const char *destination, const OXTPrinterRectangle& area, OXTPrinterLinkType type) = 0;
 
 	// Make a bookmark with the given title, nested at the given depth.
 	// The location coords are in points.  If the device does not support
@@ -141,12 +141,12 @@ public:
 	// If the job has been cancelled, CANCEL should be returned.
 	// If a printer error has occurred, ERROR should be returned.
 	//
-	virtual MCPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed) = 0;
+	virtual OXTPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed) = 0;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPrinterOrientation
+enum OXTPrinterOrientation
 {
 	PRINTER_ORIENTATION_PORTRAIT,
 	PRINTER_ORIENTATION_REVERSE_PORTRAIT,
@@ -154,14 +154,14 @@ enum MCPrinterOrientation
 	PRINTER_ORIENTATION_REVERSE_LANDSCAPE
 };
 
-enum MCPrinterDuplexMode
+enum OXTPrinterDuplexMode
 {
 	PRINTER_DUPLEX_MODE_SIMPLEX,
 	PRINTER_DUPLEX_MODE_SHORT_EDGE,
 	PRINTER_DUPLEX_MODE_LONG_EDGE
 };
 
-enum MCPrinterOutputType
+enum OXTPrinterOutputType
 {
 	PRINTER_OUTPUT_PREVIEW,
 	PRINTER_OUTPUT_DEVICE,
@@ -170,7 +170,7 @@ enum MCPrinterOutputType
 	PRINTER_OUTPUT_SYSTEM
 };
 
-typedef uint4 MCPrinterFeatureSet;
+typedef uint4 OXTPrinterFeatureSet;
 enum
 {
 	PRINTER_FEATURE_COLLATE_BIT = 0,
@@ -183,7 +183,7 @@ enum
 	PRINTER_FEATURE_DUPLEX = 1 << PRINTER_FEATURE_DUPLEX_BIT
 };
 
-typedef int4 MCPrinterPageRangeCount;
+typedef int4 OXTPrinterPageRangeCount;
 enum
 {
 	PRINTER_PAGE_RANGE_SELECTION = -2,
@@ -201,16 +201,16 @@ enum
 #define PRINTER_DEFAULT_JOB_DUPLEX PRINTER_DUPLEX_MODE_SIMPLEX
 #define PRINTER_DEFAULT_JOB_COLOR true
 
-// The MCPrinter object is the interface to the printing subsystem.
+// The OXTPrinter object is the interface to the printing subsystem.
 //
 // It manages all the current print properties, print layout and selection
 // of the appropriate printing backend, provided by the screen class.
 //
-class MCPrinter
+class OXTPrinter
 {
 public:
-	MCPrinter(void);
-	virtual ~MCPrinter(void);
+	OXTPrinter(void);
+	virtual ~OXTPrinter(void);
 
 	void Initialize(void);
 	void Finalize(void);
@@ -222,42 +222,42 @@ public:
 	void Reset(void);
 	void Break(void);
 	
-	void LayoutStack(MCStack *p_stack, bool p_marked, const MCRectangle* p_src_rect);
-	void LayoutCardSequence(MCStack *p_stack, uint32_t p_number_cards, const MCRectangle *p_src_rect);
-	void LayoutCard(MCCard *p_card, const MCRectangle *p_rect);
+	void LayoutStack(OXTStack *p_stack, bool p_marked, const OXTRectangle* p_src_rect);
+	void LayoutCardSequence(OXTStack *p_stack, uint32_t p_number_cards, const OXTRectangle *p_src_rect);
+	void LayoutCard(OXTCard *p_card, const OXTRectangle *p_rect);
 
-	void MakeAnchor(MCStringRef name, int2 x, int2 y);
-	void MakeLink(MCStringRef destination, const MCRectangle& area, MCPrinterLinkType type);
-	void MakeBookmark(MCStringRef title, int2 x, int2 y, uint32_t level, bool closed);
+	void MakeAnchor(OXTStringRef name, int2 x, int2 y);
+	void MakeLink(OXTStringRef destination, const OXTRectangle& area, OXTPrinterLinkType type);
+	void MakeBookmark(OXTStringRef title, int2 x, int2 y, uint32_t level, bool closed);
 
-	void Render(MCCard *p_card, const MCRectangle& p_src, const MCRectangle& p_dst);
+	void Render(OXTCard *p_card, const OXTRectangle& p_src, const OXTRectangle& p_dst);
 	
-	bool ChoosePrinter(bool p_window_modal, MCStringRef &r_result);
-	bool ChoosePaper(bool p_window_modal, MCStringRef &r_result);
+	bool ChoosePrinter(bool p_window_modal, OXTStringRef &r_result);
+	bool ChoosePaper(bool p_window_modal, OXTStringRef &r_result);
 
 	// Device configuration properties
 	//
-	void SetDeviceName(MCStringRef p_name);
-	bool CopyDeviceName(MCStringRef& r_name);
+	void SetDeviceName(OXTStringRef p_name);
+	bool CopyDeviceName(OXTStringRef& r_name);
 
-	void SetDeviceSettings(MCDataRef p_settings);
-	bool CopyDeviceSettings(MCDataRef &r_settings);
+	void SetDeviceSettings(OXTDataRef p_settings);
+	bool CopyDeviceSettings(OXTDataRef &r_settings);
 
-	void SetDeviceOutput(MCPrinterOutputType p_type, MCStringRef p_location);
-	MCPrinterOutputType GetDeviceOutputType(void) const;
+	void SetDeviceOutput(OXTPrinterOutputType p_type, OXTStringRef p_location);
+	OXTPrinterOutputType GetDeviceOutputType(void) const;
 	const char *GetDeviceOutputLocation(void) const;
 	
-	void SetDeviceCommand(MCStringRef p_command);
+	void SetDeviceCommand(OXTStringRef p_command);
 	const char *GetDeviceCommand(void) const;
 	
-	void SetDeviceFontTable(MCStringRef p_font_table);
+	void SetDeviceFontTable(OXTStringRef p_font_table);
 	const char *GetDeviceFontTable(void) const;
 	
-	void SetDeviceFeatures(MCPrinterFeatureSet p_features);
-	MCPrinterFeatureSet GetDeviceFeatures(void);
+	void SetDeviceFeatures(OXTPrinterFeatureSet p_features);
+	OXTPrinterFeatureSet GetDeviceFeatures(void);
 
-	void SetDeviceRectangle(const MCRectangle& p_rectangle);
-	MCRectangle GetDeviceRectangle(void);
+	void SetDeviceRectangle(const OXTRectangle& p_rectangle);
+	OXTRectangle GetDeviceRectangle(void);
 
 	// Page configuration properties
 	//
@@ -265,8 +265,8 @@ public:
 	int32_t GetPageWidth(void) const;
 	int32_t GetPageHeight(void) const;
 	
-	void SetPageOrientation(MCPrinterOrientation p_orientation);
-	MCPrinterOrientation GetPageOrientation(void) const;
+	void SetPageOrientation(OXTPrinterOrientation p_orientation);
+	OXTPrinterOrientation GetPageOrientation(void) const;
 	
 	void SetPageMargins(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom);
 	int32_t GetPageLeftMargin(void) const;
@@ -277,7 +277,7 @@ public:
 	void SetPageScale(float64_t p_scale);
 	float64_t GetPageScale(void) const;
 
-	MCRectangle GetPageRectangle(void) const;
+	OXTRectangle GetPageRectangle(void) const;
 
 	// Job configuration properties
 	//
@@ -287,19 +287,19 @@ public:
 	void SetJobCollate(bool p_collate);
 	bool GetJobCollate(void) const;
 	
-	void SetJobName(MCStringRef(p_name));
+	void SetJobName(OXTStringRef(p_name));
 	// The title that was set for the job, or nil if none was.
-	MCStringRef GetJobName(void) const;
+	OXTStringRef GetJobName(void) const;
 	
-	void SetJobDuplex(MCPrinterDuplexMode p_mode);
-	MCPrinterDuplexMode GetJobDuplex(void) const;
+	void SetJobDuplex(OXTPrinterDuplexMode p_mode);
+	OXTPrinterDuplexMode GetJobDuplex(void) const;
 	
 	void SetJobColor(bool p_color);
 	bool GetJobColor(void) const;
 
-	void SetJobRanges(MCPrinterPageRangeCount p_count_type, const MCInterval *p_ranges);
-	MCPrinterPageRangeCount GetJobRangeCount(void) const;
-	const MCInterval* GetJobRanges(void) const;
+	void SetJobRanges(OXTPrinterPageRangeCount p_count_type, const OXTInterval *p_ranges);
+	OXTPrinterPageRangeCount GetJobRangeCount(void) const;
+	const OXTInterval* GetJobRanges(void) const;
 
 	int GetJobPageNumber(void) const;
 
@@ -336,18 +336,18 @@ protected:
 	// for the default system printer.
 	// If the printer is unknown or there is no default printer return false
 	//
-	virtual bool DoReset(MCStringRef p_name) = 0;
+	virtual bool DoReset(OXTStringRef p_name) = 0;
 
 	// Reset the printer properties to those held in the p_settings
 	// string.
 	// If the printer is unknown, return false.
 	//
-	virtual bool DoResetSettings(MCDataRef p_settings) = 0;
+	virtual bool DoResetSettings(OXTDataRef p_settings) = 0;
 
 	// Return the name of the currently selected printer - this should
 	// be stored from a previous call to DoReset/DoResetSettings.
 	//
-	virtual bool DoFetchName(MCStringRef& r_name) = 0;
+	virtual bool DoFetchName(OXTStringRef& r_name) = 0;
 
 	// Return the printer settings string - this should be computed on
 	// demand.
@@ -362,13 +362,13 @@ protected:
 	// chosen and no error was returned, the printer state should
 	// be updated to reflect the user's choice.
 	//
-	virtual MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) = 0;
+	virtual OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) = 0;
 
 	// Setup and display a page setup dialogue. If cancel was not 
 	// chosen and no error was returned, the printer state should
 	// be updated to reflect the user's choice.
 	//
-	virtual MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) = 0;
+	virtual OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) = 0;
 
 	// Start a print job with the given name. The returned device structure will
 	// be used for the actual rendering.
@@ -377,7 +377,7 @@ protected:
 	// note that a valid device object must be returned regardless of whether
 	// a printer error, or cancellation occurred.
 	//
-	virtual MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) = 0;
+	virtual OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device) = 0;
 
 	// End the current print job. This call will be made regardless of the error
 	// or cancellation state of the device object.
@@ -385,7 +385,7 @@ protected:
 	// The return value should reflect the ending state of the device object
 	// if it had not previously returned a CANCEL or ERROR state.
 	//
-	virtual MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) = 0;
+	virtual OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device) = 0;
 
 	// This is true if any of the properties affecting the system
 	// device have changed. It is used to recaclulate printRect
@@ -399,35 +399,35 @@ private:
 		STATUS_ERROR
 	};
 
-	void SetStatus(uint32_t p_status, MCStringRef p_error = NULL);
-	void SetStatusFromResult(MCPrinterResult p_result);
+	void SetStatus(uint32_t p_status, OXTStringRef p_error = NULL);
+	void SetStatusFromResult(OXTPrinterResult p_result);
 	void SetResult(void);
 
 	// Layout methods
 
 	void DoPageBreak(void);
-	void DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const MCRectangle& p_src_rect, bool p_marked);
-	void DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectangle& p_dst);
-	void DoMakeAnchor(MCStringRef name, int2 x, int2 y);
-	void DoMakeLink(MCStringRef destination, const MCRectangle& area, MCPrinterLinkType type);
-	void DoMakeBookmark(MCStringRef title, int2 x, int2 y, uint32_t level, bool closed);
+	void DoLayout(OXTCard *p_first_card, uint32_t p_number_of_cards, const OXTRectangle& p_src_rect, bool p_marked);
+	void DoPrint(OXTCard *p_card, const OXTRectangle& p_src, const OXTRectangle& p_dst);
+	void DoMakeAnchor(OXTStringRef name, int2 x, int2 y);
+	void DoMakeLink(OXTStringRef destination, const OXTRectangle& area, OXTPrinterLinkType type);
+	void DoMakeBookmark(OXTStringRef title, int2 x, int2 y, uint32_t level, bool closed);
 	
 	void ResetLayout(void);
-	bool CalculateLayout(const MCRectangle& p_src, MCRectangle& p_dst);
-	void UpdateLayout(const MCRectangle& p_rect);
+	bool CalculateLayout(const OXTRectangle& p_src, OXTRectangle& p_dst);
+	void UpdateLayout(const OXTRectangle& p_rect);
 
 	// Property instance variables
 	
-	MCPrinterOutputType m_device_output_type;
+	OXTPrinterOutputType m_device_output_type;
 	char *m_device_output_location;
 	char *m_device_command;
 	char *m_device_font_table;
-	MCRectangle m_device_rectangle;
-	MCPrinterFeatureSet m_device_features;
+	OXTRectangle m_device_rectangle;
+	OXTPrinterFeatureSet m_device_features;
 	
 	int32_t m_page_width;
 	int32_t m_page_height;
-	MCPrinterOrientation m_page_orientation;
+	OXTPrinterOrientation m_page_orientation;
 	int32_t m_page_left_margin;
 	int32_t m_page_top_margin;
 	int32_t m_page_right_margin;
@@ -436,11 +436,11 @@ private:
 	
 	uint32_t m_job_copies;
 	bool m_job_collate;
-	MCStringRef m_job_name;
-	MCPrinterDuplexMode m_job_duplex;
+	OXTStringRef m_job_name;
+	OXTPrinterDuplexMode m_job_duplex;
 	bool m_job_color;
-	MCPrinterPageRangeCount m_job_range_count;
-	MCInterval *m_job_ranges;
+	OXTPrinterPageRangeCount m_job_range_count;
+	OXTInterval *m_job_ranges;
 	
 	bool m_layout_show_borders;
 	int32_t m_layout_row_spacing;
@@ -460,130 +460,130 @@ private:
 	
 	// Printer device instance variables
 	
-	MCPrinterDevice *m_device;
+	OXTPrinterDevice *m_device;
 };
 
-inline MCPrinterOutputType MCPrinter::GetDeviceOutputType(void) const
+inline OXTPrinterOutputType OXTPrinter::GetDeviceOutputType(void) const
 {
 	return m_device_output_type;
 }
 
-inline const char *MCPrinter::GetDeviceOutputLocation(void) const
+inline const char *OXTPrinter::GetDeviceOutputLocation(void) const
 {
 	return m_device_output_location;
 }
 	
-inline const char *MCPrinter::GetDeviceCommand(void) const
+inline const char *OXTPrinter::GetDeviceCommand(void) const
 {
 	return m_device_command;
 }
 	
-inline const char *MCPrinter::GetDeviceFontTable(void) const
+inline const char *OXTPrinter::GetDeviceFontTable(void) const
 {
 	return m_device_font_table;
 }
 
-inline int32_t MCPrinter::GetPageWidth(void) const
+inline int32_t OXTPrinter::GetPageWidth(void) const
 {
 	return m_page_width;
 }
 
-inline int32_t MCPrinter::GetPageHeight(void) const
+inline int32_t OXTPrinter::GetPageHeight(void) const
 {
 	return m_page_height;
 }
 	
-inline MCPrinterOrientation MCPrinter::GetPageOrientation(void) const
+inline OXTPrinterOrientation OXTPrinter::GetPageOrientation(void) const
 {
 	return m_page_orientation;
 }
 
-inline int32_t MCPrinter::GetPageLeftMargin(void) const
+inline int32_t OXTPrinter::GetPageLeftMargin(void) const
 {
 	return m_page_left_margin;
 }
 
-inline int32_t MCPrinter::GetPageTopMargin(void) const
+inline int32_t OXTPrinter::GetPageTopMargin(void) const
 {
 	return m_page_top_margin;
 }
 
-inline int32_t MCPrinter::GetPageRightMargin(void) const
+inline int32_t OXTPrinter::GetPageRightMargin(void) const
 {
 	return m_page_right_margin;
 }
 
-inline int32_t MCPrinter::GetPageBottomMargin(void) const
+inline int32_t OXTPrinter::GetPageBottomMargin(void) const
 {
 	return m_page_bottom_margin;
 }
 
-inline float64_t MCPrinter::GetPageScale(void) const
+inline float64_t OXTPrinter::GetPageScale(void) const
 {
 	return m_page_scale;
 }
 	
-inline uint32_t MCPrinter::GetJobCopies(void) const
+inline uint32_t OXTPrinter::GetJobCopies(void) const
 {
 	return m_job_copies;
 }
 	
-inline bool MCPrinter::GetJobCollate(void) const
+inline bool OXTPrinter::GetJobCollate(void) const
 {
 	return m_job_collate;
 }
 
-inline MCStringRef MCPrinter::GetJobName(void) const
+inline OXTStringRef OXTPrinter::GetJobName(void) const
 {
 	return m_job_name;
 }
 	
-inline MCPrinterDuplexMode MCPrinter::GetJobDuplex(void) const
+inline OXTPrinterDuplexMode OXTPrinter::GetJobDuplex(void) const
 {
 	return m_job_duplex;
 }
 
-inline bool MCPrinter::GetJobColor(void) const
+inline bool OXTPrinter::GetJobColor(void) const
 {
 	return m_job_color;
 }
 
-inline MCPrinterPageRangeCount MCPrinter::GetJobRangeCount(void) const
+inline OXTPrinterPageRangeCount OXTPrinter::GetJobRangeCount(void) const
 {
 	return m_job_range_count;
 }
 
-inline const MCInterval* MCPrinter::GetJobRanges(void) const
+inline const OXTInterval* OXTPrinter::GetJobRanges(void) const
 {
 	return m_job_ranges;
 }
 
-inline int MCPrinter::GetJobPageNumber(void) const
+inline int OXTPrinter::GetJobPageNumber(void) const
 {
 	return m_loop_nesting > 0 ? m_loop_page : -1;
 }
 
-inline bool MCPrinter::GetLayoutShowBorders(void) const
+inline bool OXTPrinter::GetLayoutShowBorders(void) const
 {
 	return m_layout_show_borders;
 }
 
-inline int32_t MCPrinter::GetLayoutRowSpacing(void) const
+inline int32_t OXTPrinter::GetLayoutRowSpacing(void) const
 {
 	return m_layout_row_spacing;
 }
 
-inline int32_t MCPrinter::GetLayoutColumnSpacing(void) const
+inline int32_t OXTPrinter::GetLayoutColumnSpacing(void) const
 {
 	return m_layout_column_spacing;
 }
 
-inline bool MCPrinter::GetLayoutRowsFirst(void) const
+inline bool OXTPrinter::GetLayoutRowsFirst(void) const
 {
 	return m_layout_rows_first;
 }
 
-inline float64_t MCPrinter::GetLayoutScale(void) const
+inline float64_t OXTPrinter::GetLayoutScale(void) const
 {
 	return m_layout_scale;
 }
@@ -592,47 +592,47 @@ inline float64_t MCPrinter::GetLayoutScale(void) const
 
 // The printer that scripts print with and ask about (exec-printing.cpp): the
 // system's, or that of 'open printing to pdf' while such a job is open.
-MCPrinter *MCPrintingGetPrinter(void);
+OXTPrinter *OXTPrintingGetPrinter(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCCustomPrintingDevice;
+class OXTCustomPrintingDevice;
 
-class MCCustomPrinter: public MCPrinter
+class OXTCustomPrinter: public OXTPrinter
 {
 public:
-	MCCustomPrinter(MCStringRef p_name, MCCustomPrintingDevice *p_device);
-	~MCCustomPrinter(void);
+	OXTCustomPrinter(OXTStringRef p_name, OXTCustomPrintingDevice *p_device);
+	~OXTCustomPrinter(void);
     
-	void SetDeviceOptions(MCArrayRef p_options);
+	void SetDeviceOptions(OXTArrayRef p_options);
     
     // We promote these to public in the custom printer so that we can aggregate
     // a normal printer around a custom printer (i.e. on Linux).
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device);
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device);
+	OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device);
+	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device);
     
 protected:
 	void DoInitialize(void);
 	void DoFinalize(void);
     
-	bool DoReset(MCStringRef p_name);
-	bool DoResetSettings(MCDataRef p_settings);
+	bool DoReset(OXTStringRef p_name);
+	bool DoResetSettings(OXTDataRef p_settings);
     
-	bool DoFetchName(MCStringRef& r_name);
+	bool DoFetchName(OXTStringRef& r_name);
 	void DoFetchSettings(void*& r_bufer, uint4& r_length);
     
 	void DoResync(void);
     
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
 
 private:
-	MCStringRef m_device_name;
-	MCCustomPrintingDevice *m_device;
-	MCArrayRef m_device_options;
+	OXTStringRef m_device_name;
+	OXTCustomPrintingDevice *m_device;
+	OXTArrayRef m_device_options;
 };
 
-bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options, MCCustomPrinter*& r_printer);
+bool MCCustomPrinterCreate(OXTStringRef p_destination, OXTStringRef p_filename, OXTArrayRef p_options, OXTCustomPrinter*& r_printer);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -640,8 +640,8 @@ bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MC
 //   Windows and on macOS. 'NMEA' has it as native text, as every engine reads
 //   it. When it has characters that native text has not, it is there with all of
 //   them too, as UTF-8 in 'NMEU', which an older engine leaves out.
-bool MCPrinterSettingsSetName(MCDictionary& x_settings, MCStringRef p_name);
-bool MCPrinterSettingsCopyName(MCDictionary& p_settings, MCStringRef& r_name);
+bool OXTPrinterSettingsSetName(OXTDictionary& x_settings, OXTStringRef p_name);
+bool OXTPrinterSettingsCopyName(OXTDictionary& p_settings, OXTStringRef& r_name);
 
 ////////////////////////////////////////////////////////////////////////////////
 

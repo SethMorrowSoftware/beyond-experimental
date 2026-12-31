@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 #include <string.h>
 
@@ -190,7 +194,7 @@ static bool InterfaceReport(InterfaceRef self, Position p_where, InterfaceError 
 		fprintf(stderr, "Java mapped methods must be java\n");
 		break;
 	case kInterfaceErrorNone:
-		MCUnreachableReturn(false);
+		OXTUnreachableReturn(false);
 		break;
 	}
 	
@@ -220,7 +224,7 @@ static void InterfaceCheckType(InterfaceRef self, Position p_where, NameRef p_ty
 
 bool InterfaceCreate(InterfaceRef& r_interface)
 {
-	return MCMemoryNew(r_interface);
+	return OXTMemoryNew(r_interface);
 }
 
 void InterfaceDestroy(InterfaceRef self)
@@ -232,9 +236,9 @@ void InterfaceDestroy(InterfaceRef self)
 		ValueRelease(self -> enums[i] . name);
 		for(uint32_t j = 0; j < self -> enums[i] . element_count; j++)
 			ValueRelease(self -> enums[i] . elements[j] . key);
-		MCMemoryDeleteArray(self -> enums[i] . elements);
+		OXTMemoryDeleteArray(self -> enums[i] . elements);
 	}
-	MCMemoryDeleteArray(self -> enums);
+	OXTMemoryDeleteArray(self -> enums);
 	
 	for(uint32_t i = 0; i < self -> handler_count; i++)
 	{
@@ -247,20 +251,20 @@ void InterfaceDestroy(InterfaceRef self)
 				ValueRelease(self -> handlers[i] . variants[j] . parameters[k] . type);
 				ValueRelease(self -> handlers[i] . variants[j] . parameters[k] . default_value);
 			}
-			MCMemoryDeleteArray(self -> handlers[i] . variants[j] . parameters);
+			OXTMemoryDeleteArray(self -> handlers[i] . variants[j] . parameters);
 			
 			
 			ValueRelease(self -> handlers[i] . variants[j] . return_type);
 			ValueRelease(self -> handlers[i] . variants[j] . binding);
 		}
-		MCMemoryDeleteArray(self -> handlers[i] . variants);
+		OXTMemoryDeleteArray(self -> handlers[i] . variants);
 	}
-	MCMemoryDeleteArray(self -> handlers);
+	OXTMemoryDeleteArray(self -> handlers);
 }
 
 bool InterfaceBegin(InterfaceRef self, Position p_where, NameRef p_name)
 {
-	MCLog("%s - external %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_name)));
+	OXTLog("%s - external %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_name)));
 	
 	const char *t_unqualified_name;
 	t_unqualified_name = strrchr(NameGetCString(p_name), '.');
@@ -289,7 +293,7 @@ bool InterfaceEnd(InterfaceRef self)
 
 bool InterfaceDefineUse(InterfaceRef self, Position p_where, NameRef p_use)
 {
-	MCLog("%s - use %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_use)));
+	OXTLog("%s - use %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_use)));
 	
 	if (NameEqualToCString(p_use, "c++-exceptions"))
 		self -> use_cpp_exceptions = true;
@@ -307,7 +311,7 @@ bool InterfaceDefineUse(InterfaceRef self, Position p_where, NameRef p_use)
 
 bool InterfaceDefineUseOnPlatform(InterfaceRef self, Position p_where, NameRef p_use, NameRef p_platform)
 {
-	MCLog("%s - use %s on %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_use)), StringGetCStringPtr(NameGetString(p_platform)));
+	OXTLog("%s - use %s on %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_use)), StringGetCStringPtr(NameGetString(p_platform)));
 	
 	HandlerMapping t_mapping;
 	if (NameEqualToCString(p_use, "none"))
@@ -348,7 +352,7 @@ bool InterfaceDefineUseOnPlatform(InterfaceRef self, Position p_where, NameRef p
 
 bool InterfaceDefineHook(InterfaceRef self, Position p_where, NameRef p_handler, NameRef p_target)
 {
-	MCLog("%s - hook %s with %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_handler)), StringGetCStringPtr(NameGetString(p_target)));
+	OXTLog("%s - hook %s with %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_handler)), StringGetCStringPtr(NameGetString(p_target)));
 	
 	// RULE: Hook must be one of 'startup' or 'shutdown'
 	ValueRef *t_hook_var;
@@ -376,7 +380,7 @@ bool InterfaceDefineHook(InterfaceRef self, Position p_where, NameRef p_handler,
 
 bool InterfaceBeginEnum(InterfaceRef self, Position p_where, NameRef p_name)
 {
-	MCLog("%s - enum %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_name)));
+	OXTLog("%s - enum %s", PositionDescribe(p_where), StringGetCStringPtr(NameGetString(p_name)));
 	
 	// RULE: Enum must not used built-in type name
 	for(uint32_t i = 0; s_interface_native_types[i] != nil; i++)
@@ -388,7 +392,7 @@ bool InterfaceBeginEnum(InterfaceRef self, Position p_where, NameRef p_name)
 		if (NameEqual(self -> enums[i] . name, p_name))
 			InterfaceReport(self, p_where, kInterfaceErrorEnumAlreadyDefined, p_name);
 			
-	if (!MCMemoryResizeArray(self -> enum_count + 1, self -> enums, self -> enum_count))
+	if (!OXTMemoryResizeArray(self -> enum_count + 1, self -> enums, self -> enum_count))
 		return false;
 		
 	self -> enums[self -> enum_count - 1] . where = p_where;
@@ -404,17 +408,17 @@ bool InterfaceEndEnum(InterfaceRef self)
 
 bool InterfaceDefineEnumElement(InterfaceRef self, Position p_where, StringRef p_element, ValueRef p_value)
 {
-	MCLog("%s - enum element %s as %lld", PositionDescribe(p_where), StringGetCStringPtr(p_element), NumberGetInteger(p_value));
+	OXTLog("%s - enum element %s as %lld", PositionDescribe(p_where), StringGetCStringPtr(p_element), NumberGetInteger(p_value));
 	
 	Enum *t_enum;
 	t_enum = &self -> enums[self -> enum_count - 1];
 	
 	// RULE: Element name must not already be present
 	for(uint32_t i = 0; i < t_enum -> element_count; i++)
-		if (MCCStringEqualCaseless(StringGetCStringPtr(p_element), StringGetCStringPtr(t_enum -> elements[i] . key)))
+		if (OXTCStringEqualCaseless(StringGetCStringPtr(p_element), StringGetCStringPtr(t_enum -> elements[i] . key)))
 			return InterfaceReport(self, p_where, kInterfaceErrorEnumElementAlreadyDefined, p_element);
 			
-	if (!MCMemoryResizeArray(t_enum -> element_count + 1, t_enum -> elements, t_enum -> element_count))
+	if (!OXTMemoryResizeArray(t_enum -> element_count + 1, t_enum -> elements, t_enum -> element_count))
 		return false;
 		
 	t_enum -> elements[t_enum -> element_count - 1] . where = p_where;
@@ -426,7 +430,7 @@ bool InterfaceDefineEnumElement(InterfaceRef self, Position p_where, StringRef p
 
 bool InterfaceBeginHandler(InterfaceRef self, Position p_where, HandlerType p_type, HandlerAttributes p_attr, NameRef p_name)
 {
-	MCLog("%s - %s handler %s", PositionDescribe(p_where), p_type == kHandlerTypeCommand ? "command" : "function", StringGetCStringPtr(NameGetString(p_name)));
+	OXTLog("%s - %s handler %s", PositionDescribe(p_where), p_type == kHandlerTypeCommand ? "command" : "function", StringGetCStringPtr(NameGetString(p_name)));
 	
 	Handler *t_handler;
 	t_handler = nil;
@@ -461,7 +465,7 @@ bool InterfaceBeginHandler(InterfaceRef self, Position p_where, HandlerType p_ty
 		
 	if (t_handler == nil)
 	{
-		if (!MCMemoryResizeArray(self -> handler_count + 1, self -> handlers, self -> handler_count))
+		if (!OXTMemoryResizeArray(self -> handler_count + 1, self -> handlers, self -> handler_count))
 			return false;
 			
 		t_handler = &self -> handlers[self -> handler_count - 1];
@@ -475,7 +479,7 @@ bool InterfaceBeginHandler(InterfaceRef self, Position p_where, HandlerType p_ty
 		t_handler -> name = ValueRetain(p_name);
 	}
 	
-	if (!MCMemoryResizeArray(t_handler -> variant_count + 1, t_handler -> variants, t_handler -> variant_count))
+	if (!OXTMemoryResizeArray(t_handler -> variant_count + 1, t_handler -> variants, t_handler -> variant_count))
 		return false;
 	
 	t_handler -> variants[t_handler -> variant_count - 1] . where = p_where;
@@ -532,7 +536,7 @@ bool InterfaceEndHandler(InterfaceRef self)
 bool InterfaceDefineHandlerParameter(InterfaceRef self, Position p_where, ParameterType p_param_type, NameRef p_name, NameRef p_type, bool p_optional, ValueRef p_default)
 {	
 	static const char *s_param_types[] = {"in", "out", "inout", "ref"};
-	MCLog("%s - %s%s parameter %s as %s", PositionDescribe(p_where),
+	OXTLog("%s - %s%s parameter %s as %s", PositionDescribe(p_where),
 			p_optional ? "optional " : "",
 			s_param_types[p_param_type],
 			StringGetCStringPtr(NameGetString(p_name)), 
@@ -628,7 +632,7 @@ bool InterfaceDefineHandlerParameter(InterfaceRef self, Position p_where, Parame
 		p_param_type != kParameterTypeIn)
 			InterfaceReport(self, p_where, kInterfaceErrorJavaImpliesInParam, nil);
 	
-	if (!MCMemoryResizeArray(t_variant -> parameter_count + 1, t_variant -> parameters, t_variant -> parameter_count))
+	if (!OXTMemoryResizeArray(t_variant -> parameter_count + 1, t_variant -> parameters, t_variant -> parameter_count))
 		return false;
 		
 	t_variant -> parameters[t_variant -> parameter_count - 1] . where = p_where;
@@ -646,7 +650,7 @@ bool InterfaceDefineHandlerParameter(InterfaceRef self, Position p_where, Parame
 
 bool InterfaceDefineHandlerReturn(InterfaceRef self, Position p_where, NameRef p_type, bool p_indirect)
 {
-	MCLog("%s - return %s%s", PositionDescribe(p_where),
+	OXTLog("%s - return %s%s", PositionDescribe(p_where),
 			p_indirect ? "indirect " : "",
 			StringGetCStringPtr(NameGetString(p_type)));
 			
@@ -670,7 +674,7 @@ bool InterfaceDefineHandlerReturn(InterfaceRef self, Position p_where, NameRef p
 
 bool InterfaceDefineHandlerBinding(InterfaceRef self, Position p_where, NameRef p_name)
 {
-	MCLog("%s - call %s", PositionDescribe(p_where),
+	OXTLog("%s - call %s", PositionDescribe(p_where),
 			StringGetCStringPtr(NameGetString(p_name)));
 			
 	self -> current_handler -> variants[self -> current_handler -> variant_count - 1] . binding = ValueRetain(p_name);

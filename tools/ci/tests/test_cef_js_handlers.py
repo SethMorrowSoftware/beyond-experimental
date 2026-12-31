@@ -85,7 +85,7 @@ class RenderProcess(unittest.TestCase):
         self.assertIn('IsMain()', body)
         self.assertIn('m_handler_lists.find(p_browser->GetIdentifier())', body)
         self.assertIn('InstallLiveCodeHandlers(p_browser, p_context,', body)
-        self.assertIn('MC_CEFMSG_GET_JS_HANDLER_LIST', body)
+        self.assertIn('OXT_CEFMSG_GET_JS_HANDLER_LIST', body)
         self.assertIn('PID_BROWSER', body)
         # The Linux click listener is still added there
         self.assertIn('AddTakeFocusListener(p_context)', body)
@@ -120,12 +120,12 @@ class BrowserProcess(unittest.TestCase):
         self.header = read('libbrowser', 'src', 'libbrowser_cef.h')
 
     def test_the_request_message_is_named_apart(self):
-        names = dict(re.findall(r'#define (MC_CEFMSG_\w+) "([^"]+)"', self.header))
-        self.assertIn('MC_CEFMSG_GET_JS_HANDLER_LIST', names)
+        names = dict(re.findall(r'#define (OXT_CEFMSG_\w+) "([^"]+)"', self.header))
+        self.assertIn('OXT_CEFMSG_GET_JS_HANDLER_LIST', names)
         self.assertEqual(len(set(names.values())), len(names), 'two messages share a name')
 
     def test_the_browser_answers_a_request_through_the_asking_frame(self):
-        start = self.source.index('t_message_name == MC_CEFMSG_GET_JS_HANDLER_LIST')
+        start = self.source.index('t_message_name == OXT_CEFMSG_GET_JS_HANDLER_LIST')
         branch = self.source[start:self.source.index('else if', start)]
         self.assertIn('p_frame->IsMain()', branch)
         self.assertIn('SyncJavaScriptHandlers(p_frame)', branch)
@@ -137,8 +137,8 @@ class BrowserProcess(unittest.TestCase):
         self.assertIn('SyncJavaScriptHandlers();', body)
 
     def test_sending_through_a_frame_sends_the_same_list(self):
-        body = method(self.source, 'bool MCCefBrowserBase::SyncJavaScriptHandlers(CefRefPtr<CefFrame> p_frame)')
-        self.assertIn('MC_CEFMSG_SET_JS_HANDLER_LIST', body)
+        body = method(self.source, 'bool OXTCefBrowserBase::SyncJavaScriptHandlers(CefRefPtr<CefFrame> p_frame)')
+        self.assertIn('OXT_CEFMSG_SET_JS_HANDLER_LIST', body)
         self.assertIn('GetJavaScriptHandlerList()->Copy()', body)
         self.assertIn('p_frame->SendProcessMessage(PID_RENDERER', body)
         # an invalid frame falls back to the main frame

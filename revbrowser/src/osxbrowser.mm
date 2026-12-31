@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "osxbrowser.h"
 
 #import <AppKit/AppKit.h>
@@ -1029,7 +1033,7 @@ void TAltBrowser::Print()
 }
 
 // IM-2014-07-17: [[ Bug 12401 ]] Implement snapshot function for Cocoa-based revBrowser
-extern bool MCOSXSnapshotNSView(NSView *p_view, void *&r_data, uint32_t &r_length)
+extern bool OXTOSXSnapshotNSView(NSView *p_view, void *&r_data, uint32_t &r_length)
 {
 	bool t_success;
 	t_success = true;
@@ -1165,7 +1169,7 @@ bool TAltBrowser::GetImage(void*& r_data, int& r_length)
 	if (t_image != nil)
 		CGImageRelease(t_image);
 #else
-	t_success = MCOSXSnapshotNSView(m_web_browser, t_data, t_length);
+	t_success = OXTOSXSnapshotNSView(m_web_browser, t_data, t_length);
 #endif
 	
 	if (t_success)
@@ -1244,12 +1248,12 @@ CWebBrowserBase *InstantiateBrowser(int p_window_id)
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2016-03-10: [[ RemoveCefOSX ]] CEF browser no longer supported on OSX
-CWebBrowserBase *MCCefBrowserInstantiate(int p_window_id)
+CWebBrowserBase *OXTCefBrowserInstantiate(int p_window_id)
 {
 	return nil;
 }
 
-void MCCefFinalise(void)
+void OXTCefFinalise(void)
 {
 }
 

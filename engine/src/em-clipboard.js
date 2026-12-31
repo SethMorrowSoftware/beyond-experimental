@@ -34,7 +34,7 @@ mergeInto(LibraryManager.library, {
 	$LiveCodeClipboard__deps: ['$LiveCodeAsync', 'malloc', 'free'],
 	$LiveCodeClipboard: {
 
-		// The engine's clipboard types (enum MCRawClipboardKnownType)
+		// The engine's clipboard types (enum OXTRawClipboardKnownType)
 		kUTF8: 0,
 		kHTML: 6,
 		kPNG: 7,
@@ -157,7 +157,7 @@ mergeInto(LibraryManager.library, {
 
 			var store = function(bytes) {
 				LiveCodeAsync.delay(function() {
-					Module.ccall('MCEmscriptenClipboardBeginExternal', null, [], []);
+					Module.ccall('OXTEmscriptenClipboardBeginExternal', null, [], []);
 					var encoder = new TextEncoder();
 					if (text !== '') {
 						LiveCodeClipboard._add(LiveCodeClipboard.kUTF8, encoder.encode(text));
@@ -186,7 +186,7 @@ mergeInto(LibraryManager.library, {
 		_add: function(type, bytes) {
 			var buffer = _malloc(Math.max(bytes.length, 1));
 			HEAPU8.set(bytes, buffer);
-			Module.ccall('MCEmscriptenClipboardAddExternal', 'number',
+			Module.ccall('OXTEmscriptenClipboardAddExternal', 'number',
 						 ['number', 'number', 'number'],
 						 [type, buffer, bytes.length]);
 			_free(buffer);
@@ -195,8 +195,8 @@ mergeInto(LibraryManager.library, {
 
 	// Gives the browser's clipboard what the engine copied: UTF-8 text,
 	// UTF-8 HTML and a PNG image (each null if absent)
-	MCEmscriptenClipboardSetSystem__deps: ['$LiveCodeClipboard'],
-	MCEmscriptenClipboardSetSystem: function(text, text_length, html, html_length, png, png_length) {
+	OXTEmscriptenClipboardSetSystem__deps: ['$LiveCodeClipboard'],
+	OXTEmscriptenClipboardSetSystem: function(text, text_length, html, html_length, png, png_length) {
 		var decoder = new TextDecoder('utf-8');
 		LiveCodeClipboard.set(text ? decoder.decode(HEAPU8.slice(text, text + text_length)) : null,
 							  html ? decoder.decode(HEAPU8.slice(html, html + html_length)) : null,

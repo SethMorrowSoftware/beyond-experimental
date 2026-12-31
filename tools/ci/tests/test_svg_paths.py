@@ -79,7 +79,7 @@ def handler(script, kind, name):
 
 
 def lc_round(x):
-    """round(x, 2) as the engine computes it (MCMathEvalRoundToPrecision)."""
+    """round(x, 2) as the engine computes it (OXTMathEvalRoundToPrecision)."""
     factor = pow(10 + sys.float_info.epsilon * 6.0, 2)
     r = x * factor
     r = math.ceil(r - 0.5) if r < 0 else math.floor(r + 0.5)
@@ -293,7 +293,7 @@ class TheCurves(unittest.TestCase):
         # what the reference copies; if the drawing changes, so must both
         drawing = read(*DRAWING)
         self.assertIn('add_legacy_rounded_rectangle(m_gcontext, t_rect, radius * 0.5);', drawing)
-        self.assertIn('t_delta = MCU_min(90 - p_start % 90, p_angle);', drawing)
+        self.assertIn('t_delta = OXTU_min(90 - p_start % 90, p_angle);', drawing)
         self.assertIn('double h = tan(M_PI * (e - s) / 720.0);', drawing)
         segment = drawing[drawing.index('static void add_legacy_segment('):]
         self.assertIn('add_legacy_line_to(p_gcontext, cx, cy);', segment[:segment.index('\n}\n')])

@@ -19,8 +19,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026), Emily-Elizabeth Howard (2026), Tom Perry (2026) and
    Mark Wieder (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXECUTION_ERRORS__
-#define __MC_EXECUTION_ERRORS__
+#ifndef __OXT_EXECUTION_ERRORS__
+#define __OXT_EXECUTION_ERRORS__
 
 // This file is processed automatically to produce the error strings that are
 // embedded in the IDE and Server engines. Take care when editing the file and
@@ -952,7 +952,7 @@ enum Exec_errors
 	// {EE-0306} max: error in source expression
 	EE_MAX_BADSOURCE,
 	
-	// {EE-0307} MCISendString: error in source expression
+	// {EE-0307} OXTISendString: error in source expression
 	EE_MCISENDSTRING_BADSOURCE,
 	
 	// {EE-0308} MD5digest: error in source expression
@@ -2527,19 +2527,19 @@ enum Exec_errors
     // {EE-0826} IDE Extract: error in filename expression
     EE_IDE_EXTRACT_BADFILENAME,
     
-    // {EE-0827} MCInternalPayloadPatch: error in output filename expression
+    // {EE-0827} OXTInternalPayloadPatch: error in output filename expression
     EE_OUTPUT_BADFILENAME,
     
-    // {EE-0828} MCInternalListTasksWithModule: error in module expression
+    // {EE-0828} OXTInternalListTasksWithModule: error in module expression
     EE_INTERNAL_TASKS_BADMODULE,
     
-    // {EE-0829} MCInternalCanDeleteFile: error in filename expression
+    // {EE-0829} OXTInternalCanDeleteFile: error in filename expression
     EE_INTERNAL_DELETE_BADFILENAME,
     
-    // {EE-0830} MCInternalCanDeleteKey: error in key expression
+    // {EE-0830} OXTInternalCanDeleteKey: error in key expression
     EE_INTERNAL_DELETE_BADKEY,
 
-    // {EE-0831} MCHandler: error in expression
+    // {EE-0831} OXTHandler: error in expression
     EE_HANDLER_BADEXP,
     
     // {EE-0832} textDecode: bad data expression
@@ -2624,10 +2624,10 @@ enum Exec_errors
     // {EE-0857} Property: value is not an array
     EE_PROPERTY_NOTANARRAY,
     
-    // {EE-0858} MCInternalPayloadPatch: error in patch item expression
+    // {EE-0858} OXTInternalPayloadPatch: error in patch item expression
     EE_INTERNAL_PATCH_BADITEM,
     
-    // {EE-0859} MCInternalPayloadPatch: error in base item expression
+    // {EE-0859} OXTInternalPayloadPatch: error in base item expression
     EE_INTERNAL_BASE_BADITEM,
 
 	// MDW-2014-09-28: [[ feature_floor ]]
@@ -2835,6 +2835,6 @@ enum Exec_errors
     
 };
 
-extern const char *MCexecutionerrors;
+extern const char *OXTexecutionerrors;
 
 #endif

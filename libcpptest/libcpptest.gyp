@@ -1,3 +1,7 @@
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 {
 	'variables':
 	{
@@ -35,7 +39,7 @@
 			[
 				'googletest/googletest/src/gtest-all.cc',
 				'src/gtest_main.cpp',
-				'src/MCTapListener.cpp',
+				'src/OXTTapListener.cpp',
 			],
 
 			'defines':

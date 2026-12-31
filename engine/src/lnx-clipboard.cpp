@@ -38,10 +38,10 @@ extern "C" bool initialise_weak_link_gobject();
 extern "C" bool initialise_weak_link_gdk();
 
 
-GdkWindow* MCLinuxRawClipboard::s_clipboard_window = NULL;
-GdkWindow* MCLinuxRawClipboard::s_request_window = NULL;
+GdkWindow* OXTLinuxRawClipboard::s_clipboard_window = NULL;
+GdkWindow* OXTLinuxRawClipboard::s_request_window = NULL;
 
-const char * const MCLinuxRawClipboard::s_formats[kMCRawClipboardKnownTypeLast+1] =
+const char * const OXTLinuxRawClipboard::s_formats[kOXTRawClipboardKnownTypeLast+1] =
 {
     "UTF8_STRING",                  // UTF-8 text
     "text/plain;charset=utf-16",    // UTF-16 text
@@ -71,24 +71,24 @@ const char * const MCLinuxRawClipboard::s_formats[kMCRawClipboardKnownTypeLast+1
 };
 
 
-MCRawClipboard* MCRawClipboard::CreateSystemClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemClipboard()
 {
-    return new MCLinuxRawClipboard(GDK_SELECTION_CLIPBOARD);
+    return new OXTLinuxRawClipboard(GDK_SELECTION_CLIPBOARD);
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemSelectionClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemSelectionClipboard()
 {
-    return new MCLinuxRawClipboard(GDK_SELECTION_PRIMARY);
+    return new OXTLinuxRawClipboard(GDK_SELECTION_PRIMARY);
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemDragboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemDragboard()
 {
-    return new MCLinuxRawClipboard("XdndSelection");
+    return new OXTLinuxRawClipboard("XdndSelection");
 }
 
 
-MCLinuxRawClipboard::MCLinuxRawClipboard(const char* p_selection_atom_name) :
-  MCRawClipboard(),
+OXTLinuxRawClipboard::OXTLinuxRawClipboard(const char* p_selection_atom_name) :
+  OXTRawClipboard(),
   m_selection(0),
   m_item(NULL),
   m_selected_item(NULL),
@@ -105,8 +105,8 @@ MCLinuxRawClipboard::MCLinuxRawClipboard(const char* p_selection_atom_name) :
         m_selection = gdk_atom_intern(p_selection_atom_name, FALSE);
 }
 
-MCLinuxRawClipboard::MCLinuxRawClipboard(GdkAtom p_selection) :
-  MCRawClipboard(),
+OXTLinuxRawClipboard::OXTLinuxRawClipboard(GdkAtom p_selection) :
+  OXTRawClipboard(),
   m_selection(p_selection),
   m_item(NULL),
   m_selected_item(NULL),
@@ -120,7 +120,7 @@ MCLinuxRawClipboard::MCLinuxRawClipboard(GdkAtom p_selection) :
     ;
 }
 
-MCLinuxRawClipboard::~MCLinuxRawClipboard()
+OXTLinuxRawClipboard::~OXTLinuxRawClipboard()
 {
     // OXT-Beyond: A selection that is held is not given up here. The X server
     // takes it as the display is closed, which is soon: these live as long as the
@@ -134,13 +134,13 @@ MCLinuxRawClipboard::~MCLinuxRawClipboard()
 }
 
 
-uindex_t MCLinuxRawClipboard::GetItemCount() const
+uindex_t OXTLinuxRawClipboard::GetItemCount() const
 {
     // The X11 clipboard can only hold a single item
     return m_item == NULL ? 0 : 1;
 }
 
-const MCLinuxRawClipboardItem* MCLinuxRawClipboard::GetItemAtIndex(uindex_t p_index) const
+const OXTLinuxRawClipboardItem* OXTLinuxRawClipboard::GetItemAtIndex(uindex_t p_index) const
 {
     // Only a single item is supported
     if (p_index > 0 || m_item == NULL)
@@ -149,7 +149,7 @@ const MCLinuxRawClipboardItem* MCLinuxRawClipboard::GetItemAtIndex(uindex_t p_in
     return m_item;
 }
 
-MCLinuxRawClipboardItem* MCLinuxRawClipboard::GetItemAtIndex(uindex_t p_index)
+OXTLinuxRawClipboardItem* OXTLinuxRawClipboard::GetItemAtIndex(uindex_t p_index)
 {
     // Only a single item is supported
     if (p_index > 0 || m_item == NULL)
@@ -158,7 +158,7 @@ MCLinuxRawClipboardItem* MCLinuxRawClipboard::GetItemAtIndex(uindex_t p_index)
     return m_item;
 }
 
-void MCLinuxRawClipboard::Clear()
+void OXTLinuxRawClipboard::Clear()
 {
     // Discard any data we currently have stored
     m_dirty = true;
@@ -168,24 +168,24 @@ void MCLinuxRawClipboard::Clear()
     m_item = NULL;
 }
 
-bool MCLinuxRawClipboard::IsExternalData() const
+bool OXTLinuxRawClipboard::IsExternalData() const
 {
     return m_external_data;
 }
 
-MCLinuxRawClipboardItem* MCLinuxRawClipboard::CreateNewItem()
+OXTLinuxRawClipboardItem* OXTLinuxRawClipboard::CreateNewItem()
 {
     // Fail if there is an existing item on the clipboard
     if (m_item != NULL)
         return NULL;
     
     // Create a new data item
-    m_item = new (nothrow) MCLinuxRawClipboardItem(this);
+    m_item = new (nothrow) OXTLinuxRawClipboardItem(this);
     m_item->Retain();
     return m_item;
 }
 
-bool MCLinuxRawClipboard::AddItem(MCRawClipboardItem* p_item)
+bool OXTLinuxRawClipboard::AddItem(OXTRawClipboardItem* p_item)
 {
     // Fail if this is not the single item belonging to this clipboard
     if (m_item != p_item)
@@ -196,60 +196,60 @@ bool MCLinuxRawClipboard::AddItem(MCRawClipboardItem* p_item)
     return true;
 }
 
-uindex_t MCLinuxRawClipboard::GetMaximumItemCount() const
+uindex_t OXTLinuxRawClipboard::GetMaximumItemCount() const
 {
     // Only a single item is supported
     return 1;
 }
 
-MCStringRef MCLinuxRawClipboard::GetKnownTypeString(MCRawClipboardKnownType p_type) const
+OXTStringRef OXTLinuxRawClipboard::GetKnownTypeString(OXTRawClipboardKnownType p_type) const
 {
     // Index into the mapping table
-    if (p_type > kMCRawClipboardKnownTypeLast)
+    if (p_type > kOXTRawClipboardKnownTypeLast)
         return NULL;
     if (s_formats[p_type] == NULL)
         return NULL;
-    return MCSTR(s_formats[p_type]);
+    return OXTSTR(s_formats[p_type]);
 }
 
-MCDataRef MCLinuxRawClipboard::EncodeFileListForTransfer(MCStringRef p_list) const
+OXTDataRef OXTLinuxRawClipboard::EncodeFileListForTransfer(OXTStringRef p_list) const
 {
-    MCDataRef t_uris = NULL;
-    return MCClipboardFilesToURIList(p_list, t_uris) ? t_uris : NULL;
+    OXTDataRef t_uris = NULL;
+    return OXTClipboardFilesToURIList(p_list, t_uris) ? t_uris : NULL;
 }
 
-MCStringRef MCLinuxRawClipboard::DecodeTransferredFileList(MCDataRef p_data) const
+OXTStringRef OXTLinuxRawClipboard::DecodeTransferredFileList(OXTDataRef p_data) const
 {
-    MCStringRef t_files = NULL;
-    return MCClipboardFilesFromURIList(p_data, t_files) ? t_files : NULL;
+    OXTStringRef t_files = NULL;
+    return OXTClipboardFilesFromURIList(p_data, t_files) ? t_files : NULL;
 }
 
-MCDataRef MCLinuxRawClipboard::EncodeHTMLFragmentForTransfer(MCDataRef p_html) const
+OXTDataRef OXTLinuxRawClipboard::EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const
 {
-	return MCValueRetain(p_html);
+	return OXTValueRetain(p_html);
 }
 
-MCDataRef MCLinuxRawClipboard::DecodeTransferredHTML(MCDataRef p_html) const
+OXTDataRef OXTLinuxRawClipboard::DecodeTransferredHTML(OXTDataRef p_html) const
 {
-    MCDataRef t_html = NULL;
-    return MCClipboardHTMLToUTF8(p_html, t_html) ? t_html : NULL;
+    OXTDataRef t_html = NULL;
+    return OXTClipboardHTMLToUTF8(p_html, t_html) ? t_html : NULL;
 }
 
-const MCLinuxRawClipboardItem* MCLinuxRawClipboard::GetSelectionItem() const
+const OXTLinuxRawClipboardItem* OXTLinuxRawClipboard::GetSelectionItem() const
 {
     if (m_selected_item)
         m_selected_item->Retain();
     return m_selected_item;
 }
 
-GdkAtom MCLinuxRawClipboard::CopyAtomForType(MCStringRef p_type)
+GdkAtom OXTLinuxRawClipboard::CopyAtomForType(OXTStringRef p_type)
 {
     // Check for a valid type
-    if (!HasGDK() || p_type == NULL || MCStringIsEmpty(p_type))
+    if (!HasGDK() || p_type == NULL || OXTStringIsEmpty(p_type))
         return 0;
     
     // Encode the type string as UTF-8
-    MCAutoStringRefAsUTF8String t_encoded_type;
+    OXTAutoStringRefAsUTF8String t_encoded_type;
     if (!t_encoded_type.Lock(p_type))
         return 0;
     
@@ -257,7 +257,7 @@ GdkAtom MCLinuxRawClipboard::CopyAtomForType(MCStringRef p_type)
     return gdk_atom_intern(*t_encoded_type, FALSE);
 }
 
-MCStringRef MCLinuxRawClipboard::CopyTypeForAtom(GdkAtom p_atom)
+OXTStringRef OXTLinuxRawClipboard::CopyTypeForAtom(GdkAtom p_atom)
 {
     // Check for a valid atom
     if (!HasGDK() || p_atom == 0)
@@ -270,15 +270,15 @@ MCStringRef MCLinuxRawClipboard::CopyTypeForAtom(GdkAtom p_atom)
     
     // We just assume that the atom name is UTF-8 encoded - it's not actually
     // specified but no other choices are particularly better...
-    MCStringRef t_type = NULL;
-    MCStringCreateWithBytes((const byte_t*)t_atom_name, strlen(t_atom_name), kMCStringEncodingUTF8, false, t_type);
+    OXTStringRef t_type = NULL;
+    OXTStringCreateWithBytes((const byte_t*)t_atom_name, strlen(t_atom_name), kOXTStringEncodingUTF8, false, t_type);
     
     // Done
     g_free(t_atom_name);
     return t_type;
 }
 
-bool MCLinuxRawClipboard::IsOwned() const
+bool OXTLinuxRawClipboard::IsOwned() const
 {
     // Determining the ownership in GDK isn't reliable so we need to track it
     // ourselves
@@ -311,7 +311,7 @@ static bool SelectionClearFilter(GdkEvent *p_event, void *p_selection)
 }
 #endif
 
-bool MCLinuxRawClipboard::PushUpdates()
+bool OXTLinuxRawClipboard::PushUpdates()
 {
     // Do nothing if there are no changes to push
     if (!m_dirty)
@@ -321,11 +321,11 @@ bool MCLinuxRawClipboard::PushUpdates()
     // Without GDK there is nobody to share the clipboard with.
     //
     // OXT-Beyond: What is dragged belongs to the window that it comes from, which takes
-    // that selection as the drag starts (MCScreenDC::dodragdrop). The helper window took
+    // that selection as the drag starts (OXTScreenDC::dodragdrop). The helper window took
     // it here first. GNOME on Wayland starts a drag for each that takes it while the
     // button is down, and ended only the last of them: what was dropped on one of its
     // own programs did not arrive, and the app waited for the end of that drag for ever.
-    if (HasGDK() && m_selection != MCLinuxGetDragSelection())
+    if (HasGDK() && m_selection != OXTLinuxGetDragSelection())
     {
         // Take ownership of the selection
         if (!gdk_selection_owner_set_for_display(GetDisplay(), GetClipboardWindow(), m_selection, GDK_CURRENT_TIME, TRUE))
@@ -333,7 +333,7 @@ bool MCLinuxRawClipboard::PushUpdates()
         
         // Another program may have had it since we did. If the event that says so
         // is still to be handled, it is about the past now
-        MCScreenDC *dc = (MCScreenDC*)MCscreen;
+        OXTScreenDC *dc = (OXTScreenDC*)OXTscreen;
         GdkEvent *t_event = NULL;
         while (dc->TakeFilteredEvent(SelectionClearFilter, t_event, &m_selection))
             gdk_event_free(t_event);
@@ -354,7 +354,7 @@ bool MCLinuxRawClipboard::PushUpdates()
     return true;
 }
 
-bool MCLinuxRawClipboard::PullUpdates()
+bool OXTLinuxRawClipboard::PullUpdates()
 {
     // If we're still the owner of the clipboard, or nobody else can change it,
     // do nothing
@@ -375,7 +375,7 @@ bool MCLinuxRawClipboard::PullUpdates()
     // Create a new item for the new contents
     m_external_data = true;
     m_slow_owner = false;
-    m_item = new (nothrow) MCLinuxRawClipboardItem(this, m_selection, m_drag_context);
+    m_item = new (nothrow) OXTLinuxRawClipboardItem(this, m_selection, m_drag_context);
     return (m_item != NULL);
 }
 
@@ -397,7 +397,7 @@ static bool ClipboardStoreFilter(GdkEvent *p_event, void *p_dc)
     static GdkAtom s_manager = gdk_atom_intern_static_string("CLIPBOARD_MANAGER");
     static GdkAtom s_save_targets = gdk_atom_intern_static_string("SAVE_TARGETS");
     if (p_event->type == GDK_SELECTION_REQUEST ||
-        static_cast<MCScreenDC*>(p_dc)->IsSelectionTransfer(p_event))
+        static_cast<OXTScreenDC*>(p_dc)->IsSelectionTransfer(p_event))
         return true;
     return p_event->type == GDK_SELECTION_NOTIFY &&
            p_event->selection.selection == s_manager &&
@@ -418,7 +418,7 @@ static gboolean ClipboardStoreTimeout(gpointer)
 }
 #endif
 
-bool MCLinuxRawClipboard::FlushData()
+bool OXTLinuxRawClipboard::FlushData()
 {
 #ifndef _SERVER
     // X11 has no system copy of a selection: its data stays with the
@@ -444,11 +444,11 @@ bool MCLinuxRawClipboard::FlushData()
     // The targets the manager is to save: every representation of the data,
     // but not the special targets (TARGETS, MULTIPLE, TIMESTAMP), which
     // CopyTargets lists last
-    MCAutoDataRef t_targets;
+    OXTAutoDataRef t_targets;
     t_targets.Give(CopyTargets());
     if (*t_targets == NULL)
         return false;
-    uindex_t t_count = MCDataGetLength(*t_targets) / sizeof(gulong);
+    uindex_t t_count = OXTDataGetLength(*t_targets) / sizeof(gulong);
     if (t_count <= 3)
         return false;
     t_count -= 3;
@@ -457,10 +457,10 @@ bool MCLinuxRawClipboard::FlushData()
     // has read the data through selection requests, which this loop answers
     // (the engine's event loop no longer runs).
     // (GTK 2's header takes the list as non-const; it is only read)
-    MCAutoArray<GdkAtom> t_atoms;
+    OXTAutoArray<GdkAtom> t_atoms;
     if (!t_atoms.New(t_count))
         return false;
-    MCMemoryCopy(t_atoms.Ptr(), MCDataGetBytePtr(*t_targets), t_count * sizeof(GdkAtom));
+    OXTMemoryCopy(t_atoms.Ptr(), OXTDataGetBytePtr(*t_targets), t_count * sizeof(GdkAtom));
     gdk_display_store_clipboard(GetDisplay(), GetClipboardWindow(),
                                 GDK_CURRENT_TIME,
                                 t_atoms.Ptr(), t_count);
@@ -469,7 +469,7 @@ bool MCLinuxRawClipboard::FlushData()
     s_clipboard_store_timeout = false;
     guint t_timeout_event = g_timeout_add(kClipboardStoreTimeoutMs, &ClipboardStoreTimeout, NULL);
     
-    MCScreenDC *dc = (MCScreenDC*)MCscreen;
+    OXTScreenDC *dc = (OXTScreenDC*)OXTscreen;
     bool t_saved = false;
     while (!s_clipboard_store_timeout)
     {
@@ -512,12 +512,12 @@ bool MCLinuxRawClipboard::FlushData()
 #endif
 }
 
-void MCLinuxRawClipboard::SetDirty()
+void OXTLinuxRawClipboard::SetDirty()
 {
     m_dirty = true;
 }
 
-void MCLinuxRawClipboard::LostSelection()
+void OXTLinuxRawClipboard::LostSelection()
 {
     // Release the selection data
     if (m_selected_item)
@@ -526,16 +526,16 @@ void MCLinuxRawClipboard::LostSelection()
     m_owned = false;
 }
 
-GdkAtom MCLinuxRawClipboard::GetSelectionAtom() const
+GdkAtom OXTLinuxRawClipboard::GetSelectionAtom() const
 {
     return m_selection;
 }
 
-MCDataRef MCLinuxRawClipboard::CopyTargets() const
+OXTDataRef OXTLinuxRawClipboard::CopyTargets() const
 {
 #ifndef _SERVER
     // Do nothing if we don't have GDK available
-    if (!MCLinuxRawClipboard::HasGDK())
+    if (!OXTLinuxRawClipboard::HasGDK())
         return NULL;
     
     // Check that we actually have an item
@@ -543,49 +543,49 @@ MCDataRef MCLinuxRawClipboard::CopyTargets() const
         return NULL;
     
     // Create a DataRef for the atoms
-    MCAutoDataRef t_data;
-    if (!MCDataCreateMutable(0, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTDataCreateMutable(0, &t_data))
         return NULL;
     
     // Add the representations in the form of atoms
     for (uindex_t i = 0; i < m_selected_item->GetRepresentationCount(); i++)
     {
         // Get this representation
-        const MCLinuxRawClipboardItemRep* t_rep = m_selected_item->FetchRepresentationAtIndex(i);
+        const OXTLinuxRawClipboardItemRep* t_rep = m_selected_item->FetchRepresentationAtIndex(i);
         
         // Add it to the data. Note that GDK expects 32-bit atoms to be in the
         // form of gulong, even when sizeof(gulong) > sizeof(uint32_t).
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(t_rep->CopyTypeString());
         gulong t_atom = gulong(CopyAtomForType(*t_type));
-        MCDataAppendBytes(*t_data, (const byte_t*)&t_atom, sizeof(t_atom));
+        OXTDataAppendBytes(*t_data, (const byte_t*)&t_atom, sizeof(t_atom));
     }
     
     // Add some special targets to the list too
     gulong t_targets = gulong(gdk_atom_intern_static_string("TARGETS"));
     gulong t_multiple = gulong(gdk_atom_intern_static_string("MULTIPLE"));
     gulong t_timestamp = gulong(gdk_atom_intern_static_string("TIMESTAMP"));
-    MCDataAppendBytes(*t_data, (const byte_t*)&t_targets, sizeof(t_targets));
-    MCDataAppendBytes(*t_data, (const byte_t*)&t_multiple, sizeof(t_multiple));
-    MCDataAppendBytes(*t_data, (const byte_t*)&t_timestamp, sizeof(t_timestamp));
+    OXTDataAppendBytes(*t_data, (const byte_t*)&t_targets, sizeof(t_targets));
+    OXTDataAppendBytes(*t_data, (const byte_t*)&t_multiple, sizeof(t_multiple));
+    OXTDataAppendBytes(*t_data, (const byte_t*)&t_timestamp, sizeof(t_timestamp));
     
     // Done
-    return MCValueRetain(*t_data);
+    return OXTValueRetain(*t_data);
 #else
     return NULL;
 #endif
 }
 
-GdkDisplay* MCLinuxRawClipboard::GetDisplay()
+GdkDisplay* OXTLinuxRawClipboard::GetDisplay()
 {
 #ifndef _SERVER
-    return MCLinuxGetDisplay();
+    return OXTLinuxGetDisplay();
 #else
     return NULL;
 #endif
 }
 
-GdkWindow* MCLinuxRawClipboard::GetClipboardWindow() const
+GdkWindow* OXTLinuxRawClipboard::GetClipboardWindow() const
 {
     // Use the custom window, if specified
     if (m_window)
@@ -601,7 +601,7 @@ GdkWindow* MCLinuxRawClipboard::GetClipboardWindow() const
     return s_clipboard_window;
 }
 
-GdkWindow* MCLinuxRawClipboard::CreateHelperWindow()
+GdkWindow* OXTLinuxRawClipboard::CreateHelperWindow()
 {
     // Attributes for the window
     GdkWindowAttr t_attributes;
@@ -615,17 +615,17 @@ GdkWindow* MCLinuxRawClipboard::CreateHelperWindow()
     return gdk_window_new(NULL, &t_attributes, GDK_WA_TITLE);
 }
 
-void MCLinuxRawClipboard::SetClipboardWindow(GdkWindow* p_window)
+void OXTLinuxRawClipboard::SetClipboardWindow(GdkWindow* p_window)
 {
     m_window = p_window;
 }
 
-void MCLinuxRawClipboard::SetDragContext(GdkDragContext* p_context)
+void OXTLinuxRawClipboard::SetDragContext(GdkDragContext* p_context)
 {
     m_drag_context = p_context;
 }
 
-bool MCLinuxRawClipboard::HasGDK()
+bool OXTLinuxRawClipboard::HasGDK()
 {
 #ifndef _SERVER
     // Only try to initialise GDK once
@@ -634,11 +634,11 @@ bool MCLinuxRawClipboard::HasGDK()
     if (!s_try_gdk)
     {
         s_try_gdk = true;
-        s_has_gdk = MCStartupHasUI() && initialise_weak_link_X11()
+        s_has_gdk = OXTStartupHasUI() && initialise_weak_link_X11()
             && initialise_weak_link_gobject()
             && initialise_weak_link_gdk();
         if (s_has_gdk)
-            MCLinuxInitGDK();
+            OXTLinuxInitGDK();
     }
     return s_has_gdk;
 #else
@@ -647,8 +647,8 @@ bool MCLinuxRawClipboard::HasGDK()
 }
 
 
-MCLinuxRawClipboardItem::MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_clipboard) :
-  MCRawClipboardItem(),
+OXTLinuxRawClipboardItem::OXTLinuxRawClipboardItem(OXTLinuxRawClipboard* p_clipboard) :
+  OXTRawClipboardItem(),
   m_clipboard(p_clipboard),
   m_data_is_external(false),
   m_reps_are_listed(true),
@@ -657,8 +657,8 @@ MCLinuxRawClipboardItem::MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_clipboar
     ;
 }
 
-MCLinuxRawClipboardItem::MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_clipboard, GdkAtom p_selection, GdkDragContext* p_drag_context) :
-  MCRawClipboardItem(),
+OXTLinuxRawClipboardItem::OXTLinuxRawClipboardItem(OXTLinuxRawClipboard* p_clipboard, GdkAtom p_selection, GdkDragContext* p_drag_context) :
+  OXTRawClipboardItem(),
   m_clipboard(p_clipboard),
   m_data_is_external(true),
   m_reps_are_listed(false),
@@ -671,7 +671,7 @@ MCLinuxRawClipboardItem::MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_clipboar
         FetchExternalRepresentations(p_drag_context);
 }
 
-MCLinuxRawClipboardItem::~MCLinuxRawClipboardItem()
+OXTLinuxRawClipboardItem::~OXTLinuxRawClipboardItem()
 {
     // Delete all of the cached representations
     for (uindex_t i = 0; i < m_reps.Size(); i++)
@@ -679,13 +679,13 @@ MCLinuxRawClipboardItem::~MCLinuxRawClipboardItem()
 }
 
 
-uindex_t MCLinuxRawClipboardItem::GetRepresentationCount() const
+uindex_t OXTLinuxRawClipboardItem::GetRepresentationCount() const
 {
     FetchExternalRepresentations(NULL);
     return m_reps.Size();
 }
 
-const MCLinuxRawClipboardItemRep* MCLinuxRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
+const OXTLinuxRawClipboardItemRep* OXTLinuxRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
 {
     // Is the index valid?
     if (p_index >= GetRepresentationCount())
@@ -694,7 +694,7 @@ const MCLinuxRawClipboardItemRep* MCLinuxRawClipboardItem::FetchRepresentationAt
     return m_reps[p_index];
 }
 
-bool MCLinuxRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_bytes)
+bool OXTLinuxRawClipboardItem::AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes)
 {
     // Fail if this is externally-provided data
     if (m_data_is_external)
@@ -704,13 +704,13 @@ bool MCLinuxRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_
     m_clipboard->SetDirty();
     
     // Look for an existing representation with this type
-    MCLinuxRawClipboardItemRep* t_rep = NULL;
+    OXTLinuxRawClipboardItemRep* t_rep = NULL;
     for (uindex_t i = 0; i < GetRepresentationCount(); i++)
     {
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(m_reps[i]->CopyTypeString());
         if (t_type.IsSet() &&
-            MCStringIsEqualTo(*t_type, p_type, kMCStringOptionCompareExact))
+            OXTStringIsEqualTo(*t_type, p_type, kOXTStringOptionCompareExact))
         {
             // This is the rep we're looking for. Updates it.
             t_rep = m_reps[i];
@@ -728,7 +728,7 @@ bool MCLinuxRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_
             return false;
         
         // Allocate a new representation object.
-        m_reps[t_index] = t_rep = new (nothrow) MCLinuxRawClipboardItemRep(p_type, p_bytes);
+        m_reps[t_index] = t_rep = new (nothrow) OXTLinuxRawClipboardItemRep(p_type, p_bytes);
     }
     
     // If we still have no rep, something went wrong
@@ -738,45 +738,45 @@ bool MCLinuxRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_
     // Various built-in formats may be offered under multiple MIME-types. This
     // duplication is based on the keys provided by LibreOffice and is done so
     // that the largest number of apps will understand the clipboard data.
-    if (MCStringIsEqualToCString(p_type, "text/rtf", kMCStringOptionCompareExact))
+    if (OXTStringIsEqualToCString(p_type, "text/rtf", kOXTStringOptionCompareExact))
     {
-        AddRepresentation(MCSTR("application/rtf"), p_bytes);
-        AddRepresentation(MCSTR("text/richtext"), p_bytes);
+        AddRepresentation(OXTSTR("application/rtf"), p_bytes);
+        AddRepresentation(OXTSTR("text/richtext"), p_bytes);
     }
-    else if (MCStringIsEqualToCString(p_type, "UTF8_STRING", kMCStringOptionCompareExact))
+    else if (OXTStringIsEqualToCString(p_type, "UTF8_STRING", kOXTStringOptionCompareExact))
     {
-        AddRepresentation(MCSTR("UTF-8"), p_bytes);
-        AddRepresentation(MCSTR("text/plain;charset=utf-8"), p_bytes);
-        AddRepresentation(MCSTR("text/plain;charset=UTF-8"), p_bytes);
+        AddRepresentation(OXTSTR("UTF-8"), p_bytes);
+        AddRepresentation(OXTSTR("text/plain;charset=utf-8"), p_bytes);
+        AddRepresentation(OXTSTR("text/plain;charset=UTF-8"), p_bytes);
     }
-    else if (MCStringIsEqualToCString(p_type, "STRING", kMCStringOptionCompareExact))
+    else if (OXTStringIsEqualToCString(p_type, "STRING", kOXTStringOptionCompareExact))
     {
-        AddRepresentation(MCSTR("TEXT"), p_bytes);
-        AddRepresentation(MCSTR("text/plain"), p_bytes);
+        AddRepresentation(OXTSTR("TEXT"), p_bytes);
+        AddRepresentation(OXTSTR("text/plain"), p_bytes);
     }
-    else if (MCStringIsEqualToCString(p_type, "text/uri-list", kMCStringOptionCompareExact))
+    else if (OXTStringIsEqualToCString(p_type, "text/uri-list", kOXTStringOptionCompareExact))
     {
         // Various GNOME and KDE file managers don't like copying file lists
         // without also specifying some special MIME types.
-        MCAutoDataRef t_copy_list;
-        if (!MCClipboardURIListToCopiedFiles(p_bytes, &t_copy_list))
+        OXTAutoDataRef t_copy_list;
+        if (!OXTClipboardURIListToCopiedFiles(p_bytes, &t_copy_list))
             return false;
-        AddRepresentation(MCSTR("x-special/gnome-copied-files"), *t_copy_list);
-        AddRepresentation(MCSTR("application/x-kde-cutselection"), *t_copy_list);
+        AddRepresentation(OXTSTR("x-special/gnome-copied-files"), *t_copy_list);
+        AddRepresentation(OXTSTR("application/x-kde-cutselection"), *t_copy_list);
     }
     
     // All done
     return true;
 }
 
-bool MCLinuxRawClipboardItem::AddRepresentation(MCStringRef p_type, render_callback_t p_callback, void* p_context)
+bool OXTLinuxRawClipboardItem::AddRepresentation(OXTStringRef p_type, render_callback_t p_callback, void* p_context)
 {
     return false;
 }
 
 #ifndef _SERVER
 // The conversion request that a SelectionNotify must answer to end the wait
-struct MCLinuxSelectionRequest
+struct OXTLinuxSelectionRequest
 {
     GdkWindow *window;
     GdkAtom selection;
@@ -820,8 +820,8 @@ static bool SelectionNotifyFilter(GdkEvent *t_event, void *p_context)
     // (another target, say), or that representation would get the data that
     // was meant for the previous one. A stale reply stays on the event queue
     // and is ignored when the event loop dispatches it.
-    const MCLinuxSelectionRequest *t_request =
-        static_cast<const MCLinuxSelectionRequest *>(p_context);
+    const OXTLinuxSelectionRequest *t_request =
+        static_cast<const OXTLinuxSelectionRequest *>(p_context);
     return t_event->selection.window == t_request->window &&
            t_event->selection.selection == t_request->selection &&
            IsReplyForTarget(t_event->selection.target, t_request->target);
@@ -830,8 +830,8 @@ static bool SelectionNotifyFilter(GdkEvent *t_event, void *p_context)
 static bool SelectionPieceFilter(GdkEvent *t_event, void *p_context)
 {
     // The property has been given a piece of the data, or has been deleted
-    const MCLinuxSelectionRequest *t_request =
-        static_cast<const MCLinuxSelectionRequest *>(p_context);
+    const OXTLinuxSelectionRequest *t_request =
+        static_cast<const OXTLinuxSelectionRequest *>(p_context);
     return t_event->type == GDK_PROPERTY_NOTIFY &&
            t_event->property.window == t_request->window &&
            t_event->property.atom == SelectionProperty();
@@ -877,7 +877,7 @@ static gboolean SelectionNotifyTimeout(gpointer)
 
 // Waits for an event of the transfer of p_request that p_filter takes. Returns
 // a copy of it, or NULL if there was none in p_timeout milliseconds.
-static GdkEvent *WaitForSelectionEvent(bool (*p_filter)(GdkEvent*, void*), MCLinuxSelectionRequest& p_request, uint32_t p_timeout)
+static GdkEvent *WaitForSelectionEvent(bool (*p_filter)(GdkEvent*, void*), OXTLinuxSelectionRequest& p_request, uint32_t p_timeout)
 {
     // Add a timeout that will be triggered if there is no reply
     guint t_timeout_event;
@@ -885,7 +885,7 @@ static GdkEvent *WaitForSelectionEvent(bool (*p_filter)(GdkEvent*, void*), MCLin
     t_timeout_event = g_timeout_add(p_timeout, &SelectionNotifyTimeout, NULL);
     
     // Loop until an event for this request is received
-    MCScreenDC *dc = (MCScreenDC*)MCscreen;
+    OXTScreenDC *dc = (OXTScreenDC*)OXTscreen;
     GdkEvent *t_event = NULL;
     while (!dc->GetFilteredEvent(p_filter, t_event, &p_request, true))
     {
@@ -903,18 +903,18 @@ static GdkEvent *WaitForSelectionEvent(bool (*p_filter)(GdkEvent*, void*), MCLin
 
 // Takes what is in the property out of it: its owner sees that it has gone, and
 // what a request finds there later is the answer to that request.
-static MCDataRef TakeSelectionProperty(GdkWindow *p_window, GdkAtom& r_type)
+static OXTDataRef TakeSelectionProperty(GdkWindow *p_window, GdkAtom& r_type)
 {
     guchar *t_bytes = NULL;
     r_type = GDK_NONE;
     gint t_format = 0;
     gint t_length = gdk_selection_property_get(p_window, &t_bytes, &r_type, &t_format);
     
-    MCDataRef t_data = NULL;
+    OXTDataRef t_data = NULL;
     if (r_type != GDK_NONE)
     {
         gdk_property_delete(p_window, SelectionProperty());
-        MCDataCreateWithBytes(t_bytes, t_length, t_data);
+        OXTDataCreateWithBytes(t_bytes, t_length, t_data);
     }
     g_free(t_bytes);
     return t_data;
@@ -923,9 +923,9 @@ static MCDataRef TakeSelectionProperty(GdkWindow *p_window, GdkAtom& r_type)
 // Asks the owner of p_selection for p_target and waits for the data. Returns
 // NULL if there is none: the owner refused, or did not answer in p_timeout
 // milliseconds, which r_timed_out says.
-static MCDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, GdkAtom p_target, uint32_t p_timeout, GdkAtom& r_type, bool& r_timed_out)
+static OXTDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, GdkAtom p_target, uint32_t p_timeout, GdkAtom& r_type, bool& r_timed_out)
 {
-    MCLinuxSelectionRequest t_request;
+    OXTLinuxSelectionRequest t_request;
     t_request.window = p_window;
     t_request.selection = p_selection;
     t_request.target = p_target;
@@ -934,7 +934,7 @@ static MCDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, 
     
     // The SelectionNotify event tells us that the data is ready, or that the
     // owner refused
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
     GdkEvent *t_event = WaitForSelectionEvent(SelectionNotifyFilter, t_request, p_timeout);
     while (true)
     {
@@ -967,8 +967,8 @@ static MCDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, 
     if (*t_data == NULL || r_type != s_incr)
         return t_data.Take();
     
-    MCAutoDataRef t_whole;
-    if (!MCDataCreateMutable(0, &t_whole))
+    OXTAutoDataRef t_whole;
+    if (!OXTDataCreateMutable(0, &t_whole))
         return NULL;
     while (true)
     {
@@ -983,16 +983,16 @@ static MCDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, 
         
         // There is no property if the event was about one that has been taken
         // out by now
-        MCAutoDataRef t_piece;
+        OXTAutoDataRef t_piece;
         t_piece.Give(TakeSelectionProperty(p_window, r_type));
         if (r_type == GDK_NONE)
             continue;
         if (*t_piece == NULL)
             return NULL;
         
-        if (MCDataGetLength(*t_piece) == 0)
+        if (OXTDataGetLength(*t_piece) == 0)
             break;
-        if (!MCDataAppend(*t_whole, *t_piece))
+        if (!OXTDataAppend(*t_whole, *t_piece))
             return NULL;
     }
     
@@ -1004,18 +1004,18 @@ static MCDataRef FetchSelectionTarget(GdkWindow *p_window, GdkAtom p_selection, 
 // Whether a target asks the owner to do something instead of asking for data:
 // xsel forgets what it holds when it is asked for DELETE, and MULTIPLE has its
 // owner convert what the property names (ICCCM 2.6.2 and 2.6.3)
-static bool IsSideEffectTarget(MCStringRef p_type)
+static bool IsSideEffectTarget(OXTStringRef p_type)
 {
     static const char * const s_targets[] =
         { "DELETE", "INSERT_SELECTION", "INSERT_PROPERTY", "MULTIPLE", "SAVE_TARGETS" };
     for (size_t i = 0; i < sizeof(s_targets) / sizeof(s_targets[0]); i++)
-        if (MCStringIsEqualToCString(p_type, s_targets[i], kMCStringOptionCompareExact))
+        if (OXTStringIsEqualToCString(p_type, s_targets[i], kOXTStringOptionCompareExact))
             return true;
     return false;
 }
 #endif
 
-GdkWindow *MCLinuxRawClipboard::GetRequestWindow() const
+GdkWindow *OXTLinuxRawClipboard::GetRequestWindow() const
 {
     // In a drag the window that it is over asks: some sources get confused when
     // another one does
@@ -1027,7 +1027,7 @@ GdkWindow *MCLinuxRawClipboard::GetRequestWindow() const
     return s_request_window;
 }
 
-MCDataRef MCLinuxRawClipboard::FetchExternalData(MCStringRef p_type, GdkAtom p_target)
+OXTDataRef OXTLinuxRawClipboard::FetchExternalData(OXTStringRef p_type, GdkAtom p_target)
 {
 #ifndef _SERVER
     if (!HasGDK() || IsSideEffectTarget(p_type))
@@ -1036,11 +1036,11 @@ MCDataRef MCLinuxRawClipboard::FetchExternalData(MCStringRef p_type, GdkAtom p_t
     // An owner that has kept us waiting once does not get as long again
     bool t_wanted = false;
     for (size_t i = 0; !m_slow_owner && !t_wanted && i < sizeof(s_formats) / sizeof(s_formats[0]); i++)
-        t_wanted = s_formats[i] != NULL && MCStringIsEqualToCString(p_type, s_formats[i], kMCStringOptionCompareExact);
+        t_wanted = s_formats[i] != NULL && OXTStringIsEqualToCString(p_type, s_formats[i], kOXTStringOptionCompareExact);
     
     GdkAtom t_type;
     bool t_timed_out;
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
     t_data.Give(FetchSelectionTarget(GetRequestWindow(), m_selection, p_target,
                                      SelectionReplyTimeoutMs(m_selection, t_wanted), t_type, t_timed_out));
     if (t_timed_out)
@@ -1059,7 +1059,7 @@ MCDataRef MCLinuxRawClipboard::FetchExternalData(MCStringRef p_type, GdkAtom p_t
 #endif
 }
 
-void MCLinuxRawClipboard::KeepContents()
+void OXTLinuxRawClipboard::KeepContents()
 {
     // What this program put there is here already
     if (m_item == NULL || !m_external_data)
@@ -1069,12 +1069,12 @@ void MCLinuxRawClipboard::KeepContents()
     // something, so have all of it now
     for (uindex_t i = 0; i < m_item->GetRepresentationCount(); i++)
     {
-        MCAutoDataRef t_data;
+        OXTAutoDataRef t_data;
         t_data.Give(m_item->FetchRepresentationAtIndex(i)->CopyData());
     }
 }
 
-void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_drag_context) const
+void OXTLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_drag_context) const
 {
 #ifndef _SERVER
     // Do nothing if this has already been done, or the data is our own
@@ -1093,7 +1093,7 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
             m_reps.Extend(t_index + 1);
             
             // Add the new representation
-            m_reps[t_index] = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_targets->data);
+            m_reps[t_index] = new (nothrow) OXTLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_targets->data);
             
             // Next item on the target list
             t_targets = t_targets->next;
@@ -1105,7 +1105,7 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
         // Request the list of targets that the selection can supply
         GdkAtom t_type;
         bool t_timed_out;
-        MCAutoDataRef t_targets;
+        OXTAutoDataRef t_targets;
         t_targets.Give(FetchSelectionTarget(m_clipboard->GetRequestWindow(),
                                             m_clipboard->GetSelectionAtom(),
                                             gdk_atom_intern_static_string("TARGETS"),
@@ -1122,8 +1122,8 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
         // OXT-Beyond: all of them count. The last was left out here, for an
         // extra byte that GDK allocates but does not count. Text that was
         // copied with xclip could not be pasted: it offers nothing else.
-        const gulong *t_atoms = reinterpret_cast<const gulong*>(MCDataGetBytePtr(*t_targets));
-        uindex_t t_atom_count = MCDataGetLength(*t_targets) / sizeof(gulong);
+        const gulong *t_atoms = reinterpret_cast<const gulong*>(OXTDataGetBytePtr(*t_targets));
+        uindex_t t_atom_count = OXTDataGetLength(*t_targets) / sizeof(gulong);
         
         // Allocate each of the representations
         for (uindex_t i = 0; i < t_atom_count; i++)
@@ -1139,7 +1139,7 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
                 break;
             
             // Add the representation
-            m_reps[t_index] = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_atom);
+            m_reps[t_index] = new (nothrow) OXTLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_atom);
         }
     }
     
@@ -1151,34 +1151,34 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
 }
 
 #ifndef _SERVER
-void MCLinuxRawClipboardItem::ListTextByName() const
+void OXTLinuxRawClipboardItem::ListTextByName() const
 {
     GdkAtom t_text = GDK_NONE;
     for (uindex_t i = 0; i < m_reps.Size(); i++)
     {
         if (m_reps[i] == NULL || !m_reps[i]->m_type.IsSet())
             continue;
-        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "UTF8_STRING", kMCStringOptionCompareExact))
+        if (OXTStringIsEqualToCString(*m_reps[i]->m_type, "UTF8_STRING", kOXTStringOptionCompareExact))
             return;
-        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "text/plain;charset=utf-8", kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualToCString(*m_reps[i]->m_type, "text/plain;charset=utf-8", kOXTStringOptionCompareCaseless))
             t_text = m_reps[i]->m_atom;
     }
     if (t_text == GDK_NONE)
         return;
     
     // (it is asked for by the name that its owner knows)
-    MCLinuxRawClipboardItemRep *t_rep = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, t_text);
+    OXTLinuxRawClipboardItemRep *t_rep = new (nothrow) OXTLinuxRawClipboardItemRep(m_clipboard, t_text);
     if (t_rep == NULL)
         return;
-    t_rep->m_type.Reset(MCSTR("UTF8_STRING"));
+    t_rep->m_type.Reset(OXTSTR("UTF8_STRING"));
     if (!m_reps.Push(t_rep))
         delete t_rep;
 }
 #endif
 
 
-MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCLinuxRawClipboard* p_clipboard, GdkAtom p_atom) :
-  MCRawClipboardItemRep(),
+OXTLinuxRawClipboardItemRep::OXTLinuxRawClipboardItemRep(OXTLinuxRawClipboard* p_clipboard, GdkAtom p_atom) :
+  OXTRawClipboardItemRep(),
   m_type(NULL),
   m_bytes(NULL),
   m_source(NULL),
@@ -1186,20 +1186,20 @@ MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCLinuxRawClipboard* p_cl
 {
 #ifndef _SERVER
     // Do nothing if we don't have GDK available
-    if (!MCLinuxRawClipboard::HasGDK())
+    if (!OXTLinuxRawClipboard::HasGDK())
         return;
     
     // Fetch the type name for this representation
-    m_type.Give(MCLinuxRawClipboard::CopyTypeForAtom(p_atom));
-    MCAssert(*m_type != NULL);
+    m_type.Give(OXTLinuxRawClipboard::CopyTypeForAtom(p_atom));
+    OXTAssert(*m_type != NULL);
     
     // The data for this representation is requested when it is wanted
     m_source = p_clipboard;
 #endif
 }
 
-MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCStringRef p_type, MCDataRef p_bytes) :
-  MCRawClipboardItemRep(),
+OXTLinuxRawClipboardItemRep::OXTLinuxRawClipboardItemRep(OXTStringRef p_type, OXTDataRef p_bytes) :
+  OXTRawClipboardItemRep(),
   m_type(p_type),
   m_bytes(p_bytes),
   m_source(NULL),
@@ -1208,18 +1208,18 @@ MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCStringRef p_type, MCDat
     ;
 }
 
-MCLinuxRawClipboardItemRep::~MCLinuxRawClipboardItemRep()
+OXTLinuxRawClipboardItemRep::~OXTLinuxRawClipboardItemRep()
 {
     ;
 }
 
 
-MCStringRef MCLinuxRawClipboardItemRep::CopyTypeString() const
+OXTStringRef OXTLinuxRawClipboardItemRep::CopyTypeString() const
 {
-    return MCValueRetain(*m_type);
+    return OXTValueRetain(*m_type);
 }
 
-MCDataRef MCLinuxRawClipboardItemRep::CopyData() const
+OXTDataRef OXTLinuxRawClipboardItemRep::CopyData() const
 {
 #ifndef _SERVER
     // OXT-Beyond: another program is asked for the data now, and only for this
@@ -1230,9 +1230,9 @@ MCDataRef MCLinuxRawClipboardItemRep::CopyData() const
     {
         m_bytes.Give(m_source->FetchExternalData(*m_type, m_atom));
         if (*m_bytes == NULL)
-            m_bytes = kMCEmptyData;
+            m_bytes = kOXTEmptyData;
         m_source = NULL;
     }
 #endif
-    return MCValueRetain(*m_bytes);
+    return OXTValueRetain(*m_bytes);
 }

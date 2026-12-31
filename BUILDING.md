@@ -1652,7 +1652,7 @@ so on the others too; each has a list of its own files besides. The folder to
 name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS and
 `build-emscripten/livecode` for the web, which also needs
 `--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it needs
-instead of asking for it: the sockets are given an `MCScriptHost`, which waits,
+instead of asking for it: the sockets are given an `OXTScriptHost`, which waits,
 sends messages to scripts and holds the result of a command, and a test gives
 them one of its own. `update` writes the list again when a file has come free,
 or when one has to need more. That is a decision, so explain it in the pull
@@ -2028,7 +2028,7 @@ steps as on the other emulators.
 
 The Android engine starts once in its process. Started a second time
 there, it opens stdin, stdout and stderr again
-(`MCAndroidSystem::Initialize`, `fdopen`), which the first start's
+(`OXTAndroidSystem::Initialize`, `fdopen`), which the first start's
 streams still hold, and Android 11 and newer stop an app that targets
 API 30 or newer for it (fdsan: "fd 0 is owned by FILE*"). Android makes
 the app's activity again in the same process for a configuration change
@@ -2125,7 +2125,7 @@ where `<runtime>` is the runtimes asset's `Runtime/Android` folder.
   `native` method has its `Java_*` function in each architecture's
   engine and every such function a method (`UNEXPORTED` names the methods
   9.6.3 declared and never implemented); every call the engine's C++
-  makes into Java (`MCAndroid*Call` with its signature letters, and
+  makes into Java (`OXTAndroid*Call` with its signature letters, and
   `GetMethodID`) finds its method with that signature in the jar or in
   Android's classes (`KNOWN_CALLS` names the calls that never found one,
   in 9.6.3's jar too); every LCB binding to `com.runrev` classes; every
@@ -2137,7 +2137,7 @@ where `<runtime>` is the runtimes asset's `Runtime/Android` folder.
   engine draws with. One jar serves both engines: 9.6.3's draws with
   OpenGL ES 1 and calls `start()`, which makes the context it always
   had; an engine built from this tree draws with OpenGL ES 3 and calls
-  `startGLES(3)` (`kMCAndroidOpenGLESVersion` in `mblandroiddc.cpp`). The
+  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in `mblandroiddc.cpp`). The
   workflow runs it on the release's jar as well, so that each statement
   is known to hold of the jar that ships.
 - `rules` checks what Android asks of the code: today, that every
@@ -3893,6 +3893,12 @@ new version, both sides have changed `ide/.version`, so the script stops
 on that conflict; settle it by keeping Experimental's version until
 Experimental releases one based on Beyond's new version.
 
+The names of the engine's functions and classes begin with `MC` in
+OXT-Beyond and with `OXT` here. The script merges as if they did not
+differ; for a merge by hand use
+`python3 tools/rename_engine_names.py --merge COMMIT` instead of
+`git merge` ([the engine's names](docs/development/engine-names.md)).
+
 A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
 keeping both sides' entries, sorted, when every line of it is a test and
 no test has a different line on each side. Any other conflict stops the
@@ -4252,7 +4258,7 @@ middle of what GTK 2 gave it, and smaller in a slider that is lower than
 that, where GTK 2's engine cuts its bottom off. An external that uses GTK 2
 itself does not work in the GTK 3 engine, because one process cannot have
 both: the first widget it made would stop the engine for good. So the engine
-does not take a library that needs GTK 2 (`MCLinuxLibraryUnfit` in
+does not take a library that needs GTK 2 (`OXTLinuxLibraryUnfit` in
 [`lnxmisc.cpp`](engine/src/lnxmisc.cpp)), and says so: on stderr, and in the
 error of an extension that is bound to one. The browsers run in processes
 of their own, and work in either.
@@ -4484,7 +4490,7 @@ OpenSSL is linked into the web engine too, for `encrypt`, `decrypt` and
 without what a browser cannot do and what the engine does not use there
 ([`prebuilt/scripts/build-openssl.sh`](prebuilt/scripts/build-openssl.sh)),
 and the web engine has OpenSSL's ciphers without the sockets that SSL
-secures (`MCSSL_CRYPTO` in
+secures (`OXTSSL_CRYPTO` in
 [`engine/src/sysdefs.h`](engine/src/sysdefs.h)).
 
 It is built on Linux by
@@ -4740,7 +4746,7 @@ pages read-only whole, so the first write to what shares them crashes);
 only Android's own system libraries needed (never `libc++_shared.so`);
 API 21 in the note the NDK writes; and in the engine, the `.project`
 section that the builder writes the stack into, last in memory and at the
-end of the last LOAD segment (as `MCDeployToELF` in
+end of the last LOAD segment (as `OXTDeployToELF` in
 `engine/src/deploy_linux.cpp` requires), and `JNI_OnLoad`. `android_java.py
 jni` checks the engine against the Java layer built with it.
 
@@ -4815,7 +4821,7 @@ the engine, let go on to finish as Android destroys the activity, yields
 to Android's thread again before it has finished: `doDestroy` (in
 `engine/src/mblandroiddc.cpp`) lets it go on until it has, where it
 once joined the engine thread at once and both waited for good. The
-script's wait then ends at once (`MCScreenDC::wait`, with "wait:
+script's wait then ends at once (`OXTScreenDC::wait`, with "wait:
 aborted"), and the check fails a process that held Android's thread for
 more than 5 seconds as its activity went (from its stop to the activity
 made again, by the events buffer): the engine once waited out the wait

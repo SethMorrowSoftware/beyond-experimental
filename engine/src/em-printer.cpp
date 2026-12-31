@@ -66,55 +66,55 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <vector>
 
 /* These functions are implemented in JavaScript (em-printer.js) */
-extern "C" bool MCEmscriptenPrinterUsesLetter(void);
-extern "C" uint32_t MCEmscriptenPrintJobBegin(const unichar_t *p_title, size_t p_title_length);
-extern "C" bool MCEmscriptenPrintJobAddPage(uint32_t p_job, const uint8_t *p_rgba, uint32_t p_width, uint32_t p_height, double p_width_pt, double p_height_pt);
-extern "C" void MCEmscriptenPrintJobEnd(uint32_t p_job);
-extern "C" bool MCEmscriptenPrintJobIsPrinting(uint32_t p_job);
-extern "C" bool MCEmscriptenPrintJobFailed(uint32_t p_job);
-extern "C" void MCEmscriptenPrintJobRelease(uint32_t p_job);
+extern "C" bool OXTEmscriptenPrinterUsesLetter(void);
+extern "C" uint32_t OXTEmscriptenPrintJobBegin(const unichar_t *p_title, size_t p_title_length);
+extern "C" bool OXTEmscriptenPrintJobAddPage(uint32_t p_job, const uint8_t *p_rgba, uint32_t p_width, uint32_t p_height, double p_width_pt, double p_height_pt);
+extern "C" void OXTEmscriptenPrintJobEnd(uint32_t p_job);
+extern "C" bool OXTEmscriptenPrintJobIsPrinting(uint32_t p_job);
+extern "C" bool OXTEmscriptenPrintJobFailed(uint32_t p_job);
+extern "C" void OXTEmscriptenPrintJobRelease(uint32_t p_job);
 
 /* A page's picture has 300 dots an inch, unless that is more pixels than
  * a browser's canvas can have (Safari's limit is 16.7 million), so paper
  * bigger than 11 by 17 inches gets fewer */
-static const double kMCEmscriptenPrintResolution = 300.0;
-static const double kMCEmscriptenPrintMaxPixels = 16000000.0;
-static const double kMCEmscriptenPrintMaxSide = 16384.0;
+static const double kOXTEmscriptenPrintResolution = 300.0;
+static const double kOXTEmscriptenPrintMaxPixels = 16000000.0;
+static const double kOXTEmscriptenPrintMaxSide = 16384.0;
 
 /* A4 paper, in points (the default paper, unless the browser's language is
  * of a country that uses US Letter) */
-static const int32_t kMCEmscriptenPrintA4Width = 595;
-static const int32_t kMCEmscriptenPrintA4Height = 842;
+static const int32_t kOXTEmscriptenPrintA4Width = 595;
+static const int32_t kOXTEmscriptenPrintA4Height = 842;
 
 /* ================================================================
  * The printer's device: a print job
  * ================================================================ */
 
-class MCEmscriptenPrinterDevice: public MCPrinterDevice
+class OXTEmscriptenPrinterDevice: public OXTPrinterDevice
 {
 public:
-	MCEmscriptenPrinterDevice(MCPrinter *p_printer);
-	virtual ~MCEmscriptenPrinterDevice(void);
+	OXTEmscriptenPrinterDevice(OXTPrinter *p_printer);
+	virtual ~OXTEmscriptenPrinterDevice(void);
 
 	/* Starts the job: with <p_pdf_path> nil, the browser prints its pages,
 	 * or else they go to that file as a PDF, with <p_pdf_info> */
-	MCPrinterResult Start(MCStringRef p_title, MCStringRef p_pdf_path, MCArrayRef p_pdf_info);
+	OXTPrinterResult Start(OXTStringRef p_title, OXTStringRef p_pdf_path, OXTArrayRef p_pdf_info);
 
 	/* Ends the job: the browser prints its pages, or the PDF is written */
-	MCPrinterResult Finish(void);
+	OXTPrinterResult Finish(void);
 
 	virtual const char *Error(void) const;
-	virtual MCPrinterResult Cancel(void);
-	virtual MCPrinterResult Show(void);
-	virtual MCPrinterResult Begin(const MCPrinterRectangle &p_src_rect, const MCPrinterRectangle &p_dst_rect, MCContext *&r_context);
-	virtual MCPrinterResult End(MCContext *p_context);
-	virtual MCPrinterResult Anchor(const char *p_name, double p_x, double p_y);
-	virtual MCPrinterResult Link(const char *p_destination, const MCPrinterRectangle &p_area, MCPrinterLinkType p_type);
-	virtual MCPrinterResult Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed);
+	virtual OXTPrinterResult Cancel(void);
+	virtual OXTPrinterResult Show(void);
+	virtual OXTPrinterResult Begin(const OXTPrinterRectangle &p_src_rect, const OXTPrinterRectangle &p_dst_rect, OXTContext *&r_context);
+	virtual OXTPrinterResult End(OXTContext *p_context);
+	virtual OXTPrinterResult Anchor(const char *p_name, double p_x, double p_y);
+	virtual OXTPrinterResult Link(const char *p_destination, const OXTPrinterRectangle &p_area, OXTPrinterLinkType p_type);
+	virtual OXTPrinterResult Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed);
 
 private:
-	MCPrinterResult GetState(void) const;
-	MCPrinterResult Fail(void);
+	OXTPrinterResult GetState(void) const;
+	OXTPrinterResult Fail(void);
 
 	bool StartPage(void);
 	bool EndPage(void);
@@ -125,13 +125,13 @@ private:
 	double PageX(double p_x) const;
 	double PageY(double p_y) const;
 
-	MCPrinter *m_printer;
+	OXTPrinter *m_printer;
 
 	/* The browser's job, or the PDF */
 	uint32_t m_job;
-	MCEmscriptenPDFWriter *m_pdf;
-	MCStringRef m_pdf_path;
-	MCArrayRef m_pdf_info;
+	OXTEmscriptenPDFWriter *m_pdf;
+	OXTStringRef m_pdf_path;
+	OXTArrayRef m_pdf_info;
 
 	bool m_cancelled;
 	bool m_failed;
@@ -141,13 +141,13 @@ private:
 	uint8_t *m_page_pixels;
 	uint32_t m_page_width;
 	uint32_t m_page_height;
-	MCGContextRef m_page_context;
+	OXTGContextRef m_page_context;
 	double m_page_width_pt;
 	double m_page_height_pt;
 	double m_page_scale;
 };
 
-MCEmscriptenPrinterDevice::MCEmscriptenPrinterDevice(MCPrinter *p_printer)
+OXTEmscriptenPrinterDevice::OXTEmscriptenPrinterDevice(OXTPrinter *p_printer)
 	: m_printer(p_printer),
 	  m_job(0), m_pdf(nullptr), m_pdf_path(nil), m_pdf_info(nil),
 	  m_cancelled(false), m_failed(false),
@@ -156,29 +156,29 @@ MCEmscriptenPrinterDevice::MCEmscriptenPrinterDevice(MCPrinter *p_printer)
 {
 }
 
-MCEmscriptenPrinterDevice::~MCEmscriptenPrinterDevice(void)
+OXTEmscriptenPrinterDevice::~OXTEmscriptenPrinterDevice(void)
 {
 	DropPage();
 	if (m_job != 0)
 	{
-		MCEmscriptenPrintJobRelease(m_job);
+		OXTEmscriptenPrintJobRelease(m_job);
 	}
 	delete m_pdf;
-	MCValueRelease(m_pdf_path);
-	MCValueRelease(m_pdf_info);
+	OXTValueRelease(m_pdf_path);
+	OXTValueRelease(m_pdf_info);
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::Start(MCStringRef p_title, MCStringRef p_pdf_path, MCArrayRef p_pdf_info)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Start(OXTStringRef p_title, OXTStringRef p_pdf_path, OXTArrayRef p_pdf_info)
 {
 	if (p_pdf_path != nil)
 	{
-		m_pdf_path = MCValueRetain(p_pdf_path);
+		m_pdf_path = OXTValueRetain(p_pdf_path);
 		if (p_pdf_info != nil)
 		{
-			m_pdf_info = MCValueRetain(p_pdf_info);
+			m_pdf_info = OXTValueRetain(p_pdf_info);
 		}
-		m_pdf = new (nothrow) MCEmscriptenPDFWriter;
+		m_pdf = new (nothrow) OXTEmscriptenPDFWriter;
 		if (m_pdf == nullptr)
 		{
 			return Fail();
@@ -186,12 +186,12 @@ MCEmscriptenPrinterDevice::Start(MCStringRef p_title, MCStringRef p_pdf_path, MC
 		return PRINTER_RESULT_SUCCESS;
 	}
 
-	MCAutoStringRefAsUTF16String t_title;
-	if (!t_title.Lock(p_title != nil ? p_title : kMCEmptyString))
+	OXTAutoStringRefAsUTF16String t_title;
+	if (!t_title.Lock(p_title != nil ? p_title : kOXTEmptyString))
 	{
 		return Fail();
 	}
-	m_job = MCEmscriptenPrintJobBegin(t_title.Ptr(), t_title.Size());
+	m_job = OXTEmscriptenPrintJobBegin(t_title.Ptr(), t_title.Size());
 	if (m_job == 0)
 	{
 		return Fail();
@@ -199,10 +199,10 @@ MCEmscriptenPrinterDevice::Start(MCStringRef p_title, MCStringRef p_pdf_path, MC
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::Finish(void)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Finish(void)
 {
-	MCPrinterResult t_result = GetState();
+	OXTPrinterResult t_result = GetState();
 
 	/* The last page, which no print break ended */
 	if (t_result == PRINTER_RESULT_SUCCESS && m_page_started && !EndPage())
@@ -230,15 +230,15 @@ MCEmscriptenPrinterDevice::Finish(void)
 		 * no messages meanwhile, as when the system takes a desktop
 		 * engine's pages (a handler that the page calls cannot wait: the
 		 * pages print when they can). */
-		MCEmscriptenPrintJobEnd(m_job);
-		while (!MCEngineIsQuitting() && MCEmscriptenPrintJobIsPrinting(m_job))
+		OXTEmscriptenPrintJobEnd(m_job);
+		while (!OXTEngineIsQuitting() && OXTEmscriptenPrintJobIsPrinting(m_job))
 		{
-			if (MCscreen->wait(60.0, False, True))
+			if (OXTscreen->wait(60.0, False, True))
 			{
 				break;
 			}
 		}
-		if (MCEmscriptenPrintJobFailed(m_job))
+		if (OXTEmscriptenPrintJobFailed(m_job))
 		{
 			t_result = Fail();
 		}
@@ -246,7 +246,7 @@ MCEmscriptenPrinterDevice::Finish(void)
 
 	if (m_job != 0)
 	{
-		MCEmscriptenPrintJobRelease(m_job);
+		OXTEmscriptenPrintJobRelease(m_job);
 		m_job = 0;
 	}
 	DropPage();
@@ -254,13 +254,13 @@ MCEmscriptenPrinterDevice::Finish(void)
 }
 
 const char *
-MCEmscriptenPrinterDevice::Error(void) const
+OXTEmscriptenPrinterDevice::Error(void) const
 {
 	return m_failed ? "printing failed" : nullptr;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::GetState(void) const
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::GetState(void) const
 {
 	if (m_cancelled)
 	{
@@ -273,18 +273,18 @@ MCEmscriptenPrinterDevice::GetState(void) const
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::Fail(void)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Fail(void)
 {
 	m_failed = true;
 	return PRINTER_RESULT_ERROR;
 }
 
 /* Cancelling forgets the pages: none print, and no PDF is written */
-MCPrinterResult
-MCEmscriptenPrinterDevice::Cancel(void)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Cancel(void)
 {
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS)
 	{
 		return t_state;
@@ -293,7 +293,7 @@ MCEmscriptenPrinterDevice::Cancel(void)
 	DropPage();
 	if (m_job != 0)
 	{
-		MCEmscriptenPrintJobRelease(m_job);
+		OXTEmscriptenPrintJobRelease(m_job);
 		m_job = 0;
 	}
 	delete m_pdf;
@@ -301,10 +301,10 @@ MCEmscriptenPrinterDevice::Cancel(void)
 	return PRINTER_RESULT_CANCEL;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::Show(void)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Show(void)
 {
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS)
 	{
 		return t_state;
@@ -322,11 +322,11 @@ MCEmscriptenPrinterDevice::Show(void)
 
 /* The context draws on the page's picture: the source rectangle (of the
  * card) maps to the destination rectangle (of the page), which clips it */
-MCPrinterResult
-MCEmscriptenPrinterDevice::Begin(const MCPrinterRectangle &p_src_rect, const MCPrinterRectangle &p_dst_rect, MCContext *&r_context)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Begin(const OXTPrinterRectangle &p_src_rect, const OXTPrinterRectangle &p_dst_rect, OXTContext *&r_context)
 {
 	r_context = nullptr;
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS)
 	{
 		return t_state;
@@ -341,56 +341,56 @@ MCEmscriptenPrinterDevice::Begin(const MCPrinterRectangle &p_src_rect, const MCP
 	double t_dst_width = p_dst_rect.right - p_dst_rect.left;
 	double t_dst_height = p_dst_rect.bottom - p_dst_rect.top;
 
-	MCGContextSave(m_page_context);
+	OXTGContextSave(m_page_context);
 	/* The page's units in pixels */
-	MCGContextScaleCTM(m_page_context, m_page_width / (m_page_width_pt / m_page_scale),
+	OXTGContextScaleCTM(m_page_context, m_page_width / (m_page_width_pt / m_page_scale),
 	                   m_page_height / (m_page_height_pt / m_page_scale));
-	MCGContextClipToRect(m_page_context, MCGRectangleMake(p_dst_rect.left, p_dst_rect.top, t_dst_width, t_dst_height));
-	MCGContextTranslateCTM(m_page_context, p_dst_rect.left, p_dst_rect.top);
-	MCGContextScaleCTM(m_page_context, t_src_width > 0 ? t_dst_width / t_src_width : 1,
+	OXTGContextClipToRect(m_page_context, OXTGRectangleMake(p_dst_rect.left, p_dst_rect.top, t_dst_width, t_dst_height));
+	OXTGContextTranslateCTM(m_page_context, p_dst_rect.left, p_dst_rect.top);
+	OXTGContextScaleCTM(m_page_context, t_src_width > 0 ? t_dst_width / t_src_width : 1,
 	                   t_src_height > 0 ? t_dst_height / t_src_height : 1);
-	MCGContextTranslateCTM(m_page_context, -p_src_rect.left, -p_src_rect.top);
+	OXTGContextTranslateCTM(m_page_context, -p_src_rect.left, -p_src_rect.top);
 
-	r_context = new (nothrow) MCGraphicsContext(m_page_context);
+	r_context = new (nothrow) OXTGraphicsContext(m_page_context);
 	if (r_context == nullptr)
 	{
-		MCGContextRestore(m_page_context);
+		OXTGContextRestore(m_page_context);
 		return Fail();
 	}
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::End(MCContext *p_context)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::End(OXTContext *p_context)
 {
 	if (p_context != nullptr)
 	{
 		delete p_context;
 		if (m_page_context != nil)
 		{
-			MCGContextRestore(m_page_context);
+			OXTGContextRestore(m_page_context);
 		}
 	}
 	return GetState();
 }
 
 double
-MCEmscriptenPrinterDevice::PageX(double p_x) const
+OXTEmscriptenPrinterDevice::PageX(double p_x) const
 {
 	return p_x * m_page_scale;
 }
 
 double
-MCEmscriptenPrinterDevice::PageY(double p_y) const
+OXTEmscriptenPrinterDevice::PageY(double p_y) const
 {
 	return m_page_height_pt - p_y * m_page_scale;
 }
 
 /* Anchors, links and bookmarks are a PDF's: a printer has none */
-MCPrinterResult
-MCEmscriptenPrinterDevice::Anchor(const char *p_name, double p_x, double p_y)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Anchor(const char *p_name, double p_x, double p_y)
 {
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS || m_pdf == nullptr)
 	{
 		return t_state;
@@ -405,10 +405,10 @@ MCEmscriptenPrinterDevice::Anchor(const char *p_name, double p_x, double p_y)
 
 /* A link of no type is to a URI if its destination starts with a scheme
  * (letters and a colon), or else to an anchor, as on the desktop */
-MCPrinterResult
-MCEmscriptenPrinterDevice::Link(const char *p_destination, const MCPrinterRectangle &p_area, MCPrinterLinkType p_type)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Link(const char *p_destination, const OXTPrinterRectangle &p_area, OXTPrinterLinkType p_type)
 {
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS || m_pdf == nullptr)
 	{
 		return t_state;
@@ -418,24 +418,24 @@ MCEmscriptenPrinterDevice::Link(const char *p_destination, const MCPrinterRectan
 		return Fail();
 	}
 
-	if (p_type == kMCPrinterLinkUnspecified)
+	if (p_type == kOXTPrinterLinkUnspecified)
 	{
 		const char *t_char = p_destination;
 		while ((*t_char >= 'a' && *t_char <= 'z') || (*t_char >= 'A' && *t_char <= 'Z'))
 		{
 			t_char++;
 		}
-		p_type = (*t_char == ':' && t_char != p_destination) ? kMCPrinterLinkURI : kMCPrinterLinkAnchor;
+		p_type = (*t_char == ':' && t_char != p_destination) ? kOXTPrinterLinkURI : kOXTPrinterLinkAnchor;
 	}
-	m_pdf->AddLink(p_destination, p_type == kMCPrinterLinkURI, PageX(p_area.left), PageY(p_area.bottom),
+	m_pdf->AddLink(p_destination, p_type == kOXTPrinterLinkURI, PageX(p_area.left), PageY(p_area.bottom),
 	               PageX(p_area.right), PageY(p_area.top));
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult
-MCEmscriptenPrinterDevice::Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed)
+OXTPrinterResult
+OXTEmscriptenPrinterDevice::Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed)
 {
-	MCPrinterResult t_state = GetState();
+	OXTPrinterResult t_state = GetState();
 	if (t_state != PRINTER_RESULT_SUCCESS || m_pdf == nullptr)
 	{
 		return t_state;
@@ -451,9 +451,9 @@ MCEmscriptenPrinterDevice::Bookmark(const char *p_title, double p_x, double p_y,
 /* A page is white paper of the size and orientation that the printer has
  * when it starts */
 bool
-MCEmscriptenPrinterDevice::StartPage(void)
+OXTEmscriptenPrinterDevice::StartPage(void)
 {
-	MCPrinterOrientation t_orientation = m_printer->GetPageOrientation();
+	OXTPrinterOrientation t_orientation = m_printer->GetPageOrientation();
 	if (t_orientation == PRINTER_ORIENTATION_LANDSCAPE || t_orientation == PRINTER_ORIENTATION_REVERSE_LANDSCAPE)
 	{
 		m_page_width_pt = m_printer->GetPageHeight();
@@ -470,9 +470,9 @@ MCEmscriptenPrinterDevice::StartPage(void)
 		return false;
 	}
 
-	double t_resolution = kMCEmscriptenPrintResolution / 72.0;
-	t_resolution = std::min(t_resolution, sqrt(kMCEmscriptenPrintMaxPixels / (m_page_width_pt * m_page_height_pt)));
-	t_resolution = std::min(t_resolution, kMCEmscriptenPrintMaxSide / std::max(m_page_width_pt, m_page_height_pt));
+	double t_resolution = kOXTEmscriptenPrintResolution / 72.0;
+	t_resolution = std::min(t_resolution, sqrt(kOXTEmscriptenPrintMaxPixels / (m_page_width_pt * m_page_height_pt)));
+	t_resolution = std::min(t_resolution, kOXTEmscriptenPrintMaxSide / std::max(m_page_width_pt, m_page_height_pt));
 	m_page_width = std::max(uint32_t(1), uint32_t(round(m_page_width_pt * t_resolution)));
 	m_page_height = std::max(uint32_t(1), uint32_t(round(m_page_height_pt * t_resolution)));
 
@@ -483,7 +483,7 @@ MCEmscriptenPrinterDevice::StartPage(void)
 		return false;
 	}
 	memset(m_page_pixels, 0xFF, t_size);
-	if (!MCGContextCreateWithPixels(m_page_width, m_page_height, m_page_width * 4, m_page_pixels, true, m_page_context))
+	if (!OXTGContextCreateWithPixels(m_page_width, m_page_height, m_page_width * 4, m_page_pixels, true, m_page_context))
 	{
 		DropPage();
 		return false;
@@ -496,7 +496,7 @@ MCEmscriptenPrinterDevice::StartPage(void)
 /* The page's picture, on white where it is not opaque, goes to the
  * browser or into the PDF */
 bool
-MCEmscriptenPrinterDevice::EndPage(void)
+OXTEmscriptenPrinterDevice::EndPage(void)
 {
 	uint8_t *t_pixel = m_page_pixels;
 	uint8_t *t_end = m_page_pixels + size_t(m_page_width) * m_page_height * 4;
@@ -520,7 +520,7 @@ MCEmscriptenPrinterDevice::EndPage(void)
 	}
 	else
 	{
-		t_success = MCEmscriptenPrintJobAddPage(m_job, m_page_pixels, m_page_width, m_page_height,
+		t_success = OXTEmscriptenPrintJobAddPage(m_job, m_page_pixels, m_page_width, m_page_height,
 		                                        m_page_width_pt, m_page_height_pt);
 	}
 
@@ -529,11 +529,11 @@ MCEmscriptenPrinterDevice::EndPage(void)
 }
 
 void
-MCEmscriptenPrinterDevice::DropPage(void)
+OXTEmscriptenPrinterDevice::DropPage(void)
 {
 	if (m_page_context != nil)
 	{
-		MCGContextRelease(m_page_context);
+		OXTGContextRelease(m_page_context);
 		m_page_context = nil;
 	}
 	free(m_page_pixels);
@@ -545,90 +545,90 @@ MCEmscriptenPrinterDevice::DropPage(void)
  * The printer
  * ================================================================ */
 
-class MCEmscriptenPrinter: public MCPrinter
+class OXTEmscriptenPrinter: public OXTPrinter
 {
 public:
 	/* The browser's printer has no name; the printer of open printing to
 	 * pdf is called "pdf", as on the desktop, and has the options */
-	MCEmscriptenPrinter(MCStringRef p_name, MCArrayRef p_pdf_info);
-	virtual ~MCEmscriptenPrinter(void);
+	OXTEmscriptenPrinter(OXTStringRef p_name, OXTArrayRef p_pdf_info);
+	virtual ~OXTEmscriptenPrinter(void);
 
 protected:
 	virtual void DoInitialize(void);
 	virtual void DoFinalize(void);
-	virtual bool DoReset(MCStringRef p_name);
-	virtual bool DoResetSettings(MCDataRef p_settings);
-	virtual bool DoFetchName(MCStringRef& r_name);
+	virtual bool DoReset(OXTStringRef p_name);
+	virtual bool DoResetSettings(OXTDataRef p_settings);
+	virtual bool DoFetchName(OXTStringRef& r_name);
 	virtual void DoFetchSettings(void *&r_buffer, uint4 &r_length);
 	virtual void DoResync(void);
-	virtual MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
-	virtual MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
-	virtual MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice *&r_device);
-	virtual MCPrinterResult DoEndPrint(MCPrinterDevice *p_device);
+	virtual OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
+	virtual OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
+	virtual OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice *&r_device);
+	virtual OXTPrinterResult DoEndPrint(OXTPrinterDevice *p_device);
 
 private:
 	void ResetPaper(void);
 
-	MCStringRef m_name;
-	MCArrayRef m_pdf_info;
+	OXTStringRef m_name;
+	OXTArrayRef m_pdf_info;
 };
 
-MCEmscriptenPrinter::MCEmscriptenPrinter(MCStringRef p_name, MCArrayRef p_pdf_info)
-	: m_name(MCValueRetain(p_name)), m_pdf_info(nil)
+OXTEmscriptenPrinter::OXTEmscriptenPrinter(OXTStringRef p_name, OXTArrayRef p_pdf_info)
+	: m_name(OXTValueRetain(p_name)), m_pdf_info(nil)
 {
 	if (p_pdf_info != nil)
 	{
-		m_pdf_info = MCValueRetain(p_pdf_info);
+		m_pdf_info = OXTValueRetain(p_pdf_info);
 	}
 }
 
-MCEmscriptenPrinter::~MCEmscriptenPrinter(void)
+OXTEmscriptenPrinter::~OXTEmscriptenPrinter(void)
 {
 	/* The printer of open printing to pdf lasts as long as its print loop
 	 * (exec-printing.cpp); finalizing twice does no harm */
 	Finalize();
-	MCValueRelease(m_pdf_info);
-	MCValueRelease(m_name);
+	OXTValueRelease(m_pdf_info);
+	OXTValueRelease(m_name);
 }
 
 /* The paper is the browser's language's country's, as on the desktop it
  * is the default printer's: US Letter, which the printer starts with, in
  * the countries that use it, or else A4 */
 void
-MCEmscriptenPrinter::ResetPaper(void)
+OXTEmscriptenPrinter::ResetPaper(void)
 {
-	if (MCEmscriptenPrinterUsesLetter())
+	if (OXTEmscriptenPrinterUsesLetter())
 	{
 		SetPageSize(PRINTER_DEFAULT_PAGE_WIDTH, PRINTER_DEFAULT_PAGE_HEIGHT);
 	}
 	else
 	{
-		SetPageSize(kMCEmscriptenPrintA4Width, kMCEmscriptenPrintA4Height);
+		SetPageSize(kOXTEmscriptenPrintA4Width, kOXTEmscriptenPrintA4Height);
 	}
 }
 
 void
-MCEmscriptenPrinter::DoInitialize(void)
+OXTEmscriptenPrinter::DoInitialize(void)
 {
-	if (m_pdf_info == nil && MCStringIsEmpty(m_name))
+	if (m_pdf_info == nil && OXTStringIsEmpty(m_name))
 	{
 		ResetPaper();
 	}
 }
 
 void
-MCEmscriptenPrinter::DoFinalize(void)
+OXTEmscriptenPrinter::DoFinalize(void)
 {
 }
 
 /* The browser's printer is the only one: setting the printerName to empty
  * resets it, and any other name is unknown */
 bool
-MCEmscriptenPrinter::DoReset(MCStringRef p_name)
+OXTEmscriptenPrinter::DoReset(OXTStringRef p_name)
 {
-	if (p_name != nil && !MCStringIsEmpty(p_name))
+	if (p_name != nil && !OXTStringIsEmpty(p_name))
 	{
-		return MCStringIsEqualTo(p_name, m_name, kMCCompareCaseless);
+		return OXTStringIsEqualTo(p_name, m_name, kOXTCompareCaseless);
 	}
 	ResetPaper();
 	return true;
@@ -636,19 +636,19 @@ MCEmscriptenPrinter::DoReset(MCStringRef p_name)
 
 /* It has no settings of its own (the printerSettings is empty) */
 bool
-MCEmscriptenPrinter::DoResetSettings(MCDataRef p_settings)
+OXTEmscriptenPrinter::DoResetSettings(OXTDataRef p_settings)
 {
-	return MCDataIsEmpty(p_settings);
+	return OXTDataIsEmpty(p_settings);
 }
 
 bool
-MCEmscriptenPrinter::DoFetchName(MCStringRef& r_name)
+OXTEmscriptenPrinter::DoFetchName(OXTStringRef& r_name)
 {
-	return MCStringCopy(m_name, r_name);
+	return OXTStringCopy(m_name, r_name);
 }
 
 void
-MCEmscriptenPrinter::DoFetchSettings(void *&r_buffer, uint4 &r_length)
+OXTEmscriptenPrinter::DoFetchSettings(void *&r_buffer, uint4 &r_length)
 {
 	r_buffer = nullptr;
 	r_length = 0;
@@ -657,7 +657,7 @@ MCEmscriptenPrinter::DoFetchSettings(void *&r_buffer, uint4 &r_length)
 /* It prints the whole page, in colour: the copies, collating and two sides
  * are the browser dialog's to choose */
 void
-MCEmscriptenPrinter::DoResync(void)
+OXTEmscriptenPrinter::DoResync(void)
 {
 	SetDeviceRectangle(GetPageRectangle());
 	SetDeviceFeatures(PRINTER_FEATURE_COLOR);
@@ -665,22 +665,22 @@ MCEmscriptenPrinter::DoResync(void)
 }
 
 /* The browser's print dialog opens when the pages print */
-MCPrinterDialogResult
-MCEmscriptenPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult
+OXTEmscriptenPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
 {
 	return PRINTER_DIALOG_RESULT_OKAY;
 }
 
-MCPrinterDialogResult
-MCEmscriptenPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult
+OXTEmscriptenPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
 {
 	return PRINTER_DIALOG_RESULT_OKAY;
 }
 
-MCPrinterResult
-MCEmscriptenPrinter::DoBeginPrint(MCStringRef p_document, MCPrinterDevice *&r_device)
+OXTPrinterResult
+OXTEmscriptenPrinter::DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice *&r_device)
 {
-	MCEmscriptenPrinterDevice *t_device = new (nothrow) MCEmscriptenPrinterDevice(this);
+	OXTEmscriptenPrinterDevice *t_device = new (nothrow) OXTEmscriptenPrinterDevice(this);
 	if (t_device == nullptr)
 	{
 		return PRINTER_RESULT_ERROR;
@@ -690,13 +690,13 @@ MCEmscriptenPrinter::DoBeginPrint(MCStringRef p_document, MCPrinterDevice *&r_de
 	/* The printerOutput "file:<path>" (or open printing to pdf) writes a
 	 * PDF; "device" and "preview" print, as the browser's dialog previews
 	 * the pages */
-	MCAutoStringRef t_path;
+	OXTAutoStringRef t_path;
 	if (GetDeviceOutputType() == PRINTER_OUTPUT_FILE)
 	{
 		const char *t_location = GetDeviceOutputLocation();
 		if (t_location == nullptr || *t_location == '\0' ||
-		    !MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_location), strlen(t_location),
-		                             kMCStringEncodingUTF8, false, &t_path))
+		    !OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_location), strlen(t_location),
+		                             kOXTStringEncodingUTF8, false, &t_path))
 		{
 			return PRINTER_RESULT_ERROR;
 		}
@@ -705,11 +705,11 @@ MCEmscriptenPrinter::DoBeginPrint(MCStringRef p_document, MCPrinterDevice *&r_de
 	return t_device->Start(p_document, *t_path, m_pdf_info);
 }
 
-MCPrinterResult
-MCEmscriptenPrinter::DoEndPrint(MCPrinterDevice *p_device)
+OXTPrinterResult
+OXTEmscriptenPrinter::DoEndPrint(OXTPrinterDevice *p_device)
 {
-	MCEmscriptenPrinterDevice *t_device = static_cast<MCEmscriptenPrinterDevice *>(p_device);
-	MCPrinterResult t_result = t_device->Finish();
+	OXTEmscriptenPrinterDevice *t_device = static_cast<OXTEmscriptenPrinterDevice *>(p_device);
+	OXTPrinterResult t_result = t_device->Finish();
 	delete t_device;
 	return t_result;
 }
@@ -718,32 +718,32 @@ MCEmscriptenPrinter::DoEndPrint(MCPrinterDevice *p_device)
  * Creating the printers
  * ================================================================ */
 
-MCPrinter *
-MCEmscriptenPrinterCreate(void)
+OXTPrinter *
+OXTEmscriptenPrinterCreate(void)
 {
-	return new (nothrow) MCEmscriptenPrinter(kMCEmptyString, nil);
+	return new (nothrow) OXTEmscriptenPrinter(kOXTEmptyString, nil);
 }
 
 /* As MCCustomPrinterCreate() makes the desktop's (customprinter.cpp) */
 bool
-MCEmscriptenPDFPrinterCreate(MCStringRef p_filename, MCArrayRef p_options, MCPrinter *&r_printer)
+OXTEmscriptenPDFPrinterCreate(OXTStringRef p_filename, OXTArrayRef p_options, OXTPrinter *&r_printer)
 {
-	if (p_filename == nil || MCStringIsEmpty(p_filename))
+	if (p_filename == nil || OXTStringIsEmpty(p_filename))
 	{
 		return false;
 	}
 
-	MCAutoArrayRef t_options;
+	OXTAutoArrayRef t_options;
 	if (p_options != nil)
 	{
-		t_options = MCValueRetain(p_options);
+		t_options = OXTValueRetain(p_options);
 	}
 	else
 	{
-		t_options = MCValueRetain(kMCEmptyArray);
+		t_options = OXTValueRetain(kOXTEmptyArray);
 	}
 
-	MCEmscriptenPrinter *t_printer = new (nothrow) MCEmscriptenPrinter(MCSTR("pdf"), *t_options);
+	OXTEmscriptenPrinter *t_printer = new (nothrow) OXTEmscriptenPrinter(OXTSTR("pdf"), *t_options);
 	if (t_printer == nullptr)
 	{
 		return false;
@@ -751,7 +751,7 @@ MCEmscriptenPDFPrinterCreate(MCStringRef p_filename, MCArrayRef p_options, MCPri
 
 	t_printer->Initialize();
 	t_printer->SetDeviceOutput(PRINTER_OUTPUT_FILE, p_filename);
-	MCPrinter *t_current = MCPrintingGetPrinter();
+	OXTPrinter *t_current = OXTPrintingGetPrinter();
 	t_printer->SetPageSize(t_current->GetPageWidth(), t_current->GetPageHeight());
 	t_printer->SetPageOrientation(t_current->GetPageOrientation());
 	t_printer->SetPageMargins(t_current->GetPageLeftMargin(), t_current->GetPageTopMargin(),

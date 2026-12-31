@@ -14,12 +14,16 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __REV_CAPTURE__
 #define __REV_CAPTURE__
 
-struct MCCaptureInputDevice
+struct OXTCaptureInputDevice
 {
-    virtual ~MCCaptureInputDevice() {}
+    virtual ~OXTCaptureInputDevice() {}
 
 	virtual bool IsDefaultForAudio(void) = 0;
 	virtual bool IsDefaultForVideo(void) = 0;
@@ -30,16 +34,16 @@ struct MCCaptureInputDevice
 	virtual const char *GetName(void) = 0;
 };
 
-struct MCCaptureAudioPreviewDevice
+struct OXTCaptureAudioPreviewDevice
 {
-    virtual ~MCCaptureAudioPreviewDevice() {}
+    virtual ~OXTCaptureAudioPreviewDevice() {}
 
 	virtual bool IsDefault(void) = 0;
 	
 	virtual const char *GetName(void) = 0;
 };
 
-struct MCCaptureSessionDelegate
+struct OXTCaptureSessionDelegate
 {
 	// The list of available input devices has changed.
 	virtual void InputDevicesChanged(void) = 0;
@@ -54,53 +58,53 @@ struct MCCaptureSessionDelegate
 	virtual void ErrorOccured(void) = 0;
 };
 
-typedef bool (*MCCaptureListInputDevicesCallback)(void *context, MCCaptureInputDevice *device);
-typedef bool (*MCCaptureListAudioPreviewDevicesCallback)(void *context, MCCaptureAudioPreviewDevice *device);
+typedef bool (*OXTCaptureListInputDevicesCallback)(void *context, OXTCaptureInputDevice *device);
+typedef bool (*OXTCaptureListAudioPreviewDevicesCallback)(void *context, OXTCaptureAudioPreviewDevice *device);
 
-enum MCCaptureState
+enum OXTCaptureState
 {
-	kMCCaptureStateStopped,
-	kMCCaptureStatePrepared,
-	kMCCaptureStateRunning,
-	kMCCaptureStatePaused,
+	kOXTCaptureStateStopped,
+	kOXTCaptureStatePrepared,
+	kOXTCaptureStateRunning,
+	kOXTCaptureStatePaused,
 };
 
-enum MCCaptureError
+enum OXTCaptureError
 {
-	kMCCaptureErrorNone,
+	kOXTCaptureErrorNone,
 	
-	kMCCaptureErrorOutOfMemory,
+	kOXTCaptureErrorOutOfMemory,
 	
-	kMCCaptureErrorCouldNotSetupSession,
+	kOXTCaptureErrorCouldNotSetupSession,
 	
 	// The given operation cannot be performed while the session is
 	// recording or previewing.
-	kMCCaptureErrorNotWhileRunning,
+	kOXTCaptureErrorNotWhileRunning,
 	
 	// The device pointer passed to the method is invalid.
-	kMCCaptuerErrorBadDevice,
+	kOXTCaptuerErrorBadDevice,
 	// The device could not be opened.
-	kMCCaptureErrorCouldNotOpenDevice,
+	kOXTCaptureErrorCouldNotOpenDevice,
 	// The device could not be wrapped with an input
-	kMCCaptureErrorCouldNotWrapDevice,
+	kOXTCaptureErrorCouldNotWrapDevice,
 	// The device could not be connected to.
-	kMCCaptureErrorCouldNotConnectToDevice,
+	kOXTCaptureErrorCouldNotConnectToDevice,
 	
 	// The input device passed to the method cannot produce audio.
-	kMCCaptureErrorNotAnAudioDevice,
+	kOXTCaptureErrorNotAnAudioDevice,
 	// The input device passed to the method cannot produce video.
-	kMCCaptureErrorNotAVideoDevice,
+	kOXTCaptureErrorNotAVideoDevice,
 	
 	// The volume parameter is out of range.
-	kMCCaptureErrorBadAudioPreviewVolume,
+	kOXTCaptureErrorBadAudioPreviewVolume,
 	// The size parameter(s) is out of range.
-	kMCCaptureErrorBadVideoPreviewSize,
+	kOXTCaptureErrorBadVideoPreviewSize,
 	
 	// The video preview device could not be configured
-	kMCCaptureErrorCouldNotSetupVideoPreview
+	kOXTCaptureErrorCouldNotSetupVideoPreview
 };
 
-struct MCCaptureImageBuffer
+struct OXTCaptureImageBuffer
 {
 	int32_t width;
 	int32_t height;
@@ -108,36 +112,36 @@ struct MCCaptureImageBuffer
 	void *pixels;
 };
 
-struct MCCaptureSession
+struct OXTCaptureSession
 {
-    virtual ~MCCaptureSession() {}
+    virtual ~OXTCaptureSession() {}
 
-	virtual bool Create(MCCaptureSessionDelegate *delegate) = 0;
+	virtual bool Create(OXTCaptureSessionDelegate *delegate) = 0;
 	virtual void Destroy(void) = 0;
 	
-	virtual MCCaptureError Error(void) = 0;
+	virtual OXTCaptureError Error(void) = 0;
 	
-	virtual bool ListInputDevices(MCCaptureListInputDevicesCallback callback, void *context) = 0;
-	virtual bool GetAudioInputDevice(MCCaptureInputDevice*& r_device) = 0;
-	virtual bool SetAudioInputDevice(MCCaptureInputDevice* device) = 0;
-	virtual bool GetVideoInputDevice(MCCaptureInputDevice*& r_device) = 0;
-	virtual bool SetVideoInputDevice(MCCaptureInputDevice* device) = 0;
+	virtual bool ListInputDevices(OXTCaptureListInputDevicesCallback callback, void *context) = 0;
+	virtual bool GetAudioInputDevice(OXTCaptureInputDevice*& r_device) = 0;
+	virtual bool SetAudioInputDevice(OXTCaptureInputDevice* device) = 0;
+	virtual bool GetVideoInputDevice(OXTCaptureInputDevice*& r_device) = 0;
+	virtual bool SetVideoInputDevice(OXTCaptureInputDevice* device) = 0;
 	
-	virtual bool ListAudioPreviewDevices(MCCaptureListAudioPreviewDevicesCallback callback, void *context) = 0;
-	virtual bool GetAudioPreviewDevice(MCCaptureAudioPreviewDevice*& r_device) = 0;
-	virtual bool SetAudioPreviewDevice(MCCaptureAudioPreviewDevice *device) = 0;
+	virtual bool ListAudioPreviewDevices(OXTCaptureListAudioPreviewDevicesCallback callback, void *context) = 0;
+	virtual bool GetAudioPreviewDevice(OXTCaptureAudioPreviewDevice*& r_device) = 0;
+	virtual bool SetAudioPreviewDevice(OXTCaptureAudioPreviewDevice *device) = 0;
 	virtual bool GetAudioPreviewVolume(double*& r_volume) = 0;
 	virtual bool SetAudioPreviewVolume(double volume) = 0;
-	virtual bool SetVideoPreviewBuffer(const MCCaptureImageBuffer *buffer) = 0;
-	virtual bool GetVideoPreviewBuffer(MCCaptureImageBuffer& r_buffer) = 0;
+	virtual bool SetVideoPreviewBuffer(const OXTCaptureImageBuffer *buffer) = 0;
+	virtual bool GetVideoPreviewBuffer(OXTCaptureImageBuffer& r_buffer) = 0;
 	
-	virtual bool GetPreviewingState(MCCaptureState& r_status) = 0;
+	virtual bool GetPreviewingState(OXTCaptureState& r_status) = 0;
 	virtual bool StartPreviewing(void) = 0;
 	virtual bool StopPreviewing(void) = 0;
 	virtual bool PausePreviewing(void) = 0;
 	virtual bool ResumePreviewing(void) = 0;
 };
 
-bool MCQTXCaptureSessionFactory(MCCaptureSession*& r_session);
+bool OXTQTXCaptureSessionFactory(OXTCaptureSession*& r_session);
 
 #endif

@@ -31,67 +31,67 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCScrolled
+struct OXTScrolled
 {
-	MCControlHandle control;
+	OXTControlHandle control;
 	int4 where;
 };
 
 // How many are at work that the messages wait for
 static uindex_t s_waits;
-static std::vector<MCScrolled> s_scrolled;
+static std::vector<OXTScrolled> s_scrolled;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCScrollMessagesScrolled(MCControl *p_control, int4 p_where)
+Exec_stat OXTScrollMessagesScrolled(OXTControl *p_control, int4 p_where)
 {
 	if (s_waits == 0)
-		return p_control -> message_with_args(MCM_scrollbar_drag, p_where);
+		return p_control -> message_with_args(OXTM_scrollbar_drag, p_where);
 
 	// (One that would not be sent now is not sent later)
-	if (!MCMessagesAreLocked() && !p_control -> getstate(CS_NO_MESSAGES))
+	if (!OXTMessagesAreLocked() && !p_control -> getstate(CS_NO_MESSAGES))
 	{
-		MCScrolled t_scrolled = { p_control -> GetHandle(), p_where };
+		OXTScrolled t_scrolled = { p_control -> GetHandle(), p_where };
 		s_scrolled . push_back(t_scrolled);
 	}
 	return ES_NORMAL;
 }
 
-bool MCScrollMessagesAreWaiting(void)
+bool OXTScrollMessagesAreWaiting(void)
 {
 	return !s_scrolled . empty();
 }
 
-void MCScrollMessagesSend(void)
+void OXTScrollMessagesSend(void)
 {
 	// (What a handler scrolls comes before the next of these, as it always has)
-	std::vector<MCScrolled> t_scrolled;
+	std::vector<OXTScrolled> t_scrolled;
 	t_scrolled . swap(s_scrolled);
 	for (size_t i = 0; i < t_scrolled . size(); i++)
 		if (t_scrolled[i] . control . IsValid())
-			t_scrolled[i] . control -> message_with_args(MCM_scrollbar_drag, t_scrolled[i] . where);
+			t_scrolled[i] . control -> message_with_args(OXTM_scrollbar_drag, t_scrolled[i] . where);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScrollMessagesWait::MCScrollMessagesWait(void)
+OXTScrollMessagesWait::OXTScrollMessagesWait(void)
 {
 	s_waits++;
 }
 
-MCScrollMessagesWait::~MCScrollMessagesWait(void)
+OXTScrollMessagesWait::~OXTScrollMessagesWait(void)
 {
-	if (--s_waits == 0 && MCScrollMessagesAreWaiting())
-		MCScrollMessagesSend();
+	if (--s_waits == 0 && OXTScrollMessagesAreWaiting())
+		OXTScrollMessagesSend();
 }
 
-MCScrollMessagesDoNotWait::MCScrollMessagesDoNotWait(void)
+OXTScrollMessagesDoNotWait::OXTScrollMessagesDoNotWait(void)
 	: m_waits(s_waits)
 {
 	s_waits = 0;
 }
 
-MCScrollMessagesDoNotWait::~MCScrollMessagesDoNotWait(void)
+OXTScrollMessagesDoNotWait::~OXTScrollMessagesDoNotWait(void)
 {
 	s_waits = m_waits;
 }

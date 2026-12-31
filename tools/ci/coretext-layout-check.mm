@@ -79,7 +79,7 @@ struct Span
 {
 	size_t first, count;
 	std::vector<uint16_t> clusters;
-	std::vector<MCTextLayoutGlyph> glyphs;
+	std::vector<OXTTextLayoutGlyph> glyphs;
 	CTFontRef font;
 };
 
@@ -89,7 +89,7 @@ struct Layout
 	std::vector<Span> spans;
 };
 
-bool CollectSpan(void *p_context, const MCTextLayoutSpan *p_span)
+bool CollectSpan(void *p_context, const OXTTextLayoutSpan *p_span)
 {
 	Layout *t_layout = static_cast<Layout *>(p_context);
 	Span t_span;
@@ -206,7 +206,7 @@ std::string WrongWithPlaces(const Text& p_text, size_t p_length, CTFontRef p_fon
 	// By the layout: each glyph at its place, and those go down
 	Picture t_layout(t_width, t_height);
 	for (const Span& t_span : p_layout.spans)
-		for (const MCTextLayoutGlyph& t_glyph : t_span.glyphs)
+		for (const OXTTextLayoutGlyph& t_glyph : t_span.glyphs)
 		{
 			CGGlyph t_index = CGGlyph(t_glyph.index);
 			CGPoint t_place = CGPointMake(t_left + t_glyph.x, t_baseline - t_glyph.y);
@@ -240,7 +240,7 @@ int main()
 	int t_layouts = 0, t_wrong = 0;
 	@autoreleasepool
 	{
-		MCTextLayoutInitialize();
+		OXTTextLayoutInitialize();
 		for (const char *t_name : kFonts)
 		{
 			CFStringRef t_font_name = CFStringCreateWithCString(NULL, t_name, kCFStringEncodingUTF8);
@@ -254,14 +254,14 @@ int main()
 			for (const Text& t_text : kTexts)
 			{
 				size_t t_length = std::char_traits<char16_t>::length(t_text.text);
-				MCFontStruct t_struct = {};
+				OXTFontStruct t_struct = {};
 				t_struct.fid = const_cast<void *>(static_cast<const void *>(t_font));
 
 				Layout t_layout;
 				t_layout.text = reinterpret_cast<const unichar_t *>(t_text.text);
 				std::vector<std::string> t_found;
 				// (CoreText finds the direction of a text by itself, so none is needed)
-				if (!MCTextLayout(t_layout.text, uint32_t(t_length), &t_struct, false, CollectSpan, &t_layout))
+				if (!OXTTextLayout(t_layout.text, uint32_t(t_length), &t_struct, false, CollectSpan, &t_layout))
 					t_found.push_back("it is not laid out");
 				for (const Span& t_span : t_layout.spans)
 					t_found.push_back(WrongWithClusters(t_span));
@@ -283,7 +283,7 @@ int main()
 			CFRelease(t_font);
 			CFRelease(t_font_name);
 		}
-		MCTextLayoutFinalize();
+		OXTTextLayoutFinalize();
 	}
 	printf("%d texts laid out, %d wrong, at most %.2f%% of the dots elsewhere in the others\n", t_layouts, t_wrong, s_most_unlike);
 	return t_wrong == 0 ? 0 : 1;

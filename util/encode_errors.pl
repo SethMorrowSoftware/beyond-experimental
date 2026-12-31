@@ -62,9 +62,9 @@ my $path = $ARGV[0];
 my $outputFile = $ARGV[1];
 
 my $output = "";
-$output .= generateErrorsList("${path}/executionerrors.h", "MCexecutionerrors");
+$output .= generateErrorsList("${path}/executionerrors.h", "OXTexecutionerrors");
 $output .= "\n";
-$output .= generateErrorsList("${path}/parseerrors.h", "MCparsingerrors");
+$output .= generateErrorsList("${path}/parseerrors.h", "OXTparsingerrors");
 
 # Write out the error lists
 open OUTPUT, ">$outputFile"

@@ -19,27 +19,27 @@
    Seth Morrow (2026), Mark Wieder (2026) and Emily-Elizabeth Howard (2026);
    its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_FILTERS__
-#define __MC_FOUNDATION_FILTERS__
+#ifndef __OXT_FOUNDATION_FILTERS__
+#define __OXT_FOUNDATION_FILTERS__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include <foundation.h>
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFiltersBase64Decode(MCStringRef p_src, MCDataRef& r_dst);
-bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst);
-bool MCFiltersCompress(MCDataRef p_source, MCDataRef& r_result);
-bool MCFiltersIsCompressed(MCDataRef p_source);
-bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result);
-bool MCFiltersIsoToMac(MCDataRef p_source, MCDataRef &r_result);
-bool MCFiltersMacToIso(MCDataRef p_source, MCDataRef &r_result);
-bool MCFiltersUrlEncode(MCStringRef p_source, MCStringRef& r_result);
-bool MCFiltersUrlDecode(MCStringRef p_source, MCStringRef& r_result);
+bool OXTFiltersBase64Decode(OXTStringRef p_src, OXTDataRef& r_dst);
+bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst);
+bool OXTFiltersCompress(OXTDataRef p_source, OXTDataRef& r_result);
+bool OXTFiltersIsCompressed(OXTDataRef p_source);
+bool OXTFiltersDecompress(OXTDataRef p_source, OXTDataRef& r_result);
+bool OXTFiltersIsoToMac(OXTDataRef p_source, OXTDataRef &r_result);
+bool OXTFiltersMacToIso(OXTDataRef p_source, OXTDataRef &r_result);
+bool OXTFiltersUrlEncode(OXTStringRef p_source, OXTStringRef& r_result);
+bool OXTFiltersUrlDecode(OXTStringRef p_source, OXTStringRef& r_result);
 // OXT-Beyond: quoted-printable, from HyperXTalk (foundation-filters.cpp)
-bool MCFiltersQuotedPrintableEncode(MCDataRef p_src, MCStringRef& r_dst);
-bool MCFiltersQuotedPrintableDecode(MCStringRef p_src, MCDataRef& r_dst);
+bool OXTFiltersQuotedPrintableEncode(OXTDataRef p_src, OXTStringRef& r_dst);
+bool OXTFiltersQuotedPrintableDecode(OXTStringRef p_src, OXTDataRef& r_dst);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -34,87 +34,87 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 #include "variable.h"
 
-MCEffectList::~MCEffectList()
+OXTEffectList::~OXTEffectList()
 {
 	while(arguments != NULL)
 	{
-		MCEffectArgument *t_kv = arguments;
+		OXTEffectArgument *t_kv = arguments;
 		arguments = t_kv -> next;
-		MCValueRelease(t_kv -> key);
-		MCValueRelease(t_kv -> value);
+		OXTValueRelease(t_kv -> key);
+		OXTValueRelease(t_kv -> value);
 		delete t_kv;
 	}
 	
-	MCValueRelease(name);
-	MCValueRelease(sound);
+	OXTValueRelease(name);
+	OXTValueRelease(sound);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCEffectList *s_effects;
-static MCRectangle s_effects_rect;
+static OXTEffectList *s_effects;
+static OXTRectangle s_effects_rect;
 
-void MCEffectsInitialize(void)
+void OXTEffectsInitialize(void)
 {
 	s_effects = nil;
-	MCU_set_rect(s_effects_rect, 0, 0, 0, 0);
+	OXTU_set_rect(s_effects_rect, 0, 0, 0, 0);
 }
 
-void MCEffectsFinalize(void)
+void OXTEffectsFinalize(void)
 {
-	MCEffectsForget();
+	OXTEffectsForget();
 }
 
-void MCEffectsAdd(MCEffectList *p_effect)
+void OXTEffectsAdd(OXTEffectList *p_effect)
 {
-	MCEffectList **t_end = &s_effects;
+	OXTEffectList **t_end = &s_effects;
 	while (*t_end != nil)
 		t_end = &(*t_end) -> next;
 	*t_end = p_effect;
 }
 
-bool MCEffectsAreWaiting(void)
+bool OXTEffectsAreWaiting(void)
 {
 	return s_effects != nil;
 }
 
-MCEffectList *MCEffectsTake(void)
+OXTEffectList *OXTEffectsTake(void)
 {
-	MCEffectList *t_effects = s_effects;
+	OXTEffectList *t_effects = s_effects;
 	s_effects = nil;
 	return t_effects;
 }
 
-void MCEffectsForget(void)
+void OXTEffectsForget(void)
 {
 	while (s_effects != nil)
 	{
-		MCEffectList *t_effect = s_effects;
+		OXTEffectList *t_effect = s_effects;
 		s_effects = t_effect -> next;
 		delete t_effect;
 	}
 }
 
-void MCEffectsSetRect(const MCRectangle& p_rect)
+void OXTEffectsSetRect(const OXTRectangle& p_rect)
 {
 	s_effects_rect = p_rect;
 }
 
-MCRectangle MCEffectsGetRect(void)
+OXTRectangle OXTEffectsGetRect(void)
 {
 	return s_effects_rect;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCVisualEffect::~MCVisualEffect()
+OXTVisualEffect::~OXTVisualEffect()
 {
 	while(parameters != NULL)
 	{
 		KeyValue *t_kv = parameters;
 		parameters = t_kv -> next;
-		// OXT-Beyond: the key is MCStringConvertToCString's (malloc)
-		MCMemoryDeleteArray(const_cast<char *>(t_kv -> key));
+		// OXT-Beyond: the key is OXTStringConvertToCString's (malloc)
+		OXTMemoryDeleteArray(const_cast<char *>(t_kv -> key));
 		delete t_kv -> value;
 		delete t_kv;
 	}
@@ -122,7 +122,7 @@ MCVisualEffect::~MCVisualEffect()
 	delete soundexp;
 }
 
-Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
+Parse_stat OXTVisualEffect::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -231,12 +231,12 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 		
 	do
     {
-        MCAutoCustomPointer<char,MCMemoryDeleteArray> t_key;
-		MCExpression *t_value = NULL;
+        OXTAutoCustomPointer<char,OXTMemoryDeleteArray> t_key;
+		OXTExpression *t_value = NULL;
 		bool t_has_id = false;
 	
         if (sp . next(type) == PS_NORMAL && type == ST_ID)
-            MCStringConvertToCString(sp . gettoken_stringref(), &t_key);
+            OXTStringConvertToCString(sp . gettoken_stringref(), &t_key);
 		
 		if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_ID) == PS_NORMAL)
 			t_has_id = true;
@@ -261,22 +261,22 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCVisualEffect::exec_ctxt(MCExecContext &ctxt)
+void OXTVisualEffect::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCAutoStringRef t_name;
+	OXTAutoStringRef t_name;
     if (!ctxt . EvalExprAsStringRef(nameexp, EE_VISUAL_BADEXP, &t_name))
         return;
 
-    MCAutoStringRef t_sound;
+    OXTAutoStringRef t_sound;
     if (!ctxt . EvalOptionalExprAsNullableStringRef(soundexp, EE_VISUAL_BADEXP, &t_sound))
         return;
 
     // Was previously setting the ScriptPoint to the content of EP after having evaluated nameexp
-    MCScriptPoint spt(ctxt . GetObject(), ctxt . GetHandlerList(), *t_name);
+    OXTScriptPoint spt(ctxt . GetObject(), ctxt . GetHandlerList(), *t_name);
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		// reset values so expression parsing can proceed
-		MCExpression *oldnameexp = nameexp;
+		OXTExpression *oldnameexp = nameexp;
 		nameexp = NULL;
 		Visual_effects olddirection = direction;
 		direction = VE_UNDEFINED;
@@ -294,31 +294,31 @@ void MCVisualEffect::exec_ctxt(MCExecContext &ctxt)
 			speed = oldspeed;
 	}
 
-	MCAutoArray<MCInterfaceVisualEffectArgument> t_args_array;
+	OXTAutoArray<OXTInterfaceVisualEffectArgument> t_args_array;
 
 	for(KeyValue *t_parameter = parameters; t_parameter != nil; t_parameter = t_parameter -> next)
 	{
-		MCInterfaceVisualEffectArgument t_argument;
-		MCAutoStringRef t_value;
+		OXTInterfaceVisualEffectArgument t_argument;
+		OXTAutoStringRef t_value;
         if (!ctxt . EvalExprAsStringRef(t_parameter -> value, EE_VISUAL_BADEXP, &t_value))
             return;
 
-		MCAutoStringRef t_key;
-		/* UNCHECKED */ MCStringCreateWithCString(t_parameter -> key, &t_key);
+		OXTAutoStringRef t_key;
+		/* UNCHECKED */ OXTStringCreateWithCString(t_parameter -> key, &t_key);
 
-		MCInterfaceMakeVisualEffectArgument(ctxt, *t_value, *t_key, t_parameter -> has_id, t_argument);
+		OXTInterfaceMakeVisualEffectArgument(ctxt, *t_value, *t_key, t_parameter -> has_id, t_argument);
 
 		/* UNCHECKED */ t_args_array . Push(t_argument);
 	}
 
     // AL-2014-08-14: [[ Bug 13176 ]] Pass in array Ptr rather than PtrRef
-	MCInterfaceVisualEffect t_effect;
-	MCInterfaceMakeVisualEffect(ctxt, *t_name, *t_sound, t_args_array . Ptr(), t_args_array . Size(), effect, direction, speed, image, t_effect);
+	OXTInterfaceVisualEffect t_effect;
+	OXTInterfaceMakeVisualEffect(ctxt, *t_name, *t_sound, t_args_array . Ptr(), t_args_array . Size(), effect, direction, speed, image, t_effect);
 
 	for (uindex_t i = 0; i < t_args_array . Size(); i++)
-		MCInterfaceVisualEffectArgumentFree(ctxt, t_args_array[i]);
+		OXTInterfaceVisualEffectArgumentFree(ctxt, t_args_array[i]);
 
-	MCInterfaceExecVisualEffect(ctxt, t_effect);
+	OXTInterfaceExecVisualEffect(ctxt, t_effect);
 
-    MCInterfaceVisualEffectFree(ctxt, t_effect);
+    OXTInterfaceVisualEffectFree(ctxt, t_effect);
 }

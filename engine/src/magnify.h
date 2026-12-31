@@ -19,37 +19,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCMagnify class declarations
+// OXTMagnify class declarations
 //
 #ifndef	MAGNIFY_H
 #define	MAGNIFY_H
 
 #include "mccontrol.h"
 
-class MCMagnify;
-typedef MCObjectProxy<MCMagnify>::Handle MCMagnifyHandle;
+class OXTMagnify;
+typedef OXTObjectProxy<OXTMagnify>::Handle OXTMagnifyHandle;
 
-class MCMagnify : public MCControl, public MCMixinObjectHandle<MCMagnify>
+class OXTMagnify : public OXTControl, public OXTMixinObjectHandle<OXTMagnify>
 {
 public:
     
     enum { kObjectType = CT_MAGNIFY };
-    using MCMixinObjectHandle<MCMagnify>::GetHandle;
+    using OXTMixinObjectHandle<OXTMagnify>::GetHandle;
     
 protected:
 	uint2 inside;
 public:
-	MCMagnify();
-	MCMagnify(const MCMagnify &mref);
+	OXTMagnify();
+	OXTMagnify(const OXTMagnify &mref);
 
 	// The one that is open, in the stack called Magnify. nil when none is
-	static MCMagnify *getopen(void);
+	static OXTMagnify *getopen(void);
 
-	// virtual functions from MCObject
-	virtual ~MCMagnify();
+	// virtual functions from OXTObject
+	virtual ~OXTMagnify();
 	virtual Chunk_term gettype() const;
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
 	virtual void open();
 	virtual void close();
@@ -63,13 +63,13 @@ public:
 	virtual Boolean doubleup(uint2 which);
 	// virtual functions from control
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
 };
 #endif

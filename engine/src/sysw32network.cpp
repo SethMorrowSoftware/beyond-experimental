@@ -36,18 +36,18 @@ extern Boolean wsainit(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
+bool OXTS_getnetworkinterfaces(OXTStringRef& r_interfaces)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoListRef t_list;
-	t_success = MCListCreateMutable('\n', &t_list);
+	OXTAutoListRef t_list;
+	t_success = OXTListCreateMutable('\n', &t_list);
 	
 	PIP_ADAPTER_INFO t_adapter_info;
 	t_adapter_info = NULL;
 	if (t_success)
-		t_success = MCMemoryAllocate(sizeof(IP_ADAPTER_INFO), t_adapter_info);
+		t_success = OXTMemoryAllocate(sizeof(IP_ADAPTER_INFO), t_adapter_info);
 	
 	// An initial call to GetAdaptersInfo is needed to determine the size of the buffer we
 	//	need to allocate.
@@ -57,8 +57,8 @@ bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
 		t_output_buffer_len = sizeof(IP_ADAPTER_INFO);
 		if (GetAdaptersInfo(t_adapter_info, &t_output_buffer_len) == ERROR_BUFFER_OVERFLOW) 
 		{
-			MCMemoryDelete(t_adapter_info);
-			t_success = MCMemoryAllocate(t_output_buffer_len, t_adapter_info); 
+			OXTMemoryDelete(t_adapter_info);
+			t_success = OXTMemoryAllocate(t_output_buffer_len, t_adapter_info); 
 		}
 	}
 	
@@ -75,9 +75,9 @@ bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
 				{
 					if (t_success)
 					{
-						MCAutoStringRef t_interface;
-						MCStringFormat(&t_interface, "%s", t_ip_addr->IpAddress.String);
-						t_success = MCListAppend(*t_list, *t_interface);
+						OXTAutoStringRef t_interface;
+						OXTStringFormat(&t_interface, "%s", t_ip_addr->IpAddress.String);
+						t_success = OXTListAppend(*t_list, *t_interface);
 					}
 				}
 					
@@ -86,15 +86,15 @@ bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
 	}
 	
     if (t_adapter_info != NULL)
-        MCMemoryDelete(t_adapter_info);
+        OXTMemoryDelete(t_adapter_info);
 
 	if (t_success)
-		return MCListCopyAsString(*t_list, r_interfaces);
+		return OXTListCopyAsString(*t_list, r_interfaces);
 
 	return false;
 }
 /*
-void MCS_getnetworkinterfaces(MCExecPoint& ep)
+void OXTS_getnetworkinterfaces(OXTExecPoint& ep)
 {
 	ep.clear();
 
@@ -104,7 +104,7 @@ void MCS_getnetworkinterfaces(MCExecPoint& ep)
 	PIP_ADAPTER_INFO t_adapter_info;
 	t_adapter_info = NULL;
 	if (t_success)
-		t_success = MCMemoryAllocate(sizeof(IP_ADAPTER_INFO), t_adapter_info);
+		t_success = OXTMemoryAllocate(sizeof(IP_ADAPTER_INFO), t_adapter_info);
 	
 	// An initial call to GetAdaptersInfo is needed to determine the size of the buffer we
 	//	need to allocate.
@@ -114,8 +114,8 @@ void MCS_getnetworkinterfaces(MCExecPoint& ep)
 		t_output_buffer_len = sizeof(IP_ADAPTER_INFO);
 		if (GetAdaptersInfo(t_adapter_info, &t_output_buffer_len) == ERROR_BUFFER_OVERFLOW) 
 		{
-			MCMemoryDelete(t_adapter_info);
-			t_success = MCMemoryAllocate(t_output_buffer_len, t_adapter_info); 
+			OXTMemoryDelete(t_adapter_info);
+			t_success = OXTMemoryAllocate(t_output_buffer_len, t_adapter_info); 
 		}
 	}
 	
@@ -139,7 +139,7 @@ void MCS_getnetworkinterfaces(MCExecPoint& ep)
 	}
 	
     if (t_adapter_info != NULL)
-        MCMemoryDelete(t_adapter_info);
+        OXTMemoryDelete(t_adapter_info);
 }
 */
 ////////////////////////////////////////////////////////////////////////////////
@@ -147,7 +147,7 @@ void MCS_getnetworkinterfaces(MCExecPoint& ep)
 // The first interface that runs, is not the loopback and has family AF_INET.
 // Ideally, we would search for the one which has the 'internet gateway' defined -
 // but it isn't clear how one might do that.
-bool MCS_hostaddress(MCStringRef &r_host_address)
+bool OXTS_hostaddress(OXTStringRef &r_host_address)
 {
 	if (!wsainit())
 		return NULL;
@@ -167,12 +167,12 @@ bool MCS_hostaddress(MCStringRef &r_host_address)
 				if ((t_interfaces[i] . iiFlags & IFF_UP) != 0 &&
 					(t_interfaces[i] . iiFlags & IFF_LOOPBACK) == 0 &&
 					t_interfaces[i] . iiAddress . Address . sa_family == AF_INET)
-					return MCStringCreateWithCString(inet_ntoa(t_interfaces[i] . iiAddress . AddressIn . sin_addr), r_host_address);
+					return OXTStringCreateWithCString(inet_ntoa(t_interfaces[i] . iiAddress . AddressIn . sin_addr), r_host_address);
 			}
 		}
 	}
 
-	r_host_address = MCValueRetain(kMCEmptyString);
+	r_host_address = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 

@@ -34,18 +34,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 
-MCObjptr::MCObjptr() :
+OXTObjptr::OXTObjptr() :
   m_id(0),
   m_objptr(nullptr),
   m_parent(nullptr)
 {
 }
 
-MCObjptr::~MCObjptr()
+OXTObjptr::~OXTObjptr()
 {
 }
 
-bool MCObjptr::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTObjptr::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
     // Skip this node if the reference has been broken
     if (!Get().IsValid())
@@ -54,32 +54,32 @@ bool MCObjptr::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObject
     return Get()->visit(p_options, p_part, p_visitor);
 }
 
-void MCObjptr::setparent(MCObject *newparent)
+void OXTObjptr::setparent(OXTObject *newparent)
 {
     // Assumption: the new parent is a valid object pointer
-    MCAssert(newparent != nullptr);
+    OXTAssert(newparent != nullptr);
     
     // Assumption: this pointer is still valid given the new parent
     // (i.e the re-parenting isn't to a completely unrelated object)
     //
     // This is a relatively expensive assertion to check so should only be
     // enabled in debug builds.
-    MCAssert(!m_objptr.IsBound() || newparent->getstack()->getcontrolid(CT_LAYER, m_id) == m_objptr);
+    OXTAssert(!m_objptr.IsBound() || newparent->getstack()->getcontrolid(CT_LAYER, m_id) == m_objptr);
     
     m_parent = newparent;
 }
 
-void MCObjptr::find()
+void OXTObjptr::find()
 {
     // Note that this may return null if the control doesn't exist
     if (m_parent . IsValid())
         m_objptr = m_parent->getstack()->getcontrolid(CT_LAYER, m_id);
 }
 
-void MCObjptr::setref(MCControl *optr)
+void OXTObjptr::setref(OXTControl *optr)
 {
     // Assumption: the new control is a valid control pointer
-    MCAssert(optr != nullptr);
+    OXTAssert(optr != nullptr);
     
     // Store a handle to the control so we don't have a dangling pointer should
     // the referent be deleted (shared background groups can cause this to
@@ -90,18 +90,18 @@ void MCObjptr::setref(MCControl *optr)
     m_id = m_objptr->getid();
 }
 
-void MCObjptr::clearref()
+void OXTObjptr::clearref()
 {
     // Note that this doesn't reset the ID
     m_objptr = nullptr;
 }
 
-uint4 MCObjptr::getid()
+uint4 OXTObjptr::getid()
 {
 	return m_id;
 }
 
-void MCObjptr::setid(uint4 newid)
+void OXTObjptr::setid(uint4 newid)
 {
     // Update the stored ID. The object pointer will only be bound when needed.
     m_objptr = nullptr;
@@ -109,16 +109,16 @@ void MCObjptr::setid(uint4 newid)
 }
 
 // Whether one of a card's is to the control with this id
-Boolean MCCard::getchildid(uint4 inid)
+Boolean OXTCard::getchildid(uint4 inid)
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			if (optr->getid() == inid)
 				return True;
-			optr = (MCObjptr *)optr->next();
+			optr = (OXTObjptr *)optr->next();
 		}
 		while (optr != objptrs);
 	}

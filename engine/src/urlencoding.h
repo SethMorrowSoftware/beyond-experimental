@@ -18,14 +18,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_URL_ENCODING__
-#define __MC_URL_ENCODING__
+#ifndef __OXT_URL_ENCODING__
+#define __OXT_URL_ENCODING__
 
 // Text as a part of a URL, and the text that such a part is of. The characters that a URL has no
 // room for are the bytes of UTF-8, or of native text, there: "%C3%A9" or "%E9". A space is "+",
 // and the end of a line is "%0D%0A".
 
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
+bool OXTFiltersUrlEncode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result);
+bool OXTFiltersUrlDecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result);
 
 #endif

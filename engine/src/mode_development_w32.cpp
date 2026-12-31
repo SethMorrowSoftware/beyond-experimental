@@ -35,8 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <dbghelp.h>
 
 // (mode_development.cpp: the crashReportSettings)
-extern Boolean MCcrashreportverbose;
-extern MCStringRef MCcrashreportfilename;
+extern Boolean OXTcrashreportverbose;
+extern OXTStringRef OXTcrashreportfilename;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -44,7 +44,7 @@ typedef BOOL (WINAPI *MiniDumpWriteDumpPtr)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE
 
 LONG WINAPI unhandled_exception_filter(struct _EXCEPTION_POINTERS *p_exception_info)
 {
-	if (MCcrashreportfilename == NULL)
+	if (OXTcrashreportfilename == NULL)
 		return EXCEPTION_EXECUTE_HANDLER;
 
 	HMODULE t_dbg_help_module = NULL;
@@ -57,9 +57,9 @@ LONG WINAPI unhandled_exception_filter(struct _EXCEPTION_POINTERS *p_exception_i
     HANDLE t_file = nullptr;
     if (t_write_minidump != nullptr)
     {
-        MCAutoStringRef t_path;
-        MCAutoStringRefAsWString t_path_w32;
-        if (MCS_resolvepath(MCcrashreportfilename, &t_path) &&
+        OXTAutoStringRef t_path;
+        OXTAutoStringRefAsWString t_path_w32;
+        if (OXTS_resolvepath(OXTcrashreportfilename, &t_path) &&
             t_path_w32.Lock(*t_path))
         {
             t_file = CreateFileW(*t_path_w32, GENERIC_WRITE, 0, nullptr,
@@ -74,7 +74,7 @@ LONG WINAPI unhandled_exception_filter(struct _EXCEPTION_POINTERS *p_exception_i
 		t_info . ThreadId = GetCurrentThreadId();
 		t_info . ExceptionPointers = p_exception_info;
 		t_info . ClientPointers = FALSE;
-		t_minidump_written = t_write_minidump(GetCurrentProcess(), GetCurrentProcessId(), t_file, MCcrashreportverbose ? MiniDumpWithDataSegs : MiniDumpNormal, &t_info, NULL, NULL);
+		t_minidump_written = t_write_minidump(GetCurrentProcess(), GetCurrentProcessId(), t_file, OXTcrashreportverbose ? MiniDumpWithDataSegs : MiniDumpNormal, &t_info, NULL, NULL);
 	}
 
 	if (t_file != NULL)
@@ -86,7 +86,7 @@ LONG WINAPI unhandled_exception_filter(struct _EXCEPTION_POINTERS *p_exception_i
 	return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void MCModeSetupCrashReporting(void)
+void OXTModeSetupCrashReporting(void)
 {
 	SetUnhandledExceptionFilter(unhandled_exception_filter);
 }
@@ -94,31 +94,31 @@ void MCModeSetupCrashReporting(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Pixel scaling can be enabled in Development mode
-bool MCModeCanEnablePixelScaling()
+bool OXTModeCanEnablePixelScaling()
 {
 	return true;
 }
 
 // IM-2014-08-08: [[ Bug 12372 ]] Allow IDE pixel scaling to be enabled / disabled
 // on startup depending on the usePixelScaling registry value
-bool MCModeGetPixelScalingEnabled()
+bool OXTModeGetPixelScalingEnabled()
 {
-    MCAutoStringRef t_type, t_error;
-    MCAutoValueRef t_value;
-	MCS_query_registry(MCSTR("HKEY_CURRENT_USER\\Software\\LiveCode\\IDE\\usePixelScaling"), &t_value, &t_type, &t_error);
+    OXTAutoStringRef t_type, t_error;
+    OXTAutoValueRef t_value;
+	OXTS_query_registry(OXTSTR("HKEY_CURRENT_USER\\Software\\LiveCode\\IDE\\usePixelScaling"), &t_value, &t_type, &t_error);
 
-	if (!MCScriptResultIsEmpty())
+	if (!OXTScriptResultIsEmpty())
 	{
-		MCScriptResultClear();
+		OXTScriptResultClear();
 		return true;
 	}
 
 	// IM-2014-08-14: [[ Bug 12372 ]] PixelScaling is enabled by default.
-	if (MCValueIsEmpty(*t_value))
+	if (OXTValueIsEmpty(*t_value))
         return true;
     
     bool t_result;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     if (!ctxt . ConvertToBool(*t_value, t_result))
         return false;
     
@@ -128,9 +128,9 @@ bool MCModeGetPixelScalingEnabled()
 ////////////////////////////////////////////////////////////////////////////////
 
 // The engine once more, as another program (revRelicense)
-void MCModeStartEngineAgain(MCStringRef p_path)
+void OXTModeStartEngineAgain(OXTStringRef p_path)
 {
-    MCAutoStringRefAsUTF8String t_path;
+    OXTAutoStringRefAsUTF8String t_path;
     t_path . Lock(p_path);
 	_spawnl(_P_NOWAIT, *t_path, *t_path, NULL);
 }

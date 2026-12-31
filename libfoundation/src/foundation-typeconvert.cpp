@@ -24,9 +24,9 @@
 
 #define R8L 384
 
-static MCSpan<const char>::const_iterator
-skip_spaces(MCSpan<const char>::const_iterator p_start,
-            MCSpan<const char>::const_iterator p_end)
+static OXTSpan<const char>::const_iterator
+skip_spaces(OXTSpan<const char>::const_iterator p_start,
+            OXTSpan<const char>::const_iterator p_end)
 {
     auto t_iter = p_start;
     while (t_iter != p_end && isspace(uint8_t(*t_iter)))
@@ -34,22 +34,22 @@ skip_spaces(MCSpan<const char>::const_iterator p_start,
     return t_iter;
 }
 
-static MCSpan<const char>
-skip_spaces(MCSpan<const char> p_span)
+static OXTSpan<const char>
+skip_spaces(OXTSpan<const char> p_span)
 {
     auto t_iter = skip_spaces(p_span.cbegin(), p_span.cend());
     return p_span.subspan(t_iter - p_span.cbegin());
 }
 
-static integer_t MCU_strtol(MCSpan<const char> p_char_span,
+static integer_t OXTU_strtol(OXTSpan<const char> p_char_span,
                             char c,
                             bool reals,
                             bool octals,
                             bool& done,
-                            MCSpan<const char>& r_remainder)
+                            OXTSpan<const char>& r_remainder)
 {
 	done = false;
-    MCSpan<const char>::const_iterator t_start = p_char_span.cbegin(),
+    OXTSpan<const char>::const_iterator t_start = p_char_span.cbegin(),
         t_end = p_char_span.cend(),
         t_chars = t_start;
     t_chars = skip_spaces(t_chars, t_end);
@@ -68,7 +68,7 @@ static integer_t MCU_strtol(MCSpan<const char> p_char_span,
 	uint16_t base = 10;
 	if (t_chars != t_end && *t_chars == '0')
     {
-	    if (t_end - t_chars > 2 && MCNativeCharFold(*(t_chars + 1)) == 'x')
+	    if (t_end - t_chars > 2 && OXTNativeCharFold(*(t_chars + 1)) == 'x')
 		{
 			base = 16;
 			t_chars += 2;
@@ -145,7 +145,7 @@ static integer_t MCU_strtol(MCSpan<const char> p_char_span,
 					}
 					else
 					{
-						char t_char = MCNativeCharFold(*t_chars);
+						char t_char = OXTNativeCharFold(*t_chars);
 						if (base == 16 && t_char >= 'a' && t_char <= 'f')
 						{
 							value *= base;
@@ -164,15 +164,15 @@ static integer_t MCU_strtol(MCSpan<const char> p_char_span,
 	return value;
 }
 
-static real64_t MCU_strtor8(MCSpan<const char> p_chars,
+static real64_t OXTU_strtor8(OXTSpan<const char> p_chars,
                             bool convertoctals,
                             bool & r_done)
 {
 	/* Attempt to convert as an integer */
 	{
-		MCSpan<const char> t_remainder;
+		OXTSpan<const char> t_remainder;
 		bool t_done = false;
-		integer_t t_int_val = MCU_strtol(p_chars, '\0', false, convertoctals,
+		integer_t t_int_val = OXTU_strtol(p_chars, '\0', false, convertoctals,
 		                                 t_done, t_remainder);
 		if (t_done)
 		{
@@ -189,7 +189,7 @@ static real64_t MCU_strtor8(MCSpan<const char> p_chars,
 
 	if (p_chars.size() > 1)
 	{
-		if ((MCNativeCharFold(p_chars[1]) == 'x' &&
+		if ((OXTNativeCharFold(p_chars[1]) == 'x' &&
 		     (p_chars.size() == 2 || !isxdigit(p_chars[2]))) ||
 		    (p_chars[1] == '+' || p_chars[1] == '-'))
 		{
@@ -225,21 +225,21 @@ static real64_t MCU_strtor8(MCSpan<const char> p_chars,
 //   word. That comes soon in any other text, however long, so a text that is
 //   changed again and again is not gone through each time it is compared.
 static bool
-can_be_number(MCStringRef p_string)
+can_be_number(OXTStringRef p_string)
 {
-    if (MCStringIsNative(p_string))
+    if (OXTStringIsNative(p_string))
         return true;
     
-    const unichar_t *t_chars = MCStringGetCharPtr(p_string);
-    uindex_t t_length = MCStringGetLength(p_string);
+    const unichar_t *t_chars = OXTStringGetCharPtr(p_string);
+    uindex_t t_length = OXTStringGetLength(p_string);
     bool t_begun = false, t_ended = false, t_in_brackets = false;
     for (uindex_t i = 0; i < t_length; i++)
     {
         char_t t_char;
-        if (!MCUnicodeCharMapToNative(t_chars[i], t_char))
+        if (!OXTUnicodeCharMapToNative(t_chars[i], t_char))
             return false;
         
-        // (MCU_strtol lets a NUL end a number)
+        // (OXTU_strtol lets a NUL end a number)
         if (t_char == '\0')
             continue;
         
@@ -262,19 +262,19 @@ can_be_number(MCStringRef p_string)
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCTypeConvertStringToLongInteger(MCStringRef p_string, integer_t& r_converted)
+OXT_DLLEXPORT_DEF
+bool OXTTypeConvertStringToLongInteger(OXTStringRef p_string, integer_t& r_converted)
 {
     if (!can_be_number(p_string))
         return false;
     
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring . Lock(p_string))
 		return false;
 
 	bool t_done = false;
-	MCSpan<const char> t_remainder;
-	integer_t t_converted = MCU_strtol(t_cstring.Span(), '\0', false, false,
+	OXTSpan<const char> t_remainder;
+	integer_t t_converted = OXTU_strtol(t_cstring.Span(), '\0', false, false,
 	                                   t_done, t_remainder);
 	if (t_done && t_remainder.empty())
 	{
@@ -287,18 +287,18 @@ bool MCTypeConvertStringToLongInteger(MCStringRef p_string, integer_t& r_convert
 	}
 }
 
-MC_DLLEXPORT_DEF
-bool MCTypeConvertStringToReal(MCStringRef p_string, real64_t& r_converted, bool p_convert_octals)
+OXT_DLLEXPORT_DEF
+bool OXTTypeConvertStringToReal(OXTStringRef p_string, real64_t& r_converted, bool p_convert_octals)
 {
     if (!can_be_number(p_string))
         return false;
     
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring . Lock(p_string))
 		return false;
 
 	bool t_done = false;
-	real64_t t_value = MCU_strtor8(t_cstring.Span(), p_convert_octals, t_done);
+	real64_t t_value = OXTU_strtor8(t_cstring.Span(), p_convert_octals, t_done);
     
     if (t_done)
         r_converted = t_value;
@@ -307,11 +307,11 @@ bool MCTypeConvertStringToReal(MCStringRef p_string, real64_t& r_converted, bool
 }
 
 
-MC_DLLEXPORT_DEF
-bool MCTypeConvertDataToReal(MCDataRef p_data, real64_t& r_converted, bool p_convert_octals)
+OXT_DLLEXPORT_DEF
+bool OXTTypeConvertDataToReal(OXTDataRef p_data, real64_t& r_converted, bool p_convert_octals)
 {
     bool t_done = false;
-    real64_t t_value = MCU_strtor8(MCDataGetSpan<const char>(p_data),
+    real64_t t_value = OXTU_strtor8(OXTDataGetSpan<const char>(p_data),
                                    p_convert_octals, t_done);
     
     if (t_done)
@@ -320,16 +320,16 @@ bool MCTypeConvertDataToReal(MCDataRef p_data, real64_t& r_converted, bool p_con
     return t_done;
 }
 
-MC_DLLEXPORT_DEF
-bool MCTypeConvertStringToBool(MCStringRef p_string, bool& r_converted)
+OXT_DLLEXPORT_DEF
+bool OXTTypeConvertStringToBool(OXTStringRef p_string, bool& r_converted)
 {
-    if (MCStringIsEqualTo(p_string, kMCTrueString, kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_string, kOXTTrueString, kOXTStringOptionCompareCaseless))
     {
         r_converted = true;
         return true;
     }
     
-    if (MCStringIsEqualTo(p_string, kMCFalseString, kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_string, kOXTFalseString, kOXTStringOptionCompareCaseless))
     {
         r_converted = false;
         return true;

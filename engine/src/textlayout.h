@@ -18,18 +18,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_TEXT_LAYOUT__
-#define __MC_TEXT_LAYOUT__
+#ifndef __OXT_TEXT_LAYOUT__
+#define __OXT_TEXT_LAYOUT__
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCTextLayoutGlyph
+struct OXTTextLayoutGlyph
 {
 	uint32_t index;
 	double x, y;
 };
 
-struct MCTextLayoutSpan
+struct OXTTextLayoutSpan
 {
 	// The char array holds the sequence of characters that this span represents
 	const unichar_t *chars;
@@ -45,7 +45,7 @@ struct MCTextLayoutSpan
 	uint32_t char_count;
 
 	// The glyphs array contains the sequence of glyphs this span encodes.
-	const MCTextLayoutGlyph *glyphs;
+	const OXTTextLayoutGlyph *glyphs;
 	// The number of glyphs in the glyph array
 	uint32_t glyph_count;
 
@@ -54,14 +54,14 @@ struct MCTextLayoutSpan
 	void *font;
 };
 
-bool MCTextLayoutInitialize(void);
-void MCTextLayoutFinalize(void);
+bool OXTTextLayoutInitialize(void);
+void OXTTextLayoutFinalize(void);
 
-typedef bool (*MCTextLayoutCallback)(void *context, const MCTextLayoutSpan *span);
+typedef bool (*OXTTextLayoutCallback)(void *context, const OXTTextLayoutSpan *span);
 // OXT-Beyond: right_to_left is the direction that the text as a whole goes in,
 // which is that of a space, a bracket or a number at either end of it. Windows
 // has to be told. (Pango and CoreText find it out from the text.)
-bool MCTextLayout(const unichar_t *chars, uint32_t char_count, MCFontStruct *p_font, bool right_to_left, MCTextLayoutCallback callback, void *context);
+bool OXTTextLayout(const unichar_t *chars, uint32_t char_count, OXTFontStruct *p_font, bool right_to_left, OXTTextLayoutCallback callback, void *context);
 
 // OXT-Beyond: makes the clusters of a span go from one end of its glyphs to the
 // other, with none left out: up from 0 when the text's first glyph is the first
@@ -69,7 +69,7 @@ bool MCTextLayout(const unichar_t *chars, uint32_t char_count, MCFontStruct *p_f
 // with its characters (cairo, for a PDF) takes no others. Characters whose
 // glyphs are mixed up become one cluster. Clusters that go so already stay as
 // they are.
-void MCTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count);
+void OXTTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 

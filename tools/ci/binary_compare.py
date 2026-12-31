@@ -211,9 +211,17 @@ def read_removed(path):
     return [line for line in lines if line]
 
 
-def unexpected(names, removed):
-    """The names that no pattern of removed stands for."""
-    return set(n for n in names if not any(fnmatch.fnmatchcase(n, pattern) for pattern in removed))
+def unexpected(names, removed, file=''):
+    """The names that no pattern of removed stands for: "FILE:NAME" stands
+    for the names of that file only."""
+    patterns = []
+    for entry in removed:
+        its, colon, name = entry.partition(':')
+        if not colon:
+            patterns.append(entry)
+        elif fnmatch.fnmatchcase(file, its.strip()):
+            patterns.append(name.strip())
+    return set(n for n in names if not any(fnmatch.fnmatchcase(n, pattern) for pattern in patterns))
 
 
 def offered(names, image):
@@ -301,7 +309,7 @@ def compare(before, after, removed=()):
             continue
         makers[(before[name].made_by, after[name].made_by)] += 1
         gone, found = compare_file(before[name], after[name])
-        lost = unexpected(offered(gone, before[name]), removed) if counts else ()
+        lost = unexpected(offered(gone, before[name]), removed, base) if counts else ()
         if lost:
             missing.append('- **%s**: %s' % (name, names_text(lost)))
         if found:

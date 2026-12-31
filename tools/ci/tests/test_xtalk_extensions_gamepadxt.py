@@ -62,7 +62,7 @@ def constant(name, text):
 
 def engine_lists(text):
     """The three lists of em-xtalk-web.cpp, each in the order written"""
-    declared = re.findall(r'__attribute__\(\(weak\)\) const MCSLibraryStaticExport \*(\w+)_web_exports\(void\);', text)
+    declared = re.findall(r'__attribute__\(\(weak\)\) const OXTSLibraryStaticExport \*(\w+)_web_exports\(void\);', text)
     names = re.findall(r'\{ nullptr, "(\w+)", nullptr \},', text)
     table = text[text.index('t_exports[])(void) ='):]
     table = table[:table.index('};')]

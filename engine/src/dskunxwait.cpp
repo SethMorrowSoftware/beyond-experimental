@@ -30,34 +30,34 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(_MAC_DESKTOP)
 // (mac-wait.mm)
-extern void MCPlatformBreakWait(void);
+extern void OXTPlatformBreakWait(void);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The main thread wakes when there is something to read here. (It is never
 // closed, as another thread can be about to write just then.)
-static MCUnixPipe& s_wake_up = *new MCUnixPipe;
+static OXTUnixPipe& s_wake_up = *new OXTUnixPipe;
 
 // There is a byte in it, or is at once. There is never more than one: an engine
 // that does not sleep reads none, and a pipe that is full stops who writes to it.
 static std::atomic<bool> s_woken(false);
 
-bool MCWakeUpInitialize(void)
+bool OXTWakeUpInitialize(void)
 {
 #if defined(_MAC_DESKTOP)
-	if (MCStartupHasUI())
+	if (OXTStartupHasUI())
 		return true;
 #endif
 	return s_wake_up.GetReadEnd() != -1 || s_wake_up.Open();
 }
 
-void MCWakeUp(void)
+void OXTWakeUp(void)
 {
 #if defined(_MAC_DESKTOP)
-	if (MCStartupHasUI())
+	if (OXTStartupHasUI())
 	{
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 		return;
 	}
 #endif
@@ -68,7 +68,7 @@ void MCWakeUp(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int MCUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds)
+int OXTUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds)
 {
 	// (what is not a time is none, and no engine runs for thirty years)
 	if (!(p_seconds > 0))
@@ -84,7 +84,7 @@ int MCUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds)
 #else
 	// macOS has only poll(), which counts milliseconds
 	double t_milliseconds = floor(p_seconds * 1000);
-	int t_ready = poll(x_descriptors, p_count, int(MCMin(t_milliseconds, double(INT32_MAX))));
+	int t_ready = poll(x_descriptors, p_count, int(OXTMin(t_milliseconds, double(INT32_MAX))));
 	double t_rest = p_seconds - t_milliseconds / 1000;
 	if (t_ready == 0 && t_rest > 0)
 	{
@@ -98,23 +98,23 @@ int MCUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds)
 #endif
 }
 
-// What every sleep ends for as well (MCUnixWaitAlsoFor)
+// What every sleep ends for as well (OXTUnixWaitAlsoFor)
 static int s_also_for = -1;
 
-MCUnixWaitAlsoFor::MCUnixWaitAlsoFor(int p_descriptor)
+OXTUnixWaitAlsoFor::OXTUnixWaitAlsoFor(int p_descriptor)
 	: m_before(s_also_for)
 {
 	s_also_for = p_descriptor;
 }
 
-MCUnixWaitAlsoFor::~MCUnixWaitAlsoFor(void)
+OXTUnixWaitAlsoFor::~OXTUnixWaitAlsoFor(void)
 {
 	s_also_for = m_before;
 }
 
-bool MCUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
+bool OXTUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
 {
-	MCAutoArray<struct pollfd> t_all;
+	OXTAutoArray<struct pollfd> t_all;
 	if (!t_all.New(uindex_t(p_count + 2)))
 		return false;
 	struct pollfd& t_shell = t_all[0];
@@ -126,7 +126,7 @@ bool MCUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
 	for (size_t i = 0; i < p_count; i++)
 		t_all[uindex_t(i + 2)] = x_others[i];
 
-	int t_ready = MCUnixPoll(t_all.Ptr(), t_all.Size(), p_seconds);
+	int t_ready = OXTUnixPoll(t_all.Ptr(), t_all.Size(), p_seconds);
 
 	for (size_t i = 0; i < p_count; i++)
 		x_others[i].revents = t_ready > 0 ? t_all[uindex_t(i + 2)].revents : 0;

@@ -14,44 +14,44 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CONTROL_HOST__
-#define __MC_CONTROL_HOST__
+#ifndef __OXT_CONTROL_HOST__
+#define __OXT_CONTROL_HOST__
 
 // What all controls ask of the card and the stack that they are on, and of what the engine shows
 // for them. (What an object of any kind asks is in object-host.h.) The engine's own is in
 // control-host.cpp, and a test can have another.
-class MCControlHost
+class OXTControlHost
 {
 public:
 	// A control that was deleted comes back to the card, at the layer that it had there, and into
 	// the group with that id if that is still on the card (0 is for one that was in none)
-	virtual void PutBack(MCCard *p_card, MCControl *p_control, uint2 p_layer, uint4 p_group) = 0;
+	virtual void PutBack(OXTCard *p_card, OXTControl *p_control, uint2 p_layer, uint4 p_group) = 0;
 
 	// The control goes to another layer of the card. False if it can't
-	virtual bool Relayer(MCCard *p_card, MCControl *p_control, uint2 p_layer) = 0;
+	virtual bool Relayer(OXTCard *p_card, OXTControl *p_control, uint2 p_layer) = 0;
 
 	// The pointer has hold of the control from here on, wherever it is on the card
-	virtual void HoldPointer(MCCard *p_card, MCControl *p_control) = 0;
+	virtual void HoldPointer(OXTCard *p_card, OXTControl *p_control) = 0;
 
 	// The control that gets the keys, in a stack that gets them now too. With nil it is only
 	// the stack
-	virtual void SetKeyFocus(MCStack *p_stack, MCControl *p_control) = 0;
+	virtual void SetKeyFocus(OXTStack *p_stack, OXTControl *p_control) = 0;
 
 	// A scrollbar like the templateScrollbar, for a field or a group to have
-	virtual MCScrollbar *CreateScrollbar(void) = 0;
+	virtual OXTScrollbar *CreateScrollbar(void) = 0;
 
 	// What the control that the pointer is over has to say
-	virtual void SetToolTip(MCStringRef p_text) = 0;
+	virtual void SetToolTip(OXTStringRef p_text) = 0;
 
 protected:
 	// (nobody deletes one)
-	~MCControlHost(void) = default;
+	~OXTControlHost(void) = default;
 };
 
-void MCControlSetHost(MCControlHost *p_host);
-MCControlHost *MCControlGetHost(void);
+void OXTControlSetHost(OXTControlHost *p_host);
+OXTControlHost *OXTControlGetHost(void);
 
 // The engine puts its own there. X_clear_globals calls this
-void MCEngineConnectControls(void);
+void OXTEngineConnectControls(void);
 
 #endif

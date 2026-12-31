@@ -560,20 +560,20 @@ class TheEngine(unittest.TestCase):
         # font may be given once the old one is freed
         with open(os.path.join(REPO, 'engine', 'src', 'dispatchfonts.cpp'), encoding='utf-8') as f:
             src = f.read()
-        body = src[src.index('void MCDispatch::flushfonts(void)'):]
+        body = src[src.index('void OXTDispatch::flushfonts(void)'):]
         body = body[:body.index('\n}\n')]
-        self.assertLess(body.index('delete fonts;'), body.index('MCGraphicsCompact();'))
+        self.assertLess(body.index('delete fonts;'), body.index('OXTGraphicsCompact();'))
         with open(os.path.join(REPO, 'libgraphics', 'src', 'utils.cpp'), encoding='utf-8') as f:
             utils = f.read()
-        compact = utils[utils.index('void MCGraphicsCompact(void)'):]
-        self.assertIn('MCGTextMeasureCacheCompact();', compact[:compact.index('}')])
+        compact = utils[utils.index('void OXTGraphicsCompact(void)'):]
+        self.assertIn('OXTGTextMeasureCacheCompact();', compact[:compact.index('}')])
 
     def test_remapping_frees_the_fonts_through_flushfonts(self):
         with open(os.path.join(REPO, 'engine', 'src', 'font.cpp'), encoding='utf-8') as f:
             src = f.read()
-        body = src[src.index('void MCFontRemap(void)'):]
+        body = src[src.index('void OXTFontRemap(void)'):]
         body = body[:body.index('\n}\n')]
-        self.assertIn('MCdispatcher -> flushfonts();', body)
+        self.assertIn('OXTdispatcher -> flushfonts();', body)
         self.assertLess(body.index('flushfonts'), body.index('loadfont'))
 
 
@@ -594,18 +594,18 @@ class TheLinuxFonts(unittest.TestCase):
         return src[start:src.index('\n}\n', start)]
 
     def test_load_and_unload_make_one_configuration(self):
-        load = self.body(self.dc, 'bool MCScreenDC::loadfont(')
-        self.assertIn('MCLinuxFontConfigLoad(p_path, nil)', load)
-        unload = self.body(self.dc, 'bool MCScreenDC::unloadfont(')
-        self.assertIn('return MCLinuxFontConfigLoad(nil, p_path);', unload)
+        load = self.body(self.dc, 'bool OXTScreenDC::loadfont(')
+        self.assertIn('OXTLinuxFontConfigLoad(p_path, nil)', load)
+        unload = self.body(self.dc, 'bool OXTScreenDC::unloadfont(')
+        self.assertIn('return OXTLinuxFontConfigLoad(nil, p_path);', unload)
         # nothing else makes a configuration of its own
         self.assertEqual(self.dc.count('FcInitLoadConfigAndFonts()'), 1)
 
     def test_the_configuration_keeps_every_loaded_font(self):
-        build = self.body(self.dc, 'static bool MCLinuxFontConfigLoad(')
-        self.assertIn('MCFontListLoaded(t_count, t_loaded)', build)
+        build = self.body(self.dc, 'static bool OXTLinuxFontConfigLoad(')
+        self.assertIn('OXTFontListLoaded(t_count, t_loaded)', build)
         # the one unloading is left out, the one loading must load
-        self.assertIn('MCStringIsEqualTo(t_files[i], p_removing, kMCStringOptionCompareCaseless)', build)
+        self.assertIn('OXTStringIsEqualTo(t_files[i], p_removing, kOXTStringOptionCompareCaseless)', build)
         adding = build[build.index('if (p_adding != nil)'):]
         self.assertIn('if (FcFalse == FcConfigAppFontAddFile(t_config, (FcChar8*)*t_file))\n            return false;',
                       adding)
@@ -621,25 +621,25 @@ class TheLinuxFonts(unittest.TestCase):
         self.assertIn('t_current == s_font_config', follow)
         self.assertIn('pango_fc_font_map_set_config_ptr((PangoFcFontMap *) s_font_map, t_current);', follow)
         # before it draws, measures or measures the image bounds
-        for head in ('void MCGContextDrawPlatformText(', 'MCGFloat __MCGContextMeasurePlatformText(',
-                     'bool MCGContextMeasurePlatformTextImageBounds('):
+        for head in ('void OXTGContextDrawPlatformText(', 'OXTGFloat __OXTGContextMeasurePlatformText(',
+                     'bool OXTGContextMeasurePlatformTextImageBounds('):
             body = self.body(self.text, head)
             self.assertIn('lnx_pango_follow_font_config();', body, head)
             self.assertLess(body.index('lnx_pango_follow_font_config();'), body.index('pango_layout_set_text'), head)
 
     def test_a_loaded_family_takes_the_spelling_it_already_has(self):
         # Issue #639: Pango 1.57 crashed on a family that differs only in case
-        build = self.body(self.dc, 'static bool MCLinuxFontConfigLoad(')
+        build = self.body(self.dc, 'static bool OXTLinuxFontConfigLoad(')
         self.assertLess(build.index('FcConfigAppFontAddFile(t_config, (FcChar8*)*t_file))\n            return false;'),
-                        build.index('MCLinuxFontConfigMatchFamilySpellings(t_config);'))
-        self.assertLess(build.index('MCLinuxFontConfigMatchFamilySpellings(t_config);'),
+                        build.index('OXTLinuxFontConfigMatchFamilySpellings(t_config);'))
+        self.assertLess(build.index('OXTLinuxFontConfigMatchFamilySpellings(t_config);'),
                         build.index('FcConfigSetCurrent(t_config)'))
-        match = self.body(self.dc, 'static void MCLinuxFontConfigMatchFamilySpellings(')
+        match = self.body(self.dc, 'static void OXTLinuxFontConfigMatchFamilySpellings(')
         # system fonts first, then the application fonts loaded before
-        self.assertLess(match.index('MCLinuxFontFamilySpelling(t_system,'),
-                        match.index('MCLinuxFontFamilySpelling(t_application, i,'))
+        self.assertLess(match.index('OXTLinuxFontFamilySpelling(t_system,'),
+                        match.index('OXTLinuxFontFamilySpelling(t_application, i,'))
         self.assertIn('FcPatternDel(t_font, FC_FAMILY);', match)
-        spelling = self.body(self.dc, 'static const FcChar8 *MCLinuxFontFamilySpelling(')
+        spelling = self.body(self.dc, 'static const FcChar8 *OXTLinuxFontFamilySpelling(')
         self.assertIn('FcStrCmpIgnoreCase(t_family, p_name) == 0', spelling)
 
     def test_set_config_is_weak_linked_as_optional(self):
@@ -653,8 +653,8 @@ class TheLinuxFonts(unittest.TestCase):
 
 class TheMeasureCache(unittest.TestCase):
     """libgraphics/src/cachetable.cpp compiled as it is and run: emptied, the
-    table must take and give back new widths. Until MCDispatch::flushfonts
-    nothing called MCGCacheTableCompact, which counted every bucket it
+    table must take and give back new widths. Until OXTDispatch::flushfonts
+    nothing called OXTGCacheTableCompact, which counted every bucket it
     passed, empty or not, as one fewer in use: the count wrapped, and the
     next width put in the table looked for ever for a pair to discard. The
     web IDE hung as it opened, on the first font file it loaded.
@@ -674,13 +674,13 @@ class TheMeasureCache(unittest.TestCase):
 #include <cstring>
 typedef uint32_t uindex_t;
 typedef uint32_t hash_t;
-#define MCAssert(x) assert(x)
-template <typename T> inline bool MCMemoryNew(T *&r) { r = (T *) calloc(1, sizeof(T)); return r != NULL; }
-template <typename T> inline bool MCMemoryNewArray(uindex_t n, T *&r) { r = (T *) calloc(n, sizeof(T)); return r != NULL; }
-inline void MCMemoryDelete(void *p) { free(p); }
-inline void MCMemoryDeleteArray(void *p) { free(p); }
-inline bool MCMemoryEqual(const void *a, const void *b, size_t n) { return memcmp(a, b, n) == 0; }
-inline void MCMemoryCopy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+#define OXTAssert(x) assert(x)
+template <typename T> inline bool OXTMemoryNew(T *&r) { r = (T *) calloc(1, sizeof(T)); return r != NULL; }
+template <typename T> inline bool OXTMemoryNewArray(uindex_t n, T *&r) { r = (T *) calloc(n, sizeof(T)); return r != NULL; }
+inline void OXTMemoryDelete(void *p) { free(p); }
+inline void OXTMemoryDeleteArray(void *p) { free(p); }
+inline bool OXTMemoryEqual(const void *a, const void *b, size_t n) { return memcmp(a, b, n) == 0; }
+inline void OXTMemoryCopy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 '''
 
     # The sizes context.cpp gives the text measure cache (the desktop's)
@@ -690,45 +690,45 @@ inline void MCMemoryCopy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 
 static void *key(unsigned n) { unsigned *k = (unsigned *) malloc(sizeof n); *k = n; return k; }
 
-static bool put(MCGCacheTableRef t, unsigned n, float w)
+static bool put(OXTGCacheTableRef t, unsigned n, float w)
 {
-	MCGCacheTableSet(t, key(n), sizeof n, &w, sizeof w);
-	float *got = (float *) MCGCacheTableGet(t, &n, sizeof n);
+	OXTGCacheTableSet(t, key(n), sizeof n, &w, sizeof w);
+	float *got = (float *) OXTGCacheTableGet(t, &n, sizeof n);
 	return got != NULL && *got == w;
 }
 
 int main(void)
 {
-	MCGCacheTableRef t = NULL;
-	if (!MCGCacheTableCreate(16384, 8192, 16384 * 256, t)) { puts("no table"); return 1; }
+	OXTGCacheTableRef t = NULL;
+	if (!OXTGCacheTableCreate(16384, 8192, 16384 * 256, t)) { puts("no table"); return 1; }
 	for (unsigned n = 1; n <= 100; n++)
 		if (!put(t, n, n)) { printf("width %u not kept\n", n); return 1; }
-	MCGCacheTableCompact(t);
+	OXTGCacheTableCompact(t);
 	for (unsigned n = 1; n <= 100; n++)
-		if (MCGCacheTableGet(t, &n, sizeof n) != NULL) { printf("width %u kept after emptying\n", n); return 1; }
+		if (OXTGCacheTableGet(t, &n, sizeof n) != NULL) { printf("width %u kept after emptying\n", n); return 1; }
 	puts("emptied");
 	fflush(stdout);
 	// More than the table holds, so it discards pairs of its own, then
 	// emptied twice over
 	for (unsigned n = 1; n <= 20000; n++)
 		put(t, n, n + 0.5f);
-	MCGCacheTableCompact(t);
-	MCGCacheTableCompact(t);
+	OXTGCacheTableCompact(t);
+	OXTGCacheTableCompact(t);
 	if (!put(t, 7, 3.25f)) { puts("width lost after emptying a full table"); return 1; }
 	unsigned m = 8;
-	if (MCGCacheTableGet(t, &m, sizeof m) != NULL) { puts("width kept after emptying a full table"); return 1; }
+	if (OXTGCacheTableGet(t, &m, sizeof m) != NULL) { puts("width kept after emptying a full table"); return 1; }
 	// Texts with no width, then as many others as there is room for: many of
 	// these come upon the bucket of one of those
-	MCGCacheTableCompact(t);
+	OXTGCacheTableCompact(t);
 	for (unsigned n = 1; n <= 8000; n++)
 		put(t, n, n <= 500 ? 0 : n);
 	for (unsigned n = 1; n <= 8000; n++)
 	{
-		float *got = (float *) MCGCacheTableGet(t, &n, sizeof n), wanted = n <= 500 ? 0 : n;
+		float *got = (float *) OXTGCacheTableGet(t, &n, sizeof n), wanted = n <= 500 ? 0 : n;
 		if (got == NULL) { printf("width %u, %g, not kept beside the others\n", n, wanted); return 1; }
 		if (*got != wanted) { printf("width %u was %g and is another's, %g\n", n, wanted, *got); return 1; }
 	}
-	MCGCacheTableDestroy(t);
+	OXTGCacheTableDestroy(t);
 	puts("OK");
 	return 0;
 }
@@ -744,8 +744,8 @@ int main(void)
         src = os.path.join(REPO, 'libgraphics', 'src')
         with open(os.path.join(src, 'graphics-internal.h'), encoding='utf-8') as f:
             internal = f.read()
-        start = internal.index('typedef struct __MCGCacheTable *MCGCacheTableRef;')
-        decls = internal[start:internal.index('\n', internal.index('MCGCacheTableGet(', start))]
+        start = internal.index('typedef struct __OXTGCacheTable *OXTGCacheTableRef;')
+        decls = internal[start:internal.index('\n', internal.index('OXTGCacheTableGet(', start))]
         with tempfile.TemporaryDirectory() as work:
             # The copy, so that its #include "graphics-internal.h" finds
             # this one and not libgraphics' own (Skia's headers)
@@ -785,8 +785,8 @@ class TheWorkflow(unittest.TestCase):
 
 
 class TheUnloadReleasesThePath(unittest.TestCase):
-    """MCFontUnload releases the path it kept for a loaded font, which
-    MCFontLoad retained (MCValueAssign), and does not free its memory:
+    """OXTFontUnload releases the path it kept for a loaded font, which
+    OXTFontLoad retained (OXTValueAssign), and does not free its memory:
     on a Mac the path resolved from an absolute one is the script's own
     string, so "stop using font file tPath" freed the string tPath went
     on holding (inherited from LiveCode). tests/lcs/core/field/
@@ -802,11 +802,11 @@ class TheUnloadReleasesThePath(unittest.TestCase):
         return re.sub(r'//[^\n]*', '', code)
 
     def test_load_retains_and_unload_releases(self):
-        self.assertIn('MCValueAssign(self -> path, p_path);', self.body('bool MCFontLoad(MCStringRef p_path'))
-        unload = self.body('bool MCFontUnload(MCStringRef p_path)')
-        self.assertIn('MCValueRelease(t_font -> path);', unload)
-        self.assertNotIn('MCMemoryDelete(t_font -> path)', unload)
-        self.assertIn('MCMemoryDelete(t_font);', unload)
+        self.assertIn('OXTValueAssign(self -> path, p_path);', self.body('bool OXTFontLoad(OXTStringRef p_path'))
+        unload = self.body('bool OXTFontUnload(OXTStringRef p_path)')
+        self.assertIn('OXTValueRelease(t_font -> path);', unload)
+        self.assertNotIn('OXTMemoryDelete(t_font -> path)', unload)
+        self.assertIn('OXTMemoryDelete(t_font);', unload)
 
     def test_the_script_test(self):
         path = os.path.join(REPO, 'tests', 'lcs', 'core', 'field', 'font-file-unload.livecodescript')

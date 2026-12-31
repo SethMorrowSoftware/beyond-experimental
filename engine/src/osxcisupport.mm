@@ -35,8 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
-extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
+extern bool OXTMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
+extern bool OXTGImageToCGImage(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -69,7 +69,7 @@ static coreimage_visualeffect_ref_t coreimage_visualeffect_create(NSString *p_na
 	NSDictionary *t_attributes = nil;
 	int t_index;
 	
-	/* UNCHECKED */ MCMemoryNew(t_effect);
+	/* UNCHECKED */ OXTMemoryNew(t_effect);
 	
 	if (t_effect != NULL)
 		t_filter = [CIFilter filterWithName: p_name];
@@ -81,7 +81,7 @@ static coreimage_visualeffect_ref_t coreimage_visualeffect_create(NSString *p_na
 		t_attributes = [t_filter attributes];
 	
 	if (t_parameters != NULL)
-		/* UNCHECKED */ MCMemoryAllocate(sizeof(rei_visualeffect_info_t) + sizeof(rei_visualeffect_parameter_info_t) * [t_parameters count], t_info);
+		/* UNCHECKED */ OXTMemoryAllocate(sizeof(rei_visualeffect_info_t) + sizeof(rei_visualeffect_parameter_info_t) * [t_parameters count], t_info);
 	
 	if (t_info != NULL)
 	{
@@ -204,18 +204,18 @@ static void coreimage_visualeffect_finalise(void)
 // Whether the system has given its effects
 static bool s_coreimage_initialized = false;
 
-bool MCCoreImageIsRegistered(void)
+bool OXTCoreImageIsRegistered(void)
 {
 	return s_coreimage_initialized;
 }
 
 // The system's part of the engine calls these as it starts and ends (dskmac.cpp)
-void MCCoreImageRegister(void)
+void OXTCoreImageRegister(void)
 {
 	s_coreimage_initialized = coreimage_visualeffect_initialise();
 }
 
-void MCCoreImageUnregister(void)
+void OXTCoreImageUnregister(void)
 {
 	if (s_coreimage_initialized)
 	{
@@ -270,11 +270,11 @@ static rei_rectangle_t sg_current_area;
 // IM-2013-08-29: [[ RefactorGraphics ]] Record surface height so we can transform image location to flipped context
 static float sg_current_height;
 
-bool MCGImageToCIImage(MCGImageRef p_image, CIImage *&r_image)
+bool OXTGImageToCIImage(OXTGImageRef p_image, CIImage *&r_image)
 {
 	CGImageRef t_cg_image = nil;
 	CIImage *t_ci_image = nil;
-	if (!MCGImageToCGImage(p_image, MCGIntegerRectangleMake(0, 0, MCGImageGetWidth(p_image), MCGImageGetHeight(p_image)), false, t_cg_image))
+	if (!OXTGImageToCGImage(p_image, OXTGIntegerRectangleMake(0, 0, OXTGImageGetWidth(p_image), OXTGImageGetHeight(p_image)), false, t_cg_image))
 		return false;
 	
 	bool t_success = true;
@@ -289,7 +289,7 @@ bool MCGImageToCIImage(MCGImageRef p_image, CIImage *&r_image)
 	return t_success;
 }
 
-rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, MCGImageRef p_image_a, MCGImageRef p_image_b, rei_rectangle_ref_t p_area, float p_surface_height, rei_visualeffect_parameter_list_ref_t p_parameters)
+rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, OXTGImageRef p_image_a, OXTGImageRef p_image_b, rei_rectangle_ref_t p_area, float p_surface_height, rei_visualeffect_parameter_list_ref_t p_parameters)
 {
 	bool t_success = true;
 	
@@ -307,10 +307,10 @@ rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, MCGImageRef p_
 		t_success = nil != (t_filter = [CIFilter filterWithName: t_effect -> name]);
 	
 	if (t_success)
-		t_success = MCGImageToCIImage(p_image_a, t_image_a);
+		t_success = OXTGImageToCIImage(p_image_a, t_image_a);
 		
 	if (t_success)
-		t_success = MCGImageToCIImage(p_image_b, t_image_b);
+		t_success = OXTGImageToCIImage(p_image_b, t_image_b);
 		
 	if (t_success)
 	{
@@ -376,7 +376,7 @@ rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, MCGImageRef p_
 					t_height = p_parameters -> entries[t_index] . value . image . height;
 					t_data = p_parameters -> entries[t_index] . value . image . data;
 					CGColorSpaceRef t_color_space;
-					/* UNCHECKED */ MCMacPlatformGetImageColorSpace(t_color_space);
+					/* UNCHECKED */ OXTMacPlatformGetImageColorSpace(t_color_space);
 					t_value = [CIImage imageWithBitmapData: [NSData dataWithBytesNoCopy: t_data length: t_width * t_height * 4] bytesPerRow: t_width * 4 size: CGSizeMake(t_width, t_height) format: kCIFormatARGB8 colorSpace: t_color_space];
 					CGColorSpaceRelease(t_color_space);
 				}
@@ -423,10 +423,10 @@ rei_boolean_t coreimage_visualeffect_begin(rei_handle_t p_handle, MCGImageRef p_
 	return t_bound;
 }
 
-rei_boolean_t coreimage_visualeffect_step(MCStackSurface *p_target, float p_time)
+rei_boolean_t coreimage_visualeffect_step(OXTStackSurface *p_target, float p_time)
 {
 	CGContextRef t_cg_context = nil;
-	if (p_target->LockTarget(kMCStackSurfaceTargetCoreGraphics, (void*&)t_cg_context))
+	if (p_target->LockTarget(kOXTStackSurfaceTargetCoreGraphics, (void*&)t_cg_context))
 	{
 		CIContext *t_context = nil;
 		rei_boolean_t t_result = true;

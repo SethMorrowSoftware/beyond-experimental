@@ -62,35 +62,35 @@ class mac_theme : public testing::Test
 protected:
 	void TearDown() override
 	{
-		MCGImageRelease(m_picture);
+		OXTGImageRelease(m_picture);
 	}
 
-	void Draw(MCThemeDrawType p_type, MCThemeDrawInfo p_info)
+	void Draw(OXTThemeDrawType p_type, OXTThemeDrawInfo p_info)
 	{
 		// (whatever the desktop has)
 		p_info . light_appearance = true;
 
-		MCGContextRef t_context = nullptr;
-		ASSERT_TRUE(MCGContextCreate(kWidth, kHeight, true, t_context));
-		EXPECT_TRUE(MCThemeDraw(t_context, p_type, &p_info));
-		MCGImageRelease(m_picture);
+		OXTGContextRef t_context = nullptr;
+		ASSERT_TRUE(OXTGContextCreate(kWidth, kHeight, true, t_context));
+		EXPECT_TRUE(OXTThemeDraw(t_context, p_type, &p_info));
+		OXTGImageRelease(m_picture);
 		m_picture = nullptr;
-		EXPECT_TRUE(MCGContextCopyImage(t_context, m_picture));
-		MCGContextRelease(t_context);
+		EXPECT_TRUE(OXTGContextCopyImage(t_context, m_picture));
+		OXTGContextRelease(t_context);
 		ASSERT_NE(nullptr, m_picture);
 	}
 
 	Pixel At(int p_x, int p_y) const
 	{
 		uint32_t t_pixel = 0;
-		EXPECT_TRUE(MCGImageGetPixel(m_picture, p_x, p_y, t_pixel)) << p_x << "," << p_y;
+		EXPECT_TRUE(OXTGImageGetPixel(m_picture, p_x, p_y, t_pixel)) << p_x << "," << p_y;
 		Pixel t_result;
-		MCGPixelUnpackNative(t_pixel, t_result . red, t_result . green, t_result . blue, t_result . alpha);
+		OXTGPixelUnpackNative(t_pixel, t_result . red, t_result . green, t_result . blue, t_result . alpha);
 		return t_result;
 	}
 
 	// How many pixels long the thumb of a scrollbar is: what is darker than its track
-	int GetThumbLength(const MCRectangle& p_rect) const
+	int GetThumbLength(const OXTRectangle& p_rect) const
 	{
 		bool t_lying = p_rect . width > p_rect . height;
 		int t_length = t_lying ? p_rect . width : p_rect . height;
@@ -107,12 +107,12 @@ protected:
 	}
 
 private:
-	MCGImageRef m_picture = nullptr;
+	OXTGImageRef m_picture = nullptr;
 };
 
-MCWidgetScrollBarInfo Values(double p_start, double p_end, double p_thumb, double p_position)
+OXTWidgetScrollBarInfo Values(double p_start, double p_end, double p_thumb, double p_position)
 {
-	MCWidgetScrollBarInfo t_values = {};
+	OXTWidgetScrollBarInfo t_values = {};
 	t_values . startvalue = p_start;
 	t_values . endvalue = p_end;
 	t_values . thumbsize = p_thumb;
@@ -130,14 +130,14 @@ const Pixel kNothing = { 0, 0, 0, 0 };
 // short as can be)
 TEST_F(mac_theme, a_thumb_is_as_long_as_what_is_seen_of_the_whole)
 {
-	for (const MCRectangle& t_rect : { MCU_make_rect(10, 20, 200, 16), MCU_make_rect(20, 10, 16, 200) })
+	for (const OXTRectangle& t_rect : { OXTU_make_rect(10, 20, 200, 16), OXTU_make_rect(20, 10, 16, 200) })
 		for (int t_percent : { 25, 50, 75 })
 		{
-			MCThemeDrawInfo t_info = {};
+			OXTThemeDrawInfo t_info = {};
 			t_info . type = WTHEME_TYPE_SCROLLBAR;
 			t_info . dest = t_rect;
 			t_info . bounds = t_rect;
-			t_info . track = MCThemeMacScrollbarGetTrack(t_rect, Values(0, 100, t_percent, 10));
+			t_info . track = OXTThemeMacScrollbarGetTrack(t_rect, Values(0, 100, t_percent, 10));
 			Draw(THEME_DRAW_TYPE_SCROLLBAR, t_info);
 			// (AppKit leaves out some pixels at its ends)
 			EXPECT_NEAR(2 * t_percent, GetThumbLength(t_rect), 8) << t_percent << "%";
@@ -148,14 +148,14 @@ TEST_F(mac_theme, the_frame_of_a_group_has_four_equal_sides)
 {
 	for (Widget_Type t_type : { WTHEME_TYPE_GROUP_FRAME, WTHEME_TYPE_GROUP_FILL })
 	{
-		MCThemeDrawInfo t_info = {};
+		OXTThemeDrawInfo t_info = {};
 		t_info . type = t_type;
-		t_info . dest = MCU_make_rect(10, 20, 80, 60);
+		t_info . dest = OXTU_make_rect(10, 20, 80, 60);
 		// (The box begins below the label)
-		t_info . bounds = MCU_make_rect(10, 36, 80, 44);
+		t_info . bounds = OXTU_make_rect(10, 36, 80, 44);
 		Draw(THEME_DRAW_TYPE_GROUP, t_info);
 
-		const MCRectangle& t_box = t_info . bounds;
+		const OXTRectangle& t_box = t_info . bounds;
 		Pixel t_line = At(10, 36);
 		EXPECT_EQ(255, t_line . alpha);
 		EXPECT_GT(200, t_line . green);
@@ -173,8 +173,8 @@ TEST_F(mac_theme, the_frame_of_a_group_has_four_equal_sides)
 			for (int t_x = 5; t_x < 100; t_x++)
 			{
 				Pixel t_expected = kNothing;
-				if (MCU_point_in_rect(t_box, t_x, t_y))
-					t_expected = MCU_point_in_rect(MCU_reduce_rect(t_box, 1), t_x, t_y) ? t_inside : t_line;
+				if (OXTU_point_in_rect(t_box, t_x, t_y))
+					t_expected = OXTU_point_in_rect(OXTU_reduce_rect(t_box, 1), t_x, t_y) ? t_inside : t_line;
 				ASSERT_EQ(t_expected, At(t_x, t_y)) << "at " << t_x << "," << t_y;
 			}
 	}
@@ -184,15 +184,15 @@ TEST_F(mac_theme, the_frame_of_a_group_has_four_equal_sides)
 // side. The frame of a field is a line that begins 1 point within its rect
 TEST_F(mac_theme, the_ring_is_around_the_frame_of_a_field)
 {
-	MCRectangle t_field = MCU_make_rect(20, 30, 100, 40);
-	MCThemeDrawInfo t_info = {};
+	OXTRectangle t_field = OXTU_make_rect(20, 30, 100, 40);
+	OXTThemeDrawInfo t_info = {};
 	t_info . type = WTHEME_TYPE_TEXTFIELD_FRAME;
 	t_info . dest = t_field;
 	Draw(THEME_DRAW_TYPE_FRAME, t_info);
 	for (int i = 0; i < 6; i++)
 		EXPECT_EQ(i == 1 ? 255 : 0, At(20 + i, 50) . alpha) << "the frame, " << i << " points into the field";
 
-	t_info . dest = MCU_reduce_rect(t_field, -2);
+	t_info . dest = OXTU_reduce_rect(t_field, -2);
 	Draw(THEME_DRAW_TYPE_FOCUS_RECT, t_info);
 	for (int i = -4; i < 8; i++)
 	{
@@ -207,7 +207,7 @@ TEST_F(mac_theme, the_ring_is_around_the_frame_of_a_field)
 	EXPECT_EQ(At(18, 50), At(70, 28));
 
 	// Where there is no room for it, there is none
-	t_info . dest = MCU_make_rect(20, 30, 5, 40);
+	t_info . dest = OXTU_make_rect(20, 30, 5, 40);
 	Draw(THEME_DRAW_TYPE_FOCUS_RECT, t_info);
 	EXPECT_EQ(kNothing, At(20, 50));
 }

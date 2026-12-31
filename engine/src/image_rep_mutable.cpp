@@ -53,24 +53,24 @@ void surface_combine_blendSrcOver_masked(void *p_dst, int32_t p_dst_stride, cons
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageAllocMask(uint32_t p_width, uint32_t p_height, MCGRaster &r_mask)
+bool OXTImageAllocMask(uint32_t p_width, uint32_t p_height, OXTGRaster &r_mask)
 {
 	r_mask.width = p_width;
 	r_mask.height = p_height;
 	r_mask.stride = p_width;
-	r_mask.format = kMCGRasterFormat_A;
-	if (MCMemoryAllocate(r_mask.height * r_mask.stride, r_mask.pixels))
+	r_mask.format = kOXTGRasterFormat_A;
+	if (OXTMemoryAllocate(r_mask.height * r_mask.stride, r_mask.pixels))
 	{
-		MCMemoryClear(r_mask.pixels, r_mask.height * r_mask.stride);
+		OXTMemoryClear(r_mask.pixels, r_mask.height * r_mask.stride);
 		return true;
 	}
 	else
 		return false;
 }
 
-void MCImageFreeMask(MCGRaster &p_mask)
+void OXTImageFreeMask(OXTGRaster &p_mask)
 {
-	MCMemoryDeallocate(p_mask.pixels);
+	OXTMemoryDeallocate(p_mask.pixels);
 	p_mask.pixels = nil;
 }
 
@@ -83,18 +83,18 @@ void MCImageFreeMask(MCGRaster &p_mask)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMutableImageRep::LockImageFrame(uindex_t p_frame, MCGFloat p_density, MCGImageFrame& r_frame)
+bool OXTMutableImageRep::LockImageFrame(uindex_t p_frame, OXTGFloat p_density, OXTGImageFrame& r_frame)
 {
 	if (p_frame > 0)
 		return false;
 
-	MCGRaster t_raster;
-	t_raster = MCImageBitmapGetMCGRaster(m_bitmap, true);
+	OXTGRaster t_raster;
+	t_raster = OXTImageBitmapGetOXTGRaster(m_bitmap, true);
 	
-    MCGImageFrame t_frame;
+    OXTGImageFrame t_frame;
     t_frame.x_scale = t_frame.y_scale = 1.0;
     
-	if (!MCGImageCreateWithRasterNoCopy(t_raster, t_frame.image))
+	if (!OXTGImageCreateWithRasterNoCopy(t_raster, t_frame.image))
 		return false;
 
 	Retain();
@@ -104,26 +104,26 @@ bool MCMutableImageRep::LockImageFrame(uindex_t p_frame, MCGFloat p_density, MCG
 	return true;
 }
 
-void MCMutableImageRep::UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame)
+void OXTMutableImageRep::UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame)
 {
 	if (p_index > 0)
 		return;
 
-	MCGImageRelease(p_frame.image);
+	OXTGImageRelease(p_frame.image);
 
 	Release();
 }
 
-bool MCMutableImageRep::LockBitmap(uindex_t p_frame, MCGFloat p_density, MCImageBitmap *&r_bitmap)
+bool OXTMutableImageRep::LockBitmap(uindex_t p_frame, OXTGFloat p_density, OXTImageBitmap *&r_bitmap)
 {
-    MCAssert(m_locked_bitmap == nullptr);
+    OXTAssert(m_locked_bitmap == nullptr);
     
 	if (p_frame > 0)
 		return false;
 	
-	if (!MCImageCopyBitmap(m_bitmap, m_locked_bitmap))
+	if (!OXTImageCopyBitmap(m_bitmap, m_locked_bitmap))
 		return false;
-	MCImageBitmapUnpremultiply(m_locked_bitmap);
+	OXTImageBitmapUnpremultiply(m_locked_bitmap);
 	
 	Retain();
 	
@@ -132,23 +132,23 @@ bool MCMutableImageRep::LockBitmap(uindex_t p_frame, MCGFloat p_density, MCImage
 	return true;
 }
 
-void MCMutableImageRep::UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap)
+void OXTMutableImageRep::UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap)
 {
 	if (p_index > 0 || p_bitmap != m_locked_bitmap)
 		return;
 	
-	MCImageFreeBitmap(m_locked_bitmap);
+	OXTImageFreeBitmap(m_locked_bitmap);
 	m_locked_bitmap = nil;
 	
 	Release();
 }
 
-uindex_t MCMutableImageRep::GetFrameCount()
+uindex_t OXTMutableImageRep::GetFrameCount()
 {
 	return 1;
 }
 
-bool MCMutableImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
+bool OXTMutableImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
 {
 	if (p_index > 0)
 		return false;
@@ -157,7 +157,7 @@ bool MCMutableImageRep::GetFrameDuration(uindex_t p_index, uint32_t &r_duration)
 	return true;
 }
 
-bool MCMutableImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
+bool OXTMutableImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
 {
 	r_width = m_bitmap->width;
 	r_height = m_bitmap->height;
@@ -165,19 +165,19 @@ bool MCMutableImageRep::GetGeometry(uindex_t &r_width, uindex_t &r_height)
 	return true;
 }
 
-uint32_t MCMutableImageRep::GetDataCompression()
+uint32_t OXTMutableImageRep::GetDataCompression()
 {
 	return F_RLE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCMutableImageRep::MCMutableImageRep(MCImage *p_owner, MCImageBitmap *p_bitmap)
+OXTMutableImageRep::OXTMutableImageRep(OXTImage *p_owner, OXTImageBitmap *p_bitmap)
 {
 	m_owner = p_owner;
 	rect = m_owner->getrect();
 
-	/* UNCHECKED */ MCImageCopyBitmap(p_bitmap, m_bitmap);
+	/* UNCHECKED */ OXTImageCopyBitmap(p_bitmap, m_bitmap);
 	m_selection_image = nil;
 	m_rub_image = nil;
 
@@ -186,11 +186,11 @@ MCMutableImageRep::MCMutableImageRep(MCImage *p_owner, MCImageBitmap *p_bitmap)
 	mx = my = 0;
 	startx = starty = 0;
 	state = 0;
-	MCU_set_rect(selrect, 0, 0, 0, 0);
+	OXTU_set_rect(selrect, 0, 0, 0, 0);
 
 	drawtool = T_UNDEFINED;
 	erasing = False;
-	MCU_set_rect(newrect, 0, 0, 0, 0);
+	OXTU_set_rect(newrect, 0, 0, 0, 0);
 	points = NULL;
 	polypoints = 0;
 	grabbed = false;
@@ -203,44 +203,44 @@ MCMutableImageRep::MCMutableImageRep(MCImage *p_owner, MCImageBitmap *p_bitmap)
     m_is_locked = false;
 }
 
-MCMutableImageRep::~MCMutableImageRep()
+OXTMutableImageRep::~OXTMutableImageRep()
 {
 	dropdraw();
 
-	MCImageFreeBitmap(m_bitmap);
-	MCImageFreeBitmap(m_selection_image);
+	OXTImageFreeBitmap(m_bitmap);
+	OXTImageFreeBitmap(m_selection_image);
 
-	MCImageFreeBitmap(m_locked_bitmap);
-	MCGImageRelease(m_gframe.image);
+	OXTImageFreeBitmap(m_locked_bitmap);
+	OXTGImageRelease(m_gframe.image);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMutableImageRep::copy_selection(MCImageBitmap *&r_bitmap)
+bool OXTMutableImageRep::copy_selection(OXTImageBitmap *&r_bitmap)
 {
 	if (!has_selection())
-		return MCImageCopyBitmap(m_bitmap, r_bitmap);
+		return OXTImageCopyBitmap(m_bitmap, r_bitmap);
 	else if (state & CS_BEEN_MOVED)
-		return m_selection_image != nil && MCImageCopyBitmap(m_selection_image, r_bitmap);
+		return m_selection_image != nil && OXTImageCopyBitmap(m_selection_image, r_bitmap);
 	else
-		return MCImageCopyBitmapRegion(m_bitmap, selrect, r_bitmap);
+		return OXTImageCopyBitmapRegion(m_bitmap, selrect, r_bitmap);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMutableImageRep::has_selection()
+bool OXTMutableImageRep::has_selection()
 {
 	return state & CS_OWN_SELECTION;
 }
 
-bool MCMutableImageRep::isbusy() const
+bool OXTMutableImageRep::isbusy() const
 {
 	return (state & (CS_DRAW | CS_DRAG | CS_OWN_SELECTION)) != 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCMutableImageRep::image_mfocus(int2 x, int2 y)
+Boolean OXTMutableImageRep::image_mfocus(int2 x, int2 y)
 {
 	mx = x; my = y;
 
@@ -260,7 +260,7 @@ Boolean MCMutableImageRep::image_mfocus(int2 x, int2 y)
 	return False;
 }
 
-Boolean MCMutableImageRep::image_mdown(uint2 which)
+Boolean OXTMutableImageRep::image_mdown(uint2 which)
 {
 	// Only a polygon goes on with another click. Any other drawing would have ended before
 	// it, if the image had been told that the button was let go.
@@ -285,15 +285,15 @@ Boolean MCMutableImageRep::image_mdown(uint2 which)
 				erasing = False;
 			}
 			else
-				if (polypoints < MCscreen->getmaxpoints() - 1)
+				if (polypoints < OXTscreen->getmaxpoints() - 1)
 				{
 					points[polypoints].x = mx;
 					points[polypoints].y = my;
 					polypoints++;
 
-					MCImageFreeBitmap(m_rub_image);
+					OXTImageFreeBitmap(m_rub_image);
 					m_rub_image = nil;
-					/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_rub_image);
+					/* UNCHECKED */ OXTImageCopyBitmap(m_bitmap, m_rub_image);
 
 					startx = mx;
 					starty = my;
@@ -313,13 +313,13 @@ Boolean MCMutableImageRep::image_mdown(uint2 which)
 	return False;
 }
 
-Boolean MCMutableImageRep::image_doubledown(uint2 which)
+Boolean OXTMutableImageRep::image_doubledown(uint2 which)
 {
 	return isdrawing() && drawtool == T_POLYGON
 	        && (which == Button1 || (which == Button3 && erasing));
 }
 
-Boolean MCMutableImageRep::image_doubleup(uint2 which)
+Boolean OXTMutableImageRep::image_doubleup(uint2 which)
 {
 	if (isdrawing() && drawtool == T_POLYGON
 	        && (which == Button1 || (which == Button3 && erasing)))
@@ -331,7 +331,7 @@ Boolean MCMutableImageRep::image_doubleup(uint2 which)
 	return False;
 }
 
-Boolean MCMutableImageRep::image_mup(uint2 which)
+Boolean OXTMutableImageRep::image_mup(uint2 which)
 {
 	switch(m_owner->getstack() -> gettool(m_owner))
 	{
@@ -353,40 +353,40 @@ Boolean MCMutableImageRep::image_mup(uint2 which)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::drawsel(MCDC *dc)
+void OXTMutableImageRep::drawsel(OXTDC *dc)
 {
 	if (state & CS_OWN_SELECTION)
 	{
 		if (state & CS_BEEN_MOVED && m_selection_image != nil)
 		{
-			MCImageDescriptor t_image;
-			memset(&t_image, 0, sizeof(MCImageDescriptor));
+			OXTImageDescriptor t_image;
+			memset(&t_image, 0, sizeof(OXTImageDescriptor));
 
-			MCGRaster t_raster;
-			t_raster = MCImageBitmapGetMCGRaster(m_selection_image, true);
+			OXTGRaster t_raster;
+			t_raster = OXTImageBitmapGetOXTGRaster(m_selection_image, true);
 			
-			MCGImageRef t_gimage;
+			OXTGImageRef t_gimage;
 			t_gimage = nil;
 			
-			/* UNCHECKED */ MCGImageCreateWithRasterNoCopy(t_raster, t_gimage);
+			/* UNCHECKED */ OXTGImageCreateWithRasterNoCopy(t_raster, t_gimage);
 			
 			t_image . image = t_gimage;
 			
 			dc -> drawimage(t_image, 0, 0, selrect . width, selrect . height, selrect . x + rect . x, selrect . y + rect . y);
 			
-			MCGImageRelease(t_gimage);
+			OXTGImageRelease(t_gimage);
 		}
 		drawselrect(dc);
 	}
 }
 
-void MCMutableImageRep::drawselrect(MCDC *dc)
+void OXTMutableImageRep::drawselrect(OXTDC *dc)
 {
-	if (MCInputIsDragging())
+	if (OXTInputIsDragging())
 		return;
 	dc->setlineatts(0, LineDoubleDash, CapButt, JoinBevel);
-	dc->setforeground(MCscreen->getblack());
-	dc->setbackground(MCscreen->getwhite());
+	dc->setforeground(OXTscreen->getblack());
+	dc->setbackground(OXTscreen->getwhite());
 
 	uint16_t t_dashcount;
 	uint8_t *t_dashlist;
@@ -394,27 +394,27 @@ void MCMutableImageRep::drawselrect(MCDC *dc)
 	t_dashcount = m_owner->getdashes(t_dashlist, t_dashoffset);
 
 	dc->setdashes(t_dashoffset, t_dashlist, t_dashcount);
-	MCRectangle trect = selrect;
+	OXTRectangle trect = selrect;
 	trect.x += rect.x;
 	trect.y += rect.y;
 	dc->drawrect(trect);
 	dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
-	dc->setbackground(MCscreen->zero_pixel);
+	dc->setbackground(OXTscreen->zero_pixel);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::startdraw()
+void OXTMutableImageRep::startdraw()
 {
-	MCImage::editedimage = m_owner;
+	OXTImage::editedimage = m_owner;
 
 	Tool t_tool = m_owner->getstack()->gettool(m_owner);
 
 	startx = mx;
 	starty = my;
-	MCRectangle brect;
+	OXTRectangle brect;
 	brect.width = brect.height = 0;
-	MCImage *t_active = MCImage::getactive();
+	OXTImage *t_active = OXTImage::getactive();
 	if (t_active != nil && t_active != m_owner
 	        && t_tool == T_SELECT)
 		t_active->endsel();
@@ -426,7 +426,7 @@ void MCMutableImageRep::startdraw()
 	if (!saveundo() || t_to_size != m_owner->iseditingtosize())
 		return;
 
-	MCImage::editedimage = m_owner;
+	OXTImage::editedimage = m_owner;
 	drawtool = t_tool;
 	switch (t_tool)
 	{
@@ -435,17 +435,17 @@ void MCMutableImageRep::startdraw()
 	case T_ERASER:
 		// Note that in brush/spray/eraser mode, we accumulate the mask that has
 		// been affected.
-		/* UNCHECKED */ MCImageAllocMask(rect.width, rect.height, m_draw_mask);
+		/* UNCHECKED */ OXTImageAllocMask(rect.width, rect.height, m_draw_mask);
 		brect = drawbrush(t_tool);
 		state |= CS_DRAW;
 		break;
 	case T_BUCKET:
-		if (MCU_point_in_rect(rect, mx, my))
+		if (OXTU_point_in_rect(rect, mx, my))
 			drawbucket();
 		brect = rect;
 		break;
 	case T_POLYGON:
-		MCscreen->grabpointer(m_owner->getw());
+		OXTscreen->grabpointer(m_owner->getw());
 		grabbed = true;
 		startrub();
 		brect = drawline(True);
@@ -454,7 +454,7 @@ void MCMutableImageRep::startdraw()
 		//   are freed with delete[] (here, below and in dropdraw), not delete.
 		if (points != NULL)
 			delete[] points;
-		points = new (nothrow) MCPoint[MCscreen->getmaxpoints()];
+		points = new (nothrow) OXTPoint[OXTscreen->getmaxpoints()];
 		points[0].x = mx;
 		points[0].y = my;
 		polypoints = 1;
@@ -487,16 +487,16 @@ void MCMutableImageRep::startdraw()
 		brect = drawroundrect();
 		break;
 	case T_SELECT:
-		t_active = MCImage::getactive();
+		t_active = OXTImage::getactive();
 		if (t_active != nil && t_active != m_owner)
 			t_active->endsel();
 		if (state & CS_OWN_SELECTION)
 		{
-			if (MCU_point_in_rect(selrect, mx - rect.x, my - rect.y))
+			if (OXTU_point_in_rect(selrect, mx - rect.x, my - rect.y))
 			{
 				// MW-2007-12-05: [[ Bug 1247 ]] Grid spacing not respected by select tool
-				MCU_snap(mx);
-				MCU_snap(my);
+				OXTU_snap(mx);
+				OXTU_snap(my);
 				startx = mx;
 				starty = my;
 				startseldrag();
@@ -504,7 +504,7 @@ void MCMutableImageRep::startdraw()
 			}
 			else
 			{
-				if (MCToolsReturnSelect())
+				if (OXTToolsReturnSelect())
 				{
 					endsel();
 					return;
@@ -513,18 +513,18 @@ void MCMutableImageRep::startdraw()
 			}
 		}
 		// MW-2007-12-05: [[ Bug 1247 ]] Grid spacing not respected by select tool
-		MCU_snap(mx);
-		MCU_snap(my);
+		OXTU_snap(mx);
+		OXTU_snap(my);
 		startx = mx;
 		starty = my;
 		selrect.x = mx - rect.x;
 		selrect.y = my - rect.y;
 		selrect.width = selrect.height = 1;
-		brect = selrect = MCU_bound_rect(selrect, rect.x, rect.y, rect.width, rect.height);
+		brect = selrect = OXTU_bound_rect(selrect, rect.x, rect.y, rect.width, rect.height);
 		state |= CS_DRAW | CS_OWN_SELECTION;
 
-		MCImage::activeimage = m_owner;
-		MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . move_speed);
+		OXTImage::activeimage = m_owner;
+		OXTscreen->addtimer(m_owner, OXTM_internal, OXTInterfaceRateSettings() . move_speed);
 		break;
 	case T_TEXT:
 		break;
@@ -544,9 +544,9 @@ void MCMutableImageRep::startdraw()
 		dropdraw();
 }
 
-void MCMutableImageRep::continuedraw()
+void OXTMutableImageRep::continuedraw()
 {
-	MCRectangle brect;
+	OXTRectangle brect;
 	Boolean all = False;
 	brect.width = brect.height = 0;
 
@@ -565,28 +565,28 @@ void MCMutableImageRep::continuedraw()
 	case T_DROPPER:
 		break;
 	case T_CURVE:
-		if (polypoints < MCscreen->getmaxpoints() - 1)
+		if (polypoints < OXTscreen->getmaxpoints() - 1)
 		{
 			points[polypoints].x = mx;
 			points[polypoints].y = my;
 
-			MCRectangle trect = MCU_compute_rect(mx - rect.x, my - rect.y,
+			OXTRectangle trect = OXTU_compute_rect(mx - rect.x, my - rect.y,
 			                                     points[polypoints - 1].x - rect.x,
 			                                     points[polypoints - 1].y - rect.y);
-			MCRectangle t_clip;
-			t_clip = MCU_reduce_rect(trect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
+			OXTRectangle t_clip;
+			t_clip = OXTU_reduce_rect(trect, -((OXTInterfacePaintToolSettings() . line_size >> 1) + 1));
 
-			MCGPathRef t_path = nil;
-			/* UNCHECKED */ MCGPathCreateMutable(t_path);
-			MCGPathAddLine(t_path, MCGPointMake(mx - rect.x, my - rect.y), MCGPointMake(points[polypoints - 1].x - rect.x, points[polypoints - 1].y - rect.y));
+			OXTGPathRef t_path = nil;
+			/* UNCHECKED */ OXTGPathCreateMutable(t_path);
+			OXTGPathAddLine(t_path, OXTGPointMake(mx - rect.x, my - rect.y), OXTGPointMake(points[polypoints - 1].x - rect.x, points[polypoints - 1].y - rect.y));
 
 			stroke_path(t_path);
 
-            MCGPathRelease(t_path);
+            OXTGPathRelease(t_path);
             
-			brect = MCU_compute_rect(points[polypoints-1].x,
+			brect = OXTU_compute_rect(points[polypoints-1].x,
 			                         points[polypoints-1].y, mx, my);
-			brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
+			brect = OXTU_reduce_rect(brect, -((OXTInterfacePaintToolSettings() . line_size >> 1) + 1));
 			polypoints++;
 		}
 		else
@@ -624,8 +624,8 @@ void MCMutableImageRep::continuedraw()
 		brect = drawroundrect();
 		break;
 	case T_SELECT:
-		MCU_snap(mx);
-		MCU_snap(my);
+		OXTU_snap(mx);
+		OXTU_snap(my);
 		if (state & CS_DRAG)
 		{
 			brect = selrect;
@@ -633,8 +633,8 @@ void MCMutableImageRep::continuedraw()
 			selrect.y += my - starty;
 			int2 oldx = selrect.x;
 			int2 oldy = selrect.y;
-			selrect = MCU_bound_rect(selrect, 0, 0, rect.width, rect.height);
-			brect = MCU_union_rect(brect, selrect);
+			selrect = OXTU_bound_rect(selrect, 0, 0, rect.width, rect.height);
+			brect = OXTU_union_rect(brect, selrect);
 			brect.x += rect.x;
 			brect.y += rect.y;
 			startx = mx + (selrect.x - oldx);
@@ -645,24 +645,24 @@ void MCMutableImageRep::continuedraw()
 		{
 			int2 oldx = startx;
 			int2 oldy = starty;
-			if (MCInputGetModifiers() & MS_SHIFT)
+			if (OXTInputGetModifiers() & MS_SHIFT)
 			{
-				if (MCU_abs(oldx - mx) > MCU_abs(oldy - my))
+				if (OXTU_abs(oldx - mx) > OXTU_abs(oldy - my))
 				{
 					if (oldx > mx)
-						mx = oldx - MCU_abs(my - oldy);
+						mx = oldx - OXTU_abs(my - oldy);
 					else
-						mx = oldx + MCU_abs(my - oldy);
+						mx = oldx + OXTU_abs(my - oldy);
 				}
 				else
 				{
 					if (oldy > my)
-						my = oldy - MCU_abs(mx - oldx);
+						my = oldy - OXTU_abs(mx - oldx);
 					else
-						my = oldy + MCU_abs(mx - oldx);
+						my = oldy + OXTU_abs(mx - oldx);
 				}
 			}
-			if (MCInterfacePaintToolSettings() . centered)
+			if (OXTInterfacePaintToolSettings() . centered)
 			{
 				oldx -= mx - oldx;
 				oldy -= my - oldy;
@@ -670,10 +670,10 @@ void MCMutableImageRep::continuedraw()
 			brect = selrect;
 			brect.x += rect.x;
 			brect.y += rect.y;
-			selrect = MCU_compute_rect(oldx, oldy, mx, my);
-			selrect = MCU_clip_rect(selrect, rect.x, rect.y,
+			selrect = OXTU_compute_rect(oldx, oldy, mx, my);
+			selrect = OXTU_clip_rect(selrect, rect.x, rect.y,
 			                        rect.width, rect.height);
-			brect = MCU_union_rect(brect, selrect);
+			brect = OXTU_union_rect(brect, selrect);
 			selrect.x -= rect.x;
 			selrect.y -= rect.y;
 		}
@@ -689,7 +689,7 @@ void MCMutableImageRep::continuedraw()
 	}
 }
 
-void MCMutableImageRep::enddraw()
+void OXTMutableImageRep::enddraw()
 {
 	if (!isdrawing())
 		return;
@@ -704,27 +704,27 @@ void MCMutableImageRep::enddraw()
 	case T_POLYGON:
 	case T_CURVE:
 		{
-			MCU_offset_points(points, polypoints, -rect.x, -rect.y);
+			OXTU_offset_points(points, polypoints, -rect.x, -rect.y);
 
 			if (polypoints > 0)
 			{
-                /* OVERHAUL - REVISIT: for now convert points to MCGPathRef,
+                /* OVERHAUL - REVISIT: for now convert points to OXTGPathRef,
                  * but we should be able to build the path directly */
-                MCGPathRef t_path = nil;
-                /* UNCHECKED */ MCGPathCreateMutable(t_path);
+                OXTGPathRef t_path = nil;
+                /* UNCHECKED */ OXTGPathCreateMutable(t_path);
                 
-				MCGPathMoveTo(t_path, MCGPointMake(points[0].x, points[0].y));
+				OXTGPathMoveTo(t_path, OXTGPointMake(points[0].x, points[0].y));
 				for (uint32_t i = 0; i < polypoints; i++)
-					MCGPathLineTo(t_path, MCGPointMake(points[i].x, points[i].y));
+					OXTGPathLineTo(t_path, OXTGPointMake(points[i].x, points[i].y));
 
-				if (MCInterfacePaintToolSettings() . filled && polypoints > 2)
+				if (OXTInterfacePaintToolSettings() . filled && polypoints > 2)
 				{
-					MCGPathCloseSubpath(t_path);
+					OXTGPathCloseSubpath(t_path);
 					fill_path(t_path);
 				}
 				stroke_path(t_path);
                 
-                MCGPathRelease(t_path);
+                OXTGPathRelease(t_path);
             }
 
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
@@ -754,7 +754,7 @@ void MCMutableImageRep::enddraw()
 			state &= ~CS_DRAG;
 		else
 		{
-			MCImageFreeBitmap(m_selection_image);
+			OXTImageFreeBitmap(m_selection_image);
 			m_selection_image = nil;
 			selrect = clipsel();
 		}
@@ -770,13 +770,13 @@ void MCMutableImageRep::enddraw()
 	dropdraw();
 }
 
-void MCMutableImageRep::canceldraw()
+void OXTMutableImageRep::canceldraw()
 {
 	if ((state & CS_DRAW) != 0)
 		enddraw();
 }
 
-bool MCMutableImageRep::isdrawing()
+bool OXTMutableImageRep::isdrawing()
 {
 	if ((state & (CS_DRAW | CS_DRAG)) == 0)
 		return false;
@@ -788,7 +788,7 @@ bool MCMutableImageRep::isdrawing()
 	return false;
 }
 
-bool MCMutableImageRep::candraw() const
+bool OXTMutableImageRep::candraw() const
 {
 	switch (drawtool)
 	{
@@ -815,15 +815,15 @@ bool MCMutableImageRep::candraw() const
 	}
 }
 
-void MCMutableImageRep::dropdraw()
+void OXTMutableImageRep::dropdraw()
 {
 	if (grabbed)
-		MCscreen->ungrabpointer();
+		OXTscreen->ungrabpointer();
 	grabbed = false;
 	state &= ~(CS_DRAW | CS_DRAG);
 	erasing = False;
 
-	MCImageFreeMask(m_draw_mask);
+	OXTImageFreeMask(m_draw_mask);
 	endrub();
 	delete[] points;
 	points = NULL;
@@ -832,31 +832,31 @@ void MCMutableImageRep::dropdraw()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::startrub()
+void OXTMutableImageRep::startrub()
 {
 	state |= CS_DRAW;
-	MCU_snap(mx);
-	MCU_snap(my);
+	OXTU_snap(mx);
+	OXTU_snap(my);
 	startx = newrect.x = mx;
 	starty = newrect.y = my;
 	newrect.width = newrect.height = 1;
 	newrect.x -= rect.x;
 	newrect.y -= rect.y;
 
-	MCImageFreeBitmap(m_rub_image);
+	OXTImageFreeBitmap(m_rub_image);
 	m_rub_image = nil;
-	/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_rub_image);
+	/* UNCHECKED */ OXTImageCopyBitmap(m_bitmap, m_rub_image);
 }
 
-MCRectangle MCMutableImageRep::continuerub(Boolean line)
+OXTRectangle OXTMutableImageRep::continuerub(Boolean line)
 {
 	int2 oldx = startx;
 	int2 oldy = starty;
 
-	MCU_snap(mx);
-	MCU_snap(my);
-	MCRectangle brect = newrect;
-	if (MCInputGetModifiers() & MS_SHIFT)
+	OXTU_snap(mx);
+	OXTU_snap(my);
+	OXTRectangle brect = newrect;
+	if (OXTInputGetModifiers() & MS_SHIFT)
 	{
 		if (line)
 		{
@@ -864,133 +864,133 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 			real8 dy = (real8)(my - oldy);
 			real8 length = sqrt(dx * dx + dy * dy);
 			real8 angle = atan2(dy, dx);
-			real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
+			real8 quanta = M_PI * 2.0 / (real8)OXTInterfacePaintToolSettings() . slices;
 			angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 			mx = oldx + (int2)(cos(angle) * length);
 			my = oldy + (int2)(sin(angle) * length);
-			newrect = MCU_compute_rect(oldx, oldy, mx, my);
+			newrect = OXTU_compute_rect(oldx, oldy, mx, my);
 		}
 		else
 		{
-			if (MCU_abs(oldx - mx) > MCU_abs(oldy - my))
+			if (OXTU_abs(oldx - mx) > OXTU_abs(oldy - my))
 			{
 				if (oldx > mx)
-					mx = oldx - MCU_abs(my - oldy);
+					mx = oldx - OXTU_abs(my - oldy);
 				else
-					mx = oldx + MCU_abs(my - oldy);
+					mx = oldx + OXTU_abs(my - oldy);
 			}
 			else
 			{
 				if (oldy > my)
-					my = oldy - MCU_abs(mx - oldx);
+					my = oldy - OXTU_abs(mx - oldx);
 				else
-					my = oldy + MCU_abs(mx - oldx);
+					my = oldy + OXTU_abs(mx - oldx);
 			}
 		}
 	}
-	if (MCInterfacePaintToolSettings() . centered)
+	if (OXTInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - oldx;
 		oldy -= my - oldy;
 	}
-	newrect = MCU_compute_rect(oldx, oldy, mx, my);
+	newrect = OXTU_compute_rect(oldx, oldy, mx, my);
 	newrect.x -= rect.x;
 	newrect.y -= rect.y;
-	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
+	brect = OXTU_union_rect(brect, newrect);
+	brect = OXTU_reduce_rect(brect, -((OXTInterfacePaintToolSettings() . line_size >> 1) + 1));
 	brect.width++;
 	brect.height++;
 
 	if (m_rub_image != nil)
-		MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
+		OXTImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
 
 	brect.x += rect.x;
 	brect.y += rect.y;
 	return brect;
 }
 
-void MCMutableImageRep::endrub()
+void OXTMutableImageRep::endrub()
 {
-	MCImageFreeBitmap(m_rub_image);
+	OXTImageFreeBitmap(m_rub_image);
 	m_rub_image = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::startseldrag()
+void OXTMutableImageRep::startseldrag()
 {
-    //MCLog("MCMutableImageRep<%p>::startseldrag()", this);
+    //OXTLog("OXTMutableImageRep<%p>::startseldrag()", this);
 	state |= CS_DRAG;
 	if (state & CS_BEEN_MOVED)
 	{
-		if (MCInputGetModifiers() & MS_CONTROL)
+		if (OXTInputGetModifiers() & MS_CONTROL)
 			stampsel();
 	}
 	else
-		getsel(!(MCInputGetModifiers() & MS_CONTROL));
+		getsel(!(OXTInputGetModifiers() & MS_CONTROL));
 }
 
-void MCMutableImageRep::endsel()
+void OXTMutableImageRep::endsel()
 {
-    //MCLog("MCMutableImageRep<%p>::endsel()", this);
+    //OXTLog("OXTMutableImageRep<%p>::endsel()", this);
 	putdownsel();
 	state &= ~(CS_DRAG | CS_OWN_SELECTION);
-	MCImage::activeimage = nil;
+	OXTImage::activeimage = nil;
 	selrect.x += rect.x;
 	selrect.y += rect.y;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the selected rect.
 	m_owner->invalidate_rep(selrect);
 
-	MCToolsKeepSelect();
+	OXTToolsKeepSelect();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::battson(MCContext *p_context, uint2 depth)
+void OXTMutableImageRep::battson(OXTContext *p_context, uint2 depth)
 {
 	if (erasing)
-		p_context->setforeground(fixmaskcolor(MCscreen->zero_pixel));
+		p_context->setforeground(fixmaskcolor(OXTscreen->zero_pixel));
 	else if (depth != 1)
 	{
-			if (MCInterfacePaintToolSettings() . brush_pattern == nil)
+			if (OXTInterfacePaintToolSettings() . brush_pattern == nil)
 			{
-				p_context->setforeground(MCInterfacePaintToolSettings() . brush_color);
+				p_context->setforeground(OXTInterfacePaintToolSettings() . brush_color);
 				p_context->setfillstyle(FillSolid, nil, 0, 0);
 			}
 			else
-				p_context->setfillstyle(FillTiled, MCInterfacePaintToolSettings() . brush_pattern, 0, 0);
+				p_context->setfillstyle(FillTiled, OXTInterfacePaintToolSettings() . brush_pattern, 0, 0);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::put_brush(int2 x, int2 y, MCBrush *bmptr)
+void OXTMutableImageRep::put_brush(int2 x, int2 y, OXTBrush *bmptr)
 {	
-	uint32_t bwidth = MCGImageGetWidth(bmptr->image);
-	uint32_t bheight = MCGImageGetHeight(bmptr->image);
+	uint32_t bwidth = OXTGImageGetWidth(bmptr->image);
+	uint32_t bheight = OXTGImageGetHeight(bmptr->image);
 
 	x -= bmptr->xhot - 1;
 	y -= bmptr->yhot - 1;
 
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithRaster(m_draw_mask, t_context);
-	MCGRectangle t_dst = MCGRectangleMake(x, y, bwidth, bheight);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithRaster(m_draw_mask, t_context);
+	OXTGRectangle t_dst = OXTGRectangleMake(x, y, bwidth, bheight);
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-	MCGContextDrawImage(t_context, bmptr->image, t_dst, kMCGImageFilterNone);
-	MCGContextRelease(t_context);
+	OXTGContextDrawImage(t_context, bmptr->image, t_dst, kOXTGImageFilterNone);
+	OXTGContextRelease(t_context);
 }
 
-MCRectangle MCMutableImageRep::drawbrush(Tool which)
+OXTRectangle OXTMutableImageRep::drawbrush(Tool which)
 {
-	MCBrush *bmptr = NULL;
+	OXTBrush *bmptr = NULL;
 
-	bmptr = MCImage::getbrush(which);
+	bmptr = OXTImage::getbrush(which);
 	if (bmptr -> image == nil)
-		return MCU_make_rect(0, 0, 0, 0);
+		return OXTU_make_rect(0, 0, 0, 0);
 	
 	if (which == T_SPRAY)
 	{
-		newrect = MCU_compute_rect(mx, my, mx, my);
+		newrect = OXTU_compute_rect(mx, my, mx, my);
 		newrect.x -= rect.x;
 		newrect.y -= rect.y;
 		put_brush(newrect.x, newrect.y, bmptr);
@@ -1002,7 +1002,7 @@ MCRectangle MCMutableImageRep::drawbrush(Tool which)
 		int2 dx, dy;
 		int2 e, e1, e2;
 
-		newrect = MCU_compute_rect(startx, starty, mx, my);
+		newrect = OXTU_compute_rect(startx, starty, mx, my);
 		if (newrect.x == startx)
 			if (newrect.y == starty)
 				yinc = 1;
@@ -1060,9 +1060,9 @@ MCRectangle MCMutableImageRep::drawbrush(Tool which)
 	}
 	newrect.x -= bmptr->xhot;
 	newrect.y -= bmptr->yhot;
-	newrect.width += MCGImageGetWidth(bmptr->image);
-	newrect.height += MCGImageGetHeight(bmptr->image);
-	newrect = MCU_clip_rect(newrect, 0, 0, rect.width, rect.height);
+	newrect.width += OXTGImageGetWidth(bmptr->image);
+	newrect.height += OXTGImageGetHeight(bmptr->image);
+	newrect = OXTU_clip_rect(newrect, 0, 0, rect.width, rect.height);
 	if (which == T_ERASER || erasing)
 		eraseimage(newrect);
 	else
@@ -1072,7 +1072,7 @@ MCRectangle MCMutableImageRep::drawbrush(Tool which)
 	return newrect;
 }
 
-void MCMutableImageRep::fill_line(MCGRaster &plane, int2 left, int2 right, int2 y)
+void OXTMutableImageRep::fill_line(OXTGRaster &plane, int2 left, int2 right, int2 y)
 {
 	uint1 *sptr = (uint1 *)plane.pixels + y * plane.stride + left;
 	uint1 *eptr = (uint1 *)plane.pixels + y * plane.stride + right;
@@ -1081,7 +1081,7 @@ void MCMutableImageRep::fill_line(MCGRaster &plane, int2 left, int2 right, int2 
 		*sptr++ = 0xFF;
 }
 
-bool MCMutableImageRep::bucket_line(MCImageBitmap *p_src, uint4 color,
+bool OXTMutableImageRep::bucket_line(OXTImageBitmap *p_src, uint4 color,
                              int2 x, int2 y, int2 &l, int2 &r)
 {
 	l = r = x;
@@ -1109,8 +1109,8 @@ bool MCMutableImageRep::bucket_line(MCImageBitmap *p_src, uint4 color,
 	return true;
 }
 
-bool MCMutableImageRep::bucket_point(MCImageBitmap *p_src, uint4 color, MCGRaster &dimage,
-                              MCstacktype pstack[], uint2 &pstacktop,
+bool OXTMutableImageRep::bucket_point(OXTImageBitmap *p_src, uint4 color, OXTGRaster &dimage,
+                              OXTstacktype pstack[], uint2 &pstacktop,
                               uint2 &pstackptr, int2 xin, int2 yin,
                               int2 direction, int2 &xleftout, int2 &xrightout,
                               bool &collide)
@@ -1160,7 +1160,7 @@ bool MCMutableImageRep::bucket_point(MCImageBitmap *p_src, uint4 color, MCGRaste
 		return false;
 }
 
-void MCMutableImageRep::bucket_fill(MCImageBitmap *p_src, uint4 scolor, MCGRaster &dimage,
+void OXTMutableImageRep::bucket_fill(OXTImageBitmap *p_src, uint4 scolor, OXTGRaster &dimage,
                           int2 xleft, int2 oldy)
 {
 	int2 oldxleft;
@@ -1170,7 +1170,7 @@ void MCMutableImageRep::bucket_fill(MCImageBitmap *p_src, uint4 scolor, MCGRaste
 	if (!gotpoint)
 		return;
 
-	MCstacktype *pstack = new (nothrow) MCstacktype[PSTACKSIZE];
+	OXTstacktype *pstack = new (nothrow) OXTstacktype[PSTACKSIZE];
 	uint2 pstackptr = 0;
 	uint2 pstacktop = 1;
 	bool collision;
@@ -1264,161 +1264,161 @@ void MCMutableImageRep::bucket_fill(MCImageBitmap *p_src, uint4 scolor, MCGRaste
 	delete[] pstack;
 }
 
-void MCMutableImageRep::drawbucket()
+void OXTMutableImageRep::drawbucket()
 {
-	MCU_watchcursor(m_owner->getstack(), True);
-	uint32_t t_color = MCImageBitmapGetPixel(m_bitmap, mx - rect.x, my - rect.y);
-	MCRectangle trect;
-	MCU_set_rect(trect, 0, 0, rect.width, rect.height);
-	/* UNCHECKED */ MCImageAllocMask(rect.width, rect.height, m_draw_mask);
+	OXTU_watchcursor(m_owner->getstack(), True);
+	uint32_t t_color = OXTImageBitmapGetPixel(m_bitmap, mx - rect.x, my - rect.y);
+	OXTRectangle trect;
+	OXTU_set_rect(trect, 0, 0, rect.width, rect.height);
+	/* UNCHECKED */ OXTImageAllocMask(rect.width, rect.height, m_draw_mask);
 	bucket_fill(m_bitmap, t_color, m_draw_mask, mx - rect.x, my - rect.y);
 	if (erasing)
 		eraseimage(trect);
 	else
 		fillimage(trect);
-	MCImageFreeMask(m_draw_mask);
-	MCU_unwatchcursor(m_owner->getstack(), True);
+	OXTImageFreeMask(m_draw_mask);
+	OXTU_unwatchcursor(m_owner->getstack(), True);
 }
 
-void MCMutableImageRep::apply_stroke_style(MCGContextRef p_context, bool p_miter)
+void OXTMutableImageRep::apply_stroke_style(OXTGContextRef p_context, bool p_miter)
 {
-	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	const OXTPaintToolSettings& t_tools = OXTInterfacePaintToolSettings();
 	if (t_tools . dashes)
 	{
-		MCGFloat *t_lengths = nil;
-		/* OVERHAUL - REVISIT: change type of the dashes to MCGFloat[] */
-		/* UNCHECKED */ MCMemoryNewArray(t_tools . dash_count, t_lengths);
+		OXTGFloat *t_lengths = nil;
+		/* OVERHAUL - REVISIT: change type of the dashes to OXTGFloat[] */
+		/* UNCHECKED */ OXTMemoryNewArray(t_tools . dash_count, t_lengths);
 		for (uint32_t i = 0; i < t_tools . dash_count; i++)
 			t_lengths[i] = t_tools . dashes[i];
 
-		MCGContextSetStrokeDashes(p_context, 0, t_lengths, t_tools . dash_count);
-		MCMemoryDelete(t_lengths);
+		OXTGContextSetStrokeDashes(p_context, 0, t_lengths, t_tools . dash_count);
+		OXTMemoryDelete(t_lengths);
 	}
 
 	if (t_tools . round_ends)
-		MCGContextSetStrokeCapStyle(p_context, kMCGCapStyleRound);
+		OXTGContextSetStrokeCapStyle(p_context, kOXTGCapStyleRound);
 	else
 	{
-		MCGContextSetStrokeCapStyle(p_context, kMCGCapStyleSquare);
-		MCGContextSetStrokeJoinStyle(p_context, p_miter ? kMCGJoinStyleMiter : kMCGJoinStyleBevel);
+		OXTGContextSetStrokeCapStyle(p_context, kOXTGCapStyleSquare);
+		OXTGContextSetStrokeJoinStyle(p_context, p_miter ? kOXTGJoinStyleMiter : kOXTGJoinStyleBevel);
 		/* OVERHAUL - REVISIT: is this configured elsewhere? */
-		MCGContextSetStrokeMiterLimit(p_context, 1.0);
+		OXTGContextSetStrokeMiterLimit(p_context, 1.0);
 	}
 
-	MCGContextSetStrokeWidth(p_context, t_tools . line_size == 0 ? 1 : t_tools . line_size);
+	OXTGContextSetStrokeWidth(p_context, t_tools . line_size == 0 ? 1 : t_tools . line_size);
 }
 
-void MCMutableImageRep::apply_fill_paint(MCGContextRef p_context, MCPatternRef p_pattern, const MCColor &p_color)
+void OXTMutableImageRep::apply_fill_paint(OXTGContextRef p_context, OXTPatternRef p_pattern, const OXTColor &p_color)
 {
 	if (erasing)
-		MCGContextSetFillRGBAColor(p_context, 0, 0, 0, 0);
+		OXTGContextSetFillRGBAColor(p_context, 0, 0, 0, 0);
 	else if (p_pattern == nil)
-		MCGContextSetFillRGBAColor(p_context, p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0, 1.0);
+		OXTGContextSetFillRGBAColor(p_context, p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0, 1.0);
 	else
 	{
-		MCGImageRef t_image;
-		MCGAffineTransform t_transform;
+		OXTGImageRef t_image;
+		OXTGAffineTransform t_transform;
 		
 		// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-		if (MCPatternLockForContextTransform(p_pattern, MCGContextGetDeviceTransform(p_context), t_image, t_transform))
+		if (OXTPatternLockForContextTransform(p_pattern, OXTGContextGetDeviceTransform(p_context), t_image, t_transform))
 		{
 			// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextSetFillPattern(p_context, t_image, t_transform, kMCGImageFilterNone);
+			OXTGContextSetFillPattern(p_context, t_image, t_transform, kOXTGImageFilterNone);
 			
-			MCPatternUnlock(p_pattern, t_image);
+			OXTPatternUnlock(p_pattern, t_image);
 		}
 	}
 }
 
-void MCMutableImageRep::apply_stroke_paint(MCGContextRef p_context, MCPatternRef p_pattern, const MCColor &p_color)
+void OXTMutableImageRep::apply_stroke_paint(OXTGContextRef p_context, OXTPatternRef p_pattern, const OXTColor &p_color)
 {
 	if (erasing)
-		MCGContextSetStrokeRGBAColor(p_context, 0, 0, 0, 0);
+		OXTGContextSetStrokeRGBAColor(p_context, 0, 0, 0, 0);
 	else if (p_pattern == nil)
-		MCGContextSetStrokeRGBAColor(p_context, p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0, 1.0);
+		OXTGContextSetStrokeRGBAColor(p_context, p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0, 1.0);
 	else
 	{
-		MCGImageRef t_image;
-		MCGAffineTransform t_transform;
+		OXTGImageRef t_image;
+		OXTGAffineTransform t_transform;
 		
 		// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-		if (MCPatternLockForContextTransform(p_pattern, MCGContextGetDeviceTransform(p_context), t_image, t_transform))
+		if (OXTPatternLockForContextTransform(p_pattern, OXTGContextGetDeviceTransform(p_context), t_image, t_transform))
 		{
 			// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextSetStrokePattern(p_context, t_image, t_transform, kMCGImageFilterNone);
+			OXTGContextSetStrokePattern(p_context, t_image, t_transform, kOXTGImageFilterNone);
 			
-			MCPatternUnlock(p_pattern, t_image);
+			OXTPatternUnlock(p_pattern, t_image);
 		}
 	}
 }
 
-void MCMutableImageRep::fill_path(MCGPathRef p_path)
+void OXTMutableImageRep::fill_path(OXTGPathRef p_path)
 {
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	//MCGContextSetShouldAntialias(t_context, true);
-	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
-	MCGContextAddPath(t_context, p_path);
-	MCGContextFill(t_context);
+	//OXTGContextSetShouldAntialias(t_context, true);
+	apply_fill_paint(t_context, OXTInterfacePaintToolSettings() . brush_pattern, OXTInterfacePaintToolSettings() . brush_color);
+	OXTGContextAddPath(t_context, p_path);
+	OXTGContextFill(t_context);
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
-	MCImageBitmapCheckTransparency(m_bitmap);
+	OXTImageBitmapCheckTransparency(m_bitmap);
 }
 
-void MCMutableImageRep::stroke_path(MCGPathRef p_path)
+void OXTMutableImageRep::stroke_path(OXTGPathRef p_path)
 {
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	//MCGContextSetShouldAntialias(t_context, true);
+	//OXTGContextSetShouldAntialias(t_context, true);
 	apply_stroke_style(t_context, true);
-	if ((MCInputGetModifiers() & MS_MOD1) == 0)
-		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . pen_pattern, MCInterfacePaintToolSettings() . pen_color);
+	if ((OXTInputGetModifiers() & MS_MOD1) == 0)
+		apply_stroke_paint(t_context, OXTInterfacePaintToolSettings() . pen_pattern, OXTInterfacePaintToolSettings() . pen_color);
 	else
-		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
+		apply_stroke_paint(t_context, OXTInterfacePaintToolSettings() . brush_pattern, OXTInterfacePaintToolSettings() . brush_color);
 
-	MCGContextAddPath(t_context, p_path);
-	MCGContextStroke(t_context);
+	OXTGContextAddPath(t_context, p_path);
+	OXTGContextStroke(t_context);
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
-	MCImageBitmapCheckTransparency(m_bitmap);
+	OXTImageBitmapCheckTransparency(m_bitmap);
 }
 
-void MCMutableImageRep::draw_path(MCGPathRef p_path)
+void OXTMutableImageRep::draw_path(OXTGPathRef p_path)
 {
-	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	const OXTPaintToolSettings& t_tools = OXTInterfacePaintToolSettings();
 	if (t_tools . filled)
 		fill_path(p_path);
 	if (t_tools . line_size != 0)
 		stroke_path(p_path);
 }
 
-MCRectangle MCMutableImageRep::drawline(Boolean cancenter)
+OXTRectangle OXTMutableImageRep::drawline(Boolean cancenter)
 {
 		
-	MCRectangle brect = continuerub(True);
+	OXTRectangle brect = continuerub(True);
 	int2 oldx = startx;
 	int2 oldy = starty;
-	if (cancenter && MCInterfacePaintToolSettings() . centered)
+	if (cancenter && OXTInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - startx;
 		oldy -= my - starty;
 	}
 
-	MCGPathRef t_path = nil;
-	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	MCGPathAddLine(t_path, MCGPointMake(oldx - rect.x, oldy - rect.y), MCGPointMake(mx - rect.x, my - rect.y));
+	OXTGPathRef t_path = nil;
+	/* UNCHECKED */ OXTGPathCreateMutable(t_path);
+	OXTGPathAddLine(t_path, OXTGPointMake(oldx - rect.x, oldy - rect.y), OXTGPointMake(mx - rect.x, my - rect.y));
 	stroke_path(t_path);
     
-    MCGPathRelease(t_path);
+    OXTGPathRelease(t_path);
     
 	return brect;
 }
 
-MCRectangle MCMutableImageRep::drawreg()
+OXTRectangle OXTMutableImageRep::drawreg()
 {
 	int32_t t_start_x, t_start_y, t_end_x, t_end_y;
 	t_start_x = startx - rect.x;
@@ -1426,8 +1426,8 @@ MCRectangle MCMutableImageRep::drawreg()
 	t_end_x = mx - rect.x;
 	t_end_y = my - rect.y;
 
-	MCGPathRef t_path = nil;
-	/* UNCHECKED */ MCGPathCreateMutable(t_path);
+	OXTGPathRef t_path = nil;
+	/* UNCHECKED */ OXTGPathCreateMutable(t_path);
 
 	real8 dx = (real8)(t_end_x - t_start_x);
 	real8 dy = (real8)(t_end_y - t_start_y);
@@ -1437,20 +1437,20 @@ MCRectangle MCMutableImageRep::drawreg()
 		angle = 0;
 	else
 		angle = atan2(dy, dx);
-	if (MCInputGetModifiers() & MS_SHIFT)
+	if (OXTInputGetModifiers() & MS_SHIFT)
 	{
-		real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
+		real8 quanta = M_PI * 2.0 / (real8)OXTInterfacePaintToolSettings() . slices;
 		angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 		t_end_x = t_start_x + (int2)(cos(angle) * length);
 		t_end_y = t_start_y + (int2)(sin(angle) * length);
 	}
 
-	MCGPathMoveTo(t_path, MCGPointMake(t_end_x, t_end_y));
+	OXTGPathMoveTo(t_path, OXTGPointMake(t_end_x, t_end_y));
 	int2 minx = t_end_x;
 	int2 miny = t_end_y;
 	int2 maxx = t_end_x;
 	int2 maxy = t_end_y;
-	uint2 t_sides = MCInterfacePaintToolSettings() . poly_sides;
+	uint2 t_sides = OXTInterfacePaintToolSettings() . poly_sides;
 	real8 factor = 2.0 * M_PI / (real8)t_sides;
 	uint2 i;
 	for (i = 1 ; i < t_sides ; i++)
@@ -1459,157 +1459,157 @@ MCRectangle MCMutableImageRep::drawreg()
 		int32_t t_new_x = t_start_x + (int2)(cos(iangle) * length);
 		int32_t t_new_y = t_start_y + (int2)(sin(iangle) * length);
 
-		MCGPathLineTo(t_path, MCGPointMake(t_new_x, t_new_y));
-		minx = MCU_min(minx, t_new_x);
-		miny = MCU_min(miny, t_new_y);
-		maxx = MCU_max(maxx, t_new_x);
-		maxy = MCU_max(maxy, t_new_y);
+		OXTGPathLineTo(t_path, OXTGPointMake(t_new_x, t_new_y));
+		minx = OXTU_min(minx, t_new_x);
+		miny = OXTU_min(miny, t_new_y);
+		maxx = OXTU_max(maxx, t_new_x);
+		maxy = OXTU_max(maxy, t_new_y);
 	}
-	//MCU_offset_points(points, t_sides + 1, -rect.x, -rect.y);
+	//OXTU_offset_points(points, t_sides + 1, -rect.x, -rect.y);
 
-	MCRectangle brect = newrect;
+	OXTRectangle brect = newrect;
 
-	newrect = MCU_compute_rect(minx, miny, maxx, maxy);
+	newrect = OXTU_compute_rect(minx, miny, maxx, maxy);
 
-	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
+	brect = OXTU_union_rect(brect, newrect);
+	brect = OXTU_reduce_rect(brect, -((OXTInterfacePaintToolSettings() . line_size >> 1) + 1));
 
 	// 2013-01-22-IM - restore the image data to the previous state before drawing
 	// - the other drawing tools do the same thing by calling continuerub, but
 	// reg poly can't use that due to its different way of dragging out the shape.
 
 	if (m_rub_image != nil)
-		MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
+		OXTImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
 
 	brect.x += rect.x;
 	brect.y += rect.y;
 
-	MCGPathCloseSubpath(t_path);
+	OXTGPathCloseSubpath(t_path);
 	draw_path(t_path);
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 
 	return brect;
 }
 
-MCRectangle MCMutableImageRep::drawroundrect()
+OXTRectangle OXTMutableImageRep::drawroundrect()
 {
-	MCRectangle brect = continuerub(False);
-	uint2 t_radius = MCInterfacePaintToolSettings() . round_radius;
-	//MCU_roundrect(points, npoints, newrect, t_radius);
+	OXTRectangle brect = continuerub(False);
+	uint2 t_radius = OXTInterfacePaintToolSettings() . round_radius;
+	//OXTU_roundrect(points, npoints, newrect, t_radius);
 
-	MCGSize t_radii;
+	OXTGSize t_radii;
 	t_radii . width = t_radius;
 	t_radii . height = t_radius;
 
-	MCGRectangle t_bounds = MCRectangleToMCGRectangle(newrect);
+	OXTGRectangle t_bounds = OXTRectangleToOXTGRectangle(newrect);
 
-	MCGPathRef t_path = nil;
-	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	MCGPathAddRoundedRectangle(t_path, t_bounds, t_radii);
+	OXTGPathRef t_path = nil;
+	/* UNCHECKED */ OXTGPathCreateMutable(t_path);
+	OXTGPathAddRoundedRectangle(t_path, t_bounds, t_radii);
 
 	draw_path(t_path);
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 
 	return brect;
 }
 
-MCRectangle MCMutableImageRep::drawoval()
+OXTRectangle OXTMutableImageRep::drawoval()
 {
-	MCRectangle brect = continuerub(False);
+	OXTRectangle brect = continuerub(False);
 	
-	MCGPoint t_center;
+	OXTGPoint t_center;
 	t_center.x = newrect.x + 0.5 * newrect.width;
 	t_center.y = newrect.y + 0.5 * newrect.height;
 
-	MCGSize t_radii;
+	OXTGSize t_radii;
 	t_radii.width = newrect.width * 0.5;
 	t_radii.height = newrect.height * 0.5;
 
-	MCGPathRef t_path = nil;
-	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	uint2 t_start = MCInterfacePaintToolSettings() . start_angle;
-	uint2 t_arc = MCInterfacePaintToolSettings() . arc_angle;
+	OXTGPathRef t_path = nil;
+	/* UNCHECKED */ OXTGPathCreateMutable(t_path);
+	uint2 t_start = OXTInterfacePaintToolSettings() . start_angle;
+	uint2 t_arc = OXTInterfacePaintToolSettings() . arc_angle;
 	if (t_arc != 0 && t_arc % 360 == 0)
-		MCGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
+		OXTGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	else
-		MCGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
+		OXTGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	
 	draw_path(t_path);
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 
 	return brect;
 }
 
-MCRectangle MCMutableImageRep::drawrectangle()
+OXTRectangle OXTMutableImageRep::drawrectangle()
 {
 	// miter = False;
-	MCRectangle brect = continuerub(False);
+	OXTRectangle brect = continuerub(False);
 
-	MCGPathRef t_path = nil;
-	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	MCGPathAddRectangle(t_path, MCRectangleToMCGRectangle(newrect));
+	OXTGPathRef t_path = nil;
+	/* UNCHECKED */ OXTGPathCreateMutable(t_path);
+	OXTGPathAddRectangle(t_path, OXTRectangleToOXTGRectangle(newrect));
 
 	draw_path(t_path);
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 
 	return brect;
 }
 
-MCRectangle MCMutableImageRep::drawpencil()
+OXTRectangle OXTMutableImageRep::drawpencil()
 {
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
 	if (erasing)
-		MCGContextSetStrokeRGBAColor(t_context, 0, 0, 0, 0);
+		OXTGContextSetStrokeRGBAColor(t_context, 0, 0, 0, 0);
 	else
-		MCGContextSetStrokeRGBAColor(t_context, MCInterfacePaintToolSettings() . pen_color.red / 65535.0, MCInterfacePaintToolSettings() . pen_color.green / 65535.0, MCInterfacePaintToolSettings() . pen_color.blue / 65535.0, 1.0);
-	MCGContextAddLine(t_context, MCGPointMake(startx - rect.x, starty - rect.y), MCGPointMake(mx - rect.x, my - rect.y));
-	MCGContextStroke(t_context);
+		OXTGContextSetStrokeRGBAColor(t_context, OXTInterfacePaintToolSettings() . pen_color.red / 65535.0, OXTInterfacePaintToolSettings() . pen_color.green / 65535.0, OXTInterfacePaintToolSettings() . pen_color.blue / 65535.0, 1.0);
+	OXTGContextAddLine(t_context, OXTGPointMake(startx - rect.x, starty - rect.y), OXTGPointMake(mx - rect.x, my - rect.y));
+	OXTGContextStroke(t_context);
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
-	MCImageBitmapCheckTransparency(m_bitmap);
+	OXTImageBitmapCheckTransparency(m_bitmap);
 
-	return MCU_compute_rect(startx, starty, mx, my);
+	return OXTU_compute_rect(startx, starty, mx, my);
 }
 
-void MCMutableImageRep::fillimage(const MCRectangle &drect)
+void OXTMutableImageRep::fillimage(const OXTRectangle &drect)
 {
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
+	apply_fill_paint(t_context, OXTInterfacePaintToolSettings() . brush_pattern, OXTInterfacePaintToolSettings() . brush_color);
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-	MCGContextDrawPixels(t_context, m_draw_mask, MCGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kMCGImageFilterNone);
+	OXTGContextDrawPixels(t_context, m_draw_mask, OXTGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kOXTGImageFilterNone);
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
-	MCImageBitmapCheckTransparency(m_bitmap);
+	OXTImageBitmapCheckTransparency(m_bitmap);
 }
 
-void MCMutableImageRep::eraseimage(const MCRectangle &drect)
+void OXTMutableImageRep::eraseimage(const OXTRectangle &drect)
 {
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	MCGContextSetBlendMode(t_context, kMCGBlendModeClear);
-	MCGContextSetFillRGBAColor(t_context, 1, 1, 1, 1);
+	OXTGContextSetBlendMode(t_context, kOXTGBlendModeClear);
+	OXTGContextSetFillRGBAColor(t_context, 1, 1, 1, 1);
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-	MCGContextDrawPixels(t_context, m_draw_mask, MCGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kMCGImageFilterNone);
+	OXTGContextDrawPixels(t_context, m_draw_mask, OXTGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kOXTGImageFilterNone);
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
-	MCImageBitmapCheckTransparency(m_bitmap);
+	OXTImageBitmapCheckTransparency(m_bitmap);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool opaque_scan_horizontal(MCImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y, uindex_t p_length, uint8_t p_threshold)
+bool opaque_scan_horizontal(OXTImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y, uindex_t p_length, uint8_t p_threshold)
 {
 	uint32_t *t_src_ptr = (uint32_t*)((uint8_t*)p_bitmap->data + p_y * p_bitmap->stride) + p_x;
 
@@ -1620,7 +1620,7 @@ bool opaque_scan_horizontal(MCImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y,
 	return false;
 }
 
-bool opaque_scan_vertical(MCImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y, uindex_t p_length, uint8_t p_threshold)
+bool opaque_scan_vertical(OXTImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y, uindex_t p_length, uint8_t p_threshold)
 {
 	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data + p_y * p_bitmap->stride + p_x * sizeof(uint32_t);
 
@@ -1634,17 +1634,17 @@ bool opaque_scan_vertical(MCImageBitmap *p_bitmap, uindex_t p_x, uindex_t p_y, u
 	return false;
 }
 
-MCRectangle MCImageBitmapGetOpaqueBounds(MCImageBitmap *p_bitmap, uint8_t p_threshold)
+OXTRectangle OXTImageBitmapGetOpaqueBounds(OXTImageBitmap *p_bitmap, uint8_t p_threshold)
 {
-	if (!MCImageBitmapHasTransparency(p_bitmap))
-		return MCU_make_rect(0, 0, p_bitmap->width, p_bitmap->height);
+	if (!OXTImageBitmapHasTransparency(p_bitmap))
+		return OXTU_make_rect(0, 0, p_bitmap->width, p_bitmap->height);
 
 	// OXT-Beyond: a bitmap in which nothing is opaque has no bounds, and that
 	//   is known when its last row or column has been looked at. The rows went
 	//   past each other when there was an odd number of them, and what followed
 	//   the bitmap in memory was read as 4294967295 rows more.
 	if (p_bitmap->width == 0 || p_bitmap->height == 0)
-		return MCU_make_rect(0, 0, 0, 0);
+		return OXTU_make_rect(0, 0, 0, 0);
 
 	uindex_t t_top, t_bottom, t_left, t_right;
 	bool t_have_top, t_have_bottom, t_have_left, t_have_right;
@@ -1663,49 +1663,49 @@ MCRectangle MCImageBitmapGetOpaqueBounds(MCImageBitmap *p_bitmap, uint8_t p_thre
 		{
 			t_have_top = opaque_scan_horizontal(p_bitmap, t_left, t_top, t_right - t_left + 1, p_threshold);
 			if (!t_have_top && t_top++ == t_bottom)
-				return MCU_make_rect(0, 0, 0, 0);
+				return OXTU_make_rect(0, 0, 0, 0);
 		}
 		// find bottommost opaque pixel
 		if (!t_have_bottom)
 		{
 			t_have_bottom = opaque_scan_horizontal(p_bitmap, t_left, t_bottom, t_right - t_left + 1, p_threshold);
 			if (!t_have_bottom && t_bottom-- == t_top)
-				return MCU_make_rect(0, 0, 0, 0);
+				return OXTU_make_rect(0, 0, 0, 0);
 		}
 		// find leftmost opaque pixel
 		if (!t_have_left)
 		{
 			t_have_left = opaque_scan_vertical(p_bitmap, t_left, t_top, t_bottom - t_top + 1, p_threshold);
 			if (!t_have_left && t_left++ == t_right)
-				return MCU_make_rect(0, 0, 0, 0);
+				return OXTU_make_rect(0, 0, 0, 0);
 		}
 		// find rightmost opaque pixel
 		if (!t_have_right)
 		{
 			t_have_right = opaque_scan_vertical(p_bitmap, t_right, t_top, t_bottom - t_top + 1, p_threshold);
 			if (!t_have_right && t_right-- == t_left)
-				return MCU_make_rect(0, 0, 0, 0);
+				return OXTU_make_rect(0, 0, 0, 0);
 		}
 	}
 
-	return MCU_make_rect(t_left, t_top, t_right - t_left + 1, t_bottom - t_top + 1);
+	return OXTU_make_rect(t_left, t_top, t_right - t_left + 1, t_bottom - t_top + 1);
 }
 
-MCRectangle MCMutableImageRep::getopaqueregion(uint1 p_threshold)
+OXTRectangle OXTMutableImageRep::getopaqueregion(uint1 p_threshold)
 {
-	MCRectangle t_rect = MCImageBitmapGetOpaqueBounds(m_bitmap, p_threshold);
+	OXTRectangle t_rect = OXTImageBitmapGetOpaqueBounds(m_bitmap, p_threshold);
 	t_rect.x += rect.x;
 	t_rect.y += rect.y;
 	return t_rect;
 }
 
-void MCMutableImageRep::croptoopaque()
+void OXTMutableImageRep::croptoopaque()
 {
-	MCImageBitmap *t_cropped = nil;
+	OXTImageBitmap *t_cropped = nil;
 
-	MCRectangle t_opaque_rect = MCImageBitmapGetOpaqueBounds(m_bitmap, 0);
-	/* UNCHECKED */ MCImageCopyBitmapRegion(m_bitmap, t_opaque_rect, t_cropped);
-	MCImageFreeBitmap(m_bitmap);
+	OXTRectangle t_opaque_rect = OXTImageBitmapGetOpaqueBounds(m_bitmap, 0);
+	/* UNCHECKED */ OXTImageCopyBitmapRegion(m_bitmap, t_opaque_rect, t_cropped);
+	OXTImageFreeBitmap(m_bitmap);
 	m_bitmap = t_cropped;
 
 	rect.x += t_opaque_rect.x;
@@ -1717,19 +1717,19 @@ void MCMutableImageRep::croptoopaque()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::selimage()
+void OXTMutableImageRep::selimage()
 {
-    //MCLog("MCMutableImageRep<%p>::selimage()", this);
-	MCToolsBorrowSelect();
+    //OXTLog("OXTMutableImageRep<%p>::selimage()", this);
+	OXTToolsBorrowSelect();
 
 	if (state & CS_OWN_SELECTION)
 		endsel();
 
 	state |= CS_EDITED | CS_OWN_SELECTION;
-	MCU_set_rect(selrect, 0, 0, rect.width, rect.height);
-	MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
-	MCImage::activeimage = m_owner;
-	MCImage::editedimage = m_owner;
+	OXTU_set_rect(selrect, 0, 0, rect.width, rect.height);
+	OXTscreen->addtimer(m_owner, OXTM_internal, OXTInterfaceRateSettings() . repeat_rate);
+	OXTImage::activeimage = m_owner;
+	OXTImage::editedimage = m_owner;
 	state |= CS_EDITED;
 	if (!saveundo())
 		return;
@@ -1738,12 +1738,12 @@ void MCMutableImageRep::selimage()
 	m_owner->invalidate_rep(rect);
 }
 
-void MCMutableImageRep::getsel(Boolean cut)
+void OXTMutableImageRep::getsel(Boolean cut)
 {
-    //MCLog("MCMutableImageRep<%p>::getsel()", this);
-	MCImageFreeBitmap(m_selection_image);
+    //OXTLog("OXTMutableImageRep<%p>::getsel()", this);
+	OXTImageFreeBitmap(m_selection_image);
 	m_selection_image = nil;
-	/* UNCHECKED */ MCImageCopyBitmapRegion(m_bitmap, selrect, m_selection_image);
+	/* UNCHECKED */ OXTImageCopyBitmapRegion(m_bitmap, selrect, m_selection_image);
 	
 	if (cut)
 		cutoutsel();
@@ -1751,75 +1751,75 @@ void MCMutableImageRep::getsel(Boolean cut)
 	state |= CS_BEEN_MOVED;
 }
 
-void MCMutableImageRep::cutoutsel()
+void OXTMutableImageRep::cutoutsel()
 {
-    //MCLog("MCMutableImageRep<%p>::cutoutsel()", this);
+    //OXTLog("OXTMutableImageRep<%p>::cutoutsel()", this);
 	if (state & CS_BEEN_MOVED)
 	{
 		if (m_selection_image != nil)
-			MCImageBitmapClear(m_selection_image);
+			OXTImageBitmapClear(m_selection_image);
 	}
 	else
 	{
-		MCRectangle t_region = clipsel();
+		OXTRectangle t_region = clipsel();
 		if (t_region.width != 0 && t_region.height != 0)
-			MCImageBitmapClearRegion(m_bitmap, t_region);
+			OXTImageBitmapClearRegion(m_bitmap, t_region);
 	}
 }
 
 // The part of the selection that is in the picture. What was moved or pasted can be partly
 // outside it, or be larger than it is.
-MCRectangle MCMutableImageRep::clipsel() const
+OXTRectangle OXTMutableImageRep::clipsel() const
 {
-	return MCU_intersect_rect(selrect, MCU_make_rect(0, 0, m_bitmap->width, m_bitmap->height));
+	return OXTU_intersect_rect(selrect, OXTU_make_rect(0, 0, m_bitmap->width, m_bitmap->height));
 }
 
-void MCImageBitmapMerge(MCImageBitmap *p_dst, MCImageBitmap *p_src, uindex_t p_dst_x, uindex_t p_dst_y, uindex_t p_src_x, uindex_t p_src_y, uindex_t p_width, uindex_t p_height)
+void OXTImageBitmapMerge(OXTImageBitmap *p_dst, OXTImageBitmap *p_src, uindex_t p_dst_x, uindex_t p_dst_y, uindex_t p_src_x, uindex_t p_src_y, uindex_t p_width, uindex_t p_height)
 {
-	MCAssert(p_src_x >= 0 && p_src_y >= 0);
-	MCAssert(p_dst_x >= 0 && p_dst_y >= 0);
-	MCAssert(p_src_x + p_width <= p_src->width && p_src_y + p_height <= p_src->height);
-	MCAssert(p_dst_x + p_width <= p_dst->width && p_dst_y + p_height <= p_dst->height);
-	MCImageBitmapPremultiply(p_dst);
+	OXTAssert(p_src_x >= 0 && p_src_y >= 0);
+	OXTAssert(p_dst_x >= 0 && p_dst_y >= 0);
+	OXTAssert(p_src_x + p_width <= p_src->width && p_src_y + p_height <= p_src->height);
+	OXTAssert(p_dst_x + p_width <= p_dst->width && p_dst_y + p_height <= p_dst->height);
+	OXTImageBitmapPremultiply(p_dst);
 	surface_combine_blendSrcOver_masked((uint8_t*)p_dst->data + p_dst_y * p_dst->stride + p_dst_x * sizeof(uint32_t), p_dst->stride, (uint8_t*)p_src->data + p_src_y * p_src->stride + p_src_x * sizeof(uint32_t), p_src->stride, p_width, p_height, 0xFF);
-	MCImageBitmapUnpremultiply(p_dst);
+	OXTImageBitmapUnpremultiply(p_dst);
 }
 
-void MCMutableImageRep::stampsel()
+void OXTMutableImageRep::stampsel()
 {
-    //MCLog("MCMutableImageRep<%p>::stampsel()", this);
+    //OXTLog("OXTMutableImageRep<%p>::stampsel()", this);
 	// merge m_selection_image(0, 0) onto m_bitmap(selrect) srcOver
-	MCRectangle t_region = clipsel();
+	OXTRectangle t_region = clipsel();
 	if (m_selection_image != nil && t_region.width != 0 && t_region.height != 0)
-		MCImageBitmapMerge(m_bitmap, m_selection_image, t_region.x, t_region.y, t_region.x - selrect.x, t_region.y - selrect.y, t_region.width, t_region.height);
+		OXTImageBitmapMerge(m_bitmap, m_selection_image, t_region.x, t_region.y, t_region.x - selrect.x, t_region.y - selrect.y, t_region.width, t_region.height);
 	
 	state |= CS_EDITED;
 }
 
-void MCMutableImageRep::putdownsel()
+void OXTMutableImageRep::putdownsel()
 {
 	if (state & CS_BEEN_MOVED)
 	{
 		stampsel();
-		MCImageFreeBitmap(m_selection_image);
+		OXTImageFreeBitmap(m_selection_image);
 		m_selection_image = nil;
 		state &= ~CS_BEEN_MOVED;
 	}
 }
 
-void MCMutableImageRep::rotatesel(int2 angle)
+void OXTMutableImageRep::rotatesel(int2 angle)
 {
-	MCImageBitmap *t_dst_image = nil;
-	MCImageBitmap *t_cutout = nil;
-	MCImageBitmap *t_rotated = nil;
-	MCRectangle trect;
+	OXTImageBitmap *t_dst_image = nil;
+	OXTImageBitmap *t_cutout = nil;
+	OXTImageBitmap *t_rotated = nil;
+	OXTRectangle trect;
 	int2 xoffset, yoffset;
 	xoffset = yoffset = 0;
 
 	bool clearundo = false;
 
 	if (!has_selection())
-		selrect = MCU_make_rect(0, 0, rect.width, rect.height);
+		selrect = OXTU_make_rect(0, 0, rect.width, rect.height);
 
 	if (has_selection() && ((state & CS_BEEN_MOVED) == 0))
 		getsel(True);
@@ -1829,7 +1829,7 @@ void MCMutableImageRep::rotatesel(int2 angle)
 	if (state & CS_BEEN_MOVED)
 	{
 		t_dst_image = m_selection_image;
-		MCU_set_rect(trect, 0, 0, selrect.width, selrect.height);
+		OXTU_set_rect(trect, 0, 0, selrect.width, selrect.height);
 	}
 	else
 	{
@@ -1839,18 +1839,18 @@ void MCMutableImageRep::rotatesel(int2 angle)
 
 	cutoutsel();
 
-	MCImageBitmapPremultiply(t_cutout);
-	/* UNCHECKED */ MCImageRotateBitmap(t_cutout, angle, m_owner->getresizequality(), 0x00, t_rotated);
-	MCImageBitmapUnpremultiply(t_rotated);
+	OXTImageBitmapPremultiply(t_cutout);
+	/* UNCHECKED */ OXTImageRotateBitmap(t_cutout, angle, m_owner->getresizequality(), 0x00, t_rotated);
+	OXTImageBitmapUnpremultiply(t_rotated);
 
-	MCImageFreeBitmap(t_cutout);
+	OXTImageFreeBitmap(t_cutout);
 
-	MCRectangle t_opaque = MCImageBitmapGetOpaqueBounds(t_rotated, 0);
+	OXTRectangle t_opaque = OXTImageBitmapGetOpaqueBounds(t_rotated, 0);
 
 	if (t_opaque.width == 0 || t_opaque.height == 0)
 	{
 		// no opaque pixels, leave things as they are
-		MCImageFreeBitmap(t_rotated);
+		OXTImageFreeBitmap(t_rotated);
 		return;
 	}
 
@@ -1864,10 +1864,10 @@ void MCMutableImageRep::rotatesel(int2 angle)
 		t_new_y = selrect.y + ((int32_t)selrect.height - (int32_t)t_opaque.height) / 2;
 
 		// ensure new selrect fits within rect
-		selrect.x = MCU_max(MCU_min(t_new_x, (int32_t)rect.width - (int32_t)t_opaque.width), 0);
-		selrect.y = MCU_max(MCU_min(t_new_y, (int32_t)rect.height - (int32_t)t_opaque.height), 0);
-		selrect.width = MCU_min(t_opaque.width, rect.width);
-		selrect.height = MCU_min(t_opaque.height, rect.height);
+		selrect.x = OXTU_max(OXTU_min(t_new_x, (int32_t)rect.width - (int32_t)t_opaque.width), 0);
+		selrect.y = OXTU_max(OXTU_min(t_new_y, (int32_t)rect.height - (int32_t)t_opaque.height), 0);
+		selrect.width = OXTU_min(t_opaque.width, rect.width);
+		selrect.height = OXTU_min(t_opaque.height, rect.height);
 
 		if (selrect.width != t_opaque.width)
 			xoffset += (t_opaque.width - selrect.width) / 2;
@@ -1883,11 +1883,11 @@ void MCMutableImageRep::rotatesel(int2 angle)
 
 		if (m_bitmap->width != rect.width || m_bitmap->height != rect.height)
 		{
-			MCImageBitmap *t_new_image = nil;
-			/* UNCHECKED */ MCImageBitmapCreate(rect.width, rect.height, t_new_image);
-			MCImageBitmapClear(t_new_image);
+			OXTImageBitmap *t_new_image = nil;
+			/* UNCHECKED */ OXTImageBitmapCreate(rect.width, rect.height, t_new_image);
+			OXTImageBitmapClear(t_new_image);
 
-			MCImageFreeBitmap(m_bitmap);
+			OXTImageFreeBitmap(m_bitmap);
 			m_bitmap = t_new_image;
 			t_dst_image = m_bitmap;
 
@@ -1901,16 +1901,16 @@ void MCMutableImageRep::rotatesel(int2 angle)
 	if (state & CS_BEEN_MOVED && (selrect.width > trect.width
 	                              || selrect.height > trect.height))
 	{
-		MCImageFreeBitmap(m_selection_image);
+		OXTImageFreeBitmap(m_selection_image);
 		m_selection_image = nil;
-		/* UNCHECKED */ MCImageBitmapCreate(selrect.width, selrect.height, m_selection_image);
-		MCImageBitmapClear(m_selection_image);
+		/* UNCHECKED */ OXTImageBitmapCreate(selrect.width, selrect.height, m_selection_image);
+		OXTImageBitmapClear(m_selection_image);
 		t_dst_image = m_selection_image;
 	}
 
-	MCImageBitmapCopyRegionToBitmap(t_rotated, t_dst_image, xoffset, yoffset, trect.x, trect.y, selrect.width, selrect.height);
+	OXTImageBitmapCopyRegionToBitmap(t_rotated, t_dst_image, xoffset, yoffset, trect.x, trect.y, selrect.width, selrect.height);
 
-	MCImageFreeBitmap(t_rotated);
+	OXTImageFreeBitmap(t_rotated);
 
 	if (clearundo && !saveundo())
 		return;
@@ -1918,16 +1918,16 @@ void MCMutableImageRep::rotatesel(int2 angle)
 	m_owner->sourcerectchanged(rect);
 }
 
-bool MCImageBitmapFlipVertical(MCImageBitmap *p_src, MCImageBitmap *&r_flipped)
+bool OXTImageBitmapFlipVertical(OXTImageBitmap *p_src, OXTImageBitmap *&r_flipped)
 {
-	if (!MCImageBitmapCreate(p_src->width, p_src->height, r_flipped))
+	if (!OXTImageBitmapCreate(p_src->width, p_src->height, r_flipped))
 		return false;
 
 	uint8_t *t_src_ptr = (uint8_t*)p_src->data;
 	uint8_t *t_dst_ptr = (uint8_t*)r_flipped->data + r_flipped->stride * (r_flipped->height - 1);
 	for (uindex_t y = 0; y < p_src->height; y++)
 	{
-		MCMemoryCopy(t_dst_ptr, t_src_ptr, r_flipped->stride);
+		OXTMemoryCopy(t_dst_ptr, t_src_ptr, r_flipped->stride);
 		t_src_ptr += p_src->stride;
 		t_dst_ptr -= r_flipped->stride;
 	}
@@ -1938,9 +1938,9 @@ bool MCImageBitmapFlipVertical(MCImageBitmap *p_src, MCImageBitmap *&r_flipped)
 	return true;
 }
 
-bool MCImageBitmapFlipHorizontal(MCImageBitmap *p_src, MCImageBitmap *&r_flipped)
+bool OXTImageBitmapFlipHorizontal(OXTImageBitmap *p_src, OXTImageBitmap *&r_flipped)
 {
-	if (!MCImageBitmapCreate(p_src->width, p_src->height, r_flipped))
+	if (!OXTImageBitmapCreate(p_src->width, p_src->height, r_flipped))
 		return false;
 
 	uint8_t *t_src_ptr = (uint8_t*)p_src->data;
@@ -1961,46 +1961,46 @@ bool MCImageBitmapFlipHorizontal(MCImageBitmap *p_src, MCImageBitmap *&r_flipped
 	return true;
 }
 
-bool MCImageBitmapFlip(MCImageBitmap *p_src, bool p_horizontal, MCImageBitmap *&r_flipped)
+bool OXTImageBitmapFlip(OXTImageBitmap *p_src, bool p_horizontal, OXTImageBitmap *&r_flipped)
 {
 	if (p_horizontal)
-		return MCImageBitmapFlipHorizontal(p_src, r_flipped);
+		return OXTImageBitmapFlipHorizontal(p_src, r_flipped);
 	else
-		return MCImageBitmapFlipVertical(p_src, r_flipped);
+		return OXTImageBitmapFlipVertical(p_src, r_flipped);
 }
 
 // MW-2007-09-22: [[ Bug 4512 ]] Add support for flipping the alpha channel
-void MCMutableImageRep::flipsel(Boolean ishorizontal)
+void OXTMutableImageRep::flipsel(Boolean ishorizontal)
 {
-	MCImageBitmap *t_dst_image = m_bitmap;
-	MCImageBitmap *t_flipped = nil;
-	MCRectangle trect;
+	OXTImageBitmap *t_dst_image = m_bitmap;
+	OXTImageBitmap *t_flipped = nil;
+	OXTRectangle trect;
 
 	if (!has_selection())
-		selrect = MCU_make_rect(0, 0, m_bitmap->width, m_bitmap->height);
+		selrect = OXTU_make_rect(0, 0, m_bitmap->width, m_bitmap->height);
 
 	if (state & CS_BEEN_MOVED)
 	{
 		if (m_selection_image == nil)
 			return;
 
-		/* UNCHECKED */ MCImageBitmapFlip(m_selection_image, ishorizontal, t_flipped);
+		/* UNCHECKED */ OXTImageBitmapFlip(m_selection_image, ishorizontal, t_flipped);
 
 		t_dst_image = m_selection_image;
-		MCU_set_rect(trect, 0, 0, selrect.width, selrect.height);
+		OXTU_set_rect(trect, 0, 0, selrect.width, selrect.height);
 	}
 	else
 	{
-		MCImageBitmap *t_cutout = nil;
-		/* UNCHECKED */ MCImageCopyBitmapRegion(m_bitmap, selrect, t_cutout);
-		/* UNCHECKED */ MCImageBitmapFlip(t_cutout, ishorizontal, t_flipped);
-		MCImageFreeBitmap(t_cutout);
+		OXTImageBitmap *t_cutout = nil;
+		/* UNCHECKED */ OXTImageCopyBitmapRegion(m_bitmap, selrect, t_cutout);
+		/* UNCHECKED */ OXTImageBitmapFlip(t_cutout, ishorizontal, t_flipped);
+		OXTImageFreeBitmap(t_cutout);
 		trect = selrect;
 	}
 
-	MCImageBitmapCopyRegionToBitmap(t_flipped, t_dst_image, 0, 0, trect.x, trect.y, trect.width, trect.height);
+	OXTImageBitmapCopyRegionToBitmap(t_flipped, t_dst_image, 0, 0, trect.x, trect.y, trect.width, trect.height);
 
-	MCImageFreeBitmap(t_flipped);
+	OXTImageFreeBitmap(t_flipped);
 
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	m_owner->invalidate_rep(rect);
@@ -2008,14 +2008,14 @@ void MCMutableImageRep::flipsel(Boolean ishorizontal)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
+void OXTMutableImageRep::pasteimage(OXTImageBitmap *p_bitmap)
 {
-    //MCLog("MCMutableImageRep<%p>::pasteimage()", this);
-	MCToolsBorrowSelect();
+    //OXTLog("OXTMutableImageRep<%p>::pasteimage()", this);
+	OXTToolsBorrowSelect();
 	
 	// MW-2007-12-05: [[ Bug 1931 ]] If we currently own the selection, then make sure
 	//   we paste at the centre of the current selection location
-	MCRectangle t_target_rect;
+	OXTRectangle t_target_rect;
 	if (state & CS_OWN_SELECTION)
 	{
 		t_target_rect = selrect;
@@ -2032,42 +2032,42 @@ void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 	
 	selrect . width = p_bitmap->width;
 	selrect . height = p_bitmap->height;
-	selrect = MCU_center_rect(t_target_rect, selrect);
+	selrect = OXTU_center_rect(t_target_rect, selrect);
 	
-	MCImageFreeBitmap(m_selection_image);
+	OXTImageFreeBitmap(m_selection_image);
 	m_selection_image = nil;
-	/* UNCHECKED */ MCImageCopyBitmap(p_bitmap, m_selection_image);
+	/* UNCHECKED */ OXTImageCopyBitmap(p_bitmap, m_selection_image);
 
-	MCImage::activeimage = m_owner;
+	OXTImage::activeimage = m_owner;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	m_owner->invalidate_rep(rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMutableImageRep::saveundo()
+bool OXTMutableImageRep::saveundo()
 {
-	MCUndoForget();
+	OXTUndoForget();
 
 	Ustruct *us = new (nothrow) Ustruct(UT_PAINT);
 
-	MCImageHandle t_owner = m_owner->GetHandle();
+	OXTImageHandle t_owner = m_owner->GetHandle();
 	Retain();
 
 	Lock();
-	MCUndoSave(m_owner, us);
+	OXTUndoSave(m_owner, us);
 	Unlock();
 
 	bool t_still_there = t_owner.IsValid() && t_owner->getrep() == this;
 	if (t_still_there)
 	{
 		// (Unless the handler has done something else that can be undone)
-		us = MCUndoGetState(m_owner);
+		us = OXTUndoGetState(m_owner);
 		if (us != nil && us->type == UT_PAINT)
 		{
-			MCImageFreeBitmap(us->ud.picture);
+			OXTImageFreeBitmap(us->ud.picture);
 			us->ud.picture = nil;
-			/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, us->ud.picture);
+			/* UNCHECKED */ OXTImageCopyBitmap(m_bitmap, us->ud.picture);
 		}
 	}
 
@@ -2075,14 +2075,14 @@ bool MCMutableImageRep::saveundo()
 	return t_still_there;
 }
 
-void MCMutableImageRep::image_undo(Ustruct *us)
+void OXTMutableImageRep::image_undo(Ustruct *us)
 {
 	if (state & CS_DRAW)
 		return;
     
 	// (There is none yet when a handler of undoChanged undoes what is about to be painted.
 	// One of another size isn't of the picture that the image has now.)
-	MCImageBitmap *t_picture = us->ud.picture;
+	OXTImageBitmap *t_picture = us->ud.picture;
 	if (t_picture == nil || t_picture->width != m_bitmap->width || t_picture->height != m_bitmap->height)
 		return;
 
@@ -2095,7 +2095,7 @@ void MCMutableImageRep::image_undo(Ustruct *us)
    
 }
 
-void MCMutableImageRep::owner_rect_changed(const MCRectangle &p_new_rect)
+void OXTMutableImageRep::owner_rect_changed(const OXTRectangle &p_new_rect)
 {
 	rect = p_new_rect;
 }
@@ -2103,26 +2103,26 @@ void MCMutableImageRep::owner_rect_changed(const MCRectangle &p_new_rect)
 ////////////////////////////////////////////////////////////////////////////////
 
 // MERG-2014-09-16: [[ ImageMetadata ]] Support for image metadata property
-bool MCMutableImageRep::GetMetadata(MCImageMetadata& r_metadata)
+bool OXTMutableImageRep::GetMetadata(OXTImageMetadata& r_metadata)
 {
     r_metadata = m_metadata;
     
     return true;
 }
 
-void MCMutableImageRep::Lock()
+void OXTMutableImageRep::Lock()
 {
-    MCAssert(!m_is_locked);
+    OXTAssert(!m_is_locked);
     m_is_locked = true;
 }
 
-void MCMutableImageRep::Unlock()
+void OXTMutableImageRep::Unlock()
 {
-    MCAssert(m_is_locked);
+    OXTAssert(m_is_locked);
     m_is_locked = false;
 }
 
-bool MCMutableImageRep::IsLocked() const
+bool OXTMutableImageRep::IsLocked() const
 {
     return m_is_locked;
 }

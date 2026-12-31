@@ -34,15 +34,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPlatformWindowRef s_backdrop_window = nil;
+static OXTPlatformWindowRef s_backdrop_window = nil;
 
-void MCMacPlatformSyncBackdrop(void)
+void OXTMacPlatformSyncBackdrop(void)
 {
     if (s_backdrop_window == nil)
         return;
     
     NSWindow *t_backdrop;
-    t_backdrop = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+    t_backdrop = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
 
     // Use a CATransaction to batch all window-order changes into a single
     // composited frame with no animation.  NSDisableScreenUpdates /
@@ -92,7 +92,7 @@ void MCMacPlatformSyncBackdrop(void)
 
 // Whether one of our windows at the backdrop's level is behind it: the
 // backdrop belongs behind them all
-static bool MCMacPlatformIsBackdropRaised(NSWindow *p_backdrop)
+static bool OXTMacPlatformIsBackdropRaised(NSWindow *p_backdrop)
 {
     bool t_seen;
     t_seen = false;
@@ -119,16 +119,16 @@ static bool MCMacPlatformIsBackdropRaised(NSWindow *p_backdrop)
 // 0.2.7-rc.6.4 of an IDE that froze after a menu and a click on the
 // backdrop). A window the backdrop covers changes its occlusion state, which
 // calls this; a mouse up on the backdrop calls it too, shortly after
-// (MCMacPlatformBackdropMouseReleased), for windows that were covered already.
-void MCMacPlatformSyncBackdropIfRaised(void)
+// (OXTMacPlatformBackdropMouseReleased), for windows that were covered already.
+void OXTMacPlatformSyncBackdropIfRaised(void)
 {
     if (s_backdrop_window == nil)
         return;
 
     NSWindow *t_backdrop;
-    t_backdrop = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
-    if (MCMacPlatformIsBackdropRaised(t_backdrop))
-        MCMacPlatformSyncBackdrop();
+    t_backdrop = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+    if (OXTMacPlatformIsBackdropRaised(t_backdrop))
+        OXTMacPlatformSyncBackdrop();
 }
 
 // Called on a mouse up in a window, before the engine handles it: when the
@@ -136,13 +136,13 @@ void MCMacPlatformSyncBackdropIfRaised(void)
 // (in the tests it had, at the latest, 5ms after the mouse up), for our
 // windows that another app's covered already: they change no occlusion
 // state when it does.
-void MCMacPlatformBackdropMouseReleased(MCPlatformWindowRef p_window)
+void OXTMacPlatformBackdropMouseReleased(OXTPlatformWindowRef p_window)
 {
     if (p_window == nil || p_window != s_backdrop_window)
         return;
 
     for(NSNumber *t_delay in @[@0.0, @0.1, @0.3])
-        [(MCApplicationDelegate *)[NSApp delegate] performSelector: @selector(syncBackdropIfRaised) withObject: nil afterDelay: [t_delay doubleValue]];
+        [(OXTApplicationDelegate *)[NSApp delegate] performSelector: @selector(syncBackdropIfRaised) withObject: nil afterDelay: [t_delay doubleValue]];
 }
 
 // With the backdrop showing, the app is one layer: activating it by a click
@@ -160,13 +160,13 @@ void MCMacPlatformBackdropMouseReleased(MCPlatformWindowRef p_window)
 // windows, which move with their parents, nor AppKit's panels); only those
 // on the screen are listed, so a hidden stack stays hidden. Without a
 // backdrop, or with it hidden, nothing changes.
-void MCPlatformRaiseWindowsWithBackdrop(void)
+void OXTPlatformRaiseWindowsWithBackdrop(void)
 {
     if (s_backdrop_window == nil)
         return;
 
     NSWindow *t_backdrop;
-    t_backdrop = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+    t_backdrop = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
     if (t_backdrop == nil || ![t_backdrop isVisible])
         return;
 
@@ -195,16 +195,16 @@ void MCPlatformRaiseWindowsWithBackdrop(void)
     [CATransaction commit];
 }
 
-void MCPlatformConfigureBackdrop(MCPlatformWindowRef p_backdrop_window)
+void OXTPlatformConfigureBackdrop(OXTPlatformWindowRef p_backdrop_window)
 {
 	if (s_backdrop_window != nil)
 	{
         // Restore key-eligibility on the outgoing backdrop window so it
         // behaves normally if it is ever repurposed.
-        NSWindow *t_old = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+        NSWindow *t_old = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
         [t_old setCanBecomeKeyWindow: YES];
 
-		MCPlatformReleaseWindow(s_backdrop_window);
+		OXTPlatformReleaseWindow(s_backdrop_window);
 		s_backdrop_window = nil;
 	}
 
@@ -212,16 +212,16 @@ void MCPlatformConfigureBackdrop(MCPlatformWindowRef p_backdrop_window)
 
 	if (s_backdrop_window != nil)
     {
-		MCPlatformRetainWindow(s_backdrop_window);
+		OXTPlatformRetainWindow(s_backdrop_window);
 
         // The backdrop must never become the key window — if it does, menu
         // actions route through its responder chain and find no handler,
         // so menu items like "New Stack" silently do nothing.
-        // This must be set before MCPlatformShowWindow is called so that
+        // This must be set before OXTPlatformShowWindow is called so that
         // makeKeyAndOrderFront: brings the window to front without making it key.
-        NSWindow *t_new = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+        NSWindow *t_new = ((OXTMacPlatformWindow *)s_backdrop_window) -> GetHandle();
         [t_new setCanBecomeKeyWindow: NO];
     }
 
-	MCMacPlatformSyncBackdrop();
+	OXTMacPlatformSyncBackdrop();
 }

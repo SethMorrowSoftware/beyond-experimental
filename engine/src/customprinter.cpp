@@ -39,55 +39,55 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCCustomPrinterDevice: public MCPrinterDevice
+class OXTCustomPrinterDevice: public OXTPrinterDevice
 {
 public:
-	MCCustomPrinterDevice(MCCustomPrintingDevice *device);
-	~MCCustomPrinterDevice(void);
+	OXTCustomPrinterDevice(OXTCustomPrintingDevice *device);
+	~OXTCustomPrinterDevice(void);
 
 	const char *Error(void) const;
 
-	MCPrinterResult Start(const char *p_title, const char *p_filename, MCArrayRef p_options);
-	MCPrinterResult Finish(void);
+	OXTPrinterResult Start(const char *p_title, const char *p_filename, OXTArrayRef p_options);
+	OXTPrinterResult Finish(void);
 
-	MCPrinterResult Cancel(void);
-	MCPrinterResult Show(void);
+	OXTPrinterResult Cancel(void);
+	OXTPrinterResult Show(void);
 
-	MCPrinterResult Begin(const MCPrinterRectangle& src_rect, const MCPrinterRectangle& dst_rect, MCContext*& r_context);
-	MCPrinterResult End(MCContext *context);
+	OXTPrinterResult Begin(const OXTPrinterRectangle& src_rect, const OXTPrinterRectangle& dst_rect, OXTContext*& r_context);
+	OXTPrinterResult End(OXTContext *context);
 
-	MCPrinterResult Anchor(const char *name, double x, double y);
-	MCPrinterResult Link(const char *dest, const MCPrinterRectangle& area, MCPrinterLinkType type);
-	MCPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed);
+	OXTPrinterResult Anchor(const char *name, double x, double y);
+	OXTPrinterResult Link(const char *dest, const OXTPrinterRectangle& area, OXTPrinterLinkType type);
+	OXTPrinterResult Bookmark(const char *title, double x, double y, int depth, bool closed);
 
 private:
 	bool StartPage(void);
 
 	bool m_cancelled;
-	MCCustomPrintingDevice *m_device;
+	OXTCustomPrintingDevice *m_device;
 
 	bool m_page_started;
 
-	MCPrinterRectangle m_page_rect;
-	MCPrinterRectangle m_src_rect;
-	MCPrinterRectangle m_dst_rect;
+	OXTPrinterRectangle m_page_rect;
+	OXTPrinterRectangle m_src_rect;
+	OXTPrinterRectangle m_dst_rect;
 };
 
-MCCustomPrinterDevice::MCCustomPrinterDevice(MCCustomPrintingDevice *p_device)
+OXTCustomPrinterDevice::OXTCustomPrinterDevice(OXTCustomPrintingDevice *p_device)
 {
 	m_cancelled = false;
 	m_page_started = false;
 	m_device = p_device;
 }
 
-MCCustomPrinterDevice::~MCCustomPrinterDevice(void)
+OXTCustomPrinterDevice::~OXTCustomPrinterDevice(void)
 {
 	// Regardless of anything else having happened, make sure we clear out the
 	// text layout system.
-	MCTextLayoutFinalize();
+	OXTTextLayoutFinalize();
 }
 
-const char *MCCustomPrinterDevice::Error(void) const
+const char *OXTCustomPrinterDevice::Error(void) const
 {
 	return m_device -> GetError();
 }
@@ -99,44 +99,44 @@ struct convert_options_array_t
 	char **option_values;
 };
 
-static bool convert_options_array(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool convert_options_array(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	convert_options_array_t *ctxt;
 	ctxt = (convert_options_array_t *)p_context;
 
 	// OXT-Beyond: the texts are UTF-8. (They were native text, so that a title
 	//   or an author in another alphabet became question marks.) The values are
-	//   strings or names (MCPrintingExecOpenPrintingToDestination).
-	if (!MCStringConvertToUTF8String(MCNameGetString(p_key), ctxt -> option_keys[ctxt -> index]))
+	//   strings or names (OXTPrintingExecOpenPrintingToDestination).
+	if (!OXTStringConvertToUTF8String(OXTNameGetString(p_key), ctxt -> option_keys[ctxt -> index]))
 		return false;
     
     // SN-2014-08-11: [[ Bug 13146 ]] Also allow NameRef to be passed as options.
-	MCStringRef t_value;
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeName)
-        t_value = MCNameGetString((MCNameRef)p_value);
-    else if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString)
-        t_value = (MCStringRef)p_value;
+	OXTStringRef t_value;
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeName)
+        t_value = OXTNameGetString((OXTNameRef)p_value);
+    else if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString)
+        t_value = (OXTStringRef)p_value;
     else
         return false;
 	
-	if (!MCStringConvertToUTF8String(t_value, ctxt -> option_values[ctxt -> index]))
+	if (!OXTStringConvertToUTF8String(t_value, ctxt -> option_values[ctxt -> index]))
 		return false;
 	
 	ctxt -> index += 1;
 	return true;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Start(const char *p_title, const char *p_filename, MCArrayRef p_options)
+OXTPrinterResult OXTCustomPrinterDevice::Start(const char *p_title, const char *p_filename, OXTArrayRef p_options)
 {
-	MCPrinterResult t_result;
+	OXTPrinterResult t_result;
 	t_result = PRINTER_RESULT_SUCCESS;
 
 	// Make sure the text system will initialize
-	if (!MCTextLayoutInitialize())
+	if (!OXTTextLayoutInitialize())
 		return PRINTER_RESULT_FAILURE;
 
 	// Now begin the document.
-	MCCustomPrinterDocument t_document;
+	OXTCustomPrinterDocument t_document;
 	t_document . title = p_title;
 	t_document . filename = p_filename;
 
@@ -147,9 +147,9 @@ MCPrinterResult MCCustomPrinterDevice::Start(const char *p_title, const char *p_
 	t_option_count = 0;
 	if (t_result == PRINTER_RESULT_SUCCESS && p_options != nil)
 	{
-		t_option_count = MCArrayGetCount(p_options);
-		if (!MCMemoryNewArray(t_option_count, t_option_keys) ||
-			!MCMemoryNewArray(t_option_count, t_option_values))
+		t_option_count = OXTArrayGetCount(p_options);
+		if (!OXTMemoryNewArray(t_option_count, t_option_keys) ||
+			!OXTMemoryNewArray(t_option_count, t_option_values))
 			t_result = PRINTER_RESULT_ERROR;
 	}
 	
@@ -161,9 +161,9 @@ MCPrinterResult MCCustomPrinterDevice::Start(const char *p_title, const char *p_
 		ctxt . option_values = t_option_values;
         
         // FG-2014-05-23: [[ Bugfix 12502 ]] Don't try to convert empty options
-        if (p_options != nil && !MCArrayIsEmpty(p_options))
+        if (p_options != nil && !OXTArrayIsEmpty(p_options))
         {
-            if (!MCArrayApply(p_options, convert_options_array, &ctxt))
+            if (!OXTArrayApply(p_options, convert_options_array, &ctxt))
                 t_result = PRINTER_RESULT_ERROR;
         }
 	}
@@ -178,18 +178,18 @@ MCPrinterResult MCCustomPrinterDevice::Start(const char *p_title, const char *p_
 	}
 
 	// OXT-Beyond: the strings are made with malloc, so they are freed with
-	//   MCMemoryDeallocate, and whether or not the document could begin. (They
+	//   OXTMemoryDeallocate, and whether or not the document could begin. (They
 	//   were freed with delete, and not at all if an option's value could not
 	//   be converted.)
 	if (t_option_keys != nil && t_option_values != nil)
 		for(uint32_t i = 0; i < t_option_count; i++)
 		{
-			MCMemoryDeallocate(t_option_keys[i]);
-			MCMemoryDeallocate(t_option_values[i]);
+			OXTMemoryDeallocate(t_option_keys[i]);
+			OXTMemoryDeallocate(t_option_values[i]);
 		}
 
-	MCMemoryDeleteArray(t_option_values);
-	MCMemoryDeleteArray(t_option_keys);
+	OXTMemoryDeleteArray(t_option_values);
+	OXTMemoryDeleteArray(t_option_keys);
 
 	// No page has been started yet.
 	m_page_started = false;
@@ -197,7 +197,7 @@ MCPrinterResult MCCustomPrinterDevice::Start(const char *p_title, const char *p_
 	return t_result;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Finish(void)
+OXTPrinterResult OXTCustomPrinterDevice::Finish(void)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -219,7 +219,7 @@ MCPrinterResult MCCustomPrinterDevice::Finish(void)
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Cancel(void)
+OXTPrinterResult OXTCustomPrinterDevice::Cancel(void)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -237,7 +237,7 @@ MCPrinterResult MCCustomPrinterDevice::Cancel(void)
 	return PRINTER_RESULT_CANCEL;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Show(void)
+OXTPrinterResult OXTCustomPrinterDevice::Show(void)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -261,7 +261,7 @@ MCPrinterResult MCCustomPrinterDevice::Show(void)
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Begin(const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, MCContext*& r_context)
+OXTPrinterResult OXTCustomPrinterDevice::Begin(const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, OXTContext*& r_context)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -279,15 +279,15 @@ MCPrinterResult MCCustomPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
     // MW-2014-07-30: [[ Bug 12804 ]] Make sure we get left / top round the right way else clipping
     //   is wrong.
 	// Calculate the convex integer hull of the source rectangle.
-	MCRectangle t_src_rect_hull;
+	OXTRectangle t_src_rect_hull;
 	t_src_rect_hull . x = (int2)floor(p_src_rect . left);
 	t_src_rect_hull . y = (int2)floor(p_src_rect . top);
 	t_src_rect_hull . width = (uint2)(ceil(p_src_rect . right) - floor(p_src_rect . left));
 	t_src_rect_hull . height = (uint2)(ceil(p_src_rect . bottom) - floor(p_src_rect . top));
 
 	// Now create a custom meta context, targeting our device
-	MCCustomMetaContext *t_context;
-	t_context = new (nothrow) MCCustomMetaContext(t_src_rect_hull);
+	OXTCustomMetaContext *t_context;
+	t_context = new (nothrow) OXTCustomMetaContext(t_src_rect_hull);
 	if (t_context == nil)
 		return PRINTER_RESULT_ERROR;
 
@@ -295,8 +295,8 @@ MCPrinterResult MCCustomPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	m_dst_rect = p_dst_rect;
 
 	// MW-2010-09-27: [[ Bug 8999 ]] Make sure we use the correct rectangle.
-	MCRectangle t_page_rect;
-	t_page_rect = MCPrintingGetPrinter() -> GetPageRectangle();
+	OXTRectangle t_page_rect;
+	t_page_rect = OXTPrintingGetPrinter() -> GetPageRectangle();
 	m_page_rect . left = t_page_rect . x;
 	m_page_rect . top = t_page_rect . y;
 	m_page_rect . right = t_page_rect . x + t_page_rect . width;
@@ -307,12 +307,12 @@ MCPrinterResult MCCustomPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCCustomPrinterDevice::End(MCContext *p_raw_context)
+OXTPrinterResult OXTCustomPrinterDevice::End(OXTContext *p_raw_context)
 {
-	MCCustomMetaContext *t_context;
-	t_context = static_cast<MCCustomMetaContext *>(p_raw_context);
+	OXTCustomMetaContext *t_context;
+	t_context = static_cast<OXTCustomMetaContext *>(p_raw_context);
 
-	MCPrinterResult t_result;
+	OXTPrinterResult t_result;
 	t_result = PRINTER_RESULT_SUCCESS;
 
 	// If we are in an error state, do nothing
@@ -337,7 +337,7 @@ MCPrinterResult MCCustomPrinterDevice::End(MCContext *p_raw_context)
 	return t_result;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Anchor(const char *p_name, double p_x, double p_y)
+OXTPrinterResult OXTCustomPrinterDevice::Anchor(const char *p_name, double p_x, double p_y)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -352,7 +352,7 @@ MCPrinterResult MCCustomPrinterDevice::Anchor(const char *p_name, double p_x, do
 		if (!StartPage())
 			return PRINTER_RESULT_ERROR;
 
-	MCCustomPrinterPoint t_location;
+	OXTCustomPrinterPoint t_location;
 	t_location . x = p_x;
 	t_location . y = p_y;
 	if (!m_device -> MakeAnchor(t_location, p_name))
@@ -361,7 +361,7 @@ MCPrinterResult MCCustomPrinterDevice::Anchor(const char *p_name, double p_x, do
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Link(const char *p_dest, const MCPrinterRectangle& p_area, MCPrinterLinkType p_type)
+OXTPrinterResult OXTCustomPrinterDevice::Link(const char *p_dest, const OXTPrinterRectangle& p_area, OXTPrinterLinkType p_type)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -376,18 +376,18 @@ MCPrinterResult MCCustomPrinterDevice::Link(const char *p_dest, const MCPrinterR
 		if (!StartPage())
 			return PRINTER_RESULT_ERROR;
 
-	MCCustomPrinterRectangle t_rect;
+	OXTCustomPrinterRectangle t_rect;
 	t_rect . left = p_area . left;
 	t_rect . top = p_area . top;
 	t_rect . right = p_area . right;
 	t_rect . bottom = p_area . bottom;
-	if (!m_device -> MakeLink(t_rect, p_dest, (MCCustomPrinterLinkType)p_type))
+	if (!m_device -> MakeLink(t_rect, p_dest, (OXTCustomPrinterLinkType)p_type))
 		return PRINTER_RESULT_ERROR;
 
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCCustomPrinterDevice::Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed)
+OXTPrinterResult OXTCustomPrinterDevice::Bookmark(const char *p_title, double p_x, double p_y, int p_depth, bool p_closed)
 {
 	// If we are cancelled, do nothing
 	if (m_cancelled)
@@ -402,7 +402,7 @@ MCPrinterResult MCCustomPrinterDevice::Bookmark(const char *p_title, double p_x,
 		if (!StartPage())
 			return PRINTER_RESULT_ERROR;
 
-	MCCustomPrinterPoint t_location;
+	OXTCustomPrinterPoint t_location;
 	t_location . x = p_x;
 	t_location . y = p_y;
 	if (!m_device -> MakeBookmark(t_location, p_title, p_depth, p_closed))
@@ -411,25 +411,25 @@ MCPrinterResult MCCustomPrinterDevice::Bookmark(const char *p_title, double p_x,
 	return PRINTER_RESULT_SUCCESS;
 }
 
-bool MCCustomPrinterDevice::StartPage(void)
+bool OXTCustomPrinterDevice::StartPage(void)
 {
-	MCCustomPrinterPage t_page;
+	OXTCustomPrinterPage t_page;
 
 	// MW-2010-06-07: [[ Bug 8662 ]] If the page is meant to be landscape, switch
 	//   the width and height appropriately.
-	if (MCPrintingGetPrinter() -> GetPageOrientation() == PRINTER_ORIENTATION_LANDSCAPE ||
-		MCPrintingGetPrinter() -> GetPageOrientation() == PRINTER_ORIENTATION_REVERSE_LANDSCAPE)
+	if (OXTPrintingGetPrinter() -> GetPageOrientation() == PRINTER_ORIENTATION_LANDSCAPE ||
+		OXTPrintingGetPrinter() -> GetPageOrientation() == PRINTER_ORIENTATION_REVERSE_LANDSCAPE)
 	{
-		t_page . width = MCPrintingGetPrinter() -> GetPageHeight();
-		t_page . height = MCPrintingGetPrinter() -> GetPageWidth();
+		t_page . width = OXTPrintingGetPrinter() -> GetPageHeight();
+		t_page . height = OXTPrintingGetPrinter() -> GetPageWidth();
 	}
 	else
 	{
-		t_page . width = MCPrintingGetPrinter() -> GetPageWidth();
-		t_page . height = MCPrintingGetPrinter() -> GetPageHeight();
+		t_page . width = OXTPrintingGetPrinter() -> GetPageWidth();
+		t_page . height = OXTPrintingGetPrinter() -> GetPageHeight();
 	}
 
-	t_page . scale = MCPrintingGetPrinter() -> GetPageScale();
+	t_page . scale = OXTPrintingGetPrinter() -> GetPageScale();
 	
 	if (!m_device -> BeginPage(t_page))
 		return false;
@@ -441,94 +441,94 @@ bool MCCustomPrinterDevice::StartPage(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCustomPrinter::MCCustomPrinter(MCStringRef p_name, MCCustomPrintingDevice *p_device)
+OXTCustomPrinter::OXTCustomPrinter(OXTStringRef p_name, OXTCustomPrintingDevice *p_device)
 {
 	m_device_options = nil;
-	m_device_name = MCValueRetain(p_name);
+	m_device_name = OXTValueRetain(p_name);
 	m_device = p_device;
 }
 
-MCCustomPrinter::~MCCustomPrinter(void)
+OXTCustomPrinter::~OXTCustomPrinter(void)
 {
 	m_device -> Destroy();
 
-	// We do this here since the MCCustomPrinter instance has a limited lifetime - the
+	// We do this here since the OXTCustomPrinter instance has a limited lifetime - the
 	// scope of a single print loop.
 	Finalize();
 
-	MCValueRelease(m_device_name);
-	MCValueRelease(m_device_options);
+	OXTValueRelease(m_device_name);
+	OXTValueRelease(m_device_options);
 }
 
-void MCCustomPrinter::SetDeviceOptions(MCArrayRef p_options)
+void OXTCustomPrinter::SetDeviceOptions(OXTArrayRef p_options)
 {
-	MCValueRelease(m_device_options);
+	OXTValueRelease(m_device_options);
 	m_device_options = nil;
 
 	if (p_options != nil)
-		/* UNCHECKED */ MCArrayCopy(p_options, m_device_options);
+		/* UNCHECKED */ OXTArrayCopy(p_options, m_device_options);
 }
 
-void MCCustomPrinter::DoInitialize(void)
+void OXTCustomPrinter::DoInitialize(void)
 {
 }
 
-void MCCustomPrinter::DoFinalize(void)
+void OXTCustomPrinter::DoFinalize(void)
 {
 }
 
-bool MCCustomPrinter::DoReset(MCStringRef p_name)
+bool OXTCustomPrinter::DoReset(OXTStringRef p_name)
 {
-	return MCStringIsEqualTo(p_name, m_device_name, kMCStringOptionCompareCaseless);
+	return OXTStringIsEqualTo(p_name, m_device_name, kOXTStringOptionCompareCaseless);
 }
 
-bool MCCustomPrinter::DoResetSettings(MCDataRef p_settings)
+bool OXTCustomPrinter::DoResetSettings(OXTDataRef p_settings)
 {
-	return MCDataIsEmpty(p_settings);
+	return OXTDataIsEmpty(p_settings);
 }
 
-bool MCCustomPrinter::DoFetchName(MCStringRef& r_name)
+bool OXTCustomPrinter::DoFetchName(OXTStringRef& r_name)
 {
-    return MCStringCopy(m_device_name, r_name);
+    return OXTStringCopy(m_device_name, r_name);
 }
 
-void MCCustomPrinter::DoResync(void)
+void OXTCustomPrinter::DoResync(void)
 {
 }
 
-void MCCustomPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
+void OXTCustomPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
 {
 	r_buffer = nil;
 	r_length = 0;
 }
 
-MCPrinterDialogResult MCCustomPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult OXTCustomPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
 {
 	return PRINTER_DIALOG_RESULT_ERROR;
 }
 
-MCPrinterDialogResult MCCustomPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult OXTCustomPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
 {
 	return PRINTER_DIALOG_RESULT_ERROR;
 }
 
-MCPrinterResult MCCustomPrinter::DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device)
+OXTPrinterResult OXTCustomPrinter::DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device)
 {
-	MCPrinterResult t_result;
+	OXTPrinterResult t_result;
 	t_result = PRINTER_RESULT_SUCCESS;
 
-	MCCustomPrinterDevice *t_printer_device;
+	OXTCustomPrinterDevice *t_printer_device;
 	t_printer_device = nil;
 	if (t_result == PRINTER_RESULT_SUCCESS)
 	{
-		t_printer_device = new (nothrow) MCCustomPrinterDevice(m_device);
+		t_printer_device = new (nothrow) OXTCustomPrinterDevice(m_device);
 		if (t_printer_device == nil)
 			t_result = PRINTER_RESULT_ERROR;
 	}
 	
 	if (t_result == PRINTER_RESULT_SUCCESS)
     {
-        MCAutoStringRefAsUTF8String t_doc;
+        OXTAutoStringRefAsUTF8String t_doc;
         /* UNCHECKED */ t_doc . Lock(p_document);
         // OXT-Beyond: the file is this printer's own. (It was that of the script's
         //   printer, which is another when Linux's has its pages made by this one)
@@ -543,12 +543,12 @@ MCPrinterResult MCCustomPrinter::DoBeginPrint(MCStringRef p_document, MCPrinterD
 	return t_result;
 }
 
-MCPrinterResult MCCustomPrinter::DoEndPrint(MCPrinterDevice* p_device)
+OXTPrinterResult OXTCustomPrinter::DoEndPrint(OXTPrinterDevice* p_device)
 {
-	MCCustomPrinterDevice *t_device;
-	t_device = static_cast<MCCustomPrinterDevice *>(p_device);
+	OXTCustomPrinterDevice *t_device;
+	t_device = static_cast<OXTCustomPrinterDevice *>(p_device);
 
-	MCPrinterResult t_result;
+	OXTPrinterResult t_result;
 	t_result = t_device -> Finish();
 
 	delete t_device;
@@ -558,27 +558,27 @@ MCPrinterResult MCCustomPrinter::DoEndPrint(MCPrinterDevice* p_device)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef MCCustomPrintingDevice *(*MCCustomPrinterCreateProc)(void);
+typedef OXTCustomPrintingDevice *(*OXTCustomPrinterCreateProc)(void);
 
-bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options, MCCustomPrinter*& r_printer)
+bool MCCustomPrinterCreate(OXTStringRef p_destination, OXTStringRef p_filename, OXTArrayRef p_options, OXTCustomPrinter*& r_printer)
 {
-	MCCustomPrintingDevice *t_device;
+	OXTCustomPrintingDevice *t_device;
 	t_device = nil;
-	if (MCStringIsEqualToCString(p_destination, "pdf", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_destination, "pdf", kOXTCompareCaseless))
 	{
 		// To generalize/improve in the future if we open up the custom printing
 		// device interface :o)
-		static MCCustomPrinterCreateProc s_revpdfprinter_create = nil;
+		static OXTCustomPrinterCreateProc s_revpdfprinter_create = nil;
         
-        static MCSAutoLibraryRef s_revpdfprinter;
+        static OXTSAutoLibraryRef s_revpdfprinter;
 		if (!s_revpdfprinter.IsSet())
 		{
-            &s_revpdfprinter = MCU_library_load(MCSTR("./revpdfprinter"));
+            &s_revpdfprinter = OXTU_library_load(OXTSTR("./revpdfprinter"));
             
 			if (s_revpdfprinter.IsSet())
 			{
-				s_revpdfprinter_create = (MCCustomPrinterCreateProc)MCU_library_lookup(*s_revpdfprinter,
-                                                                                       MCSTR("MCCustomPrinterCreate"));
+				s_revpdfprinter_create = (OXTCustomPrinterCreateProc)OXTU_library_lookup(*s_revpdfprinter,
+                                                                                       OXTSTR("MCCustomPrinterCreate"));
 			}
 		}
 
@@ -594,30 +594,30 @@ bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MC
     }
 
 	// OXT-Beyond: the file's path is resolved as an opened file's is
-	// (MCS_open), so that "~" names the home folder on Linux and macOS:
+	// (OXTS_open), so that "~" names the home folder on Linux and macOS:
 	// "open printing to pdf" took it for a folder named "~" in the default
 	// folder, and printing to "~/Documents/x.pdf" failed. A relative path
 	// names the file it did, in the default folder, and an empty one is
 	// left empty (resolved, it would name the default folder itself)
-	MCAutoStringRef t_resolved_path, t_native_path;
+	OXTAutoStringRef t_resolved_path, t_native_path;
 	if (p_filename != nil)
 	{
-		if (MCStringIsEmpty(p_filename) ||
-			!MCS_resolvepath(p_filename, &t_resolved_path))
+		if (OXTStringIsEmpty(p_filename) ||
+			!OXTS_resolvepath(p_filename, &t_resolved_path))
 			t_resolved_path = p_filename;
-		/* UNCHECKED */ MCS_pathtonative(*t_resolved_path, &t_native_path);
+		/* UNCHECKED */ OXTS_pathtonative(*t_resolved_path, &t_native_path);
 	}
 
-	MCCustomPrinter *t_printer;
-	t_printer = new (nothrow) MCCustomPrinter(p_destination, t_device);
+	OXTCustomPrinter *t_printer;
+	t_printer = new (nothrow) OXTCustomPrinter(p_destination, t_device);
 	t_printer -> Initialize();
 	t_printer -> SetDeviceName(p_destination);
 	t_printer -> SetDeviceOutput(PRINTER_OUTPUT_FILE, *t_native_path);
 	t_printer -> SetDeviceOptions(p_options);
 
 	// (the pages are as they are set for the printer)
-	MCPrinter *t_current;
-	t_current = MCPrintingGetPrinter();
+	OXTPrinter *t_current;
+	t_current = OXTPrintingGetPrinter();
 	t_printer -> SetPageSize(t_current -> GetPageWidth(), t_current -> GetPageHeight());
 	t_printer -> SetPageOrientation(t_current -> GetPageOrientation());
 	t_printer -> SetPageMargins(t_current -> GetPageLeftMargin(), t_current -> GetPageTopMargin(), t_current -> GetPageRightMargin(), t_current -> GetPageBottomMargin());

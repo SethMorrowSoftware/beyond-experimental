@@ -143,7 +143,7 @@ static CTFontDescriptorRef coretext_find_face(CFStringRef p_name)
     return NULL;
 }
 
-static void *coretext_font_create_with_name_and_size(MCStringRef p_name, uint32_t p_size)
+static void *coretext_font_create_with_name_and_size(OXTStringRef p_name, uint32_t p_size)
 {
 	/*CFStringRef t_name;
 	t_name = CFStringCreateWithCString(NULL, p_name, kCFStringEncodingMacRoman);
@@ -165,27 +165,27 @@ static void *coretext_font_create_with_name_and_size(MCStringRef p_name, uint32_
     // On OSX, use the special "system" and "user" fonts where requested. OSX
     // doesn't actually let you get the display-optimised fonts by name (in
     // particular, the optimised Helvetica Neue and San Fransisco fonts).
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_system), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_system), kOXTStringOptionCompareCaseless))
         return coretext_font_create_system(p_size);
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_usertext), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_usertext), kOXTStringOptionCompareCaseless))
         return coretext_font_create_user(p_size);
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_content), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_content), kOXTStringOptionCompareCaseless))
         return coretext_font_create_content(p_size);
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_menutext), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_menutext), kOXTStringOptionCompareCaseless))
         return coretext_font_create_menu(p_size);
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_message), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_message), kOXTStringOptionCompareCaseless))
         return coretext_font_create_message(p_size);
-    if (MCStringIsEqualTo(p_name, MCNameGetString(MCN_font_tooltip), kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualTo(p_name, OXTNameGetString(OXTN_font_tooltip), kOXTStringOptionCompareCaseless))
         return coretext_font_create_tooltip(p_size);
     
     // SN-2015-02-16: [[ iOS Font mapping ]] On iOS, try to fetch the mapped
     //  if one exists.
     //  Defaults to the given name if no one matches, or on MacOS
-    MCAutoStringRef t_mapped_name;
+    OXTAutoStringRef t_mapped_name;
     
         t_mapped_name = p_name;
     
-    MCAutoStringRefAsCFString t_cf_name;
+    OXTAutoStringRefAsCFString t_cf_name;
     t_success = t_cf_name . Lock(*t_mapped_name);
 
     // OXT-Beyond: a family and one of its style names (as fontNames("faces")
@@ -256,7 +256,7 @@ static void *coretext_font_create_with_name_and_size(MCStringRef p_name, uint32_
     return (void *)t_font;
 }
 
-void *coretext_font_create_with_name_size_and_style(MCStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic)
+void *coretext_font_create_with_name_size_and_style(OXTStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic)
 {
     CTFontRef t_base_font;
     t_base_font = (CTFontRef)coretext_font_create_with_name_and_size(p_name, p_size);
@@ -318,7 +318,7 @@ bool coretext_font_get_metrics(void *p_font, float& r_ascent, float& r_descent, 
     return true;
 }
 
-bool coretext_get_font_names(MCListRef &r_names)
+bool coretext_get_font_names(OXTListRef &r_names)
 {
     CTFontCollectionRef t_fonts;
     t_fonts = CTFontCollectionCreateFromAvailableFonts(NULL);
@@ -326,8 +326,8 @@ bool coretext_get_font_names(MCListRef &r_names)
     CFArrayRef t_descriptors;
     t_descriptors = CTFontCollectionCreateMatchingFontDescriptors(t_fonts);
     
-    MCAutoListRef t_names;
-    MCListCreateMutable('\n', &t_names);
+    OXTAutoListRef t_names;
+    OXTListCreateMutable('\n', &t_names);
     
     char t_cstring_font_name[256];
     bool t_success;
@@ -343,7 +343,7 @@ bool coretext_get_font_names(MCListRef &r_names)
         
 		if (t_font_name != NULL && CFStringGetCString(t_font_name, t_cstring_font_name, 256, kCFStringEncodingMacRoman) &&
                 t_cstring_font_name[0] != '%' && t_cstring_font_name[0] != '.')
-			t_success = MCListAppendCString(*t_names, t_cstring_font_name);
+			t_success = OXTListAppendCString(*t_names, t_cstring_font_name);
         
         if (t_font_name != NULL)
             CFRelease(t_font_name);
@@ -355,7 +355,7 @@ bool coretext_get_font_names(MCListRef &r_names)
         CFRelease(t_fonts);
     
     if (t_success)
-        t_success = MCListCopy(*t_names, r_names);
+        t_success = OXTListCopy(*t_names, r_names);
     return t_success;
 }
 
@@ -373,19 +373,19 @@ static NSString *coretext_copy_attribute_string(CTFontDescriptorRef p_descriptor
     return [(NSString *)t_value autorelease];
 }
 
-static bool coretext_list_from_names(NSArray *p_names, MCListRef &r_list)
+static bool coretext_list_from_names(NSArray *p_names, OXTListRef &r_list)
 {
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable('\n', &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable('\n', &t_list))
         return false;
     for (NSString *t_name in p_names)
     {
-        MCAutoStringRef t_string;
-        if (!MCStringCreateWithCFStringRef((CFStringRef)t_name, &t_string) ||
-            !MCListAppend(*t_list, *t_string))
+        OXTAutoStringRef t_string;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)t_name, &t_string) ||
+            !OXTListAppend(*t_list, *t_string))
             return false;
     }
-    return MCListCopy(*t_list, r_list);
+    return OXTListCopy(*t_list, r_list);
 }
 
 // fontNames("faces"): every family, and every face by its display name; a
@@ -393,7 +393,7 @@ static bool coretext_list_from_names(NSArray *p_names, MCListRef &r_list)
 // file holds as variations, which fontNames lists as the font's name twice)
 // by its family and style names, which coretext_find_face finds. Sorted,
 // with no name twice.
-bool coretext_get_font_face_names(MCListRef &r_names)
+bool coretext_get_font_face_names(OXTListRef &r_names)
 {
     NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
 
@@ -455,11 +455,11 @@ bool coretext_get_font_face_names(MCListRef &r_names)
 
 // fontStyles(name, size, "faces"): the style names of the faces of the
 // family the name is, or of the family of the font it names.
-bool coretext_get_font_faces(MCStringRef p_name, MCListRef &r_faces)
+bool coretext_get_font_faces(OXTStringRef p_name, OXTListRef &r_faces)
 {
     NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
 
-    MCAutoStringRefAsCFString t_cf_name;
+    OXTAutoStringRefAsCFString t_cf_name;
     if (!t_cf_name . Lock(p_name))
     {
         [t_pool release];
@@ -506,13 +506,13 @@ bool coretext_get_font_faces(MCStringRef p_name, MCListRef &r_faces)
     return t_success;
 }
 
-bool core_text_get_font_styles(MCStringRef p_name, uint32_t p_size, MCListRef &r_styles)
+bool core_text_get_font_styles(OXTStringRef p_name, uint32_t p_size, OXTListRef &r_styles)
 {    
     CTFontRef t_font_family;
     t_font_family = (CTFontRef)coretext_font_create_with_name_and_size(p_name, p_size);
     
-    MCAutoListRef t_styles;
-    /* UNCHECKED */ MCListCreateMutable('\n', &t_styles);
+    OXTAutoListRef t_styles;
+    /* UNCHECKED */ OXTListCreateMutable('\n', &t_styles);
     
     bool t_success;
     t_success = true;
@@ -522,33 +522,33 @@ bool core_text_get_font_styles(MCStringRef p_name, uint32_t p_size, MCListRef &r
 		CTFontSymbolicTraits t_traits;
 		t_traits = CTFontGetSymbolicTraits(t_font_family);
 		
-		t_success = MCListAppendCString(*t_styles, "plain");
+		t_success = OXTListAppendCString(*t_styles, "plain");
         
 		if (t_success && t_traits & kCTFontBoldTrait)
-			t_success = MCListAppendCString(*t_styles, "bold");
+			t_success = OXTListAppendCString(*t_styles, "bold");
 		
 		if (t_success && t_traits & kCTFontItalicTrait)
-			t_success = MCListAppendCString(*t_styles, "italic");
+			t_success = OXTListAppendCString(*t_styles, "italic");
         
 		if (t_success && t_traits & kCTFontBoldTrait && t_traits & kCTFontItalicTrait)
-			t_success = MCListAppendCString(*t_styles, "bold-italic");
+			t_success = OXTListAppendCString(*t_styles, "bold-italic");
 	}
 	
     if (t_font_family != NULL)
         CFRelease(t_font_family);
     
     if (t_success)
-        t_success = MCListCopy(*t_styles, r_styles);
+        t_success = OXTListCopy(*t_styles, r_styles);
     
     return t_success;
 }
 
-bool coretext_font_load_from_path(MCStringRef p_path, bool p_globally)
+bool coretext_font_load_from_path(OXTStringRef p_path, bool p_globally)
 {
     bool t_success;
     t_success = true;
     
-    MCAutoStringRefAsCFString t_cf_path;
+    OXTAutoStringRefAsCFString t_cf_path;
     t_success = t_cf_path . Lock(p_path);
     
     CFURLRef t_font_url;
@@ -575,12 +575,12 @@ bool coretext_font_load_from_path(MCStringRef p_path, bool p_globally)
     return t_success;
 }
 
-bool coretext_font_unload(MCStringRef p_path, bool p_globally)
+bool coretext_font_unload(OXTStringRef p_path, bool p_globally)
 {
     bool t_success;
     t_success = true;
     
-    MCAutoStringRefAsCFString t_cf_path;
+    OXTAutoStringRefAsCFString t_cf_path;
     t_success = t_cf_path . Lock(p_path);
     
     CFURLRef t_font_url;
@@ -607,14 +607,14 @@ bool coretext_font_unload(MCStringRef p_path, bool p_globally)
     return t_success;
 }
 
-void coretext_get_font_name(void *p_font, MCNameRef& r_name)
+void coretext_get_font_name(void *p_font, OXTNameRef& r_name)
 {
     CFStringRef t_font_name;
     t_font_name = CTFontCopyDisplayName((CTFontRef)p_font);
     
-    MCAutoStringRef t_font_name_string;
-    MCStringCreateWithCFStringRef(t_font_name, &t_font_name_string);
-    MCNameCreate(*t_font_name_string, r_name);
+    OXTAutoStringRef t_font_name_string;
+    OXTStringCreateWithCFStringRef(t_font_name, &t_font_name_string);
+    OXTNameCreate(*t_font_name_string, r_name);
 }
 
 uint32_t coretext_get_font_size(void *p_font)

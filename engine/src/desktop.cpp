@@ -66,9 +66,9 @@ void X_main_loop(void)
 	// unwind the handlers before it runs
 	for (;;)
 	{
-		if (MCMainLoopRunRespring())
+		if (OXTMainLoopRunRespring())
 			continue;
-		if (MCEngineIsQuitting() && !MCMainLoopIsInRespring())
+		if (OXTEngineIsQuitting() && !OXTMainLoopIsInRespring())
 			break;
 		X_main_loop_iteration();
 	}
@@ -76,7 +76,7 @@ void X_main_loop(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformHandleApplicationStartup(int p_argc, MCStringRef *p_argv, MCStringRef *p_envp, int& r_error_code, MCStringRef & r_error_message)
+void OXTPlatformHandleApplicationStartup(int p_argc, OXTStringRef *p_argv, OXTStringRef *p_envp, int& r_error_code, OXTStringRef & r_error_message)
 {
     struct X_init_options t_options;
     t_options.argc = p_argc;
@@ -95,24 +95,24 @@ void MCPlatformHandleApplicationStartup(int p_argc, MCStringRef *p_argv, MCStrin
 
     // (There is nothing more to tell if X_init has done it)
     bool t_is_told;
-    MCAutoStringRef t_reason;
+    OXTAutoStringRef t_reason;
     X_get_startup_error(&t_reason, t_is_told);
-    r_error_message = t_is_told ? nil : MCValueRetain(*t_reason);
+    r_error_message = t_is_told ? nil : OXTValueRetain(*t_reason);
 }
 
-void MCPlatformHandleApplicationShutdown(int& r_exit_code)
+void OXTPlatformHandleApplicationShutdown(int& r_exit_code)
 {
 	r_exit_code = X_close();
 }
 
-void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
+void OXTPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 {
-	switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
+	switch(OXTDefaultStackGet()->getcard()->message(OXTM_shut_down_request))
 	{
 		case ES_PASS:
 		case ES_NOT_HANDLED:
-			MCDefaultStackGet()->getcard()->message(MCM_shut_down);
-			MCEngineQuitAndExitHandlers();
+			OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
+			OXTEngineQuitAndExitHandlers();
 			r_terminate = true;
 			break;
 		default:
@@ -121,89 +121,89 @@ void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 	}
 }
 
-void MCPlatformHandleApplicationSuspend(void)
+void OXTPlatformHandleApplicationSuspend(void)
 {
 	// (The system can tell of these before there is a screen)
-	if (MCscreen != nil)
-		MCscreen -> hidebackdrop(true);
+	if (OXTscreen != nil)
+		OXTscreen -> hidebackdrop(true);
 
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    if (MCDefaultStackGet() != nil)
-        MCDefaultStackGet() -> getcard() -> message(MCM_suspend);
-	MCUIDC::setapplicationisactive(false);
+    if (OXTDefaultStackGet() != nil)
+        OXTDefaultStackGet() -> getcard() -> message(OXTM_suspend);
+	OXTUIDC::setapplicationisactive(false);
 	// (Controls have other colours when the application is not the one in front)
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCPlatformHandleApplicationResume(void)
+void OXTPlatformHandleApplicationResume(void)
 {
-	if (MCscreen != nil)
-		MCscreen -> hidebackdrop(false);
+	if (OXTscreen != nil)
+		OXTscreen -> hidebackdrop(false);
 
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    MCUIDC::setapplicationisactive(true);
-	MCRedrawDirtyScreen();
-    if (MCDefaultStackGet() != nil)
-        MCDefaultStackGet() -> getcard() -> message(MCM_resume);
+    OXTUIDC::setapplicationisactive(true);
+	OXTRedrawDirtyScreen();
+    if (OXTDefaultStackGet() != nil)
+        OXTDefaultStackGet() -> getcard() -> message(OXTM_resume);
 }
 
 // A stack that a person opens in the Finder, say. Those that come before the engine is ready wait
-void MCPlatformHandleApplicationOpenDocument(MCStringRef p_path)
+void OXTPlatformHandleApplicationOpenDocument(OXTStringRef p_path)
 {
-	if (MCModeShouldQueueOpeningStacks())
+	if (OXTModeShouldQueueOpeningStacks())
 	{
-		MCStartupAddStack(p_path);
+		OXTStartupAddStack(p_path);
 	}
 	else
 	{
-		MCStack *stkptr;  //stack pointer
-		if (MCdispatcher->loadfile(p_path, stkptr) == IO_NORMAL)
+		OXTStack *stkptr;  //stack pointer
+		if (OXTdispatcher->loadfile(p_path, stkptr) == IO_NORMAL)
 			stkptr->open();
 	}
 }
 
-void MCPlatformHandleApplicationRun(bool& r_continue)
+void OXTPlatformHandleApplicationRun(bool& r_continue)
 {
-	if (!MCMainLoopRunRespring())
+	if (!OXTMainLoopRunRespring())
 	{
 		X_main_loop_iteration();
 		// OpenXTalk Lite's macOS respring quits to unwind the handlers: run it
 		// now rather than end
-		MCMainLoopRunRespring();
+		OXTMainLoopRunRespring();
 	}
-    r_continue = !MCEngineIsQuitting();
+    r_continue = !OXTEngineIsQuitting();
 }
 
 #endif // FEATURE_PLATFORM_APPLICATION
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformHandleSystemAppearanceChanged(void)
+void OXTPlatformHandleSystemAppearanceChanged(void)
 {
-	if (MCscreen == nil)
+	if (OXTscreen == nil)
 		return;
 	
 	//-- tperry 11th October 2025
 	// Redraw all stacks to reflect new appearance colors
-	// (Colors are now applied at render time in MCObject::getforecolor)
-	MCRedrawDirtyScreen();
+	// (Colors are now applied at render time in OXTObject::getforecolor)
+	OXTRedrawDirtyScreen();
 	
 	// Also send the message so scripts can handle it if needed
-	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
+	OXTscreen -> delaymessage(OXTDefaultStackGet() -> getcurcard(), OXTM_system_appearance_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined (FEATURE_PLATFORM_WINDOW)
-void MCPlatformHandleWindowCloseRequest(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowCloseRequest(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wclose(p_window);
+	OXTdispatcher -> wclose(p_window);
 }
 
-void MCPlatformHandleWindowClose(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowClose(OXTPlatformWindowRef p_window)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
     
@@ -215,15 +215,15 @@ void MCPlatformHandleWindowClose(MCPlatformWindowRef p_window)
     }
 }
 
-void MCPlatformHandleWindowCancel(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowCancel(OXTPlatformWindowRef p_window)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
     
     // Handle any cancelled popup menus.
-    MCdispatcher -> closemenus();
+    OXTdispatcher -> closemenus();
 
     // Now make sure the stack is indeed closed, it might be a transient.
     if (t_stack -> getopened() != 0)
@@ -234,15 +234,15 @@ void MCPlatformHandleWindowCancel(MCPlatformWindowRef p_window)
     }
 }
 
-void MCPlatformHandleWindowReshape(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowReshape(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wreshape(p_window);
+	OXTdispatcher -> wreshape(p_window);
 }
 
-void MCPlatformHandleWindowConstrain(MCPlatformWindowRef p_window, MCPoint p_proposed_size, MCPoint& r_wanted_size)
+void OXTPlatformHandleWindowConstrain(OXTPlatformWindowRef p_window, OXTPoint p_proposed_size, OXTPoint& r_wanted_size)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 	{
 		r_wanted_size = p_proposed_size;
@@ -252,41 +252,41 @@ void MCPlatformHandleWindowConstrain(MCPlatformWindowRef p_window, MCPoint p_pro
 	t_stack -> constrain(p_proposed_size, r_wanted_size);
 }
 
-void MCPlatformHandleWindowRedraw(MCPlatformWindowRef p_window, MCPlatformSurfaceRef p_surface, MCGRegionRef p_region)
+void OXTPlatformHandleWindowRedraw(OXTPlatformWindowRef p_window, OXTPlatformSurfaceRef p_surface, OXTGRegionRef p_region)
 {
-	if (((MCScreenDC *)MCscreen) -> isbackdrop(p_window))
+	if (((OXTScreenDC *)OXTscreen) -> isbackdrop(p_window))
 	{
-		((MCScreenDC *)MCscreen) -> redrawbackdrop(p_surface, p_region);
+		((OXTScreenDC *)OXTscreen) -> redrawbackdrop(p_surface, p_region);
 		return;
 	}
 		
-	MCdispatcher -> wredraw(p_window, p_surface, p_region);
+	OXTdispatcher -> wredraw(p_window, p_surface, p_region);
 }
 
-void MCPlatformHandleWindowIconify(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowIconify(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wiconify(p_window);
+	OXTdispatcher -> wiconify(p_window);
 }
 
-void MCPlatformHandleWindowUniconify(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowUniconify(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wuniconify(p_window);
+	OXTdispatcher -> wuniconify(p_window);
 }
 
-void MCPlatformHandleWindowFocus(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowFocus(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wkfocus(p_window);
+	OXTdispatcher -> wkfocus(p_window);
 }
 
-void MCPlatformHandleWindowUnfocus(MCPlatformWindowRef p_window)
+void OXTPlatformHandleWindowUnfocus(OXTPlatformWindowRef p_window)
 {
-	MCdispatcher -> wkunfocus(p_window);
+	OXTdispatcher -> wkunfocus(p_window);
 }
 
-void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_view_id)
+void OXTPlatformHandleViewFocusSwitched(OXTPlatformWindowRef p_window, uint32_t p_view_id)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
@@ -294,9 +294,9 @@ void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_
 		t_stack -> getcard() -> kfocus();
 	else
 	{
-		MCControl *t_control;
-        MCAutoStringRef t_id;
-        /* UNCHECKED */ MCStringFormat(&t_id, "%d", p_view_id);
+		OXTControl *t_control;
+        OXTAutoStringRef t_id;
+        /* UNCHECKED */ OXTStringFormat(&t_id, "%d", p_view_id);
         
 		t_control = t_stack -> getcard() -> getchild(CT_ID, *t_id, CT_LAYER, CT_UNDEFINED);
 		if (t_control != nil)
@@ -308,116 +308,116 @@ void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformHandleMouseEnter(MCPlatformWindowRef p_window)
+void OXTPlatformHandleMouseEnter(OXTPlatformWindowRef p_window)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	if (MCInputGetMouseStack() != t_stack)
+	if (OXTInputGetMouseStack() != t_stack)
 	{
-		MCInputSetMouseStack(t_stack);
+		OXTInputSetMouseStack(t_stack);
 		t_stack -> enter();
 	}
 	
 	// MW-2014-06-23: [[ Bug 12670 ]] This shouldn't be necessary as mouseEnter
 	//   is followed immediately by a mouseMove after the mouseLoc has been
 	//   updated.
-	/*MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	/*OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 	if (t_menu == nil)
-		MCInputGetMouseStack() -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+		OXTInputGetMouseStack() -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 	else
-		t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());*/
+		t_menu -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());*/
 }
 
-void MCPlatformHandleMouseLeave(MCPlatformWindowRef p_window)
+void OXTPlatformHandleMouseLeave(OXTPlatformWindowRef p_window)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
 	// (it is in no stack from then on; when a handler has waited, it may be in one again)
-	if (MCInputGetMouseStack() == t_stack)
-		MCInputGetMouseStack() -> munfocus();
+	if (OXTInputGetMouseStack() == t_stack)
+		OXTInputGetMouseStack() -> munfocus();
 }
 
-void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
+void OXTPlatformHandleMouseMove(OXTPlatformWindowRef p_window, OXTPoint p_location)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 	
-	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
+	if (OXTInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCInputSetEventTime(MCPlatformGetEventTime());
+		OXTInputSetEventTime(OXTPlatformGetEventTime());
 		
-		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCInputGetMouseStack();
+		OXTObject *t_target;
+		t_target = t_menu != nil ? t_menu : OXTInputGetMouseStack();
 		
 		// IM-2014-02-12: [[ StackScale ]] mfocus will translate target stack to menu stack coords
 		//   so in both cases we pass target stack coords.
 		// IM-2014-02-14: [[ StackScale ]] Don't try to convert if target is null
-		MCPoint t_mouseloc;
+		OXTPoint t_mouseloc;
 		if (t_stack != nil)
 			t_mouseloc = t_stack->windowtostackloc(p_location);
 		
-		MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
+		OXTInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 		
-        //MCLog("MouseMove(%p, %d, %d)", t_target, t_mouseloc . x, t_mouseloc . y);
+        //OXTLog("MouseMove(%p, %d, %d)", t_target, t_mouseloc . x, t_mouseloc . y);
 		
 		// (a handler can delete what gets the event)
-		MCObjectKeeper t_keeper(t_target);
+		OXTObjectKeeper t_keeper(t_target);
 		t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);		
 	}
 }
 
-void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
+void OXTPlatformHandleMouseDown(OXTPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
 {
-    if (((MCScreenDC *)MCscreen) -> isbackdrop(p_window))
+    if (((OXTScreenDC *)OXTscreen) -> isbackdrop(p_window))
 	{
-		((MCScreenDC *)MCscreen) -> mousedowninbackdrop(p_button, p_count);
+		((OXTScreenDC *)OXTscreen) -> mousedowninbackdrop(p_button, p_count);
 		return;
 	}
 	
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 	
-	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
+	if (OXTInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCInputAddButtons(1 << p_button);
+		OXTInputAddButtons(1 << p_button);
 		
-		MCInputSetEventTime(MCPlatformGetEventTime());
-		MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
-		MCInputSetClickStack(MCInputGetMouseStack());
+		OXTInputSetEventTime(OXTPlatformGetEventTime());
+		OXTInputSetClickLoc(OXTInputGetMouseX(), OXTInputGetMouseY());
+		OXTInputSetClickStack(OXTInputGetMouseStack());
 		
-		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
-		MCObjectKeeper t_keeper(t_target);
+		OXTObject *t_target;
+		t_target = t_menu != nil ? t_menu : OXTInputGetClickStack();
+		OXTObjectKeeper t_keeper(t_target);
 		
-		MCInputSetTripleClick(p_count == 2);
+		OXTInputSetTripleClick(p_count == 2);
 		
-        //MCLog("MouseDown(%p, %d, %d)", t_target, p_button, p_count);
+        //OXTLog("MouseDown(%p, %d, %d)", t_target, p_button, p_count);
 		
 		if (p_count != 1)
 		{
-			if (p_count == 0 && !MCDragDropIsSource())
+			if (p_count == 0 && !OXTDragDropIsSource())
 			{
-				MCDragDropPrepare();
+				OXTDragDropPrepare();
                 // ensure the dragboard is bound correctly
-                MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-                MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
+                OXTAutoRefcounted<OXTRawClipboard> t_dragboard(OXTRawClipboard::CreateSystemDragboard());
+                OXTClipboard::GetSystemDragboard()->Rebind(t_dragboard);
             }
 			
 			t_target -> mdown(p_button + 1);
@@ -427,37 +427,37 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 	}
 }
 
-void MCPlatformHandleMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
+void OXTPlatformHandleMouseUp(OXTPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
 {
-	if (((MCScreenDC *)MCscreen) -> isbackdrop(p_window))
+	if (((OXTScreenDC *)OXTscreen) -> isbackdrop(p_window))
 	{
-		((MCScreenDC *)MCscreen) -> mouseupinbackdrop(p_button, p_count);
+		((OXTScreenDC *)OXTscreen) -> mouseupinbackdrop(p_button, p_count);
 		return;
 	}
 	
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 	
-	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
+	if (OXTInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCInputRemoveButtons(1 << p_button);
+		OXTInputRemoveButtons(1 << p_button);
 		
-		MCInputSetEventTime(MCPlatformGetEventTime());
+		OXTInputSetEventTime(OXTPlatformGetEventTime());
     
-        // PM-2015-03-30: [[ Bug 15091 ]] When we "go to card X" on mouseDown, the click stack becomes nil because of MCStack::close().  
-        if (MCInputGetClickStack() == nil)
-            MCInputSetClickStack(MCInputGetMouseStack());
+        // PM-2015-03-30: [[ Bug 15091 ]] When we "go to card X" on mouseDown, the click stack becomes nil because of OXTStack::close().  
+        if (OXTInputGetClickStack() == nil)
+            OXTInputSetClickStack(OXTInputGetMouseStack());
         
-		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
-		MCObjectKeeper t_keeper(t_target);
+		OXTObject *t_target;
+		t_target = t_menu != nil ? t_menu : OXTInputGetClickStack();
+		OXTObjectKeeper t_keeper(t_target);
 		
-        //MCLog("MouseUp(%p, %d, %d)", t_target, p_button, p_count);
+        //OXTLog("MouseUp(%p, %d, %d)", t_target, p_button, p_count);
 		
 		if (p_count != 1)
 			t_target -> mup(p_button + 1, false);
@@ -466,32 +466,32 @@ void MCPlatformHandleMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, ui
 	}
 }
 
-void MCPlatformHandleMouseDrag(MCPlatformWindowRef p_window, uint32_t p_button)
+void OXTPlatformHandleMouseDrag(OXTPlatformWindowRef p_window, uint32_t p_button)
 {
-    MCdispatcher -> wmdrag(p_window);
+    OXTdispatcher -> wmdrag(p_window);
 }
 
-void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_button, bool p_was_menu)
+void OXTPlatformHandleMouseRelease(OXTPlatformWindowRef p_window, uint32_t p_button, bool p_was_menu)
 {
-	if (((MCScreenDC *)MCscreen) -> isbackdrop(p_window))
+	if (((OXTScreenDC *)OXTscreen) -> isbackdrop(p_window))
 	{
-		((MCScreenDC *)MCscreen) -> mousereleaseinbackdrop(p_button);
+		((OXTScreenDC *)OXTscreen) -> mousereleaseinbackdrop(p_button);
 		return;
 	}
 	
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 	
-	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
+	if (OXTInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCInputSetTripleClick(false);
+		OXTInputSetTripleClick(false);
 		
-		MCInputRemoveButtons(1 << p_button);
+		OXTInputRemoveButtons(1 << p_button);
 		
 		// If the press was 'released' i.e. cancelled then we stop messages, mup then
 		// dispatch a mouseRelease message ourselves.
@@ -508,31 +508,31 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
         // parameter that, when true, indicates that this is a release event.
 		
 		// (nil when the handler of the press has closed the stack that was clicked, and
-		// shows another one in its window: as in MCPlatformHandleMouseUp)
-		if (MCInputGetClickStack() == nil)
-			MCInputSetClickStack(MCInputGetMouseStack());
+		// shows another one in its window: as in OXTPlatformHandleMouseUp)
+		if (OXTInputGetClickStack() == nil)
+			OXTInputSetClickStack(OXTInputGetMouseStack());
 		
-		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
-		MCObjectKeeper t_keeper(t_target);
+		OXTObject *t_target;
+		t_target = t_menu != nil ? t_menu : OXTInputGetClickStack();
+		OXTObjectKeeper t_keeper(t_target);
 		
         // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
         if (!p_was_menu)
             t_target -> mup(p_button + 1, true);
         else
         {
-            MCMessagesLocked t_locked;
+            OXTMessagesLocked t_locked;
             t_target -> mup(p_button + 1, true);
         }
         
-        //MCLog("MouseRelease(%p, %d)", t_target, p_button);
+        //OXTLog("MouseRelease(%p, %d)", t_target, p_button);
 	}
 }
 
-void MCPlatformHandleMouseScroll(MCPlatformWindowRef p_window, int p_dx, int p_dy)
+void OXTPlatformHandleMouseScroll(OXTPlatformWindowRef p_window, int p_dx, int p_dy)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
@@ -548,81 +548,81 @@ void MCPlatformHandleMouseScroll(MCPlatformWindowRef p_window, int p_dx, int p_d
 			continue;
 		
 		// (each time: a handler of the first can have closed the stack)
-		if (MCInputGetMouseStack() != t_stack)
+		if (OXTInputGetMouseStack() != t_stack)
 			return;
 		
-		MCObject *mfocused;
-		mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
+		OXTObject *mfocused;
+		mfocused = OXTInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused == NULL)
-			mfocused = MCInputGetMouseStack() -> getcard();
+			mfocused = OXTInputGetMouseStack() -> getcard();
 		if (mfocused == NULL)
-			mfocused = MCInputGetMouseStack();
+			mfocused = OXTInputGetMouseStack();
 		
-		mfocused -> kdown(kMCEmptyString, t_key);
+		mfocused -> kdown(kOXTEmptyString, t_key);
 	}
 }
 
 //////////
 
-static MCPlatformDragOperation dragaction_to_dragoperation(MCDragAction p_action)
+static OXTPlatformDragOperation dragaction_to_dragoperation(OXTDragAction p_action)
 {
 	switch(p_action)
 	{
 		case DRAG_ACTION_NONE:
-			return kMCPlatformDragOperationNone;
+			return kOXTPlatformDragOperationNone;
 		case DRAG_ACTION_MOVE:
-			return kMCPlatformDragOperationMove;
+			return kOXTPlatformDragOperationMove;
 		case DRAG_ACTION_COPY:
-			return kMCPlatformDragOperationCopy;
+			return kOXTPlatformDragOperationCopy;
 		case DRAG_ACTION_LINK:
-			return kMCPlatformDragOperationLink;
+			return kOXTPlatformDragOperationLink;
 	}
 	
 	assert(false);
 	
-	return kMCPlatformDragOperationNone;
+	return kOXTPlatformDragOperationNone;
 }
 
-void MCPlatformHandleDragEnter(MCPlatformWindowRef p_window, MCRawClipboard* p_dragboard, MCPlatformDragOperation& r_operation)
+void OXTPlatformHandleDragEnter(OXTPlatformWindowRef p_window, OXTRawClipboard* p_dragboard, OXTPlatformDragOperation& r_operation)
 {
     // On some platforms (Mac and iOS), the drag board used for drag-and-drop
     // operations may not be the main drag board. If a non-NULL clipboard was
     // supplied for this operation, tell the engine drag board to re-bind to it.
     if (p_dragboard != NULL)
-        MCClipboard::GetSystemDragboard()->Rebind(p_dragboard);
+        OXTClipboard::GetSystemDragboard()->Rebind(p_dragboard);
 	
-    MCdispatcher->wmdragenter(p_window);
+    OXTdispatcher->wmdragenter(p_window);
     
-	r_operation = dragaction_to_dragoperation(MCDragDropGetAction());
+	r_operation = dragaction_to_dragoperation(OXTDragDropGetAction());
 }
 
-void MCPlatformHandleDragMove(MCPlatformWindowRef p_window, MCPoint p_location, MCPlatformDragOperation& r_operation)
+void OXTPlatformHandleDragMove(OXTPlatformWindowRef p_window, OXTPoint p_location, OXTPlatformDragOperation& r_operation)
 {
-	MCdispatcher -> wmdragmove(p_window, p_location . x, p_location . y);
+	OXTdispatcher -> wmdragmove(p_window, p_location . x, p_location . y);
 	
-	r_operation = dragaction_to_dragoperation(MCDragDropGetAction());
+	r_operation = dragaction_to_dragoperation(OXTDragDropGetAction());
 }
 
-void MCPlatformHandleDragLeave(MCPlatformWindowRef p_window)
+void OXTPlatformHandleDragLeave(OXTPlatformWindowRef p_window)
 {
     // On some platforms (Mac and iOS), the drag board used for drag-and-drop
     // operations may not be the main drag board. Reset the drag board back to
     // the main one after the drag has left.
-    MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-    MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
+    OXTAutoRefcounted<OXTRawClipboard> t_dragboard(OXTRawClipboard::CreateSystemDragboard());
+    OXTClipboard::GetSystemDragboard()->Rebind(t_dragboard);
     
-    MCdispatcher -> wmdragleave(p_window);
+    OXTdispatcher -> wmdragleave(p_window);
 }
 
-void MCPlatformHandleDragDrop(MCPlatformWindowRef p_window, bool& r_accepted)
+void OXTPlatformHandleDragDrop(OXTPlatformWindowRef p_window, bool& r_accepted)
 {
-	MCdispatcher -> wmdragdrop(p_window);
+	OXTdispatcher -> wmdragdrop(p_window);
 	
     // On some platforms (Mac and iOS), the drag board used for drag-and-drop
     // operations may not be the main drag board. Reset the drag board back to
     // the main one after the drag has left.
-    MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-    MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
+    OXTAutoRefcounted<OXTRawClipboard> t_dragboard(OXTRawClipboard::CreateSystemDragboard());
+    OXTClipboard::GetSystemDragboard()->Rebind(t_dragboard);
     
 	// PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop
 	//   message be able to signal refusal?

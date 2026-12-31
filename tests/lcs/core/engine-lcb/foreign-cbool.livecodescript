@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- whole word, at the word boundary below its slot, so a CBool slot that was
 -- not aligned to a word kept its old value and true read as false
 -- (libfoundation/src/foundation-ffi-js.cpp); the desktop engines were never
--- affected. MCMemoryAllocate and MCDataCreateWithBytes are engine functions
+-- affected. OXTMemoryAllocate and OXTDataCreateWithBytes are engine functions
 -- that an extension binds to with "<builtin>", which the web engine finds
 -- since engine/src/em-externals.cpp registers them.
 

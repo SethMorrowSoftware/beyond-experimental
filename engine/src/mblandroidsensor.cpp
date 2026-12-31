@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -33,15 +37,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <jni.h>
 
-static MCSensorAccelerationReading *s_acceleration_reading = nil;
-static MCSensorLocationReading *s_location_reading = nil;
-static MCSensorHeadingReading *s_heading_reading = nil;
-static MCSensorRotationRateReading *s_rotation_rate_reading = nil;
+static OXTSensorAccelerationReading *s_acceleration_reading = nil;
+static OXTSensorLocationReading *s_location_reading = nil;
+static OXTSensorHeadingReading *s_heading_reading = nil;
+static OXTSensorRotationRateReading *s_rotation_rate_reading = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2012-03-13: Added intialize and finalize calls to sensor module.
-void MCSystemSensorInitialize(void)
+void OXTSystemSensorInitialize(void)
 {
     s_acceleration_reading = nil;
     s_location_reading = nil;
@@ -49,50 +53,50 @@ void MCSystemSensorInitialize(void)
     s_rotation_rate_reading = nil;
 }
 
-void MCSystemSensorFinalize(void)
+void OXTSystemSensorFinalize(void)
 {
-    /* UNCHECKED */ MCMemoryDelete(s_acceleration_reading);
-    /* UNCHECKED */ MCMemoryDelete(s_location_reading);
-    /* UNCHECKED */ MCMemoryDelete(s_heading_reading);
-    /* UNCHECKED */ MCMemoryDelete(s_rotation_rate_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_acceleration_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_location_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_heading_reading);
+    /* UNCHECKED */ OXTMemoryDelete(s_rotation_rate_reading);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-extern bool MCAndroidCheckRuntimePermission(MCStringRef p_permission);
+extern bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission);
 
-bool MCSystemGetSensorAvailable(MCSensorType p_sensor, bool& r_available)
+bool OXTSystemGetSensorAvailable(OXTSensorType p_sensor, bool& r_available)
 {
-    if (p_sensor == kMCSensorTypeLocation)
+    if (p_sensor == kOXTSensorTypeLocation)
     {
-        bool t_success = MCAndroidCheckRuntimePermission(MCSTR("android.permission.ACCESS_COARSE_LOCATION")) && \
-        MCAndroidCheckRuntimePermission(MCSTR("android.permission.ACCESS_FINE_LOCATION"));
+        bool t_success = OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.ACCESS_COARSE_LOCATION")) && \
+        OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.ACCESS_FINE_LOCATION"));
         if (!t_success)
             return false;
     }
     
-    MCAndroidEngineRemoteCall("isSensorAvailable", "bi", &r_available, (int32_t)p_sensor);
+    OXTAndroidEngineRemoteCall("isSensorAvailable", "bi", &r_available, (int32_t)p_sensor);
     return true;
 }
 
-void MCSystemAllowBackgroundLocationUpdates(bool p_allow)
+void OXTSystemAllowBackgroundLocationUpdates(bool p_allow)
 {
     // not implemented
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 /*
-bool MCSystemStartTrackingSensor(MCSensorType p_sensor, bool p_loosely)
+bool OXTSystemStartTrackingSensor(OXTSensorType p_sensor, bool p_loosely)
 {
     switch (p_sensor)
     {
-        case kMCSensorTypeLocation:
-            return MCAndroidStartTrackingLocation(p_loosely);
-        case kMCSensorTypeHeading:
-            return MCAndroidStartTrackingHeading(p_loosely);
-        case kMCSensorTypeAcceleration:
-            return MCAndroidStartTrackingAcceleration(p_loosely);
-        case kMCSensorTypeRotationRate:
-            return MCAndroidStartTrackingRotationRate(p_loosely);
+        case kOXTSensorTypeLocation:
+            return OXTAndroidStartTrackingLocation(p_loosely);
+        case kOXTSensorTypeHeading:
+            return OXTAndroidStartTrackingHeading(p_loosely);
+        case kOXTSensorTypeAcceleration:
+            return OXTAndroidStartTrackingAcceleration(p_loosely);
+        case kOXTSensorTypeRotationRate:
+            return OXTAndroidStartTrackingRotationRate(p_loosely);
             
         default:
             // unknown
@@ -100,18 +104,18 @@ bool MCSystemStartTrackingSensor(MCSensorType p_sensor, bool p_loosely)
     }
 }
 
-bool MCSystemStopTrackingSensor(MCSensorType p_sensor)
+bool OXTSystemStopTrackingSensor(OXTSensorType p_sensor)
 {
     switch (p_sensor)
     {
-        case kMCSensorTypeLocation:
-            return MCAndroidStopTrackingLocation();
-        case kMCSensorTypeHeading:
-            return MCAndroidStopTrackingHeading();
-        case kMCSensorTypeAcceleration:
-            return MCAndroidStopTrackingAcceleration();
-        case kMCSensorTypeRotationRate:
-            return MCAndroidStopTrackingRotationRate();
+        case kOXTSensorTypeLocation:
+            return OXTAndroidStopTrackingLocation();
+        case kOXTSensorTypeHeading:
+            return OXTAndroidStopTrackingHeading();
+        case kOXTSensorTypeAcceleration:
+            return OXTAndroidStopTrackingAcceleration();
+        case kOXTSensorTypeRotationRate:
+            return OXTAndroidStopTrackingRotationRate();
             
         default:
             // unknown
@@ -119,121 +123,121 @@ bool MCSystemStopTrackingSensor(MCSensorType p_sensor)
     }
 }
 */
-bool MCSystemGetLocationReading(MCSensorLocationReading &r_reading, bool p_detailed)
+bool OXTSystemGetLocationReading(OXTSensorLocationReading &r_reading, bool p_detailed)
 {
     if (s_location_reading == nil)
         return false;
     
-    MCMemoryCopy(&r_reading, s_location_reading, sizeof(MCSensorLocationReading));
+    OXTMemoryCopy(&r_reading, s_location_reading, sizeof(OXTSensorLocationReading));
     return true;
 }
 
-bool MCSystemGetHeadingReading(MCSensorHeadingReading &r_reading, bool p_detailed)
+bool OXTSystemGetHeadingReading(OXTSensorHeadingReading &r_reading, bool p_detailed)
 {
     if (s_heading_reading == nil)
         return false;
     
-    MCMemoryCopy(&r_reading, s_heading_reading, sizeof(MCSensorHeadingReading));
+    OXTMemoryCopy(&r_reading, s_heading_reading, sizeof(OXTSensorHeadingReading));
     return true;
 }
 
-bool MCSystemGetAccelerationReading(MCSensorAccelerationReading &r_reading, bool p_detailed)
+bool OXTSystemGetAccelerationReading(OXTSensorAccelerationReading &r_reading, bool p_detailed)
 {
     if (s_acceleration_reading == nil)
         return false;
     
-    MCMemoryCopy(&r_reading, s_acceleration_reading, sizeof(MCSensorAccelerationReading));
+    OXTMemoryCopy(&r_reading, s_acceleration_reading, sizeof(OXTSensorAccelerationReading));
     return true;
 }
 
-bool MCSystemGetRotationRateReading(MCSensorRotationRateReading &r_reading, bool p_detailed)
+bool OXTSystemGetRotationRateReading(OXTSensorRotationRateReading &r_reading, bool p_detailed)
 {
     if (s_rotation_rate_reading == nil)
         return false;
     
-    MCMemoryCopy(&r_reading, s_rotation_rate_reading, sizeof(MCSensorRotationRateReading));
+    OXTMemoryCopy(&r_reading, s_rotation_rate_reading, sizeof(OXTSensorRotationRateReading));
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemStartTrackingLocation(bool p_loosely)
+bool OXTSystemStartTrackingLocation(bool p_loosely)
 {
     bool t_success = true;
         
     if (t_success)
-        MCAndroidEngineRemoteCall("startTrackingLocation", "bb", &t_success, p_loosely);
+        OXTAndroidEngineRemoteCall("startTrackingLocation", "bb", &t_success, p_loosely);
     
     return t_success;
 }
 
-bool MCSystemStopTrackingLocation()
+bool OXTSystemStopTrackingLocation()
 {
     bool t_success = true;
     
-    MCAndroidEngineRemoteCall("stopTrackingLocation", "b", &t_success);
+    OXTAndroidEngineRemoteCall("stopTrackingLocation", "b", &t_success);
     return t_success;
 }
 
-bool MCSystemStartTrackingHeading(bool p_loosely)
+bool OXTSystemStartTrackingHeading(bool p_loosely)
 {
     bool t_success = true;
     
     if (s_heading_reading == nil)
-        t_success = MCMemoryNew(s_heading_reading);
+        t_success = OXTMemoryNew(s_heading_reading);
     
     if (t_success)
-        MCAndroidEngineRemoteCall("startTrackingHeading", "bb", &t_success, p_loosely);
+        OXTAndroidEngineRemoteCall("startTrackingHeading", "bb", &t_success, p_loosely);
     
     return t_success;
 }
 
-bool MCSystemStopTrackingHeading()
+bool OXTSystemStopTrackingHeading()
 {
     bool t_success = true;
     
-    MCAndroidEngineRemoteCall("stopTrackingHeading", "b", &t_success);
+    OXTAndroidEngineRemoteCall("stopTrackingHeading", "b", &t_success);
     return t_success;
 }
 
-bool MCSystemStartTrackingAcceleration(bool p_loosely)
+bool OXTSystemStartTrackingAcceleration(bool p_loosely)
 {
     bool t_success = true;
     
     if (t_success)
-        MCAndroidEngineRemoteCall("startTrackingAcceleration", "bb", &t_success, p_loosely);
+        OXTAndroidEngineRemoteCall("startTrackingAcceleration", "bb", &t_success, p_loosely);
     
     return t_success;
 }
 
-bool MCSystemStopTrackingAcceleration()
+bool OXTSystemStopTrackingAcceleration()
 {
     bool t_success = true;
     
-    MCAndroidEngineRemoteCall("stopTrackingAcceleration", "b", &t_success);
+    OXTAndroidEngineRemoteCall("stopTrackingAcceleration", "b", &t_success);
     return t_success;
 }
 
-bool MCSystemStartTrackingRotationRate(bool p_loosely)
+bool OXTSystemStartTrackingRotationRate(bool p_loosely)
 {
     bool t_success = true;
         
     if (t_success)
-        MCAndroidEngineRemoteCall("startTrackingRotationRate", "bb", &t_success, p_loosely);
+        OXTAndroidEngineRemoteCall("startTrackingRotationRate", "bb", &t_success, p_loosely);
     
     return t_success;
 }
 
-bool MCSystemStopTrackingRotationRate()
+bool OXTSystemStopTrackingRotationRate()
 {
     bool t_success = true;
     
-    MCAndroidEngineRemoteCall("stopTrackingRotationRate", "b", &t_success);
+    OXTAndroidEngineRemoteCall("stopTrackingRotationRate", "b", &t_success);
     return t_success;
 }
 
 // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-bool MCSystemGetLocationAuthorizationStatus(MCStringRef& r_status)
+bool OXTSystemGetLocationAuthorizationStatus(OXTStringRef& r_status)
 {
     // Non implemented on Android
     return false;
@@ -248,7 +252,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doAccelerationChanged(JNIE
     // MM-2012-03-13: Create first reading value only when we get a callback.  
     //     This means we can properly handle the case where the user requests a reading before one has been taken.
     if (s_acceleration_reading == nil)
-        if (!MCMemoryNew(s_acceleration_reading))
+        if (!OXTMemoryNew(s_acceleration_reading))
             return;
     
     s_acceleration_reading->x = x;
@@ -256,7 +260,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doAccelerationChanged(JNIE
     s_acceleration_reading->z = z;
     s_acceleration_reading->timestamp = timestamp;
     
-    MCSensorPostChangeMessage(kMCSensorTypeAcceleration);
+    OXTSensorPostChangeMessage(kOXTSensorTypeAcceleration);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLocationChanged(JNIEnv *env, jobject object, jdouble latitude, jdouble longitude, jdouble altitude, jdouble timestamp, jfloat accuracy, jdouble speed, jdouble course) __attribute__((visibility("default")));
@@ -266,7 +270,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLocationChanged(JNIEnv *
     // MM-2012-03-13: Create first reading value only when we get a callback.  
     //     This means we can properly handle the case where the user requests a reading before one has been taken.
     if (s_location_reading == nil)
-        if (!MCMemoryNew(s_location_reading))
+        if (!OXTMemoryNew(s_location_reading))
             return;
     
     s_location_reading->latitude = latitude;
@@ -280,8 +284,8 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLocationChanged(JNIEnv *
     s_location_reading->speed = speed;
     s_location_reading->course = course;
     
-    MCSensorAddLocationSample(*s_location_reading);
-    MCSensorPostChangeMessage(kMCSensorTypeLocation);
+    OXTSensorAddLocationSample(*s_location_reading);
+    OXTSensorPostChangeMessage(kOXTSensorTypeLocation);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doHeadingChanged(JNIEnv *env, jobject object, jdouble heading, jdouble magnetic_heading, jdouble true_heading, jdouble timestamp, jfloat x, jfloat y, jfloat z, jfloat accuracy) __attribute__((visibility("default")));
@@ -291,7 +295,7 @@ JNIEXPORT void JNICALL JNICALL Java_com_runrev_android_Engine_doHeadingChanged(J
     // MM-2012-03-13: Create first reading value only when we get a callback.  
     //     This means we can properly handle the case where the user requests a reading before one has been taken.
     if (s_heading_reading == nil)
-        if (!MCMemoryNew(s_heading_reading))
+        if (!OXTMemoryNew(s_heading_reading))
             return;
 
     s_heading_reading->heading = heading;
@@ -303,7 +307,7 @@ JNIEXPORT void JNICALL JNICALL Java_com_runrev_android_Engine_doHeadingChanged(J
     s_heading_reading->z = z;
     s_heading_reading->accuracy = accuracy;
     
-    MCSensorPostChangeMessage(kMCSensorTypeHeading);
+    OXTSensorPostChangeMessage(kOXTSensorTypeHeading);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRotationRateChanged(JNIEnv *env, jobject object, jfloat x, jfloat y, jfloat z, jdouble timestamp) __attribute__((visibility("default")));
@@ -313,7 +317,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRotationRateChanged(JNIE
     // MM-2012-03-13: Create first reading value only when we get a callback.  
     //     This means we can properly handle the case where the user requests a reading before one has been taken.
     if (s_rotation_rate_reading == nil)
-        if (!MCMemoryNew(s_rotation_rate_reading))
+        if (!OXTMemoryNew(s_rotation_rate_reading))
             return;
     
     s_rotation_rate_reading->x = x;
@@ -321,22 +325,22 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRotationRateChanged(JNIE
     s_rotation_rate_reading->z = z;
     s_rotation_rate_reading->timestamp = timestamp;
     
-    MCSensorPostChangeMessage(kMCSensorTypeRotationRate);
+    OXTSensorPostChangeMessage(kOXTSensorTypeRotationRate);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-double MCSystemGetSensorDispatchThreshold(MCSensorType p_sensor)
+double OXTSystemGetSensorDispatchThreshold(OXTSensorType p_sensor)
 {
     switch (p_sensor)
     {
-        case kMCSensorTypeLocation:
+        case kOXTSensorTypeLocation:
             return 0.00001;
-        case kMCSensorTypeHeading:
+        case kOXTSensorTypeHeading:
             return 0.0;
-        case kMCSensorTypeAcceleration:
+        case kOXTSensorTypeAcceleration:
             return 0.04; // 0.01 iPad, 0.04 iPhone 3G
-        case kMCSensorTypeRotationRate:
+        case kOXTSensorTypeRotationRate:
             return 0.05;
     }
     return 0.0;
@@ -345,12 +349,12 @@ double MCSystemGetSensorDispatchThreshold(MCSensorType p_sensor)
 ////////////////////////////////////////////////////////////////////////////////
 // COMPATIBILITY
 
-bool MCSystemSetLocationCalibrationTimeout(int32_t p_timeout)
+bool OXTSystemSetLocationCalibrationTimeout(int32_t p_timeout)
 {
     return true;
 }
 
-bool MCSystemGetLocationCalibrationTimeout(int32_t& r_timeout)
+bool OXTSystemGetLocationCalibrationTimeout(int32_t& r_timeout)
 {
     return true;
 }

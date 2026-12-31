@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 A script changes the text of a field that has the cursor. The engine puts the cursor
 behind what it has put there before the field is laid out again, so the lines are still
-those of the text before (engine/src/fields.cpp, MCField::settextindex, and paragraf.cpp).
+those of the text before (engine/src/fields.cpp, OXTField::settextindex, and paragraf.cpp).
 It asked them where their text begins and ends, although the text that they knew was
 gone: the engine read memory that it had freed. That shows in an engine that checks its
 memory (BUILDING.md); elsewhere it mostly went well.

@@ -14,36 +14,40 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __LIBBROWSER_OSX_WEBVIEW_H__
 #define __LIBBROWSER_OSX_WEBVIEW_H__
 
 #include "libbrowser_internal.h"
 
-@class MCWebView;
-@class MCWebViewFrameLoadDelegate;
-@class MCWebViewPolicyDelegate;
-@class MCWebUIDelegate;
-@class MCWebViewProgressDelegate;
+@class OXTWebView;
+@class OXTWebViewFrameLoadDelegate;
+@class OXTWebViewPolicyDelegate;
+@class OXTWebUIDelegate;
+@class OXTWebViewProgressDelegate;
 
-class MCWebViewBrowser : public MCBrowserBase
+class OXTWebViewBrowser : public OXTBrowserBase
 {
 public:
-	MCWebViewBrowser();
-	virtual ~MCWebViewBrowser();
+	OXTWebViewBrowser();
+	virtual ~OXTWebViewBrowser();
 	
 	bool Init(void);
 	
 	virtual void *GetNativeLayer();
 	
-	virtual bool GetRect(MCBrowserRect &r_rect);
-	virtual bool SetRect(const MCBrowserRect &p_rect);
+	virtual bool GetRect(OXTBrowserRect &r_rect);
+	virtual bool SetRect(const OXTBrowserRect &p_rect);
 	
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value);
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value);
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string);
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string);
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value);
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value);
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value);
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value);
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string);
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string);
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value);
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value);
 
 	virtual bool GoBack();
 	virtual bool GoForward();
@@ -89,11 +93,11 @@ private:
 
 	bool FrameIsSecure(WebFrame *p_frame);
 	
-	MCWebView *m_view;
-	MCWebViewFrameLoadDelegate *m_delegate;
-	MCWebViewPolicyDelegate *m_policy_delegate;
-	MCWebUIDelegate *m_ui_delegate;
-	MCWebViewProgressDelegate *m_progress_delegate;
+	OXTWebView *m_view;
+	OXTWebViewFrameLoadDelegate *m_delegate;
+	OXTWebViewPolicyDelegate *m_policy_delegate;
+	OXTWebUIDelegate *m_ui_delegate;
+	OXTWebViewProgressDelegate *m_progress_delegate;
 
 	char *m_js_handlers;
 	NSArray *m_js_handler_list;
@@ -101,6 +105,6 @@ private:
 
 //////////
 
-bool MCWebViewBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+bool OXTWebViewBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
 #endif // __LIBBROWSER_OSX_WEBVIEW_H__

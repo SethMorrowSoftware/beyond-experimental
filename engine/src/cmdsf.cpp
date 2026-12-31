@@ -67,13 +67,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "regex.h"
 
-MCClose::~MCClose()
+OXTClose::~OXTClose()
 {
 	delete fname;
 	delete stack;
 }
 
-Parse_stat MCClose::parse(MCScriptPoint &sp)
+Parse_stat OXTClose::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -94,7 +94,7 @@ Parse_stat MCClose::parse(MCScriptPoint &sp)
 		else
 		{
 			sp.backup();
-			stack = new (nothrow) MCChunk(False);
+			stack = new (nothrow) OXTChunk(False);
 			if (stack->parse(sp, False) != PS_NORMAL)
 			{
 				sp.adderror(PE_CLOSE_BADEXP);
@@ -117,15 +117,15 @@ Parse_stat MCClose::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCClose::exec_ctxt(MCExecContext &ctxt)
+void OXTClose::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (arg == OA_OBJECT)
     {
 		if (stack == NULL)
-			MCInterfaceExecCloseDefaultStack(ctxt);
+			OXTInterfaceExecCloseDefaultStack(ctxt);
 		else
 		{
-			MCObject *optr;
+			OXTObject *optr;
             uint4 parid;
 
             if (!stack->getobj(ctxt, optr, parid, True)
@@ -134,30 +134,30 @@ void MCClose::exec_ctxt(MCExecContext &ctxt)
                 ctxt . LegacyThrow(EE_CLOSE_NOOBJ);
                 return;
 			}
-			MCInterfaceExecCloseStack(ctxt, (MCStack *)optr);
+			OXTInterfaceExecCloseStack(ctxt, (OXTStack *)optr);
 		}
 	}
 	else if (arg == OA_PRINTING)
-		MCPrintingExecClosePrinting(ctxt);
+		OXTPrintingExecClosePrinting(ctxt);
 	else
     {
-        MCNewAutoNameRef t_name;
+        OXTNewAutoNameRef t_name;
         if (!ctxt . EvalExprAsNameRef(fname, EE_CLOSE_BADNAME, &t_name))
             return;
 
 		switch (arg)	
 		{	
 		case OA_DRIVER:
-			MCFilesExecCloseDriver(ctxt, *t_name);
+			OXTFilesExecCloseDriver(ctxt, *t_name);
 			break;	
 		case OA_FILE:
-			MCFilesExecCloseFile(ctxt, *t_name);
+			OXTFilesExecCloseFile(ctxt, *t_name);
 			break;	
 		case OA_PROCESS:	
-			MCFilesExecCloseProcess(ctxt, *t_name);
+			OXTFilesExecCloseProcess(ctxt, *t_name);
 			break;
 		case OA_SOCKET:
-			MCNetworkExecCloseSocket(ctxt, *t_name);
+			OXTNetworkExecCloseSocket(ctxt, *t_name);
 			break;
 		default:
 			break;
@@ -165,7 +165,7 @@ void MCClose::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCEncryptionOp::~MCEncryptionOp()
+OXTEncryptionOp::~OXTEncryptionOp()
 {
 	delete ciphername;
 	delete source;
@@ -179,7 +179,7 @@ MCEncryptionOp::~MCEncryptionOp()
 }
 
 
-Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
+Parse_stat OXTEncryptionOp::parse(OXTScriptPoint &sp)
 {
 	//ENCRYPT|DECRYPT <SOURCE> USING <CIPHER> WITH [KEY] <PASSWORD|KEY> [AND SALT SALTVALUE] [AND IV IVVALUE] [AT BIT BIT]
 	initpoint(sp);
@@ -330,36 +330,36 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 
 }
 
-void MCEncryptionOp::exec_ctxt(MCExecContext &ctxt)
+void OXTEncryptionOp::exec_ctxt(OXTExecContext &ctxt)
 {
     ctxt . SetTheResultToEmpty();
 
 	if (is_rsa)
 	{
-        MCAutoStringRef t_key;
+        OXTAutoStringRef t_key;
         if (!ctxt . EvalExprAsStringRef(rsa_key, EE_OPEN_BADNAME, &t_key))
             return;
 
-		MCAutoStringRef t_passphrase;
-        if (!ctxt . EvalOptionalExprAsStringRef(rsa_passphrase, kMCEmptyString, EE_OPEN_BADNAME, &t_passphrase))
+		OXTAutoStringRef t_passphrase;
+        if (!ctxt . EvalOptionalExprAsStringRef(rsa_passphrase, kOXTEmptyString, EE_OPEN_BADNAME, &t_passphrase))
             return;
 
-        MCAutoStringRef t_data;
+        OXTAutoStringRef t_data;
         if (!ctxt . EvalExprAsStringRef(source, EE_OPEN_BADNAME, &t_data))
             return;
 
 		if (isdecrypt)
-			MCSecurityExecRsaDecrypt(ctxt, *t_data, rsa_keytype != RSAKEY_PRIVKEY, *t_key, *t_passphrase);
+			OXTSecurityExecRsaDecrypt(ctxt, *t_data, rsa_keytype != RSAKEY_PRIVKEY, *t_key, *t_passphrase);
 		else
-			MCSecurityExecRsaEncrypt(ctxt, *t_data, rsa_keytype != RSAKEY_PRIVKEY, *t_key, *t_passphrase);
+			OXTSecurityExecRsaEncrypt(ctxt, *t_data, rsa_keytype != RSAKEY_PRIVKEY, *t_key, *t_passphrase);
 	}
 	else
 	{
-        MCNewAutoNameRef t_cipher;
+        OXTNewAutoNameRef t_cipher;
         if (!ctxt . EvalExprAsNameRef(ciphername, EE_OPEN_BADNAME, &t_cipher))
             return;
 
-        MCAutoStringRef t_key;
+        OXTAutoStringRef t_key;
         if (!ctxt . EvalExprAsStringRef(keystr, EE_OPEN_BADNAME, &t_key))
             return;
 		
@@ -368,36 +368,36 @@ void MCEncryptionOp::exec_ctxt(MCExecContext &ctxt)
                 || keybits > 65535) // Ensure that keybits is an uint2
             return;
 
-		MCAutoStringRef t_iv;
-		MCAutoStringRef t_salt;
+		OXTAutoStringRef t_iv;
+		OXTAutoStringRef t_salt;
         if (salt != nil && !ctxt . EvalExprAsStringRef(salt, EE_OPEN_BADNAME, &t_salt))
             return;
 
         if (iv != nil && !ctxt . EvalExprAsStringRef(iv, EE_OPEN_BADNAME, &t_iv))
             return;
 
-        MCAutoStringRef t_data;
+        OXTAutoStringRef t_data;
         if (!ctxt . EvalExprAsStringRef(source, EE_READ_BADAT, &t_data))
             return;
 
 		if (ispassword)
 		{
 			if (isdecrypt)
-				MCSecurityExecBlockDecryptWithPassword(ctxt, *t_data, *t_cipher, *t_key, *t_salt, *t_iv, keybits);
+				OXTSecurityExecBlockDecryptWithPassword(ctxt, *t_data, *t_cipher, *t_key, *t_salt, *t_iv, keybits);
 			else
-				MCSecurityExecBlockEncryptWithPassword(ctxt, *t_data, *t_cipher, *t_key, *t_salt, *t_iv, keybits);
+				OXTSecurityExecBlockEncryptWithPassword(ctxt, *t_data, *t_cipher, *t_key, *t_salt, *t_iv, keybits);
 		}
 		else
 		{
 			if (isdecrypt)
-				MCSecurityExecBlockDecryptWithKey(ctxt, *t_data, *t_cipher, *t_key, *t_iv, keybits);
+				OXTSecurityExecBlockDecryptWithKey(ctxt, *t_data, *t_cipher, *t_key, *t_iv, keybits);
 			else
-				MCSecurityExecBlockEncryptWithKey(ctxt, *t_data, *t_cipher, *t_key, *t_iv, keybits);
+				OXTSecurityExecBlockEncryptWithKey(ctxt, *t_data, *t_cipher, *t_key, *t_iv, keybits);
 		}
     }
 }
 
-MCExport::~MCExport()
+OXTExport::~OXTExport()
 {
 	delete fname;
 	delete exsdisplay;
@@ -413,10 +413,10 @@ MCExport::~MCExport()
     delete metadata;
 }
 
-// The entry "as JPG" stands for after "as" in MCExport::parse.
-static const LT kMCExportAsJpgAlias = {"jpg", TT_UNDEFINED, EX_JPEG};
+// The entry "as JPG" stands for after "as" in OXTExport::parse.
+static const LT kOXTExportAsJpgAlias = {"jpg", TT_UNDEFINED, EX_JPEG};
 
-Parse_stat MCExport::parse(MCScriptPoint &sp)
+Parse_stat OXTExport::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te = NULL;
@@ -449,7 +449,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 				// back to the clip's own word, which begins the chunk
 				sp.backup();
 				format = EX_UNDEFINED;
-				image = new (nothrow) MCChunk(False);
+				image = new (nothrow) OXTChunk(False);
 				if (image->parse(sp, False) != PS_NORMAL)
 				{
 					sp.adderror(PE_EXPORT_BADTYPE);
@@ -461,7 +461,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 	else
 	{
 		sp.backup();
-		image = new (nothrow) MCChunk(False);
+		image = new (nothrow) OXTChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_EXPORT_BADTYPE);
@@ -513,7 +513,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 				else if (t_te == NULL || t_te -> type != TT_TO)
 				{
 					sp . backup();
-					image = new (nothrow) MCChunk(False);
+					image = new (nothrow) OXTChunk(False);
 					if (image -> parse(sp, False) != PS_NORMAL)
 					{
 						sp.adderror(PE_IMPORT_BADFILENAME);
@@ -581,7 +581,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
     if (!t_is_image &&
         sp.skip_token(SP_VALIDATION, TT_UNDEFINED, IV_ARRAY) == PS_NORMAL)
     {
-        dest = new (nothrow) MCChunk(True);
+        dest = new (nothrow) OXTChunk(True);
         if (dest->parse(sp, False) != PS_NORMAL)
         {
             sp.adderror(PE_EXPORT_NOARRAY);
@@ -601,7 +601,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         }
         else
         {
-            dest = new (nothrow) MCChunk(True);
+            dest = new (nothrow) OXTChunk(True);
             if (dest->parse(sp, False) != PS_NORMAL)
             {
                 sp.adderror(PE_EXPORT_NOFILE);
@@ -641,8 +641,8 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
             if (sp.lookup(SP_EXPORT, te) != PS_NORMAL)
             {
                 if (type == ST_ID &&
-                    MCStringIsEqualToCString(sp.gettoken_stringref(), "jpg", kMCCompareCaseless))
-                    te = &kMCExportAsJpgAlias;
+                    OXTStringIsEqualToCString(sp.gettoken_stringref(), "jpg", kOXTCompareCaseless))
+                    te = &kOXTExportAsJpgAlias;
                 else
                 {
                     sp.adderror(PE_EXPORT_BADTYPE);
@@ -664,7 +664,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                 }
                 format = t_format;
             }
-            if (format == EX_GIF || format == EX_PNG || MCU_israwimageformat(format))
+            if (format == EX_GIF || format == EX_PNG || OXTU_israwimageformat(format))
             {
                 if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
                 {
@@ -675,7 +675,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                             sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
-                        palette_type = kMCImagePaletteTypeCustom;
+                        palette_type = kOXTImagePaletteTypeCustom;
                         // palette specified.  if raw format then export as indexed data
                         if (format == EX_RAW)
                             format = EX_RAW_INDEXED;
@@ -687,7 +687,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                             sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
-                        palette_type = kMCImagePaletteTypeWebSafe;
+                        palette_type = kOXTImagePaletteTypeWebSafe;
                     }
                     else if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_OPTIMIZED) == PS_NORMAL)
                     {
@@ -696,7 +696,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                             sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
-                        palette_type = kMCImagePaletteTypeOptimal;
+                        palette_type = kOXTImagePaletteTypeOptimal;
                     }
                     else if (sp.parseexp(False, True, &palette_color_count) == PS_NORMAL)
                     {
@@ -711,7 +711,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                             sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
-                        palette_type = kMCImagePaletteTypeOptimal;
+                        palette_type = kOXTImagePaletteTypeOptimal;
                     }
                     else
                     {
@@ -728,7 +728,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCExport::exec_ctxt(MCExecContext &ctxt)
+void OXTExport::exec_ctxt(OXTExecContext &ctxt)
 {
     // Export can set the result (an object that is not an image, below), so
     // start each export from an empty one: otherwise a successful export
@@ -743,7 +743,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
             return;
         }
         
-        MCObject *optr = NULL;
+        OXTObject *optr = NULL;
         //get image from chunk
         uint4 parid;
         if (!image->getobj(ctxt, optr, parid, True))
@@ -752,8 +752,8 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
             return;
         }
         
-        MCAutoArrayRef t_array;
-        MCInterfaceExecExportObjectToArray(ctxt, optr, &t_array);
+        OXTAutoArrayRef t_array;
+        OXTInterfaceExecExportObjectToArray(ctxt, optr, &t_array);
         if (ctxt . HasError())
             return;
         
@@ -767,24 +767,24 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
         return;
     }
     
-    MCAutoDataRef t_return_data;
-    MCAutoStringRef t_filename;
+    OXTAutoDataRef t_return_data;
+    OXTAutoStringRef t_filename;
     if (!ctxt . EvalOptionalExprAsNullableStringRef(fname, EE_EXPORT_BADNAME, &t_filename))
         return;
 
-	MCAutoStringRef t_mask_filename;
+	OXTAutoStringRef t_mask_filename;
     if (!ctxt . EvalOptionalExprAsNullableStringRef(mname, EE_EXPORT_BADNAME, &t_mask_filename))
         return;
     
     // MERG-2014-07-11: metadata array
-    MCAutoArrayRef t_metadata_array;
-    MCImageMetadata t_metadata;
-    if (!ctxt . EvalOptionalExprAsArrayRef(metadata, kMCEmptyArray , EE_EXPORT_NOSELECTED, &t_metadata_array))
+    OXTAutoArrayRef t_metadata_array;
+    OXTImageMetadata t_metadata;
+    if (!ctxt . EvalOptionalExprAsArrayRef(metadata, kOXTEmptyArray , EE_EXPORT_NOSELECTED, &t_metadata_array))
         return;
 
-    MCImageParseMetadata(ctxt, *t_metadata_array, t_metadata);
+    OXTImageParseMetadata(ctxt, *t_metadata_array, t_metadata);
 
-	MCObject *optr = NULL;
+	OXTObject *optr = NULL;
 	if (image != NULL)
 	{
 		//get image from chunk
@@ -795,7 +795,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
             return;
         }
 	}
-	MCObjectHandle t_there(optr);
+	OXTObjectHandle t_there(optr);
 
 	// OXT-Beyond: an audioClip or videoClip named after its own word
 	if ((sformat == EX_AUDIO_CLIP || sformat == EX_VIDEO_CLIP) && optr != NULL)
@@ -816,31 +816,31 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
 		return;
 	}
 
-	MCInterfaceImagePaletteSettings t_settings;
-	MCInterfaceImagePaletteSettings *t_settings_ptr = nil;
+	OXTInterfaceImagePaletteSettings t_settings;
+	OXTInterfaceImagePaletteSettings *t_settings_ptr = nil;
 
     switch (palette_type)
     {
-    case kMCImagePaletteTypeCustom:
+    case kOXTImagePaletteTypeCustom:
         {
-        MCColor *t_colors;
+        OXTColor *t_colors;
         uindex_t t_count;
-        MCAutoStringRef t_input;
+        OXTAutoStringRef t_input;
         if (!ctxt . EvalExprAsStringRef(palette_color_list, EE_EXPORT_BADPALETTE, &t_input))
             return;
 
-        if (MCStringIsEmpty(*t_input)
-                || !MCImageParseColourList(*t_input, t_count, t_colors))
+        if (OXTStringIsEmpty(*t_input)
+                || !OXTImageParseColourList(*t_input, t_count, t_colors))
         {
             ctxt . LegacyThrow(EE_EXPORT_BADPALETTE);
             return;
         }
 
-        MCInterfaceMakeCustomImagePaletteSettings(ctxt, t_colors, t_count, t_settings);
+        OXTInterfaceMakeCustomImagePaletteSettings(ctxt, t_colors, t_count, t_settings);
         t_settings_ptr = &t_settings;
         }
         break;
-    case kMCImagePaletteTypeOptimal:
+    case kOXTImagePaletteTypeOptimal:
         {
         integer_t *t_count_ptr = nil;
         integer_t t_count;
@@ -850,16 +850,16 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
         if (t_count != 0)
             t_count_ptr = &t_count;
 
-        MCInterfaceMakeOptimalImagePaletteSettings(ctxt, t_count_ptr, t_settings);
+        OXTInterfaceMakeOptimalImagePaletteSettings(ctxt, t_count_ptr, t_settings);
         t_settings_ptr = &t_settings;
         }
         break;
-    case kMCImagePaletteTypeWebSafe:
-        MCInterfaceMakeWebSafeImagePaletteSettings(ctxt, t_settings);
+    case kOXTImagePaletteTypeWebSafe:
+        OXTInterfaceMakeWebSafeImagePaletteSettings(ctxt, t_settings);
         t_settings_ptr = &t_settings;
         break;
-    case kMCImagePaletteTypeEmpty:
-        t_settings . type = kMCImagePaletteTypeEmpty;
+    case kOXTImagePaletteTypeEmpty:
+        t_settings . type = kOXTImagePaletteTypeEmpty;
         break;
     }
 
@@ -871,15 +871,15 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
     t_success = true;
     if (sformat == EX_SNAPSHOT)
     {
-        MCRectangle *t_rect_ptr;
-        MCRectangle t_rect;
+        OXTRectangle *t_rect_ptr;
+        OXTRectangle t_rect;
 
         t_rect_ptr = &t_rect;
 
         t_success = ctxt . EvalOptionalExprAsRectangle(exsrect, nil, EE_IMPORT_BADNAME, t_rect_ptr);
             
-        MCPoint t_size;
-        MCPoint *t_size_ptr = nil;
+        OXTPoint t_size;
+        OXTPoint *t_size_ptr = nil;
             
         t_size_ptr = &t_size;
         
@@ -891,7 +891,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
         {
             if (exsstack != NULL)
             {
-                MCAutoStringRef t_stack_name, t_display;
+                OXTAutoStringRef t_stack_name, t_display;
                 
                 t_success = ctxt . EvalExprAsStringRef(exsstack, EE_EXPORT_NOSELECTED, &t_stack_name);
                 
@@ -901,37 +901,37 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
                 if (t_success)
                 {
 					if (*t_filename == nil)
-						MCInterfaceExecExportSnapshotOfStack(ctxt, *t_stack_name, *t_display, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
+						OXTInterfaceExecExportSnapshotOfStack(ctxt, *t_stack_name, *t_display, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
 					else
-						MCInterfaceExecExportSnapshotOfStackToFile(ctxt, *t_stack_name, *t_display, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
+						OXTInterfaceExecExportSnapshotOfStackToFile(ctxt, *t_stack_name, *t_display, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
 				}
 			}
             else if (optr != NULL)
             {
                 
                 if (*t_filename == nil)
-                    MCInterfaceExecExportSnapshotOfObject(ctxt, optr, t_rect_ptr, with_effects, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
+                    OXTInterfaceExecExportSnapshotOfObject(ctxt, optr, t_rect_ptr, with_effects, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
                 else
-                    MCInterfaceExecExportSnapshotOfObjectToFile(ctxt, optr, t_rect_ptr, with_effects, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
+                    OXTInterfaceExecExportSnapshotOfObjectToFile(ctxt, optr, t_rect_ptr, with_effects, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
             }
             else
             {
                 if (*t_filename == nil)
-                    MCInterfaceExecExportSnapshotOfScreen(ctxt, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
+                    OXTInterfaceExecExportSnapshotOfScreen(ctxt, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, &t_return_data);
                 else
-                    MCInterfaceExecExportSnapshotOfScreenToFile(ctxt, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
+                    OXTInterfaceExecExportSnapshotOfScreenToFile(ctxt, t_rect_ptr, t_size_ptr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
             }
         }
 	}
 	else
 	{
 		if (*t_filename == nil)
-			MCInterfaceExecExportImage(ctxt, (MCImage *)optr, format, t_settings_ptr, &t_metadata, &t_return_data);
+			OXTInterfaceExecExportImage(ctxt, (OXTImage *)optr, format, t_settings_ptr, &t_metadata, &t_return_data);
 		else
-			MCInterfaceExecExportImageToFile(ctxt, (MCImage *)optr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
+			OXTInterfaceExecExportImageToFile(ctxt, (OXTImage *)optr, format, t_settings_ptr, &t_metadata, *t_filename, *t_mask_filename);
 	}
     
-    MCInterfaceImagePaletteSettingsFree(ctxt, t_settings);
+    OXTInterfaceImagePaletteSettingsFree(ctxt, t_settings);
 
 	if (*t_return_data != nil)
 	{
@@ -954,7 +954,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
 // bytes of the file the clip was imported from, which is all a videoClip
 // keeps. An export that cannot be made writes nothing and says why in the
 // result, as an export of an object that is not an image does.
-void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_filename)
+void OXTExport::exec_clip(OXTExecContext &ctxt, OXTObject *p_object, OXTStringRef p_filename)
 {
 	Chunk_term t_want = sformat == EX_AUDIO_CLIP ? CT_AUDIO_CLIP : CT_VIDEO_CLIP;
 	if (p_object -> gettype() != t_want)
@@ -965,29 +965,29 @@ void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_
 		return;
 	}
 
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	if (sformat == EX_AUDIO_CLIP)
 	{
-		MCAudioFileContainer t_container;
+		OXTAudioFileContainer t_container;
 		switch (format)
 		{
 		case EX_UNDEFINED:
-			t_container = kMCAudioFileWave;
+			t_container = kOXTAudioFileWave;
 			if (p_filename != nil)
 			{
-				MCAutoStringRefAsUTF8String t_name;
+				OXTAutoStringRefAsUTF8String t_name;
 				if (t_name . Lock(p_filename))
-					t_container = MCAudioFileContainerForName(*t_name);
+					t_container = OXTAudioFileContainerForName(*t_name);
 			}
 			break;
 		case EX_WAVE:
-			t_container = kMCAudioFileWave;
+			t_container = kOXTAudioFileWave;
 			break;
 		case EX_AIFF:
-			t_container = kMCAudioFileAiff;
+			t_container = kOXTAudioFileAiff;
 			break;
 		case EX_ULAW:
-			t_container = kMCAudioFileAu;
+			t_container = kOXTAudioFileAu;
 			break;
 		default:
 			ctxt . SetTheResultToStaticCString("export: an audioClip exports as wave, aiff or ulaw");
@@ -996,12 +996,12 @@ void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_
 
 		uint8_t *t_file;
 		size_t t_file_size;
-		if (!static_cast<MCAudioClip *>(p_object) -> exportfile(t_container, t_file, t_file_size))
+		if (!static_cast<OXTAudioClip *>(p_object) -> exportfile(t_container, t_file, t_file_size))
 		{
 			ctxt . SetTheResultToStaticCString("export: the audioClip's samples can't be written as a sound file");
 			return;
 		}
-		bool t_made = MCDataCreateWithBytesAndRelease((byte_t *)t_file, t_file_size, &t_data);
+		bool t_made = OXTDataCreateWithBytesAndRelease((byte_t *)t_file, t_file_size, &t_data);
 		if (!t_made)
 		{
 			free(t_file);
@@ -1017,8 +1017,8 @@ void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_
 			return;
 		}
 		uint4 t_size;
-		const uint1 *t_bytes = static_cast<MCVideoClip *>(p_object) -> getdata(t_size);
-		if (!MCDataCreateWithBytes(t_bytes, t_bytes != nil ? t_size : 0, &t_data))
+		const uint1 *t_bytes = static_cast<OXTVideoClip *>(p_object) -> getdata(t_size);
+		if (!OXTDataCreateWithBytes(t_bytes, t_bytes != nil ? t_size : 0, &t_data))
 		{
 			ctxt . Throw();
 			return;
@@ -1029,7 +1029,7 @@ void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_
 	{
 		if (!ctxt . EnsureDiskAccessIsAllowed())
 			return;
-		if (!MCS_savebinaryfile(p_filename, *t_data))
+		if (!OXTS_savebinaryfile(p_filename, *t_data))
 			ctxt . LegacyThrow(EE_EXPORT_CANTOPEN);
 		return;
 	}
@@ -1041,7 +1041,7 @@ void MCExport::exec_clip(MCExecContext &ctxt, MCObject *p_object, MCStringRef p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCFilter::~MCFilter()
+OXTFilter::~OXTFilter()
 {
 	delete container;
 	delete target;
@@ -1050,7 +1050,7 @@ MCFilter::~MCFilter()
 }
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Rewritten to support new filter syntax.
-Parse_stat MCFilter::parse(MCScriptPoint &sp)
+Parse_stat OXTFilter::parse(OXTScriptPoint &sp)
 {
 	Parse_errors t_error;
 	t_error = PE_UNDEFINED;
@@ -1081,11 +1081,11 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 	// Next parse the source container or expression
 	if (t_error == PE_UNDEFINED)
 	{
-		MCScriptPoint tsp(sp);
-		container = new (nothrow) MCChunk(True);
+		OXTScriptPoint tsp(sp);
+		container = new (nothrow) OXTChunk(True);
 		bool t_is_container;
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			t_is_container = container->parse(sp, False) == PS_NORMAL;
 		}
 		if (!t_is_container)
@@ -1112,7 +1112,7 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 		else if (sp.skip_token(SP_FACTOR, TT_UNOP, O_NOT) == PS_NORMAL
 				 && sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_MATCHING) == PS_NORMAL)
 			discardmatches = True;
-        else if (sp.skip_token(SP_MARK, TT_UNDEFINED, MC_WHERE) == PS_NORMAL)
+        else if (sp.skip_token(SP_MARK, TT_UNDEFINED, OXT_WHERE) == PS_NORMAL)
         {
             discardmatches = False;
             matchmode = MA_EXPRESSION;
@@ -1144,7 +1144,7 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 	{
 		if (sp.skip_token(SP_FACTOR, TT_PREP, PT_INTO) == PS_NORMAL)
 		{
-			target = new (nothrow) MCChunk(True);
+			target = new (nothrow) OXTChunk(True);
 			if (target->parse(sp, False) != PS_NORMAL)
 				t_error = PE_FILTER_BADDEST;
         }
@@ -1162,10 +1162,10 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 }
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Rewritten to support new syntax.
-void MCFilter::exec_ctxt(MCExecContext &ctxt)
+void OXTFilter::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCAutoValueRef t_source;
-    MCAutoStringRef t_pattern;
+    OXTAutoValueRef t_source;
+    OXTAutoStringRef t_pattern;
     
     if (container != NULL)
     {
@@ -1184,8 +1184,8 @@ void MCFilter::exec_ctxt(MCExecContext &ctxt)
             return;
     }
         
-    MCAutoStringRef t_source_string;
-    MCAutoArrayRef t_source_array;
+    OXTAutoStringRef t_source_string;
+    OXTAutoArrayRef t_source_array;
     
     if (chunktype == CT_LINE || chunktype == CT_ITEM)
     {
@@ -1208,14 +1208,14 @@ void MCFilter::exec_ctxt(MCExecContext &ctxt)
     
     if (chunktype == CT_LINE || chunktype == CT_ITEM)
     {
-        MCAutoStringRef t_output_string;
+        OXTAutoStringRef t_output_string;
         
         if (matchmode == MA_REGEX)
-            MCStringsExecFilterRegex(ctxt, *t_source_string, *t_pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
+            OXTStringsExecFilterRegex(ctxt, *t_source_string, *t_pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
         else if (matchmode == MA_EXPRESSION)
-            MCStringsExecFilterExpression(ctxt, *t_source_string, pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
+            OXTStringsExecFilterExpression(ctxt, *t_source_string, pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
         else
-            MCStringsExecFilterWildcard(ctxt, *t_source_string, *t_pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
+            OXTStringsExecFilterWildcard(ctxt, *t_source_string, *t_pattern, discardmatches == True, chunktype == CT_LINE, &t_output_string);
         
         if (*t_output_string != nil)
         {
@@ -1242,14 +1242,14 @@ void MCFilter::exec_ctxt(MCExecContext &ctxt)
     }
     else
     {
-        MCAutoArrayRef t_output_array;
+        OXTAutoArrayRef t_output_array;
         
         if (matchmode == MA_REGEX)
-            MCArraysExecFilterRegex(ctxt, *t_source_array, *t_pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
+            OXTArraysExecFilterRegex(ctxt, *t_source_array, *t_pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
         else if (matchmode == MA_EXPRESSION)
-            MCArraysExecFilterExpression(ctxt, *t_source_array, pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
+            OXTArraysExecFilterExpression(ctxt, *t_source_array, pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
         else
-            MCArraysExecFilterWildcard(ctxt, *t_source_array, *t_pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
+            OXTArraysExecFilterWildcard(ctxt, *t_source_array, *t_pattern, discardmatches == True, chunktype == CT_KEY, &t_output_array);
         
         if (*t_output_array != nil)
         {
@@ -1282,7 +1282,7 @@ void MCFilter::exec_ctxt(MCExecContext &ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCImport::~MCImport()
+OXTImport::~OXTImport()
 {
 	delete fname;
 	delete mname;
@@ -1292,7 +1292,7 @@ MCImport::~MCImport()
 }
 
 // import snapshot [ from rectangle <expr> [of window <window>] [of display <display>] ]
-Parse_stat MCImport::parse(MCScriptPoint &sp)
+Parse_stat OXTImport::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te = NULL;
@@ -1360,7 +1360,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 				else
 				{
 					sp . backup();
-					container = new (nothrow) MCChunk(False);
+					container = new (nothrow) OXTChunk(False);
 					if (container -> parse(sp, False) != PS_NORMAL)
 					{
 						sp.adderror(PE_IMPORT_BADFILENAME);
@@ -1440,7 +1440,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 	if (sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL
 	        || sp.skip_token(SP_FACTOR, TT_PREP) == PS_NORMAL)
 	{
-		container = new (nothrow) MCChunk(False);
+		container = new (nothrow) OXTChunk(False);
 		if (container->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_CREATE_BADBGORCARD);
@@ -1450,27 +1450,27 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCImport::exec_ctxt(MCExecContext &ctxt)
+void OXTImport::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (format == EX_SNAPSHOT)
     {
-        MCRectangle t_rectangle;
-        MCRectangle *t_rect_ptr;
+        OXTRectangle t_rectangle;
+        OXTRectangle *t_rect_ptr;
 
         t_rect_ptr = &t_rectangle;
 
         if (!ctxt . EvalOptionalExprAsRectangle(fname, nil, EE_IMPORT_BADNAME, t_rect_ptr))
             return;
 
-        MCPoint t_size;
-        MCPoint *t_size_ptr = &t_size;
+        OXTPoint t_size;
+        OXTPoint *t_size_ptr = &t_size;
         
         if (!ctxt . EvalOptionalExprAsPoint(size, nil, EE_IMPORT_NOSELECTED, t_size_ptr))
             return;
         
 		if (container != NULL)
 		{
-			MCObject *t_parent = nil;
+			OXTObject *t_parent = nil;
 			uint4 parid;
 
             if (!container->getobj(ctxt, t_parent, parid, True))
@@ -1479,31 +1479,31 @@ void MCImport::exec_ctxt(MCExecContext &ctxt)
                 return;
 			}
 
-			MCInterfaceExecImportSnapshotOfObject(ctxt, t_parent, t_rect_ptr, with_effects, t_size_ptr);
+			OXTInterfaceExecImportSnapshotOfObject(ctxt, t_parent, t_rect_ptr, with_effects, t_size_ptr);
 		}
         else if (mname != NULL)
         {
-            MCAutoStringRef t_stack;
+            OXTAutoStringRef t_stack;
             if (!ctxt . EvalExprAsStringRef(mname, EE_IMPORT_BADNAME, &t_stack))
                 return;
 
-			MCAutoStringRef t_display;
+			OXTAutoStringRef t_display;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(dname, EE_IMPORT_BADNAME, &t_display))
                 return;
 			// MW-2014-02-20: [[ Bug 11811 ]] Pass the wanted size to the snapshot method.
-			MCInterfaceExecImportSnapshotOfStack(ctxt, *t_stack, *t_display, t_rect_ptr, t_size_ptr);
+			OXTInterfaceExecImportSnapshotOfStack(ctxt, *t_stack, *t_display, t_rect_ptr, t_size_ptr);
 		}
 		else
             // MW-2014-02-20: [[ Bug 11811 ]] Pass the wanted size to the snapshot method.
-			MCInterfaceExecImportSnapshotOfScreen(ctxt, t_rect_ptr, t_size_ptr);
+			OXTInterfaceExecImportSnapshotOfScreen(ctxt, t_rect_ptr, t_size_ptr);
 	}
 	else if (format == EX_OBJECT)
     {
-        MCAutoArrayRef t_array;
+        OXTAutoArrayRef t_array;
         if (!ctxt . EvalExprAsArrayRef(fname, EE_IMPORT_BADARRAY, &t_array))
             return;
         
-        MCObject *parent = NULL;
+        OXTObject *parent = NULL;
         if (container != NULL)
         {
             uint4 parid;
@@ -1515,31 +1515,31 @@ void MCImport::exec_ctxt(MCExecContext &ctxt)
             }
         }
         
-        MCInterfaceExecImportObjectFromArray(ctxt, *t_array, parent);
+        OXTInterfaceExecImportObjectFromArray(ctxt, *t_array, parent);
     }
     else
 	{
-		MCAutoStringRef t_filename;
+		OXTAutoStringRef t_filename;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(fname, EE_IMPORT_BADNAME, &t_filename))
             return;
 
 		switch (format)
 		{
             case EX_AUDIO_CLIP:
-                MCInterfaceExecImportAudioClip(ctxt, *t_filename);
+                OXTInterfaceExecImportAudioClip(ctxt, *t_filename);
                 break;
             case EX_VIDEO_CLIP:
-                MCInterfaceExecImportVideoClip(ctxt, *t_filename);
+                OXTInterfaceExecImportVideoClip(ctxt, *t_filename);
                 break;
             case EX_EPS:
-                MCLegacyExecImportEps(ctxt, *t_filename);
+                OXTLegacyExecImportEps(ctxt, *t_filename);
                 break;
             case EX_STACK:
-                MCLegacyExecImportHypercardStack(ctxt, *t_filename);
+                OXTLegacyExecImportHypercardStack(ctxt, *t_filename);
                 break;
             default:
 			{
-				MCObject *parent = NULL;
+				OXTObject *parent = NULL;
 				if (container != NULL)
 				{
                     uint4 parid;
@@ -1550,27 +1550,27 @@ void MCImport::exec_ctxt(MCExecContext &ctxt)
                         return;
 					}
 				}
-				MCAutoStringRef t_mask_filename;
+				OXTAutoStringRef t_mask_filename;
 
-                MCObjectHandle t_there(parent);
+                OXTObjectHandle t_there(parent);
                 if (!ctxt . EvalOptionalExprAsNullableStringRef(mname, EE_IMPORT_BADNAME, &t_mask_filename) ||
                     !ctxt . EnsureObjectIsThere(t_there, EE_CREATE_BADBGORCARD))
                     return;
 
-				MCInterfaceExecImportImage(ctxt, *t_filename, *t_mask_filename, parent);
+				OXTInterfaceExecImportImage(ctxt, *t_filename, *t_mask_filename, parent);
 			}
                 break;
 		}
     }
 }
 
-MCKill::~MCKill()
+OXTKill::~OXTKill()
 {
 	delete sig;
 	delete pname;
 }
 
-Parse_stat MCKill::parse(MCScriptPoint &sp)
+Parse_stat OXTKill::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_OPEN, TT_UNDEFINED, OA_PROCESS) != PS_NORMAL)
@@ -1594,31 +1594,31 @@ Parse_stat MCKill::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCKill::exec_ctxt(MCExecContext& ctxt)
+void OXTKill::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_signal;
+    OXTAutoStringRef t_signal;
     if (!ctxt . EvalOptionalExprAsNullableStringRef(sig, EE_KILL_BADNUMBER, &t_signal))
         return;
     
-    MCAutoStringRef t_process;
+    OXTAutoStringRef t_process;
     if (!ctxt . EvalExprAsStringRef(pname, EE_KILL_BADNAME, &t_process))
         return;
     
-    MCFilesExecKillProcess(ctxt, *t_process, *t_signal);
+    OXTFilesExecKillProcess(ctxt, *t_process, *t_signal);
 }
 
-MCOpen::~MCOpen()
+OXTOpen::~OXTOpen()
 {
 	delete fname;
 	delete message;
 	delete go;
     delete encoding;
-	MCValueRelease(destination);
+	OXTValueRelease(destination);
 	delete certificate;
 	delete verifyhostname;
 }
 
-Parse_stat MCOpen::parse(MCScriptPoint &sp)
+Parse_stat OXTOpen::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1638,10 +1638,10 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
 	{
 		sp.backup();
-		go = new (nothrow) MCGo;
+		go = new (nothrow) OXTGo;
 		bool t_is_place;
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			t_is_place = go->parse(sp) == PS_NORMAL;
 		}
 		if (!t_is_place)
@@ -1663,7 +1663,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 				return PS_ERROR;
 			}
 
-            destination = MCValueRetain(sp . gettoken_stringref());
+            destination = OXTValueRetain(sp . gettoken_stringref());
 
 			if (sp . parseexp(False, True, &fname) != PS_NORMAL)
 			{
@@ -1808,7 +1808,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCOpen::exec_ctxt(MCExecContext &ctxt)
+void OXTOpen::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (go != NULL)
         return go->exec_ctxt(ctxt);
@@ -1820,31 +1820,31 @@ void MCOpen::exec_ctxt(MCExecContext &ctxt)
 		// Handle custom printer formt
 		if (destination != NULL)
 		{
-            MCAutoStringRef t_filename;
-            MCAutoArrayRef t_options;
+            OXTAutoStringRef t_filename;
+            OXTAutoArrayRef t_options;
             if (!ctxt . EvalExprAsStringRef(fname, EE_OPEN_BADNAME, &t_filename))
                 return;
 
             if (!ctxt . EvalOptionalExprAsNullableArrayRef(options, EE_OPEN_BADOPTIONS, &t_options))
                 return;
 
-			MCPrintingExecOpenPrintingToDestination(ctxt, destination, *t_filename, *t_options);
+			OXTPrintingExecOpenPrintingToDestination(ctxt, destination, *t_filename, *t_options);
 		}
 		else if (dialog)
 		{
 			// If 'with dialog' was specified do an 'answer printer' here. Note that
 			// we exit if 'cancel' is returned for backwards compatibility. This form
 			// the open printing command is, however, deprecated.
-			MCPrintingExecOpenPrintingWithDialog(ctxt, sheet == True);
+			OXTPrintingExecOpenPrintingWithDialog(ctxt, sheet == True);
 		}
 		else
-			MCPrintingExecOpenPrinting(ctxt);
+			OXTPrintingExecOpenPrinting(ctxt);
 	}
 	else
 	{
-        MCNewAutoNameRef t_name;
-        MCNewAutoNameRef t_message_name;
-        MCAutoStringRef t_encoding_as_string;
+        OXTNewAutoNameRef t_name;
+        OXTNewAutoNameRef t_message_name;
+        OXTAutoStringRef t_encoding_as_string;
         Encoding_type t_encoding;
 
         if (!ctxt . EvalExprAsNameRef(fname, EE_OPEN_BADNAME, &t_name))
@@ -1852,17 +1852,17 @@ void MCOpen::exec_ctxt(MCExecContext &ctxt)
         
         if (encoding != NULL)
         {
-            extern bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encoding);
+            extern bool OXTStringsEvalTextEncoding(OXTStringRef p_encoding, OXTStringEncoding &r_encoding);
             
             if (!ctxt . EvalExprAsStringRef(encoding, EE_OPEN_BADENCODING, &t_encoding_as_string))
                 return;
             
-            if (MCStringIsEqualToCString(*t_encoding_as_string, "binary", kMCStringOptionCompareCaseless))
+            if (OXTStringIsEqualToCString(*t_encoding_as_string, "binary", kOXTStringOptionCompareCaseless))
                 t_encoding = EN_BINARY;
             else
             {
-                MCStringEncoding t_string_encoding;
-                if (!MCStringsEvalTextEncoding(*t_encoding_as_string, (MCStringEncoding&)t_string_encoding))
+                OXTStringEncoding t_string_encoding;
+                if (!OXTStringsEvalTextEncoding(*t_encoding_as_string, (OXTStringEncoding&)t_string_encoding))
                 {
                     ctxt . LegacyThrow(EE_OPEN_BADENCODING);
                     return;
@@ -1870,35 +1870,35 @@ void MCOpen::exec_ctxt(MCExecContext &ctxt)
                                 
                 switch (t_string_encoding)
                 {
-                    case kMCStringEncodingUTF8:
+                    case kOXTStringEncodingUTF8:
                         t_encoding = EN_UTF8;
                         break;
                         
-                    case kMCStringEncodingUTF16LE:
+                    case kOXTStringEncodingUTF16LE:
                         t_encoding = EN_UTF16LE;
                         break;
                         
-                    case kMCStringEncodingUTF16BE:
+                    case kOXTStringEncodingUTF16BE:
                         t_encoding = EN_UTF16BE;
                         break;
                         
-                    case kMCStringEncodingUTF16:
+                    case kOXTStringEncodingUTF16:
                         t_encoding = EN_UTF16;
                         break;
                         
-                    case kMCStringEncodingNative:
+                    case kOXTStringEncodingNative:
                         t_encoding = EN_NATIVE;
                         break;
                     
-                    case kMCStringEncodingUTF32:
+                    case kOXTStringEncodingUTF32:
                         t_encoding = EN_UTF32;
                         break;
                         
-                    case kMCStringEncodingUTF32LE:
+                    case kOXTStringEncodingUTF32LE:
                         t_encoding = EN_UTF32LE;
                         break;
                         
-                    case kMCStringEncodingUTF32BE:
+                    case kOXTStringEncodingUTF32BE:
                         t_encoding = EN_UTF32BE;
                         break;
                         
@@ -1917,37 +1917,37 @@ void MCOpen::exec_ctxt(MCExecContext &ctxt)
 		switch (arg)
 		{
         case OA_DRIVER:
-            MCFilesExecOpenDriver(ctxt, *t_name, mode, t_encoding);
+            OXTFilesExecOpenDriver(ctxt, *t_name, mode, t_encoding);
 			break;
         case OA_FILE:
-            MCFilesExecOpenFile(ctxt, *t_name, mode, t_encoding);
+            OXTFilesExecOpenFile(ctxt, *t_name, mode, t_encoding);
 			break;
 		case OA_PROCESS:
 			if (elevated)
-                MCFilesExecOpenElevatedProcess(ctxt, *t_name, mode, t_encoding);
+                OXTFilesExecOpenElevatedProcess(ctxt, *t_name, mode, t_encoding);
 			else
-                MCFilesExecOpenProcess(ctxt, *t_name, mode, t_encoding);
+                OXTFilesExecOpenProcess(ctxt, *t_name, mode, t_encoding);
 			break;
 		case OA_SOCKET:
         {                
             if (!ctxt . EvalOptionalExprAsNullableNameRef(message, EE_OPEN_BADMESSAGE, &t_message_name))
                 return;
             
-            MCNewAutoNameRef t_from_address;
-            if (!ctxt . EvalOptionalExprAsNameRef(fromaddress.Get(), kMCEmptyName, EE_OPEN_BADFROMADDRESS, &t_from_address))
+            OXTNewAutoNameRef t_from_address;
+            if (!ctxt . EvalOptionalExprAsNameRef(fromaddress.Get(), kOXTEmptyName, EE_OPEN_BADFROMADDRESS, &t_from_address))
                 return;
 
             // MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
-            MCNewAutoNameRef t_end_hostname;
-            if (!ctxt . EvalOptionalExprAsNameRef(verifyhostname, kMCEmptyName, EE_OPEN_BADHOST, &t_end_hostname))
+            OXTNewAutoNameRef t_end_hostname;
+            if (!ctxt . EvalOptionalExprAsNameRef(verifyhostname, kOXTEmptyName, EE_OPEN_BADHOST, &t_end_hostname))
                 return;
 
 			if (datagram)
-				MCNetworkExecOpenDatagramSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname);
+				OXTNetworkExecOpenDatagramSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname);
 			else if (secure)
-				MCNetworkExecOpenSecureSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname, secureverify);
+				OXTNetworkExecOpenSecureSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname, secureverify);
 			else
-				MCNetworkExecOpenSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname);
+				OXTNetworkExecOpenSocket(ctxt, *t_name, *t_from_address, *t_message_name, *t_end_hostname);
 			break;
         }
 		default:
@@ -1956,7 +1956,7 @@ void MCOpen::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCRead::~MCRead()
+OXTRead::~OXTRead()
 {
 	delete fname;
 	delete maxwait;
@@ -1964,7 +1964,7 @@ MCRead::~MCRead()
 	delete at;
 }
 
-Parse_stat MCRead::parse(MCScriptPoint &sp)
+Parse_stat OXTRead::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -2057,15 +2057,15 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRead::exec_ctxt(MCExecContext& ctxt)
+void OXTRead::exec_ctxt(OXTExecContext& ctxt)
 {
     real8 t_max_wait;
     if (!ctxt . EvalOptionalExprAsDouble(maxwait, MAXUINT4, EE_READ_BADEXP, t_max_wait))
         return;
 
     ctxt . SetTheResultToEmpty();
-    MCNewAutoNameRef t_message;
-    MCNewAutoNameRef t_source;
+    OXTNewAutoNameRef t_message;
+    OXTNewAutoNameRef t_source;
 	bool t_is_end = false;
 	int64_t t_at = 0;
     
@@ -2079,11 +2079,11 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
             case OA_FILE:
                 if (at != NULL)
                 {
-                    MCAutoStringRef t_temp;
+                    OXTAutoStringRef t_temp;
                     if (!ctxt . EvalExprAsStringRef(at, EE_READ_BADAT, &t_temp))
                         return;
                     
-                    if (MCStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || MCStringIsEqualToCString(*t_temp, "eof", kMCCompareCaseless))
+                    if (OXTStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || OXTStringIsEqualToCString(*t_temp, "eof", kOXTCompareCaseless))
                     {
                         t_is_end = true;
                         t_at = 0;
@@ -2091,7 +2091,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
                     else
                     {
                         double n;
-                        if (!MCStringToDouble(*t_temp, n))
+                        if (!OXTStringToDouble(*t_temp, n))
                         {
                             ctxt . SetTheResultToCString("error seeking in file");
                             return;
@@ -2135,21 +2135,21 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
                     if (at != NULL)
                     {
                         if (t_is_end)
-                            MCFilesExecReadFromFileOrDriverAtEndFor(ctxt, arg == OA_DRIVER, *t_source, t_at, size, unit, t_max_wait, timeunits);
+                            OXTFilesExecReadFromFileOrDriverAtEndFor(ctxt, arg == OA_DRIVER, *t_source, t_at, size, unit, t_max_wait, timeunits);
                         else
-                            MCFilesExecReadFromFileOrDriverAtFor(ctxt, arg == OA_DRIVER, *t_source, t_at, size, unit, t_max_wait, timeunits);
+                            OXTFilesExecReadFromFileOrDriverAtFor(ctxt, arg == OA_DRIVER, *t_source, t_at, size, unit, t_max_wait, timeunits);
                     }
                     else
-                        MCFilesExecReadFromFileOrDriverFor(ctxt, arg == OA_DRIVER, *t_source, size, unit, t_max_wait, timeunits);
+                        OXTFilesExecReadFromFileOrDriverFor(ctxt, arg == OA_DRIVER, *t_source, size, unit, t_max_wait, timeunits);
                     break;
                 case OA_PROCESS:
-                    MCFilesExecReadFromProcessFor(ctxt, *t_source, size, unit, t_max_wait, timeunits);
+                    OXTFilesExecReadFromProcessFor(ctxt, *t_source, size, unit, t_max_wait, timeunits);
                     break;
                 case OA_SOCKET:
-                    MCNetworkExecReadFromSocketFor(ctxt, *t_source, size, unit, *t_message);
+                    OXTNetworkExecReadFromSocketFor(ctxt, *t_source, size, unit, *t_message);
                     break;
                 case OA_STDIN:
-                    MCFilesExecReadFromStdinFor(ctxt, size, unit, t_max_wait, timeunits);
+                    OXTFilesExecReadFromStdinFor(ctxt, size, unit, t_max_wait, timeunits);
                     break;
                 default:
                     break;
@@ -2159,7 +2159,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
             
         case RF_UNTIL:
         {
-            MCAutoStringRef t_sentinel;
+            OXTAutoStringRef t_sentinel;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(stop, EE_READ_NOCHARACTER, &t_sentinel))
                 return;
         
@@ -2170,21 +2170,21 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
                     if (at != NULL)
                     {
                         if (t_is_end)
-                            MCFilesExecReadFromFileOrDriverAtEndUntil(ctxt, arg == OA_DRIVER, *t_source, t_at, *t_sentinel, t_max_wait, timeunits);
+                            OXTFilesExecReadFromFileOrDriverAtEndUntil(ctxt, arg == OA_DRIVER, *t_source, t_at, *t_sentinel, t_max_wait, timeunits);
                         else
-                            MCFilesExecReadFromFileOrDriverAtUntil(ctxt, arg == OA_DRIVER, *t_source, t_at, *t_sentinel, t_max_wait, timeunits);
+                            OXTFilesExecReadFromFileOrDriverAtUntil(ctxt, arg == OA_DRIVER, *t_source, t_at, *t_sentinel, t_max_wait, timeunits);
                     }
                     else
-                        MCFilesExecReadFromFileOrDriverUntil(ctxt, arg == OA_DRIVER, *t_source, *t_sentinel, t_max_wait, timeunits);
+                        OXTFilesExecReadFromFileOrDriverUntil(ctxt, arg == OA_DRIVER, *t_source, *t_sentinel, t_max_wait, timeunits);
                     break;
                 case OA_PROCESS:
-                    MCFilesExecReadFromProcessUntil(ctxt, *t_source, *t_sentinel, t_max_wait, timeunits);
+                    OXTFilesExecReadFromProcessUntil(ctxt, *t_source, *t_sentinel, t_max_wait, timeunits);
                     break;
                 case OA_SOCKET:
-                    MCNetworkExecReadFromSocketUntil(ctxt, *t_source, *t_sentinel, *t_message);
+                    OXTNetworkExecReadFromSocketUntil(ctxt, *t_source, *t_sentinel, *t_message);
                     break;
                 case OA_STDIN:
-                    MCFilesExecReadFromStdinUntil(ctxt, *t_sentinel, t_max_wait, timeunits);
+                    OXTFilesExecReadFromStdinUntil(ctxt, *t_sentinel, t_max_wait, timeunits);
                     break;
                 default:
                     break;
@@ -2197,13 +2197,13 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
 	}
 }
 
-MCSeek::~MCSeek()
+OXTSeek::~OXTSeek()
 {
 	delete fname;
 	delete where;
 }
 
-Parse_stat MCSeek::parse(MCScriptPoint &sp)
+Parse_stat OXTSeek::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -2250,41 +2250,41 @@ Parse_stat MCSeek::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSeek::exec_ctxt(MCExecContext& ctxt)
+void OXTSeek::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCNewAutoNameRef t_file;
+    OXTNewAutoNameRef t_file;
     if (!ctxt . EvalExprAsNameRef(fname, EE_SEEK_BADNAME, &t_file))
         return;
     
-    MCAutoStringRef t_temp;
+    OXTAutoStringRef t_temp;
     if (ctxt . EvalExprAsStringRef(where, EE_UNDEFINED, &t_temp))
     {
-        if (MCStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || MCStringIsEqualToCString(*t_temp, "eof", kMCCompareCaseless))
-            MCFilesExecSeekToEofInFile(ctxt, *t_file);
+        if (OXTStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || OXTStringIsEqualToCString(*t_temp, "eof", kOXTCompareCaseless))
+            OXTFilesExecSeekToEofInFile(ctxt, *t_file);
         else
         {
             double n;
-            if (!MCStringToDouble(*t_temp, n))
+            if (!OXTStringToDouble(*t_temp, n))
             {
                 ctxt . LegacyThrow(EE_SEEK_BADWHERE);
 				return;
             }
             if (mode == PT_TO)
-				MCFilesExecSeekAbsoluteInFile(ctxt,(int64_t)n, *t_file);
+				OXTFilesExecSeekAbsoluteInFile(ctxt,(int64_t)n, *t_file);
 			else
-				MCFilesExecSeekRelativeInFile(ctxt, (int64_t)n, *t_file);
+				OXTFilesExecSeekRelativeInFile(ctxt, (int64_t)n, *t_file);
         }
     }
 }
 
-MCWrite::~MCWrite()
+OXTWrite::~OXTWrite()
 {
 	delete source;
 	delete fname;
 	delete at;
 }
 
-Parse_stat MCWrite::parse(MCScriptPoint &sp)
+Parse_stat OXTWrite::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -2342,21 +2342,21 @@ Parse_stat MCWrite::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCWrite::exec_ctxt(MCExecContext& ctxt)
+void OXTWrite::exec_ctxt(OXTExecContext& ctxt)
 {
     ctxt . SetTheResultToEmpty();
-	MCAutoStringRef t_data;
+	OXTAutoStringRef t_data;
     if (!ctxt . EvalExprAsStringRef(source, EE_WRITE_BADEXP, &t_data))
         return;
 	
     if (arg == OA_STDERR)
-		MCFilesExecWriteToStderr(ctxt, *t_data, unit);
+		OXTFilesExecWriteToStderr(ctxt, *t_data, unit);
 	else
 		if (arg == OA_STDOUT)
-			MCFilesExecWriteToStdout(ctxt, *t_data, unit);
+			OXTFilesExecWriteToStdout(ctxt, *t_data, unit);
 		else
 		{
-			MCNewAutoNameRef t_target;
+			OXTNewAutoNameRef t_target;
             if (!ctxt . EvalExprAsNameRef(fname, EE_WRITE_BADEXP, &t_target))
                 return;
             switch (arg)
@@ -2365,34 +2365,34 @@ void MCWrite::exec_ctxt(MCExecContext& ctxt)
                 case OA_FILE:
                     if (at != NULL)
                     {
-                        MCAutoStringRef t_temp;
+                        OXTAutoStringRef t_temp;
                         if (!ctxt . EvalExprAsStringRef(at, EE_WRITE_BADEXP, &t_temp))
                             return;
-                        if (MCStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || MCStringIsEqualToCString(*t_temp, "eof", kMCCompareCaseless))
-                            MCFilesExecWriteToFileOrDriverAtEnd(ctxt, *t_target, *t_data, unit);
+                        if (OXTStringGetNativeCharAtIndex(*t_temp, 0) == '\004' || OXTStringIsEqualToCString(*t_temp, "eof", kOXTCompareCaseless))
+                            OXTFilesExecWriteToFileOrDriverAtEnd(ctxt, *t_target, *t_data, unit);
                         else
                         {
                             double n;
-                            if (!MCStringToDouble(*t_temp, n))
+                            if (!OXTStringToDouble(*t_temp, n))
                             {
                                 ctxt . SetTheResultToCString("error seeking in file");
                                 return;
                             }
-                            MCFilesExecWriteToFileOrDriverAt(ctxt, *t_target, *t_data, unit, (int64_t)n);
+                            OXTFilesExecWriteToFileOrDriverAt(ctxt, *t_target, *t_data, unit, (int64_t)n);
                         }
                     }
                     else
-                        MCFilesExecWriteToFileOrDriver(ctxt, *t_target, *t_data, unit);
+                        OXTFilesExecWriteToFileOrDriver(ctxt, *t_target, *t_data, unit);
                     break;
                 case OA_PROCESS:
-                    MCFilesExecWriteToProcess(ctxt, *t_target, *t_data, unit);
+                    OXTFilesExecWriteToProcess(ctxt, *t_target, *t_data, unit);
                     break;
                 case OA_SOCKET:
 				{
-                    MCNewAutoNameRef t_message;
+                    OXTNewAutoNameRef t_message;
                     if (!ctxt . EvalOptionalExprAsNullableNameRef(at, EE_WRITE_BADEXP, &t_message))
                         return;
-                    MCNetworkExecWriteToSocket(ctxt, *t_target, *t_data, *t_message);
+                    OXTNetworkExecWriteToSocket(ctxt, *t_target, *t_data, *t_message);
 				}
                     break;
                 default:
@@ -2419,13 +2419,13 @@ void MCWrite::exec_ctxt(MCExecContext& ctxt)
 //    secure socket <socket> without verification
 //    secure socket <socket> with verification for host <host>
 //
-MCSecure::~MCSecure()
+OXTSecure::~OXTSecure()
 {
 	delete m_sock_name;
 	delete m_verify_host_name;
 }
 
-Parse_stat MCSecure::parse(MCScriptPoint &sp)
+Parse_stat OXTSecure::parse(OXTScriptPoint &sp)
 {	
 	initpoint(sp);
 	
@@ -2497,18 +2497,18 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSecure::exec_ctxt(MCExecContext& ctxt)
+void OXTSecure::exec_ctxt(OXTExecContext& ctxt)
 {
     
-    MCNewAutoNameRef t_name;
+    OXTNewAutoNameRef t_name;
     if (!ctxt . EvalExprAsNameRef(m_sock_name, EE_SECURE_BADNAME, &t_name))
         return;
 	
 	// MM-2014-06-13: [[ Bug 12567 ]] Added passing through the host name to verify against.
     // SN-2015-05-05: [[ Bug 15314 ]] The host name should be initialised.
-	MCNewAutoNameRef t_host_name;
-    if (!ctxt . EvalOptionalExprAsNameRef(m_verify_host_name, kMCEmptyName, EE_SECURE_BADHOST, &t_host_name))
+	OXTNewAutoNameRef t_host_name;
+    if (!ctxt . EvalOptionalExprAsNameRef(m_verify_host_name, kOXTEmptyName, EE_SECURE_BADHOST, &t_host_name))
         return;
 
-    MCSecurityExecSecureSocket(ctxt, *t_name, secureverify == True, *t_host_name);
+    OXTSecurityExecSecureSocket(ctxt, *t_name, secureverify == True, *t_host_name);
 }

@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 An image whose lockLoc is false is as large as its picture, and as the turned picture when it
 has an angle. When the engine opened it with its picture's size again, one with an even width
 or height moved to the left or up by a pixel, in LiveCode 9.6.3 too
-(MCImage::takepicturesize, engine/src/iutil.cpp).
+(OXTImage::takepicturesize, engine/src/iutil.cpp).
 */
 
 on TestSetup

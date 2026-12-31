@@ -114,66 +114,66 @@ output ;
 
 output "#ifdef _DEBUG";
 output "#include <stdint.h>";
-output "extern void __MCLog(const char *file, uint32_t line, const char *format, ...);";
-output "#define MCLog(...) __MCLog(__FILE__, __LINE__, __VA_ARGS__)";
+output "extern void __OXTLog(const char *file, uint32_t line, const char *format, ...);";
+output "#define OXTLog(...) __OXTLog(__FILE__, __LINE__, __VA_ARGS__)";
 output "#else";
-output "#define MCLog(...) (void) (__VA_ARGS__)";
+output "#define OXTLog(...) (void) (__VA_ARGS__)";
 output "#endif";
 
 
-# MCSupportLibraryLoad and friends have engine dependency - for example 
+# OXTSupportLibraryLoad and friends have engine dependency - for example 
 # when weak linking to the crypto library we rely on revsecurity living 
-# next to the executable, which is resolved using MCcmd. We also rely on 
+# next to the executable, which is resolved using OXTcmd. We also rely on 
 # mappings from dynamic library names to paths which can be custom-
 # defined as deploy parameters. Hence we need to use special 
 # implementations for access to the libfoundation system library API 
 # if we require no engine dependency.
 if ($foundation == 1) 
 {
-	output "#define kMCStringEncodingUTF8 4";
-	output "extern \"C\" bool MCStringCreateWithBytes(const char *, unsigned int, int, bool, void*&);";
-	output "extern \"C\" void MCValueRelease(void *);";
-	output "extern \"C\" bool MCSLibraryCreateWithPath(void *, void*&);";
-	output "extern \"C\" void *MCSLibraryLookupSymbol(void *, void *);";
+	output "#define kOXTStringEncodingUTF8 4";
+	output "extern \"C\" bool OXTStringCreateWithBytes(const char *, unsigned int, int, bool, void*&);";
+	output "extern \"C\" void OXTValueRelease(void *);";
+	output "extern \"C\" bool OXTSLibraryCreateWithPath(void *, void*&);";
+	output "extern \"C\" void *OXTSLibraryLookupSymbol(void *, void *);";
 	output ;
-	output "static void *MCSupportLibraryLoad(const char *p_name_cstr)";
+	output "static void *OXTSupportLibraryLoad(const char *p_name_cstr)";
 	output "{";
 	output "  void *t_name;";
-	output "  if (!MCStringCreateWithBytes(p_name_cstr, strlen(p_name_cstr), kMCStringEncodingUTF8, false, t_name))";
+	output "  if (!OXTStringCreateWithBytes(p_name_cstr, strlen(p_name_cstr), kOXTStringEncodingUTF8, false, t_name))";
 	output "    return NULL;";
 	output "  void *t_handle;";
-	output "  if (!MCSLibraryCreateWithPath(t_name, t_handle))";
+	output "  if (!OXTSLibraryCreateWithPath(t_name, t_handle))";
 	output "  {";
 	output "    t_handle = NULL;";
 	output "  }";
-	output "  MCValueRelease(t_name);";
+	output "  OXTValueRelease(t_name);";
 	output "  return t_handle;";
 	output "}";
 	
 	output ;
-	output "static void MCSupportLibraryUnload(void *p_handle)";
+	output "static void OXTSupportLibraryUnload(void *p_handle)";
 	output "{";
 	output "  if (p_handle != NULL)";
-	output "    MCValueRelease(p_handle);";
+	output "    OXTValueRelease(p_handle);";
 	output "}";
 
 	output ;
-	output "static void *MCSupportLibraryLookupSymbol(void *p_handle, const char *p_name_cstr)";
+	output "static void *OXTSupportLibraryLookupSymbol(void *p_handle, const char *p_name_cstr)";
 	output "{";
 	output "  void *t_symbol_name;";
-	output "  if (!MCStringCreateWithBytes(p_name_cstr, strlen(p_name_cstr), kMCStringEncodingUTF8, false, t_symbol_name))";
+	output "  if (!OXTStringCreateWithBytes(p_name_cstr, strlen(p_name_cstr), kOXTStringEncodingUTF8, false, t_symbol_name))";
 	output "    return NULL;";
 	output "  void *t_symbol;";
-	output "  t_symbol = MCSLibraryLookupSymbol(p_handle, t_symbol_name);";
-	output "  MCValueRelease(t_symbol_name);";
+	output "  t_symbol = OXTSLibraryLookupSymbol(p_handle, t_symbol_name);";
+	output "  OXTValueRelease(t_symbol_name);";
 	output "  return t_symbol;";
 	output "}";
 }
 else
 {
-	output "extern \"C\" void *MCSupportLibraryLoad(const char *);";
-	output "extern \"C\" void MCSupportLibraryUnload(void *);";
-	output "extern \"C\" void *MCSupportLibraryLookupSymbol(void *, const char *);";
+	output "extern \"C\" void *OXTSupportLibraryLoad(const char *);";
+	output "extern \"C\" void OXTSupportLibraryUnload(void *);";
+	output "extern \"C\" void *OXTSupportLibraryLookupSymbol(void *, const char *);";
 }
 output ;
 
@@ -183,7 +183,7 @@ output ;
 output "static int module_load(const char *p_source, module_t *r_module)";
 output "{";
 output "  module_t t_module;";
-output " 	t_module = (module_t)MCSupportLibraryLoad(p_source);";
+output " 	t_module = (module_t)OXTSupportLibraryLoad(p_source);";
 output "  if (t_module == NULL)";
 output "    return 0;";
 output "  *r_module = t_module;";
@@ -194,14 +194,14 @@ output ;
 # MM-2014-02-14: [[ LibOpenSSL 1.0.1e ]] Implemented module_unload for Android.
 output "static int module_unload(module_t p_module)";
 output "{";
-output "  MCSupportLibraryUnload(p_module);";
+output "  OXTSupportLibraryUnload(p_module);";
 output "  return 1;";
 output "}";
 output ;
 output "static int module_resolve(module_t p_module, const char *p_name, handler_t *r_handler)";
 output "{";
 output "  handler_t t_handler;";
-output "    t_handler = MCSupportLibraryLookupSymbol(p_module, p_name);";
+output "    t_handler = OXTSupportLibraryLookupSymbol(p_module, p_name);";
 output "  if (t_handler == NULL)";
 output "    return 0;";
 output "  *r_handler = t_handler;";
@@ -322,7 +322,7 @@ sub generateModule
     output "  if (!module_load(p_path, &module_$module))";
     output "  {";
     output "  #ifdef _DEBUG";
-    output "    MCLog( \"Unable to load library: %s\\n\", p_path);";
+    output "    OXTLog( \"Unable to load library: %s\\n\", p_path);";
     output "  #endif";
     output "    goto err;";
     output "  }";
@@ -338,7 +338,7 @@ sub generateModule
 	       	output "  if (!module_resolve(module_$module, SYMBOL_PREFIX \"" . symbolName($symbol) . "\", (handler_t *)&" . symbolName($symbol) . "_ptr))";
 		   	output "{";
 	        output "#ifdef _DEBUG";
-	        output "MCLog( \"Unable to load: " . symbolName($symbol) . "\\n\");";
+	        output "OXTLog( \"Unable to load: " . symbolName($symbol) . "\\n\");";
 	        output "#endif";
 	        output "goto err; ";
 	        output "}";
@@ -373,7 +373,7 @@ sub generateModule
 	
     output "{";
     output "#ifdef _DEBUG";
-    output "    MCLog( \"Warning: could not load library: $unixLibrary\\n\");";
+    output "    OXTLog( \"Warning: could not load library: $unixLibrary\\n\");";
     output "#endif";
     output "return 0;";
     output "}";

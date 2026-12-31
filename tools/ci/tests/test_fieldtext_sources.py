@@ -36,8 +36,8 @@ LAYOUT = 'fieldtext-layout.cpp'
 PAINTING = 'fieldtext-painting.cpp'
 
 # What is called on a drawing context (to ask which kind it is draws nothing)
-DRAWS = re.compile(r'\b(?:p_|t_)?dc\s*->\s*(?!gettype\b)\w+|\bMCFontDraw\w*(?=\s*\()')
-MEASURES = re.compile(r'\bMCFont(?:Measure|Break)\w*(?=\s*\()')
+DRAWS = re.compile(r'\b(?:p_|t_)?dc\s*->\s*(?!gettype\b)\w+|\bOXTFontDraw\w*(?=\s*\()')
+MEASURES = re.compile(r'\bOXTFont(?:Measure|Break)\w*(?=\s*\()')
 
 
 def code(text):
@@ -84,19 +84,19 @@ class TheSources(unittest.TestCase):
 
     def test_what_is_a_call(self):
         text = '''
-void MCField::something(MCDC *dc)
+void OXTField::something(OXTDC *dc)
 {
 	// dc->fillrect(rect);
 	/* dc->drawline(1, 2, 3, 4); */
 	if (dc != NULL && dc -> gettype() == CONTEXT_TYPE_PRINTER)
 		dc -> setclip(rect);
-	p_dc->drawtext(0, 0, MCSTR("dc->save()"));
-	int4 t_width = MCFontMeasureText(m_font, MCSTR(" "), t_transform);
-	MCFontMetrics t_metrics;
+	p_dc->drawtext(0, 0, OXTSTR("dc->save()"));
+	int4 t_width = OXTFontMeasureText(m_font, OXTSTR(" "), t_transform);
+	OXTFontMetrics t_metrics;
 }
 '''
         self.assertEqual(calls(DRAWS, text), [(7, 'dc->setclip'), (8, 'p_dc->drawtext')])
-        self.assertEqual(calls(MEASURES, text), [(9, 'MCFontMeasureText')])
+        self.assertEqual(calls(MEASURES, text), [(9, 'OXTFontMeasureText')])
 
 
 if __name__ == '__main__':

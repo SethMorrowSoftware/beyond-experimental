@@ -49,99 +49,99 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCScriptEnvironment *s_pac_engine = nil;
+static OXTScriptEnvironment *s_pac_engine = nil;
 
 // OXT-Beyond: the ftpProxy, which the engine only keeps. It is made as the
 // engine starts and freed as it ends, and the thread that runs scripts is the
 // only one that uses it.
-struct MCNetworkFtpProxy
+struct OXTNetworkFtpProxy
 {
-	MCStringRef host = nil;
+	OXTStringRef host = nil;
 	uint2 port = 0;
 };
 
-static MCNetworkFtpProxy s_ftp_proxy;
+static OXTNetworkFtpProxy s_ftp_proxy;
 
 // And the httpProxy, which libURL asks for. It begins as the system's.
-static MCStringRef s_http_proxy = nil;
+static OXTStringRef s_http_proxy = nil;
 
 // What the last URL gave (urlresult.h)
-static MCVariable *s_url_result = nil;
+static OXTVariable *s_url_result = nil;
 
-void MCUrlResultInitialize(void)
+void OXTUrlResultInitialize(void)
 {
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), s_url_result);
+	/* UNCHECKED */ OXTVariable::createwithname(OXTNAME("MCurlresult"), s_url_result);
 }
 
-void MCUrlResultFinalize(void)
+void OXTUrlResultFinalize(void)
 {
 	delete s_url_result;
 	s_url_result = nil;
 }
 
-void MCUrlResultClear(void)
+void OXTUrlResultClear(void)
 {
 	s_url_result -> clear();
 }
 
-bool MCUrlResultSet(MCValueRef p_value)
+bool OXTUrlResultSet(OXTValueRef p_value)
 {
 	return s_url_result -> setvalueref(p_value);
 }
 
-void MCUrlResultAppend(MCStringRef p_text)
+void OXTUrlResultAppend(OXTStringRef p_text)
 {
-	MCExecContext ctxt;
-	s_url_result -> set(ctxt, p_text, kMCVariableSetAfter);
+	OXTExecContext ctxt;
+	s_url_result -> set(ctxt, p_text, kOXTVariableSetAfter);
 }
 
-MCValueRef MCUrlResultGet(void)
+OXTValueRef OXTUrlResultGet(void)
 {
 	return s_url_result -> getvalueref();
 }
 
-bool MCUrlResultCopy(MCValueRef& r_value)
+bool OXTUrlResultCopy(OXTValueRef& r_value)
 {
 	return s_url_result -> copyasvalueref(r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkInitialize(void)
+void OXTNetworkInitialize(void)
 {
-	s_ftp_proxy = MCNetworkFtpProxy();
-	s_ftp_proxy . host = MCValueRetain(kMCEmptyString);
-	s_http_proxy = MCValueRetain(kMCEmptyString);
-	MCNetworkInitializeSettings();
-	MCsockets.SetScriptHost(MCEngineGetHost());
+	s_ftp_proxy = OXTNetworkFtpProxy();
+	s_ftp_proxy . host = OXTValueRetain(kOXTEmptyString);
+	s_http_proxy = OXTValueRetain(kOXTEmptyString);
+	OXTNetworkInitializeSettings();
+	OXTsockets.SetScriptHost(OXTEngineGetHost());
 }
 
-void MCNetworkFinalize(void)
+void OXTNetworkFinalize(void)
 {
-	MCValueRelease(s_ftp_proxy . host);
-	s_ftp_proxy = MCNetworkFtpProxy();
-	MCValueRelease(s_http_proxy);
+	OXTValueRelease(s_ftp_proxy . host);
+	s_ftp_proxy = OXTNetworkFtpProxy();
+	OXTValueRelease(s_http_proxy);
 	s_http_proxy = nil;
-	MCNetworkFinalizeSettings();
+	OXTNetworkFinalizeSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkEvalCachedUrls(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTNetworkEvalCachedUrls(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	/* UNCHECKED */ ctxt.GetObject()->message(MCM_get_cached_urls, nil, False, True);
-	if (ctxt.ForceToString(MCScriptResultGet(), r_string))
+	/* UNCHECKED */ ctxt.GetObject()->message(OXTM_get_cached_urls, nil, False, True);
+	if (ctxt.ForceToString(OXTScriptResultGet(), r_string))
 		return;
 
 	ctxt.Throw();
 }
 
-void MCNetworkEvalUrlStatus(MCExecContext& ctxt, MCStringRef p_url, MCStringRef& r_status)
+void OXTNetworkEvalUrlStatus(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef& r_status)
 {
-	MCParameter t_param;
+	OXTParameter t_param;
 	t_param.setvalueref_argument(p_url);
-	/* UNCHECKED */ ctxt.GetObject()->message(MCM_get_url_status, &t_param, False, True);
-	if (ctxt.ForceToString(MCScriptResultGet(), r_status))
+	/* UNCHECKED */ ctxt.GetObject()->message(OXTM_get_url_status, &t_param, False, True);
+	if (ctxt.ForceToString(OXTScriptResultGet(), r_status))
 		return;
 
 	ctxt.Throw();
@@ -149,11 +149,11 @@ void MCNetworkEvalUrlStatus(MCExecContext& ctxt, MCStringRef p_url, MCStringRef&
 
 //////////
 
-void MCNetworkEvalDNSServers(MCExecContext& ctxt, MCStringRef& r_servers)
+void OXTNetworkEvalDNSServers(OXTExecContext& ctxt, OXTStringRef& r_servers)
 {
-	MCAutoListRef t_list;
-	if (MCSecureModeCheckNetwork() && MCS_getDNSservers(&t_list) &&
-		MCListCopyAsString(*t_list, r_servers))
+	OXTAutoListRef t_list;
+	if (OXTSecureModeCheckNetwork() && OXTS_getDNSservers(&t_list) &&
+		OXTListCopyAsString(*t_list, r_servers))
 		return;
 
 	ctxt.Throw();
@@ -161,37 +161,37 @@ void MCNetworkEvalDNSServers(MCExecContext& ctxt, MCStringRef& r_servers)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkEvalHostAddress(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef& r_address)
+void OXTNetworkEvalHostAddress(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef& r_address)
 {
 	uindex_t t_socket_index;
 	if (IO_findsocket(p_socket, t_socket_index))
 	{
-		if (MCS_ha(MCsockets[t_socket_index], r_address))
+		if (OXTS_ha(OXTsockets[t_socket_index], r_address))
 			return;
 	}
 	else
 	{
 		/* RESULT */
-		if (MCStringCreateWithCString("not an open socket", r_address))
+		if (OXTStringCreateWithCString("not an open socket", r_address))
 			return;
 	}
 
 	ctxt.Throw();
 }
 
-void MCNetworkEvalPeerAddress(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef& r_address)
+void OXTNetworkEvalPeerAddress(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef& r_address)
 {
 #ifndef _MOBILE
 	uindex_t t_socket_index;
 	if (IO_findsocket(p_socket, t_socket_index))
 	{
-		if (MCS_pa(MCsockets[t_socket_index], r_address))
+		if (OXTS_pa(OXTsockets[t_socket_index], r_address))
 			return;
 	}
 	else
 	{
 		/* RESULT */
-		if (MCStringCreateWithCString("not an open socket", r_address))
+		if (OXTStringCreateWithCString("not an open socket", r_address))
 			return;
 	}
 
@@ -206,28 +206,28 @@ void MCNetworkEvalPeerAddress(MCExecContext& ctxt, MCNameRef p_socket, MCStringR
 	// app (a native crash, on an Android 13 emulator;
 	// tests/lcs/core/network/network.livecodescript,
 	// TestPeerAddressIsEmptyOnMobile)
-	r_address = MCValueRetain(kMCEmptyString);
+	r_address = OXTValueRetain(kOXTEmptyString);
 #endif
 }
 
 //////////
 
-void MCNetworkEvalHostAddressToName(MCExecContext& ctxt, MCStringRef p_address, MCStringRef &r_name)
+void OXTNetworkEvalHostAddressToName(OXTExecContext& ctxt, OXTStringRef p_address, OXTStringRef &r_name)
 {
-	if (!MCS_aton(p_address, r_name))
+	if (!OXTS_aton(p_address, r_name))
 	{
 		ctxt.Throw();
 		return;
 	}
 	/* TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've
 	   resolved it.  Would probably make more sense to get the (cached) addresses of the accessible
-	   domains and check against those first before calling MCS_aton */
+	   domains and check against those first before calling OXTS_aton */
 
 	// We only allow an address to name lookup if the resulting is the secure domain
 	// unless we have network access.
-	if (!MCSecureModeCanAccessNetwork())
+	if (!OXTSecureModeCanAccessNetwork())
 	{
-		MCValueRelease(r_name);
+		OXTValueRelease(r_name);
 		r_name = nil;
 		ctxt.LegacyThrow(EE_NETWORK_NOPERM);
 	}
@@ -235,10 +235,10 @@ void MCNetworkEvalHostAddressToName(MCExecContext& ctxt, MCStringRef p_address, 
 
 //////////
 
-void MCNetworkEvalHostNameToAddress(MCExecContext& ctxt, MCStringRef p_hostname, MCNameRef p_message, MCStringRef& r_string)
+void OXTNetworkEvalHostNameToAddress(OXTExecContext& ctxt, OXTStringRef p_hostname, OXTNameRef p_message, OXTStringRef& r_string)
 {
 	// We only allow an name to address lookup to occur for the secure domain.
-	if (!MCSecureModeCanAccessNetwork())
+	if (!OXTSecureModeCanAccessNetwork())
 	{
 		ctxt.LegacyThrow(EE_NETWORK_NOPERM);
 		return;
@@ -246,28 +246,28 @@ void MCNetworkEvalHostNameToAddress(MCExecContext& ctxt, MCStringRef p_hostname,
     
     // SN-2014-12-16: [[ Bug 14181 ]] We don't accept callback messages on server
 #ifdef _SERVER
-    if (!MCNameIsEmpty(p_message))
+    if (!OXTNameIsEmpty(p_message))
     {
         ctxt.LegacyThrow(EE_HOSTNAME_BADMESSAGE);
         return;
     }
 #endif
 
-	MCAutoListRef t_list;
-    if (MCS_ntoa(p_hostname, ctxt.GetObject(), p_message, &t_list))
+	OXTAutoListRef t_list;
+    if (OXTS_ntoa(p_hostname, ctxt.GetObject(), p_message, &t_list))
     {
-        if (!MCListCopyAsString(*t_list, r_string))
+        if (!OXTListCopyAsString(*t_list, r_string))
             ctxt . Throw();
     }
     else
-        r_string = MCValueRetain(kMCEmptyString);
+        r_string = OXTValueRetain(kOXTEmptyString);
 }
 
 //////////
 
-void MCNetworkEvalHostName(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTNetworkEvalHostName(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	if (MCS_hn(r_string))
+	if (OXTS_hn(r_string))
 		return;
 
 	ctxt.Throw();
@@ -275,25 +275,25 @@ void MCNetworkEvalHostName(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCNetworkOpenSocketsList(MCListRef& r_list)
+static bool OXTNetworkOpenSocketsList(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	IO_cleansockets(MCS_time());
-	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
-		if (!MCsockets[i]->closing)
-			if (!MCListAppend(*t_list, MCsockets[i]->name))
+	IO_cleansockets(OXTS_time());
+	for (uindex_t i = 0; i < OXTsockets.GetCount(); i++)
+		if (!OXTsockets[i]->closing)
+			if (!OXTListAppend(*t_list, OXTsockets[i]->name))
 				return false;
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-void MCNetworkEvalOpenSockets(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTNetworkEvalOpenSockets(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (MCNetworkOpenSocketsList(&t_list) && MCListCopyAsString(*t_list, r_string))
+	OXTAutoListRef t_list;
+	if (OXTNetworkOpenSocketsList(&t_list) && OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -306,14 +306,14 @@ static char *PACdnsResolve(const char* const* p_arguments, unsigned int p_argume
 	if (p_argument_count != 1)
 		return NULL;
 
-	MCAutoStringRef t_address_string;
-	MCAutoStringRef t_arguments_string;
-	/* UNCHECKED */ MCStringCreateWithCString(p_arguments[0], &t_arguments_string);
-	MCS_dnsresolve(*t_arguments_string, &t_address_string);
+	OXTAutoStringRef t_address_string;
+	OXTAutoStringRef t_arguments_string;
+	/* UNCHECKED */ OXTStringCreateWithCString(p_arguments[0], &t_arguments_string);
+	OXTS_dnsresolve(*t_arguments_string, &t_address_string);
 
 	char *t_address = nil;
 	if (*t_address_string != nil)
-		/* UNCHECKED */ MCStringConvertToCString(*t_address_string, t_address);
+		/* UNCHECKED */ OXTStringConvertToCString(*t_address_string, t_address);
 
 	return t_address;
 }
@@ -323,40 +323,40 @@ static char *PACmyIpAddress(const char* const* p_arguments, unsigned int p_argum
 	if (p_argument_count != 0)
 		return NULL;
 
-	MCAutoStringRef t_address_string;
-	MCS_hostaddress(&t_address_string);
+	OXTAutoStringRef t_address_string;
+	OXTS_hostaddress(&t_address_string);
 	char *t_address = nil;
 	if (*t_address_string != nil)
-		/* UNCHECKED */ MCStringConvertToCString(*t_address_string, t_address);
+		/* UNCHECKED */ OXTStringConvertToCString(*t_address_string, t_address);
 
 	return t_address;
 }
-void MCNetworkEvalHTTPProxyForURL(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_host, MCStringRef& r_proxy)
+void OXTNetworkEvalHTTPProxyForURL(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_host, OXTStringRef& r_proxy)
 {
 	if (s_pac_engine == nil)
     {
-        r_proxy = MCValueRetain(kMCEmptyString);
+        r_proxy = OXTValueRetain(kOXTEmptyString);
         return;
     }
 
 	const char *t_arguments[2];
 	char *t_url, *t_host;
-    /* UNCHECKED */ MCStringConvertToCString(p_url, t_url);
-    /* UNCHECKED */ MCStringConvertToCString(p_host, t_host);
+    /* UNCHECKED */ OXTStringConvertToCString(p_url, t_url);
+    /* UNCHECKED */ OXTStringConvertToCString(p_host, t_host);
     
     t_arguments[0] = t_url;
     t_arguments[1] = t_host;
 
-    /* UNCHECKED */ MCAutoPointer<char[]> t_proxies =
+    /* UNCHECKED */ OXTAutoPointer<char[]> t_proxies =
         s_pac_engine -> Call("__FindProxyForURL", t_arguments, 2);
 
 	if (*t_proxies != nil)
-		/* UNCHECKED */ MCStringCreateWithCString(*t_proxies, r_proxy);
+		/* UNCHECKED */ OXTStringCreateWithCString(*t_proxies, r_proxy);
 	else
-		r_proxy = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_proxy = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCNetworkEvalHTTPProxyForURLWithPAC(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_host, MCStringRef p_pac, MCStringRef& r_proxy)
+void OXTNetworkEvalHTTPProxyForURLWithPAC(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_host, OXTStringRef p_pac, OXTStringRef& r_proxy)
 {
 	if (s_pac_engine != NULL)
 	{
@@ -364,9 +364,9 @@ void MCNetworkEvalHTTPProxyForURLWithPAC(MCExecContext& ctxt, MCStringRef p_url,
 		s_pac_engine = NULL;
 	}
 
-	if (MCStringGetLength(p_pac) > 0)
+	if (OXTStringGetLength(p_pac) > 0)
 	{
-		s_pac_engine = MCscreen -> createscriptenvironment(MCSTR("javascript"));
+		s_pac_engine = OXTscreen -> createscriptenvironment(OXTSTR("javascript"));
 		if (s_pac_engine != NULL)
 		{
 			bool t_success;
@@ -377,7 +377,7 @@ void MCNetworkEvalHTTPProxyForURLWithPAC(MCExecContext& ctxt, MCStringRef p_url,
 
 			if (t_success)
 			{
-				MCAutoStringRef t_result;
+				OXTAutoStringRef t_result;
 				s_pac_engine -> Run(p_pac, &t_result);
 				t_success = *t_result != NULL;
 			}
@@ -390,22 +390,22 @@ void MCNetworkEvalHTTPProxyForURLWithPAC(MCExecContext& ctxt, MCStringRef p_url,
 		}
 	}
 
-	MCNetworkEvalHTTPProxyForURL(ctxt, p_url, p_host, r_proxy);
+	OXTNetworkEvalHTTPProxyForURL(ctxt, p_url, p_host, r_proxy);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecLoadUrl(MCExecContext& ctxt, MCStringRef p_url, MCNameRef p_message)
+void OXTNetworkExecLoadUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTNameRef p_message)
 // SJT-2014-09-11: [[ URLMessages ]] Send "loadURL" messages on all platforms.
 {
   // Send "loadURL" message.
-	MCParameter p1;
+	OXTParameter p1;
 	p1 . setvalueref_argument(p_url);
-	MCParameter p2;
+	OXTParameter p2;
 	p2 . setvalueref_argument(p_message);
 	p1.setnext(&p2);
 	// MW-2006-03-03: I've changed this from False, True to True, True to ensure 'target' is returned correctly for libURL.
-  Exec_stat t_stat = ctxt . GetObject() -> message(MCM_load_url, &p1, True, True);
+  Exec_stat t_stat = ctxt . GetObject() -> message(OXTM_load_url, &p1, True, True);
 	
 	switch (t_stat)
 	{
@@ -413,7 +413,7 @@ void MCNetworkExecLoadUrl(MCExecContext& ctxt, MCStringRef p_url, MCNameRef p_me
   case ES_PASS:
     // Either there was no message handler, or the handler passed the message,
     // so process the URL in the engine.
-    MCS_loadurl(ctxt . GetObject(), p_url, p_message);
+    OXTS_loadurl(ctxt . GetObject(), p_url, p_message);
     break;
 
   case ES_ERROR:
@@ -425,13 +425,13 @@ void MCNetworkExecLoadUrl(MCExecContext& ctxt, MCStringRef p_url, MCNameRef p_me
   }
 }
 
-void MCNetworkExecUnloadUrl(MCExecContext& ctxt, MCStringRef p_url)
+void OXTNetworkExecUnloadUrl(OXTExecContext& ctxt, OXTStringRef p_url)
 // SJT-2014-09-11: [[ URLMessages ]] Send "unloadURL" messages on all platforms.
 {
   // Send "unloadURL" message.
-	MCParameter p1;
+	OXTParameter p1;
 	p1 . setvalueref_argument(p_url);
-  Exec_stat t_stat = ctxt . GetObject() -> message(MCM_unload_url, &p1, False, True);
+  Exec_stat t_stat = ctxt . GetObject() -> message(OXTM_unload_url, &p1, False, True);
 	
 	switch (t_stat)
 	{
@@ -439,7 +439,7 @@ void MCNetworkExecUnloadUrl(MCExecContext& ctxt, MCStringRef p_url)
   case ES_PASS:
     // Either there was no message handler, or the handler passed the message,
     // so process the URL in the engine.
-    MCS_unloadurl(ctxt . GetObject(), p_url);
+    OXTS_unloadurl(ctxt . GetObject(), p_url);
     break;
 
   case ES_ERROR:
@@ -453,20 +453,20 @@ void MCNetworkExecUnloadUrl(MCExecContext& ctxt, MCStringRef p_url)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef p_url)
+void OXTNetworkExecPostToUrl(OXTExecContext& ctxt, OXTValueRef p_data, OXTStringRef p_url)
 // SJT-2014-09-11: [[ URLMessages ]] Send "postURL" messages on all platforms.
 {
-	if (MCU_couldbeurl(p_url))
+	if (OXTU_couldbeurl(p_url))
 	{
-		MCAutoDataRef t_data;
+		OXTAutoDataRef t_data;
 
 		// Send "postURL" message.
-		MCParameter p1;
+		OXTParameter p1;
 		p1 . setvalueref_argument(p_data);
-		MCParameter p2;
+		OXTParameter p2;
 		p2 . setvalueref_argument(p_url);
 		p1.setnext(&p2);
-		Exec_stat t_stat = ctxt . GetObject() -> message(MCM_post_url, &p1, False, True);
+		Exec_stat t_stat = ctxt . GetObject() -> message(OXTM_post_url, &p1, False, True);
 
 		switch (t_stat)
 		{
@@ -475,11 +475,11 @@ void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef 
 			// Either there was no message handler, or the handler passed the message,
 			// so process the URL in the engine.
 			/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
-			MCS_posttourl(ctxt . GetObject(), *t_data, p_url);
+			OXTS_posttourl(ctxt . GetObject(), *t_data, p_url);
 			// don't break!
 
 		default:
-			ctxt . SetItToValue(MCUrlResultGet());
+			ctxt . SetItToValue(OXTUrlResultGet());
 			break;
 
 		case ES_ERROR:
@@ -489,51 +489,51 @@ void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef 
 	}
 	else
 	{
-		MCAutoStringRef t_err;
-		MCStringFormat(&t_err, "invalid URL: %@", p_url);
-		MCScriptResultSetValue(*t_err);
+		OXTAutoStringRef t_err;
+		OXTStringFormat(&t_err, "invalid URL: %@", p_url);
+		OXTScriptResultSetValue(*t_err);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target)
+void OXTNetworkExecDeleteUrl(OXTExecContext& ctxt, OXTStringRef p_target)
 // SJT-2014-09-11: [[ URLMessages ]] Send "deleteURL" messages on all platforms.
 {
-	MCAutoStringRef t_filename;
-	if ((MCStringGetLength(p_target) > 5 &&
-		MCStringBeginsWithCString(p_target, (const char_t*)"file:", kMCCompareCaseless)) ||
-		(MCStringGetLength(p_target) > 8 &&
-		MCStringBeginsWithCString(p_target, (const char_t*)"binfile:", kMCCompareCaseless)))
+	OXTAutoStringRef t_filename;
+	if ((OXTStringGetLength(p_target) > 5 &&
+		OXTStringBeginsWithCString(p_target, (const char_t*)"file:", kOXTCompareCaseless)) ||
+		(OXTStringGetLength(p_target) > 8 &&
+		OXTStringBeginsWithCString(p_target, (const char_t*)"binfile:", kOXTCompareCaseless)))
 	{
-		// Check the disk access here since MCS_unlink is used more
+		// Check the disk access here since OXTS_unlink is used more
 		// generally.
 		if (!ctxt . EnsureDiskAccessIsAllowed())
 			return;
-		if (MCStringBeginsWithCString(p_target, (const char_t*)"file:", kMCCompareCaseless))
-			MCStringCopySubstring(p_target, MCRangeMakeMinMax(5, MCStringGetLength(p_target)), &t_filename);
+		if (OXTStringBeginsWithCString(p_target, (const char_t*)"file:", kOXTCompareCaseless))
+			OXTStringCopySubstring(p_target, OXTRangeMakeMinMax(5, OXTStringGetLength(p_target)), &t_filename);
 		else
-			MCStringCopySubstring(p_target, MCRangeMakeMinMax(8, MCStringGetLength(p_target)), &t_filename);
-		if (!MCS_unlink(*t_filename))
+			OXTStringCopySubstring(p_target, OXTRangeMakeMinMax(8, OXTStringGetLength(p_target)), &t_filename);
+		if (!OXTS_unlink(*t_filename))
 			ctxt . SetTheResultToStaticCString("can't delete that file");
 		else
 			ctxt . SetTheResultToEmpty();
 	}
-	else if (MCStringGetLength(p_target) > 8 &&
-		MCStringBeginsWithCString(p_target, (const char_t*)"resfile:", kMCCompareCaseless))
+	else if (OXTStringGetLength(p_target) > 8 &&
+		OXTStringBeginsWithCString(p_target, (const char_t*)"resfile:", kOXTCompareCaseless))
 	{
-		MCStringCopySubstring(p_target, MCRangeMakeMinMax(8, MCStringGetLength(p_target)), &t_filename);
-		MCS_saveresfile(*t_filename, kMCEmptyData);
+		OXTStringCopySubstring(p_target, OXTRangeMakeMinMax(8, OXTStringGetLength(p_target)), &t_filename);
+		OXTS_saveresfile(*t_filename, kOXTEmptyData);
 	}
-	else if (MCU_couldbeurl(p_target))
+	else if (OXTU_couldbeurl(p_target))
 	{
 		// Send "deleteURL" message
-		MCParameter p1;
+		OXTParameter p1;
 		p1 . setvalueref_argument(p_target);
 		Exec_stat t_stat;
 		{
-			MCMessagesUnlocked t_unlocked;
-			t_stat = ctxt . GetObject() -> message(MCM_delete_url, &p1, False, True);
+			OXTMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(OXTM_delete_url, &p1, False, True);
 		}
 
 		switch (t_stat)
@@ -542,7 +542,7 @@ void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target)
 		case ES_PASS:
 			// Either there was no message handler, or the handler passed the message,
 			// so process the URL in the engine.
-			MCS_deleteurl(ctxt.GetObject(), p_target);
+			OXTS_deleteurl(ctxt.GetObject(), p_target);
 			break;
 
 		case ES_ERROR:
@@ -555,15 +555,15 @@ void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target)
 	}
 	else
 	{
-		MCAutoStringRef t_err;
-		MCStringFormat(&t_err, "invalid URL: %@", p_target);
-		MCScriptResultSetValue(*t_err);
+		OXTAutoStringRef t_err;
+		OXTStringFormat(&t_err, "invalid URL: %@", p_target);
+		OXTScriptResultSetValue(*t_err);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecPerformOpenSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, bool p_datagram, bool p_secure, bool p_ssl, MCNameRef p_end_hostname)
+void OXTNetworkExecPerformOpenSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, bool p_datagram, bool p_secure, bool p_ssl, OXTNameRef p_end_hostname)
 {
 	if (!ctxt . EnsureNetworkAccessIsAllowed())
 		return;
@@ -576,37 +576,37 @@ void MCNetworkExecPerformOpenSocket(MCExecContext& ctxt, MCNameRef p_name, MCNam
 	}
 
 	// MW-2012-10-26: [[ Bug 10062 ]] Make sure we clear the result.
-	MCScriptResultClear();
+	OXTScriptResultClear();
     
     // MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
-	MCSocket *s = MCS_open_socket(p_name, p_from_address, p_datagram, ctxt . GetObject(), p_message, p_secure, p_ssl, kMCEmptyString, p_end_hostname);
+	OXTSocket *s = OXTS_open_socket(p_name, p_from_address, p_datagram, ctxt . GetObject(), p_message, p_secure, p_ssl, kOXTEmptyString, p_end_hostname);
 	if (s != NULL)
-        MCSocketsAppendToSocketList(s);
+        OXTSocketsAppendToSocketList(s);
 }
 
-void MCNetworkExecOpenSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname)
+void OXTNetworkExecOpenSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname)
 {
-	MCNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, false, false, false, p_end_hostname);
+	OXTNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, false, false, false, p_end_hostname);
 }
 
-void MCNetworkExecOpenSecureSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname, bool p_with_verification)
+void OXTNetworkExecOpenSecureSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname, bool p_with_verification)
 {
-	MCNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, false, true, p_with_verification, p_end_hostname);
+	OXTNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, false, true, p_with_verification, p_end_hostname);
 }
 
-void MCNetworkExecOpenDatagramSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname)
+void OXTNetworkExecOpenDatagramSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname)
 {
-	MCNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, true, false, false, p_end_hostname);
+	OXTNetworkExecPerformOpenSocket(ctxt, p_name, p_from_address, p_message, true, false, false, p_end_hostname);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecCloseSocket(MCExecContext& ctxt, MCNameRef p_socket)
+void OXTNetworkExecCloseSocket(OXTExecContext& ctxt, OXTNameRef p_socket)
 {
 	uindex_t t_index;
 	if (IO_findsocket(p_socket, t_index))	
 	{		
-		MCS_close_socket(MCsockets[t_index]);	
+		OXTS_close_socket(OXTsockets[t_index]);	
 		ctxt . SetTheResultToEmpty();
 	}
 	else
@@ -615,46 +615,46 @@ void MCNetworkExecCloseSocket(MCExecContext& ctxt, MCNameRef p_socket)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecPerformAcceptConnections(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message, bool p_datagram, bool p_secure, bool p_with_verification)
+void OXTNetworkExecPerformAcceptConnections(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message, bool p_datagram, bool p_secure, bool p_with_verification)
 {
 	// MW-2005-01-28: Fix bug 2412 - accept doesn't clear the result.
-	MCScriptResultClear();
-    ctxt . SetItToValue(kMCEmptyData);
+	OXTScriptResultClear();
+    ctxt . SetItToValue(kOXTEmptyData);
     
 	if (!ctxt . EnsureNetworkAccessIsAllowed())
 		return;
 
-	MCSocket *s = MCS_accept(p_port, ctxt . GetObject(), p_message, p_datagram ? True : False, p_secure ? True : False, p_with_verification ? True : False, kMCEmptyString);
+	OXTSocket *s = OXTS_accept(p_port, ctxt . GetObject(), p_message, p_datagram ? True : False, p_secure ? True : False, p_with_verification ? True : False, kOXTEmptyString);
 	if (s != NULL)
     {
-        MCSocketsAppendToSocketList(s);
+        OXTSocketsAppendToSocketList(s);
         ctxt . SetItToValue(s -> name);
     }
 }
 
-void MCNetworkExecAcceptConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message)
+void OXTNetworkExecAcceptConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message)
 {
-	MCNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, false, false, false);
+	OXTNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, false, false, false);
 }
 
-void MCNetworkExecAcceptDatagramConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message)
+void OXTNetworkExecAcceptDatagramConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message)
 {
-	MCNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, true, false, false);
+	OXTNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, true, false, false);
 }
 
-void MCNetworkExecAcceptSecureConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message, bool p_with_verification)
+void OXTNetworkExecAcceptSecureConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message, bool p_with_verification)
 {
-	MCNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, false, true, p_with_verification);
+	OXTNetworkExecPerformAcceptConnections(ctxt, p_port, p_message, false, true, p_with_verification);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecReadFromSocket(MCExecContext& ctxt, MCNameRef p_socket, uint4 p_count, MCStringRef p_sentinel, MCNameRef p_message)
+void OXTNetworkExecReadFromSocket(OXTExecContext& ctxt, OXTNameRef p_socket, uint4 p_count, OXTStringRef p_sentinel, OXTNameRef p_message)
 {
 	uindex_t t_index;
 	if (IO_findsocket(p_socket, t_index))
 	{
-		if (MCsockets[t_index] -> datagram && (p_message == nil || p_message == kMCEmptyName))
+		if (OXTsockets[t_index] -> datagram && (p_message == nil || p_message == kOXTEmptyName))
 		{
 			ctxt . LegacyThrow(EE_READ_NOTVALIDFORDATAGRAM);
 			return;
@@ -663,66 +663,66 @@ void MCNetworkExecReadFromSocket(MCExecContext& ctxt, MCNameRef p_socket, uint4 
 		// MW-2012-10-26: [[ Bug 10062 ]] Make sure we clear the result.
 		ctxt . SetTheResultToEmpty();
 
-        MCDataRef t_data;
+        OXTDataRef t_data;
 		if (p_sentinel != nil)
         {
-            MCAutoMallocPointer<char> t_sentinel;
-            /* UNCHECKED */ MCStringConvertToCString(p_sentinel, &t_sentinel);
-            t_data = MCS_read_socket(MCsockets[t_index], ctxt, p_count, *t_sentinel, p_message);
+            OXTAutoMallocPointer<char> t_sentinel;
+            /* UNCHECKED */ OXTStringConvertToCString(p_sentinel, &t_sentinel);
+            t_data = OXTS_read_socket(OXTsockets[t_index], ctxt, p_count, *t_sentinel, p_message);
         }
 		else
-			t_data = MCS_read_socket(MCsockets[t_index], ctxt, p_count, nil, p_message);
+			t_data = OXTS_read_socket(OXTsockets[t_index], ctxt, p_count, nil, p_message);
 
 		if (p_message == NULL)
 		{
-            // PM-2015-01-20: [[ Bug 14409 ]] Prevent a crash if MCS_read_socket fails
+            // PM-2015-01-20: [[ Bug 14409 ]] Prevent a crash if OXTS_read_socket fails
             if (t_data == nil)
-                ctxt . SetItToValue(kMCEmptyData);
+                ctxt . SetItToValue(kOXTEmptyData);
             else
                 ctxt . SetItToValue(t_data);
 		}
         
-        MCValueRelease(t_data);
+        OXTValueRelease(t_data);
         
 	}
 	else
 		ctxt . SetTheResultToStaticCString("socket is not open");
 }
 
-void MCNetworkExecReadFromSocketFor(MCExecContext& ctxt, MCNameRef p_socket, uint4 p_count, int p_unit_type, MCNameRef p_message)
+void OXTNetworkExecReadFromSocketFor(OXTExecContext& ctxt, OXTNameRef p_socket, uint4 p_count, int p_unit_type, OXTNameRef p_message)
 {
-	MCAutoStringRef t_until;
+	OXTAutoStringRef t_until;
 	switch (p_unit_type)
 	{
 	case FU_ITEM:
-		MCStringCreateWithCString(",", &t_until);
+		OXTStringCreateWithCString(",", &t_until);
 		break;
 	case FU_LINE:
-		MCStringCreateWithCString("\n", &t_until);
+		OXTStringCreateWithCString("\n", &t_until);
 		break;
 	case FU_WORD:
-		MCStringCreateWithCString(" ", &t_until);
+		OXTStringCreateWithCString(" ", &t_until);
 		break;
 	default:
 		break;
 	}
-	MCNetworkExecReadFromSocket(ctxt, p_socket, p_count, *t_until, p_message);
+	OXTNetworkExecReadFromSocket(ctxt, p_socket, p_count, *t_until, p_message);
 }
 
-void MCNetworkExecReadFromSocketUntil(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef p_sentinel, MCNameRef p_message)
+void OXTNetworkExecReadFromSocketUntil(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef p_sentinel, OXTNameRef p_message)
 {
-	MCNetworkExecReadFromSocket(ctxt, p_socket, 0, p_sentinel, p_message);
+	OXTNetworkExecReadFromSocket(ctxt, p_socket, 0, p_sentinel, p_message);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecWriteToSocket(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef p_data, MCNameRef p_message)
+void OXTNetworkExecWriteToSocket(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef p_data, OXTNameRef p_message)
 {
 	uindex_t t_index;
 	if (IO_findsocket(p_socket, t_index))
 	{
 		ctxt . SetTheResultToEmpty();
-		MCS_write_socket(p_data, MCsockets[t_index], ctxt . GetObject(), p_message);
+		OXTS_write_socket(p_data, OXTsockets[t_index], ctxt . GetObject(), p_message);
 	}
 	else
 		ctxt . SetTheResultToStaticCString("socket is not open");
@@ -730,76 +730,76 @@ void MCNetworkExecWriteToSocket(MCExecContext& ctxt, MCNameRef p_socket, MCStrin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCValueRef p_value, int p_where, MCUrlChunkPtr p_chunk)
+void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef p_value, int p_where, OXTUrlChunkPtr p_chunk)
 {
-	MCAutoValueRef t_new_value;
+	OXTAutoValueRef t_new_value;
 	if (p_chunk . chunk == CT_UNDEFINED)
 	{
 		if (p_where == PT_INTO)
 			t_new_value = p_value;
 		else
 		{
-			MCAutoValueRef t_old_data;
-			/* UNCHECKED */ MCU_geturl(ctxt, p_chunk.url, &t_old_data);
+			OXTAutoValueRef t_old_data;
+			/* UNCHECKED */ OXTU_geturl(ctxt, p_chunk.url, &t_old_data);
             
-            if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString
-                && MCValueGetTypeCode(*t_old_data) == kMCValueTypeCodeString)
+            if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString
+                && OXTValueGetTypeCode(*t_old_data) == kOXTValueTypeCodeString)
             {
                 // Both old and new are strings
                 if (p_where == PT_AFTER)
-                    MCStringCreateWithStrings((MCStringRef&)&t_new_value, (MCStringRef)*t_old_data, (MCStringRef)p_value);
+                    OXTStringCreateWithStrings((OXTStringRef&)&t_new_value, (OXTStringRef)*t_old_data, (OXTStringRef)p_value);
                 else
-                    MCStringCreateWithStrings((MCStringRef&)&t_new_value, (MCStringRef)p_value, (MCStringRef)*t_old_data);
+                    OXTStringCreateWithStrings((OXTStringRef&)&t_new_value, (OXTStringRef)p_value, (OXTStringRef)*t_old_data);
             }
             else
             {
                 // Not strings, treat as data
-                MCAutoDataRef t_old, t_value;
+                OXTAutoDataRef t_old, t_value;
                 
                 /* UNCHECKED */ ctxt.ConvertToData(*t_old_data, &t_old);
                 /* UNCHECKED */ ctxt.ConvertToData(p_value, &t_value);
                 
                 if (p_where == PT_AFTER)
-                    MCDataCreateWithData((MCDataRef&)&t_new_value, *t_old, *t_value);
+                    OXTDataCreateWithData((OXTDataRef&)&t_new_value, *t_old, *t_value);
                 else
-                    MCDataCreateWithData((MCDataRef&)&t_new_value, *t_value, *t_old);
+                    OXTDataCreateWithData((OXTDataRef&)&t_new_value, *t_value, *t_old);
             }
 		}
 	}
 	else
 	{
-        MCAutoStringRef t_value;
+        OXTAutoStringRef t_value;
         /* UNCHECKED */ ctxt . ConvertToString(p_value, &t_value);
         
-        MCStringRef t_string;
-        MCRange t_range;
-        /* UNCHECKED */ MCStringMutableCopy((MCStringRef)p_chunk . mark . text, t_string);
+        OXTStringRef t_string;
+        OXTRange t_range;
+        /* UNCHECKED */ OXTStringMutableCopy((OXTStringRef)p_chunk . mark . text, t_string);
 
         // SN-2015-05-19: [[ Bug 15368 ]] Insert the new string at the right
         //  position: might be after or before the chunk, not only into it.
         if (p_where == PT_INTO)
-            t_range = MCRangeMakeMinMax(p_chunk . mark . start, p_chunk . mark . finish);
+            t_range = OXTRangeMakeMinMax(p_chunk . mark . start, p_chunk . mark . finish);
         else if (p_where == PT_BEFORE)
-            t_range = MCRangeMake(p_chunk . mark . start, 0);
+            t_range = OXTRangeMake(p_chunk . mark . start, 0);
         else // p_where == PT_AFTER
-            t_range = MCRangeMake(p_chunk . mark . finish, 0);
+            t_range = OXTRangeMake(p_chunk . mark . finish, 0);
 
-        /* UNCHECKED */ MCStringReplace(t_string, t_range, *t_value);
-		/* UNCHECKED */ MCStringCopyAndRelease(t_string, (MCStringRef&)&t_new_value);
+        /* UNCHECKED */ OXTStringReplace(t_string, t_range, *t_value);
+		/* UNCHECKED */ OXTStringCopyAndRelease(t_string, (OXTStringRef&)&t_new_value);
 	}
 	
 	//ctxt.SetTheResultToValue(*t_new_value);
     ctxt.SetTheResultToEmpty();
 
-	/* UNCHECKED */ MCU_puturl(ctxt, p_chunk.url, *t_new_value);
+	/* UNCHECKED */ OXTU_puturl(ctxt, p_chunk.url, *t_new_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_result, MCValueRef p_url_result)
+void OXTNetworkExecReturnValueAndUrlResult(OXTExecContext& ctxt, OXTValueRef p_result, OXTValueRef p_url_result)
 {
 	ctxt . SetTheResultToValue(p_result);
-	if (MCUrlResultSet(p_url_result))
+	if (OXTUrlResultSet(p_url_result))
 		return;
 	
 	ctxt . Throw();
@@ -807,109 +807,109 @@ void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_resu
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkGetUrlResponse(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetUrlResponse(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	// MW-2008-08-12: Add access to what the last URL gave
 	//   this is set by libURL after doing DELETE, POST, PUT or GET type queries.
-    ctxt.ConvertToString(MCUrlResultGet(), r_value);
+    ctxt.ConvertToString(OXTUrlResultGet(), r_value);
 }
 
-void MCNetworkGetFtpProxy(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetFtpProxy(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	
-	if (MCStringIsEmpty(s_ftp_proxy . host))
+	if (OXTStringIsEmpty(s_ftp_proxy . host))
 	{
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	else
 	{
-		if (MCStringFormat(r_value, "%@:%d", s_ftp_proxy . host, s_ftp_proxy . port))
+		if (OXTStringFormat(r_value, "%@:%d", s_ftp_proxy . host, s_ftp_proxy . port))
 			return;
 	}
 
 	ctxt . Throw();
 }
 
-void MCNetworkSetFtpProxy(MCExecContext& ctxt, MCStringRef p_value)
+void OXTNetworkSetFtpProxy(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 	
-	MCAutoStringRef t_host, t_port;
-	/* UNCHECKED */ MCStringDivideAtChar(p_value, ':', kMCCompareExact, &t_host, &t_port);
+	OXTAutoStringRef t_host, t_port;
+	/* UNCHECKED */ OXTStringDivideAtChar(p_value, ':', kOXTCompareExact, &t_host, &t_port);
 	if (*t_port != nil)
-		/* UNCHECKED */ MCStringToUInt16(*t_port, s_ftp_proxy . port);
+		/* UNCHECKED */ OXTStringToUInt16(*t_port, s_ftp_proxy . port);
 	else
 		s_ftp_proxy . port = 80;
-	MCValueAssign(s_ftp_proxy . host, *t_host);
+	OXTValueAssign(s_ftp_proxy . host, *t_host);
 		
 }
 
-void MCNetworkGetHttpProxy(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetHttpProxy(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(s_http_proxy);
+	r_value = OXTValueRetain(s_http_proxy);
 }
 
-void MCNetworkSetHttpProxy(MCExecContext& ctxt, MCStringRef p_value)
+void OXTNetworkSetHttpProxy(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCValueAssign(s_http_proxy, p_value);
+	OXTValueAssign(s_http_proxy, p_value);
 }
 
-void MCNetworkGetHttpHeaders(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetHttpHeaders(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCNetworkConnectionSettings() . http_headers);
+	r_value = OXTValueRetain(OXTNetworkConnectionSettings() . http_headers);
 }
 
-void MCNetworkSetHttpHeaders(MCExecContext& ctxt, MCStringRef p_value)
+void OXTNetworkSetHttpHeaders(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCNetworkChangeHttpHeaders(p_value);
+	OXTNetworkChangeHttpHeaders(p_value);
 }
 
-void MCNetworkGetSocketTimeout(MCExecContext& ctxt, double& r_value)
+void OXTNetworkGetSocketTimeout(OXTExecContext& ctxt, double& r_value)
 {
-	r_value = MCNetworkConnectionSettings() . socket_timeout * 1000;
+	r_value = OXTNetworkConnectionSettings() . socket_timeout * 1000;
 }
 
-void MCNetworkSetSocketTimeout(MCExecContext& ctxt, double p_value)
+void OXTNetworkSetSocketTimeout(OXTExecContext& ctxt, double p_value)
 {
 	// (milliseconds here, and seconds there)
-	MCNetworkChangeSocketTimeout(p_value < 1.0 ? 0.001 : p_value / 1000.0);
+	OXTNetworkChangeSocketTimeout(p_value < 1.0 ? 0.001 : p_value / 1000.0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetDefaultNetworkInterface(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, r_value))
+	if (OXTStringCreateWithCString(OXTNetworkConnectionSettings() . default_interface, r_value))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_value)
+void OXTNetworkSetDefaultNetworkInterface(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	if (MCStringGetLength(p_value) == 0)
-		MCNetworkTakeDefaultInterface(nil);
+	if (OXTStringGetLength(p_value) == 0)
+		OXTNetworkTakeDefaultInterface(nil);
 	else
 	{
 		regexp *t_net_int_regex;
-		t_net_int_regex = MCR_compile(MCSTR("\\b(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\b"), true /* casesensitive */);
+		t_net_int_regex = OXTR_compile(OXTSTR("\\b(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\b"), true /* casesensitive */);
 		int t_net_int_valid;
-		t_net_int_valid = MCR_exec(t_net_int_regex, p_value, MCRangeMake(0, MCStringGetLength(p_value)));
+		t_net_int_valid = OXTR_exec(t_net_int_regex, p_value, OXTRangeMake(0, OXTStringGetLength(p_value)));
 		delete t_net_int_regex;
 		if (t_net_int_valid != 0)
 		{
             char* t_value;
-            /* UNCHECKED */ MCStringConvertToCString(p_value, t_value);
-			MCNetworkTakeDefaultInterface(t_value);
+            /* UNCHECKED */ OXTStringConvertToCString(p_value, t_value);
+			OXTNetworkTakeDefaultInterface(t_value);
 		}
 		else
 			ctxt . LegacyThrow(EE_PROPERTY_BADNETWORKINTERFACE);
 	}
 }
 
-void MCNetworkGetNetworkInterfaces(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTNetworkGetNetworkInterfaces(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCS_getnetworkinterfaces(r_value))
+	if (OXTS_getnetworkinterfaces(r_value))
 		return;
 
 	ctxt . Throw();
@@ -917,73 +917,73 @@ void MCNetworkGetNetworkInterfaces(MCExecContext& ctxt, MCStringRef& r_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkGetAllowDatagramBroadcasts(MCExecContext& ctxt, bool& r_value)
+void OXTNetworkGetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCNetworkConnectionSettings() . allow_datagram_broadcasts;
+	r_value = OXTNetworkConnectionSettings() . allow_datagram_broadcasts;
 }
 
-void MCNetworkSetAllowDatagramBroadcasts(MCExecContext& ctxt, bool p_value)
+void OXTNetworkSetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool p_value)
 {
-	MCNetworkChangeAllowDatagramBroadcasts(p_value);
+	OXTNetworkChangeAllowDatagramBroadcasts(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkExecSetUrl(MCExecContext& ctxt, MCValueRef p_value, MCStringRef p_url)
+void OXTNetworkExecSetUrl(OXTExecContext& ctxt, OXTValueRef p_value, OXTStringRef p_url)
 {
-    MCU_puturl(ctxt, p_url, p_value);
+    OXTU_puturl(ctxt, p_url, p_value);
 }
 
-void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCValueRef p_value, int p_where, MCStringRef p_url)
+void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef p_value, int p_where, OXTStringRef p_url)
 {
     if (p_where == PT_INTO)
-        MCNetworkExecSetUrl(ctxt, p_value, p_url);
+        OXTNetworkExecSetUrl(ctxt, p_value, p_url);
     else
     {
-        MCAutoValueRef t_old_data;
-        /* UNCHECKED */ MCU_geturl(ctxt, p_url, &t_old_data);
+        OXTAutoValueRef t_old_data;
+        /* UNCHECKED */ OXTU_geturl(ctxt, p_url, &t_old_data);
         
-        if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString
-            && MCValueGetTypeCode(*t_old_data) == kMCValueTypeCodeString)
+        if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString
+            && OXTValueGetTypeCode(*t_old_data) == kOXTValueTypeCodeString)
         {
-            MCAutoStringRef t_new_value;
+            OXTAutoStringRef t_new_value;
             
             // Both old and new are strings
             if (p_where == PT_AFTER)
-                MCStringCreateWithStrings(&t_new_value, (MCStringRef)*t_old_data, (MCStringRef)p_value);
+                OXTStringCreateWithStrings(&t_new_value, (OXTStringRef)*t_old_data, (OXTStringRef)p_value);
             else
-                MCStringCreateWithStrings(&t_new_value, (MCStringRef)p_value, (MCStringRef)*t_old_data);
+                OXTStringCreateWithStrings(&t_new_value, (OXTStringRef)p_value, (OXTStringRef)*t_old_data);
             
-            MCNetworkExecSetUrl(ctxt, *t_new_value, p_url);
+            OXTNetworkExecSetUrl(ctxt, *t_new_value, p_url);
         }
         else
         {
             // Not strings, treat as data
-            MCDataRef t_old, t_new;
-            MCAutoDataRef t_value, t_new_value;
+            OXTDataRef t_old, t_new;
+            OXTAutoDataRef t_value, t_new_value;
             
             /* UNCHECKED */ ctxt.ConvertToData(*t_old_data, t_old);
             /* UNCHECKED */ ctxt.ConvertToData(p_value, &t_value);
             
-            /* UNCHECKED */ MCDataMutableCopyAndRelease(t_old, t_new);
+            /* UNCHECKED */ OXTDataMutableCopyAndRelease(t_old, t_new);
             if (p_where == PT_AFTER)
-            /* UNCHECKED */ MCDataAppend(t_new, *t_value);
+            /* UNCHECKED */ OXTDataAppend(t_new, *t_value);
             else
-            /* UNCHECKED */ MCDataPrepend(t_new, *t_value);
+            /* UNCHECKED */ OXTDataPrepend(t_new, *t_value);
             
-            /* UNCHECKED */ MCDataCopyAndRelease(t_new, &t_new_value);
+            /* UNCHECKED */ OXTDataCopyAndRelease(t_new, &t_new_value);
             
-            MCNetworkExecSetUrl(ctxt, *t_new_value, p_url);
+            OXTNetworkExecSetUrl(ctxt, *t_new_value, p_url);
         }
     }
 }
 
-void MCNetworkMarkUrl(MCExecContext& ctxt, MCStringRef p_url, MCMarkedText& r_mark)
+void OXTNetworkMarkUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTMarkedText& r_mark)
 {
-    MCAutoValueRef t_data;
+    OXTAutoValueRef t_data;
 
-    MCU_geturl(ctxt, p_url, &t_data);
-    /* UNCHECKED */ ctxt . ConvertToString(*t_data, (MCStringRef &)r_mark . text);
+    OXTU_geturl(ctxt, p_url, &t_data);
+    /* UNCHECKED */ ctxt . ConvertToString(*t_data, (OXTStringRef &)r_mark . text);
     
     r_mark . start = 0;
     r_mark . finish = MAXUINT4;
@@ -992,34 +992,34 @@ void MCNetworkMarkUrl(MCExecContext& ctxt, MCStringRef p_url, MCMarkedText& r_ma
 ////////////////////////////////////////////////////////////////////////////////
 
 // (util.h)
-void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
+void OXTU_geturl(OXTExecContext& ctxt, OXTStringRef p_url, OXTValueRef &r_output)
 // SJT-2014-09-10: [[ URLMessages ]] Send "getURL" messages on all platforms.
 {
-	MCAutoStringRef t_filename;
-	if (MCStringGetLength(p_url) > 5 && MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCCompareCaseless))
+	OXTAutoStringRef t_filename;
+	if (OXTStringGetLength(p_url) > 5 && OXTStringBeginsWithCString(p_url, (const char_t*)"file:", kOXTCompareCaseless))
 	{
-		MCStringCopySubstring(p_url, MCRangeMakeMinMax(5, MCStringGetLength(p_url)), &t_filename);
-		MCS_loadtextfile(*t_filename, (MCStringRef&)r_output);
+		OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(5, OXTStringGetLength(p_url)), &t_filename);
+		OXTS_loadtextfile(*t_filename, (OXTStringRef&)r_output);
 	}
-	else if (MCStringGetLength(p_url) > 8 && MCStringBeginsWithCString(p_url, (const char_t*)"binfile:", kMCCompareCaseless))
+	else if (OXTStringGetLength(p_url) > 8 && OXTStringBeginsWithCString(p_url, (const char_t*)"binfile:", kOXTCompareCaseless))
 	{
-		MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_filename);
-		MCS_loadbinaryfile(*t_filename, (MCDataRef&)r_output);
+		OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(8, OXTStringGetLength(p_url)), &t_filename);
+		OXTS_loadbinaryfile(*t_filename, (OXTDataRef&)r_output);
 	}
-	else if (MCStringGetLength(p_url) > 8 && MCStringBeginsWithCString(p_url, (const char_t*)"resfile:", kMCCompareCaseless))
+	else if (OXTStringGetLength(p_url) > 8 && OXTStringBeginsWithCString(p_url, (const char_t*)"resfile:", kOXTCompareCaseless))
 	{
-		MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_filename);
-		MCS_loadresfile(*t_filename, (MCStringRef&)r_output);
+		OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(8, OXTStringGetLength(p_url)), &t_filename);
+		OXTS_loadresfile(*t_filename, (OXTStringRef&)r_output);
 	}
-	else if (MCU_couldbeurl(p_url))
+	else if (OXTU_couldbeurl(p_url))
 	{
 		// Send a "getURL" message
-		MCParameter p1;
+		OXTParameter p1;
 		p1 . setvalueref_argument(p_url);
 		Exec_stat t_stat;
 		{
-			MCMessagesUnlocked t_unlocked;
-			t_stat = ctxt . GetObject() -> message(MCM_get_url, &p1, True, True);
+			OXTMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(OXTM_get_url, &p1, True, True);
 		}
 
 		switch (t_stat) 
@@ -1028,7 +1028,7 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 		case ES_PASS:
 			// Either there was no message handler, or the handler passed the message,
 			// so process the URL in the engine.
-			MCS_geturl(ctxt . GetObject(), p_url);
+			OXTS_geturl(ctxt . GetObject(), p_url);
 			break;
 
 		case ES_ERROR:
@@ -1039,71 +1039,71 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 			break;
 		}
 
-		MCUrlResultCopy((MCValueRef&)r_output);
+		OXTUrlResultCopy((OXTValueRef&)r_output);
 	}
 	else
 	{
 		// MM-2014-08-12: [[ Bug 2902 ]] Make sure we set the result accordingly if the URL is invalid.
-		MCAutoStringRef t_err;
-		MCStringFormat(&t_err, "invalid URL: %@", p_url);
-		MCScriptResultSetValue(*t_err);
+		OXTAutoStringRef t_err;
+		OXTStringFormat(&t_err, "invalid URL: %@", p_url);
+		OXTScriptResultSetValue(*t_err);
 	}
 
 	if (r_output == nil)
-		r_output = MCValueRetain(kMCEmptyString);
+		r_output = OXTValueRetain(kOXTEmptyString);
 }
 
 // (util.h)
-bool MCU_fetchurl(MCStringRef p_url, MCDataRef& r_data)
+bool OXTU_fetchurl(OXTStringRef p_url, OXTDataRef& r_data)
 {
-	MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
-	MCAutoValueRef t_data;
-	MCU_geturl(ctxt, p_url, &t_data);
-	if (ctxt.HasError() || MCValueIsEmpty(*t_data))
+	OXTExecContext ctxt(OXTDefaultStackGet(), nil, nil);
+	OXTAutoValueRef t_data;
+	OXTU_geturl(ctxt, p_url, &t_data);
+	if (ctxt.HasError() || OXTValueIsEmpty(*t_data))
 		return false;
 	return ctxt . ConvertToData(*t_data, r_data);
 }
 
-void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)
+void OXTU_puturl(OXTExecContext &ctxt, OXTStringRef p_url, OXTValueRef p_data)
 // SJT-2014-09-10: [[ URLMessages ]] Send "putURL" messages on all platforms.
 {
-	if (MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCCompareCaseless))
+	if (OXTStringBeginsWithCString(p_url, (const char_t*)"file:", kOXTCompareCaseless))
 	{
-		MCAutoStringRef t_path, t_data;
+		OXTAutoStringRef t_path, t_data;
 		/* UNCHECKED */ ctxt . ConvertToString(p_data, &t_data);
-		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(5, MCStringGetLength(p_url)), &t_path);
-		MCS_savetextfile(*t_path, *t_data);
+		/* UNCHECKED */ OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(5, OXTStringGetLength(p_url)), &t_path);
+		OXTS_savetextfile(*t_path, *t_data);
 	}
-	else if (MCStringBeginsWithCString(p_url, (const char_t*)"binfile:", kMCCompareCaseless))
+	else if (OXTStringBeginsWithCString(p_url, (const char_t*)"binfile:", kOXTCompareCaseless))
 	{
-		MCAutoStringRef t_path;
-		MCAutoDataRef t_data;
-		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_path);
+		OXTAutoStringRef t_path;
+		OXTAutoDataRef t_data;
+		/* UNCHECKED */ OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(8, OXTStringGetLength(p_url)), &t_path);
 		/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
-		MCS_savebinaryfile(*t_path, *t_data);
+		OXTS_savebinaryfile(*t_path, *t_data);
 	}
-	else if (MCStringBeginsWithCString(p_url, (const char_t*)"resfile:", kMCCompareCaseless))
+	else if (OXTStringBeginsWithCString(p_url, (const char_t*)"resfile:", kOXTCompareCaseless))
 	{
-		MCAutoStringRef t_path;
-		MCAutoDataRef t_data;
-		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_path);
+		OXTAutoStringRef t_path;
+		OXTAutoDataRef t_data;
+		/* UNCHECKED */ OXTStringCopySubstring(p_url, OXTRangeMakeMinMax(8, OXTStringGetLength(p_url)), &t_path);
 		/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
-		MCS_saveresfile(*t_path, *t_data);
+		OXTS_saveresfile(*t_path, *t_data);
 	}
-	else if (MCU_couldbeurl(p_url))
+	else if (OXTU_couldbeurl(p_url))
 	{
-		MCAutoDataRef t_data;
+		OXTAutoDataRef t_data;
 
 		// Send "putURL" message
-		MCParameter p1;
+		OXTParameter p1;
 		p1 . setvalueref_argument(p_data);
-		MCParameter p2;
+		OXTParameter p2;
 		p2 . setvalueref_argument(p_url);
 		p1.setnext(&p2);
 		Exec_stat t_stat;
 		{
-			MCMessagesUnlocked t_unlocked;
-			t_stat = ctxt . GetObject() -> message(MCM_put_url, &p1, False, True);
+			OXTMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(OXTM_put_url, &p1, False, True);
 		}
 
 		switch (t_stat)
@@ -1113,7 +1113,7 @@ void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)
 			// Either there was no message handler, or the handler passed the message,
 			// so process the URL in the engine.
 			/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
-			MCS_putintourl(ctxt.GetObject(), *t_data, p_url);
+			OXTS_putintourl(ctxt.GetObject(), *t_data, p_url);
 			break;
 
 		case ES_ERROR:
@@ -1126,8 +1126,8 @@ void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)
 	}
 	else
 	{
-		MCAutoStringRef t_err;
-		MCStringFormat(&t_err, "invalid URL: %@", p_url);
-		MCScriptResultSetValue(*t_err);
+		OXTAutoStringRef t_err;
+		OXTStringFormat(&t_err, "invalid URL: %@", p_url);
+		OXTScriptResultSetValue(*t_err);
 	}
 }

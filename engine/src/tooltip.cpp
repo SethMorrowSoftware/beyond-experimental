@@ -43,7 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 
 // The tooltip's color, where the system's theme gives none
-#define TOOLTIP_BACKGROUND_COLOR MCSTR("255,255,207")
+#define TOOLTIP_BACKGROUND_COLOR OXTSTR("255,255,207")
 
 // Its font, where the theme has none for it
 #ifdef _WINDOWS
@@ -57,54 +57,54 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // How long it shows, in milliseconds
 #define TOOLTIP_DURATION 5000
 
-MCTooltip::MCTooltip()
+OXTTooltip::OXTTooltip()
 {
 	setname_cstring("Tool Tip");
-	tip = MCValueRetain(kMCEmptyString);
+	tip = OXTValueRetain(kOXTEmptyString);
 	state |= CS_NO_MESSAGES;
 	card = NULL;
-	cards = MCTemplatesGetCard()->clone(False, False);
+	cards = OXTTemplatesGetCard()->clone(False, False);
 	cards->setparent(this);
 	cards->setstate(True, CS_NO_MESSAGES);
 
 	m_font = nil;
 }
 
-MCTooltip::~MCTooltip()
+OXTTooltip::~OXTTooltip()
 {}
 
-void MCTooltip::close(void)
+void OXTTooltip::close(void)
 {
-	MCStack::close();
+	OXTStack::close();
 }
 
-void MCTooltip::timer(MCNameRef mptr, MCParameter *params)
+void OXTTooltip::timer(OXTNameRef mptr, OXTParameter *params)
 {
 #ifndef _MOBILE
-	if (MCNameIsEqualToCaseless(mptr, MCM_internal))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_internal))
 		opentip();
 	else
 		close();
 #endif
 }
 
-void MCTooltip::mousemove(int2 x, int2 y, MCCard *c)
+void OXTTooltip::mousemove(int2 x, int2 y, OXTCard *c)
 {
-	MCscreen->cancelmessageobject(this, NULL);
+	OXTscreen->cancelmessageobject(this, NULL);
 	mx = x;
 	my = y;
 	card = c;
-	if (!MCStringIsEmpty(tip))
+	if (!OXTStringIsEmpty(tip))
     {
 		if (opened)
-			MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
+			OXTscreen->addtimer(this, OXTM_internal2, TOOLTIP_DURATION);
 		else
-			if (!(state & CS_NO_FOCUS) && MCInterfaceRateSettings() . tool_tip_delay != 0)
-				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
+			if (!(state & CS_NO_FOCUS) && OXTInterfaceRateSettings() . tool_tip_delay != 0)
+				OXTscreen->addtimer(this, OXTM_internal, OXTInterfaceRateSettings() . tool_tip_delay);
     }
 }
 
-void MCTooltip::clearmatch(MCCard *c)
+void OXTTooltip::clearmatch(OXTCard *c)
 {
 	if (card != c)
 		return;
@@ -116,131 +116,131 @@ void MCTooltip::clearmatch(MCCard *c)
 }
 
 
-void MCTooltip::cleartip()
+void OXTTooltip::cleartip()
 {
-	if (!MCStringIsEmpty(tip))
+	if (!OXTStringIsEmpty(tip))
 	{
 		state &= ~CS_NO_FOCUS;
 		if (opened && !(state & CS_IGNORE_CLOSE))
 			close();
-		MCscreen->cancelmessageobject(this, NULL);
+		OXTscreen->cancelmessageobject(this, NULL);
 	}
-	MCValueAssign(tip, kMCEmptyString);
+	OXTValueAssign(tip, kOXTEmptyString);
 }
 
-void MCTooltip::settip(MCStringRef p_tip)
+void OXTTooltip::settip(OXTStringRef p_tip)
 {	
-	if (MCStringIsEqualTo(tip, p_tip, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(tip, p_tip, kOXTStringOptionCompareExact))
 		return;
 	
-	if (MCStringIsEmpty(p_tip))
+	if (OXTStringIsEmpty(p_tip))
 	{
 		cleartip();
 		return;
 	}
 	
-	MCValueAssign(tip, p_tip);
+	OXTValueAssign(tip, p_tip);
 	state &= ~CS_NO_FOCUS;
 	if (opened && !(state & CS_IGNORE_CLOSE))
 	{
 		close();
 		opentip();
 	}
-	else if (MCInterfaceRateSettings() . tool_tip_delay != 0)
-		MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
+	else if (OXTInterfaceRateSettings() . tool_tip_delay != 0)
+		OXTscreen->addtimer(this, OXTM_internal, OXTInterfaceRateSettings() . tool_tip_delay);
 }
 
-void MCTooltip::opentip()
+void OXTTooltip::opentip()
 {
     // PM-2015-07-02: [[ Bug 15561 ]] Tooltip should not appear for controls out of the visible window
-    if (MCStringIsEmpty(tip) || card == NULL
-             || !MCU_point_in_rect(card -> getrect(), mx, my))
+    if (OXTStringIsEmpty(tip) || card == NULL
+             || !OXTU_point_in_rect(card -> getrect(), mx, my))
 		return;
 
-	MCStack *sptr = card->getstack();
+	OXTStack *sptr = card->getstack();
 	if (sptr->getmode() != WM_PALETTE && !sptr->getstate(CS_KFOCUSED))
 		return;
 
-	MCRectangle trect;
-	MCU_set_rect(trect, mx, my, kMCTooltipLegacyCursorClearance, kMCTooltipLegacyCursorClearance);
-	trect = MCU_recttoroot(card->getstack(), trect);
+	OXTRectangle trect;
+	OXTU_set_rect(trect, mx, my, kOXTTooltipLegacyCursorClearance, kOXTTooltipLegacyCursorClearance);
+	trect = OXTU_recttoroot(card->getstack(), trect);
 
 	// OXT-Beyond: the tooltip opens below trect (stack2.cpp, WM_TOOLTIP), so
 	// make it reach just below the cursor, not 16 pixels below its hot spot,
 	// where the pointer covered the tooltip's first line (tooltip-placement.h).
 	// Where the platform cannot say how far its cursor reaches, or a scaled
 	// stack's 16 is already further, nothing changes.
-	trect . height = MCTooltipCursorClearance(MCscreen -> getcursorextentbelowhotspot(), trect . height);
+	trect . height = OXTTooltipCursorClearance(OXTscreen -> getcursorextentbelowhotspot(), trect . height);
 
-	parent = MCdispatcher;
+	parent = OXTdispatcher;
 
 	minheight = minwidth = 1;
     
     // Get the colour for the tooltip background
-    MCColor t_bg_color;
-    if (MCPlatformGetControlThemePropColor(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyBackgroundColor, t_bg_color))
+    OXTColor t_bg_color;
+    if (OXTPlatformGetControlThemePropColor(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kOXTPlatformThemePropertyBackgroundColor, t_bg_color))
     {
-        MCExecContext ctxt(this, nil, nil);
-		uint32_t t_pixel = MCColorGetPixel(t_bg_color);
+        OXTExecContext ctxt(this, nil, nil);
+		uint32_t t_pixel = OXTColorGetPixel(t_bg_color);
         SetBackPixel(ctxt, &t_pixel);
     }
     else
         setsprop(P_BACK_COLOR, TOOLTIP_BACKGROUND_COLOR);
 
     // Get the font for the tooltip
-    if (!MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font))
+    if (!OXTPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kOXTPlatformThemePropertyTextFont, m_font))
     {
-        /* UNCHECKED */ MCFontCreate(MCNAME(TOOLTIP_TEXT_FONT), MCFontStyleFromTextStyle(FA_DEFAULT_STYLE), TOOLTIP_TEXT_SIZE, m_font);
+        /* UNCHECKED */ OXTFontCreate(OXTNAME(TOOLTIP_TEXT_FONT), OXTFontStyleFromTextStyle(FA_DEFAULT_STYLE), TOOLTIP_TEXT_SIZE, m_font);
     }
     
 	rect.width = 0;
 
-	if (MCThemeGetCurrent() != NULL)
-		rect . height = MCThemeGetCurrent() -> fetchtooltipstartingheight();
+	if (OXTThemeGetCurrent() != NULL)
+		rect . height = OXTThemeGetCurrent() -> fetchtooltipstartingheight();
 	else
 		rect . height = 0;
 
 	int32_t t_fheight;
-	t_fheight = MCFontGetAscent(m_font) + MCFontGetDescent(m_font);
+	t_fheight = OXTFontGetAscent(m_font) + OXTFontGetDescent(m_font);
 
 	// Split the tooltip into lines in order to measure its bounding box
-	MCAutoArrayRef lines;
-	/* UNCHECKED */ MCStringSplit(tip, MCSTR("\n"), nil, kMCCompareExact, &lines);
-	uindex_t nlines = MCArrayGetCount(*lines);
+	OXTAutoArrayRef lines;
+	/* UNCHECKED */ OXTStringSplit(tip, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
+	uindex_t nlines = OXTArrayGetCount(*lines);
 	for (uindex_t i = 0; i < nlines; i++)
 	{
-		MCStringRef t_line = nil;
-		MCValueRef t_lineval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(*lines, i + 1, t_lineval);
-		t_line = (MCStringRef)t_lineval;
+		OXTStringRef t_line = nil;
+		OXTValueRef t_lineval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(*lines, i + 1, t_lineval);
+		t_line = (OXTStringRef)t_lineval;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        rect.width = MCU_max(MCFontMeasureText(m_font, t_line, getstack() -> getdevicetransform()) + 8, rect.width);
+        rect.width = OXTU_max(OXTFontMeasureText(m_font, t_line, getstack() -> getdevicetransform()) + 8, rect.width);
 		rect.height += t_fheight +3;
 	}
 
 	openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 	state |= CS_NO_FOCUS;
 
-	if (MCThemeGetCurrent() != NULL && window != NULL)
-		MCThemeGetCurrent() -> applythemetotooltipwindow(window, rect);
+	if (OXTThemeGetCurrent() != NULL && window != NULL)
+		OXTThemeGetCurrent() -> applythemetotooltipwindow(window, rect);
 }
 
-void MCTooltip::closetip()
+void OXTTooltip::closetip()
 {
-	MCFontRelease(m_font);
+	OXTFontRelease(m_font);
 	m_font = nil;
 
-	MCscreen->cancelmessageobject(this, NULL);
+	OXTscreen->cancelmessageobject(this, NULL);
 	if (opened)
 		close();
 }
 
 #if defined(__EMSCRIPTEN__)
 // em-theme.cpp: the colour of a tooltip's text in the dark appearance
-bool MCEmscriptenThemeGetTooltipTextColor(MCColor& r_color);
+bool OXTEmscriptenThemeGetTooltipTextColor(OXTColor& r_color);
 #endif
 
-void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
+void OXTTooltip::render(OXTContext *dc, const OXTRectangle &dirty)
 {
 	// IM-2012-05-31 [[ Malte ]] fix linux crashes that can occur when the tooltip text is NULL
 	// (probably shouldn't happen, but there you go)!
@@ -250,16 +250,16 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 	if (!opened)
 		return;
 
-	MCRectangle trect;
-	MCU_set_rect(trect, 0, 0, rect.width, rect.height);
+	OXTRectangle trect;
+	OXTU_set_rect(trect, 0, 0, rect.width, rect.height);
 
 	bool t_themed;
 	t_themed = false;
 
-	if (MCThemeGetCurrent() != NULL &&
-		MCThemeGetCurrent() -> drawtooltipbackground(dc, trect))
+	if (OXTThemeGetCurrent() != NULL &&
+		OXTThemeGetCurrent() -> drawtooltipbackground(dc, trect))
 	{
-		MCThemeGetCurrent() -> settooltiptextcolor(dc);
+		OXTThemeGetCurrent() -> settooltiptextcolor(dc);
 		t_themed = true;
 	}
 	else
@@ -270,94 +270,94 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 		// OXT-Beyond: on the web, in the dark appearance, the background is
 		// dark (em-theme.cpp), so the text is white; in the light
 		// appearance it is black, as before
-		MCColor t_text_color;
-		if (MCEmscriptenThemeGetTooltipTextColor(t_text_color))
+		OXTColor t_text_color;
+		if (OXTEmscriptenThemeGetTooltipTextColor(t_text_color))
 			dc -> setforeground(t_text_color);
 		else
 #endif
-		dc -> setforeground(MCscreen -> black_pixel);
+		dc -> setforeground(OXTscreen -> black_pixel);
 	}
 
 	int32_t t_fheight;
-	t_fheight = MCFontGetAscent(m_font) + MCFontGetDescent(m_font);
+	t_fheight = OXTFontGetAscent(m_font) + OXTFontGetDescent(m_font);
 
 	// Split the tooltip into lines in order to measure its bounding box
 	int t_y = 0;
-	MCAutoArrayRef lines;
-	/* UNCHECKED */ MCStringSplit(tip, MCSTR("\n"), nil, kMCCompareExact, &lines);
-	uindex_t nlines = MCArrayGetCount(*lines);
+	OXTAutoArrayRef lines;
+	/* UNCHECKED */ OXTStringSplit(tip, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
+	uindex_t nlines = OXTArrayGetCount(*lines);
 	for (uindex_t i = 0; i < nlines; i++)
 	{
-		MCStringRef t_line = nil;
-		MCValueRef t_lineval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(*lines, i + 1, t_lineval);
-		t_line = (MCStringRef)t_lineval;
+		OXTStringRef t_line = nil;
+		OXTValueRef t_lineval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(*lines, i + 1, t_lineval);
+		t_line = (OXTStringRef)t_lineval;
         
         drawdirectionaltext(dc, 4, t_y + t_fheight, t_line, m_font);
 
 		t_y += t_fheight + 3;
 	}
 
-	if (!kMCThemeIsAqua && !t_themed)
+	if (!kOXTThemeIsAqua && !t_themed)
 		drawborder(dc, trect, 1);
 }
 
-MCPlatformControlType MCTooltip::getcontroltype()
+OXTPlatformControlType OXTTooltip::getcontroltype()
 {
-    MCPlatformControlType t_type;
-    t_type = MCObject::getcontroltype();
+    OXTPlatformControlType t_type;
+    t_type = OXTObject::getcontroltype();
     
-    if (t_type != kMCPlatformControlTypeGeneric)
+    if (t_type != kOXTPlatformControlTypeGeneric)
         return t_type;
     else
-        return kMCPlatformControlTypeTooltip;
+        return kOXTPlatformControlTypeTooltip;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCTooltip *s_tooltip = nil;
+static OXTTooltip *s_tooltip = nil;
 
-void MCTooltipInitialize(void)
+void OXTTooltipInitialize(void)
 {
-	s_tooltip = new (nothrow) MCTooltip;
+	s_tooltip = new (nothrow) OXTTooltip;
 	if (s_tooltip != nil)
-		MCdispatcher -> add_transient_stack(s_tooltip);
+		OXTdispatcher -> add_transient_stack(s_tooltip);
 }
 
-void MCTooltipFinalize(void)
+void OXTTooltipFinalize(void)
 {
 	if (s_tooltip == nil)
 		return;
-	MCdispatcher -> remove_transient_stack(s_tooltip);
+	OXTdispatcher -> remove_transient_stack(s_tooltip);
 	delete s_tooltip;
 	s_tooltip = nil;
 }
 
-void MCTooltipSetText(MCStringRef p_text)
+void OXTTooltipSetText(OXTStringRef p_text)
 {
 	if (s_tooltip != nil)
 		s_tooltip -> settip(p_text);
 }
 
-void MCTooltipClear(void)
+void OXTTooltipClear(void)
 {
 	if (s_tooltip != nil)
 		s_tooltip -> cleartip();
 }
 
-void MCTooltipClose(void)
+void OXTTooltipClose(void)
 {
 	if (s_tooltip != nil)
 		s_tooltip -> closetip();
 }
 
-void MCTooltipPointerMoved(int2 p_x, int2 p_y, MCCard *p_card)
+void OXTTooltipPointerMoved(int2 p_x, int2 p_y, OXTCard *p_card)
 {
 	if (s_tooltip != nil)
 		s_tooltip -> mousemove(p_x, p_y, p_card);
 }
 
-void MCTooltipForgetCard(MCCard *p_card)
+void OXTTooltipForgetCard(OXTCard *p_card)
 {
 	if (s_tooltip != nil)
 		s_tooltip -> clearmatch(p_card);

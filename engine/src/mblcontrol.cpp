@@ -42,13 +42,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCNativeControl::kProperties[] =
+OXTPropertyInfo OXTNativeControl::kProperties[] =
 {
-    DEFINE_RW_CTRL_PROPERTY(P_NAME, OptionalString, MCNativeControl, Name)
-    DEFINE_RO_CTRL_PROPERTY(P_ID, UInt32, MCNativeControl, Id)
+    DEFINE_RW_CTRL_PROPERTY(P_NAME, OptionalString, OXTNativeControl, Name)
+    DEFINE_RO_CTRL_PROPERTY(P_ID, UInt32, OXTNativeControl, Id)
 };
 
-MCObjectPropertyTable MCNativeControl::kPropertyTable =
+OXTObjectPropertyTable OXTNativeControl::kPropertyTable =
 {
 	nil,
 	sizeof(kProperties) / sizeof(kProperties[0]),
@@ -56,14 +56,14 @@ MCObjectPropertyTable MCNativeControl::kPropertyTable =
 	nil,
 };
 
-MCNativeControlActionInfo MCNativeControl::kActions[] =
+OXTNativeControlActionInfo OXTNativeControl::kActions[] =
 {
 };
 
-MCNativeControlActionTable MCNativeControl::kActionTable =
+OXTNativeControlActionTable OXTNativeControl::kActionTable =
 {
 /*
-	&MCNativeControl::kActionTable,
+	&OXTNativeControl::kActionTable,
 	sizeof(kActions) / sizeof(kActions[0]),
 	&kActions[0],
  */
@@ -74,22 +74,22 @@ MCNativeControlActionTable MCNativeControl::kActionTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCNativeControl *s_native_controls = nil;
+static OXTNativeControl *s_native_controls = nil;
 static uint32_t s_last_native_control_id = 0;
 
-static MCNativeControl *s_native_control_target = nil;
+static OXTNativeControl *s_native_control_target = nil;
 
 // MM-2012-02-22: Added module initialisation and clean up so static variables are managed correctly on Android
-void MCNativeControlInitialize(void)
+void OXTNativeControlInitialize(void)
 {
     s_native_controls = nil;
     s_last_native_control_id = 0;
     s_native_control_target = nil;
 }
 
-void MCNativeControlFinalize(void)
+void OXTNativeControlFinalize(void)
 {
-    MCNativeControl::Finalize();
+    OXTNativeControl::Finalize();
     s_native_controls = nil;
     s_last_native_control_id = 0;
     s_native_control_target = nil;
@@ -98,27 +98,27 @@ void MCNativeControlFinalize(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCNativeControl::MCNativeControl(void) :
+OXTNativeControl::OXTNativeControl(void) :
   m_references(1),
   m_id(++s_last_native_control_id),
-  m_name(MCValueRetain(kMCEmptyString)),
+  m_name(OXTValueRetain(kOXTEmptyString)),
   m_object(nil),
   m_next(nil),
   m_deleted(false)
 {
 }
 
-MCNativeControl::~MCNativeControl(void)
+OXTNativeControl::~OXTNativeControl(void)
 {
-	if (!MCStringIsEmpty(m_name))
+	if (!OXTStringIsEmpty(m_name))
 	{
-		MCValueRelease(m_name);
+		OXTValueRelease(m_name);
 	}
     
 	if (s_native_controls == this)
 		s_native_controls = m_next;
 	else
-		for(MCNativeControl *t_previous = s_native_controls; t_previous != nil; t_previous = t_previous -> m_next)
+		for(OXTNativeControl *t_previous = s_native_controls; t_previous != nil; t_previous = t_previous -> m_next)
 			if (t_previous -> m_next == this)
 			{
 				t_previous -> m_next = m_next;
@@ -126,12 +126,12 @@ MCNativeControl::~MCNativeControl(void)
 			}
 }
 
-void MCNativeControl::Retain(void)
+void OXTNativeControl::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCNativeControl::Release(void)
+void OXTNativeControl::Release(void)
 {
 	m_references -= 1;
 	if (m_references == 0)
@@ -144,63 +144,63 @@ void MCNativeControl::Release(void)
     }
 }
 
-uint32_t MCNativeControl::GetId(void)
+uint32_t OXTNativeControl::GetId(void)
 {
 	return m_id;
 }
 
-void MCNativeControl::GetName(MCStringRef &r_name)
+void OXTNativeControl::GetName(OXTStringRef &r_name)
 {
-        r_name = MCValueRetain(m_name);
+        r_name = OXTValueRetain(m_name);
 }
 
-MCObject *MCNativeControl::GetOwner(void)
+OXTObject *OXTNativeControl::GetOwner(void)
 {
 	return m_object.IsValid() ? m_object.Get() : nil;
 }
 
-void MCNativeControl::SetOwner(MCObject *p_owner)
+void OXTNativeControl::SetOwner(OXTObject *p_owner)
 {
 	m_object = p_owner->GetHandle();
 }
 
-bool MCNativeControl::SetName(MCStringRef p_name)
+bool OXTNativeControl::SetName(OXTStringRef p_name)
 {
-	if (!MCStringIsEmpty(m_name))
+	if (!OXTStringIsEmpty(m_name))
 	{
-		MCValueRelease(m_name);
-		m_name = MCValueRetain(kMCEmptyString);
+		OXTValueRelease(m_name);
+		m_name = OXTValueRetain(kOXTEmptyString);
 	}
 	
 	if (p_name != nil)
-		MCValueAssign(m_name, p_name);
+		OXTValueAssign(m_name, p_name);
 	
 	return true;
 }
 
-MCNativeControl *MCNativeControl::ChangeTarget(MCNativeControl *p_new_target)
+OXTNativeControl *OXTNativeControl::ChangeTarget(OXTNativeControl *p_new_target)
 {
-	MCNativeControl *t_last_target;
+	OXTNativeControl *t_last_target;
 	t_last_target = s_native_control_target;
 	s_native_control_target = p_new_target;
 	return t_last_target;
 }
 
-MCNativeControl *MCNativeControl::CurrentTarget(void)
+OXTNativeControl *OXTNativeControl::CurrentTarget(void)
 {
 	return s_native_control_target;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const struct {const char *name; MCNativeControlType type;} s_native_control_types[] =
+static const struct {const char *name; OXTNativeControlType type;} s_native_control_types[] =
 {
-	{"browser", kMCNativeControlTypeBrowser},
-	{"scroller", kMCNativeControlTypeScroller},
-	{"player", kMCNativeControlTypePlayer},
-	{"input", kMCNativeControlTypeInput},
-	{"multiline", kMCNativeControlTypeMultiLineInput},
-	{nil, kMCNativeControlTypeUnknown}
+	{"browser", kOXTNativeControlTypeBrowser},
+	{"scroller", kOXTNativeControlTypeScroller},
+	{"player", kOXTNativeControlTypePlayer},
+	{"input", kOXTNativeControlTypeInput},
+	{"multiline", kOXTNativeControlTypeMultiLineInput},
+	{nil, kOXTNativeControlTypeUnknown}
 };
 
 static const struct {const char *name; Properties property;} s_native_control_properties[] =
@@ -305,37 +305,37 @@ static const struct {const char *name; Properties property;} s_native_control_pr
 	{nil, P_UNDEFINED}
 };
 
-static const struct {const char *name; MCNativeControlAction action;} s_native_control_actions[] =
+static const struct {const char *name; OXTNativeControlAction action;} s_native_control_actions[] =
 {
-	{"advance", kMCNativeControlActionAdvance},
-	{"retreat", kMCNativeControlActionRetreat},
-	{"reload", kMCNativeControlActionReload},
-	{"stop", kMCNativeControlActionStop},
-	{"execute", kMCNativeControlActionExecute},
-	{"load", kMCNativeControlActionLoad},
+	{"advance", kOXTNativeControlActionAdvance},
+	{"retreat", kOXTNativeControlActionRetreat},
+	{"reload", kOXTNativeControlActionReload},
+	{"stop", kOXTNativeControlActionStop},
+	{"execute", kOXTNativeControlActionExecute},
+	{"load", kOXTNativeControlActionLoad},
 	
-	{"flashscrollindicators", kMCNativeControlActionFlashScrollIndicators},
+	{"flashscrollindicators", kOXTNativeControlActionFlashScrollIndicators},
 	
-	{"play", kMCNativeControlActionPlay},
-	{"pause", kMCNativeControlActionPause},
-	{"prepare", kMCNativeControlActionPrepareToPlay},
-	{"begin seeking backward", kMCNativeControlActionBeginSeekingBackward},
-	{"begin seeking forward", kMCNativeControlActionBeginSeekingForward},
-	{"end seeking", kMCNativeControlActionEndSeeking},
-	{"snapshot", kMCNativeControlActionSnapshot},
-	{"snapshot exactly", kMCNativeControlActionSnapshotExactly},
+	{"play", kOXTNativeControlActionPlay},
+	{"pause", kOXTNativeControlActionPause},
+	{"prepare", kOXTNativeControlActionPrepareToPlay},
+	{"begin seeking backward", kOXTNativeControlActionBeginSeekingBackward},
+	{"begin seeking forward", kOXTNativeControlActionBeginSeekingForward},
+	{"end seeking", kOXTNativeControlActionEndSeeking},
+	{"snapshot", kOXTNativeControlActionSnapshot},
+	{"snapshot exactly", kOXTNativeControlActionSnapshotExactly},
 	
-	{"focus", kMCNativeControlActionFocus},
+	{"focus", kOXTNativeControlActionFocus},
 	
-	{"scrollrangetovisible", kMCNativeControlActionScrollRangeToVisible},
+	{"scrollrangetovisible", kOXTNativeControlActionScrollRangeToVisible},
 	
-	{nil, kMCNativeControlActionUnknown}
+	{nil, kOXTNativeControlActionUnknown}
 };
 
-bool MCNativeControl::LookupProperty(MCStringRef p_property, Properties& r_prop)
+bool OXTNativeControl::LookupProperty(OXTStringRef p_property, Properties& r_prop)
 {
 	for(uint32_t i = 0; s_native_control_properties[i] . name != nil; i++)
-		if (MCStringIsEqualToCString(p_property, s_native_control_properties[i] . name, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_property, s_native_control_properties[i] . name, kOXTCompareCaseless))
 		{
 			r_prop = s_native_control_properties[i] . property;
 			return true;
@@ -344,10 +344,10 @@ bool MCNativeControl::LookupProperty(MCStringRef p_property, Properties& r_prop)
 	return false;
 }
 
-bool MCNativeControl::LookupAction(MCStringRef p_action, MCNativeControlAction& r_action)
+bool OXTNativeControl::LookupAction(OXTStringRef p_action, OXTNativeControlAction& r_action)
 {
 	for(uint32_t i = 0; s_native_control_actions[i] . name != nil; i++)
-		if (MCStringIsEqualToCString(p_action, s_native_control_actions[i] . name, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_action, s_native_control_actions[i] . name, kOXTCompareCaseless))
 		{
 			r_action = s_native_control_actions[i] . action;
 			return true;
@@ -355,10 +355,10 @@ bool MCNativeControl::LookupAction(MCStringRef p_action, MCNativeControlAction& 
 	return false;
 }
 
-bool MCNativeControl::LookupType(MCStringRef p_type, MCNativeControlType& r_type)
+bool OXTNativeControl::LookupType(OXTStringRef p_type, OXTNativeControlType& r_type)
 {
 	for(uint32_t i = 0; s_native_control_types[i] . name != nil; i++)
-		if (MCStringIsEqualToCString(p_type, s_native_control_types[i] . name, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_type, s_native_control_types[i] . name, kOXTCompareCaseless))
 		{
 			r_type = s_native_control_types[i] . type;
 			return true;
@@ -366,17 +366,17 @@ bool MCNativeControl::LookupType(MCStringRef p_type, MCNativeControlType& r_type
 	return false;
 }
 
-bool MCNativeControl::FindByNameOrId(MCStringRef p_name, MCNativeControl*& r_control)
+bool OXTNativeControl::FindByNameOrId(OXTStringRef p_name, OXTNativeControl*& r_control)
 {
 	integer_t t_id;
-	if (/* CTXT */ MCStringToInteger(p_name, t_id))
+	if (/* CTXT */ OXTStringToInteger(p_name, t_id))
 		return FindById(t_id, r_control);
 	
-	for(MCNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
+	for(OXTNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
     {
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
         t_control -> GetName(&t_name);
-		if (!t_control -> m_deleted && !MCStringIsEmpty(*t_name) && MCStringIsEqualTo(p_name, *t_name, kMCCompareCaseless))
+		if (!t_control -> m_deleted && !OXTStringIsEmpty(*t_name) && OXTStringIsEqualTo(p_name, *t_name, kOXTCompareCaseless))
 		{
 			r_control = t_control;
 			return true;
@@ -386,9 +386,9 @@ bool MCNativeControl::FindByNameOrId(MCStringRef p_name, MCNativeControl*& r_con
 	return false;
 }
 
-bool MCNativeControl::FindById(uint32_t p_id, MCNativeControl*& r_control)
+bool OXTNativeControl::FindById(uint32_t p_id, OXTNativeControl*& r_control)
 {
-	for(MCNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
+	for(OXTNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
 		if (!t_control -> m_deleted && t_control -> GetId() == p_id)
 		{
 			r_control = t_control;
@@ -398,11 +398,11 @@ bool MCNativeControl::FindById(uint32_t p_id, MCNativeControl*& r_control)
 	return false;
 }
 
-void MCNativeControl::Finalize(void)
+void OXTNativeControl::Finalize(void)
 {
-    for(MCNativeControl *t_control = s_native_controls; t_control != nil;)
+    for(OXTNativeControl *t_control = s_native_controls; t_control != nil;)
     {
-        MCNativeControl *t_next_control;
+        OXTNativeControl *t_next_control;
         t_next_control = t_control->m_next;
         delete t_control;
         t_control = t_next_control;
@@ -411,11 +411,11 @@ void MCNativeControl::Finalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeControl::List(MCNativeControlListCallback p_callback, void *p_context)
+bool OXTNativeControl::List(OXTNativeControlListCallback p_callback, void *p_context)
 {
 	// MERG-2013-06-10: [[ Bug 10945 ]] Make sure we only list controls that haven't
 	//   been deleted.
-	for(MCNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
+	for(OXTNativeControl *t_control = s_native_controls; t_control != nil; t_control = t_control -> m_next)
 		if (!t_control -> m_deleted)
             if (!p_callback(p_context, t_control))
                 return false;
@@ -423,28 +423,28 @@ bool MCNativeControl::List(MCNativeControlListCallback p_callback, void *p_conte
 	return true;
 }
 
-bool MCNativeControl::GetControlList(MCStringRef& r_list)
+bool OXTNativeControl::GetControlList(OXTStringRef& r_list)
 {
     bool t_success;
     t_success = true;
     
-    MCAutoListRef t_list;
-    MCListCreateMutable('\n', &t_list);
-	for(MCNativeControl *t_control = s_native_controls; t_success && t_control != nil; t_control = t_control -> m_next)
+    OXTAutoListRef t_list;
+    OXTListCreateMutable('\n', &t_list);
+	for(OXTNativeControl *t_control = s_native_controls; t_success && t_control != nil; t_control = t_control -> m_next)
     {
-        MCAutoStringRef t_name, t_control_string;
+        OXTAutoStringRef t_name, t_control_string;
         t_control -> GetName(&t_name);
-        if (!MCStringIsEmpty(*t_name))
-            t_control_string = MCValueRetain(*t_name);
+        if (!OXTStringIsEmpty(*t_name))
+            t_control_string = OXTValueRetain(*t_name);
         else
-            t_success = MCStringFormat(&t_control_string, "%u");
+            t_success = OXTStringFormat(&t_control_string, "%u");
         
         if (t_success)
-            t_success = MCListAppend(*t_list, *t_control_string);
+            t_success = OXTListAppend(*t_list, *t_control_string);
     }
     
     if (t_success)
-        t_success = MCListCopyAsString(*t_list, r_list);
+        t_success = OXTListCopyAsString(*t_list, r_list);
     
     return t_success;
 }
@@ -452,32 +452,32 @@ bool MCNativeControl::GetControlList(MCStringRef& r_list)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCNativeBrowserControlCreate(MCNativeControl*& r_control);
-extern bool MCNativeScrollerControlCreate(MCNativeControl *&r_control);
-extern bool MCNativePlayerControlCreate(MCNativeControl *&r_control);
-extern bool MCNativeInputControlCreate(MCNativeControl *&r_control);
-extern bool MCNativeMultiLineInputControlCreate(MCNativeControl *&r_control);
+extern bool OXTNativeBrowserControlCreate(OXTNativeControl*& r_control);
+extern bool OXTNativeScrollerControlCreate(OXTNativeControl *&r_control);
+extern bool OXTNativePlayerControlCreate(OXTNativeControl *&r_control);
+extern bool OXTNativeInputControlCreate(OXTNativeControl *&r_control);
+extern bool OXTNativeMultiLineInputControlCreate(OXTNativeControl *&r_control);
 
-bool MCNativeControlCreate(MCNativeControlType p_type, MCNativeControl*& r_control)
+bool OXTNativeControlCreate(OXTNativeControlType p_type, OXTNativeControl*& r_control)
 {
     bool t_success = true;
-    MCNativeControl *t_control = nil;
+    OXTNativeControl *t_control = nil;
     switch(p_type)
     {
-        case kMCNativeControlTypeBrowser:
-            t_success = MCNativeBrowserControlCreate(t_control);
+        case kOXTNativeControlTypeBrowser:
+            t_success = OXTNativeBrowserControlCreate(t_control);
             break;
-        case kMCNativeControlTypeScroller:
-            t_success = MCNativeScrollerControlCreate(t_control);
+        case kOXTNativeControlTypeScroller:
+            t_success = OXTNativeScrollerControlCreate(t_control);
             break;
-        case kMCNativeControlTypePlayer:
-            t_success = MCNativePlayerControlCreate(t_control);
+        case kOXTNativeControlTypePlayer:
+            t_success = OXTNativePlayerControlCreate(t_control);
             break;
-        case kMCNativeControlTypeInput:
-            t_success = MCNativeInputControlCreate(t_control);
+        case kOXTNativeControlTypeInput:
+            t_success = OXTNativeInputControlCreate(t_control);
             break;
-        case kMCNativeControlTypeMultiLineInput:
-            t_success = MCNativeMultiLineInputControlCreate(t_control);
+        case kOXTNativeControlTypeMultiLineInput:
+            t_success = OXTNativeMultiLineInputControlCreate(t_control);
             break;
             
         default:
@@ -492,13 +492,13 @@ bool MCNativeControlCreate(MCNativeControlType p_type, MCNativeControl*& r_contr
     return true;
 }
 
-bool MCNativeControl::CreateWithType(MCNativeControlType p_type, MCNativeControl*& r_control)
+bool OXTNativeControl::CreateWithType(OXTNativeControlType p_type, OXTNativeControl*& r_control)
 {
     bool t_success = true;
-    MCNativeControl *t_control = nil;
+    OXTNativeControl *t_control = nil;
     
     if (t_success)
-        t_success = MCCreateNativeControl(p_type, (void*&)t_control);
+        t_success = OXTCreateNativeControl(p_type, (void*&)t_control);
     
     if (t_success)
         t_success = t_control->Create();
@@ -518,29 +518,29 @@ bool MCNativeControl::CreateWithType(MCNativeControlType p_type, MCNativeControl
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNativeControl::GetId(MCExecContext& ctxt, uinteger_t& r_id)
+void OXTNativeControl::GetId(OXTExecContext& ctxt, uinteger_t& r_id)
 {
     r_id = m_id;
 }
 
-void MCNativeControl::GetName(MCExecContext& ctxt, MCStringRef& r_name)
+void OXTNativeControl::GetName(OXTExecContext& ctxt, OXTStringRef& r_name)
 {
-    if (!MCStringIsEmpty(m_name))
-        r_name = MCValueRetain(m_name);
+    if (!OXTStringIsEmpty(m_name))
+        r_name = OXTValueRetain(m_name);
       
     return;  
 }
 
-void MCNativeControl::SetName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTNativeControl::SetName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
-    if (!MCStringIsEmpty(m_name))
+    if (!OXTStringIsEmpty(m_name))
 	{
-		MCValueRelease(m_name);
-		m_name = MCValueRetain(kMCEmptyString);
+		OXTValueRelease(m_name);
+		m_name = OXTValueRetain(kOXTEmptyString);
 	}
 	
 	if (p_name != nil)
-		m_name = MCValueRetain(p_name);
+		m_name = OXTValueRetain(p_name);
 
     return;
 }
@@ -549,59 +549,59 @@ void MCNativeControl::SetName(MCExecContext& ctxt, MCStringRef p_name)
 
 // MM-2013-11-26: [[ Bug 11485 ]] Added functions for converting between user and device space.
 
-MCGRectangle MCNativeControlUserRectToDeviceRect(const MCGRectangle &p_user_rect)
+OXTGRectangle OXTNativeControlUserRectToDeviceRect(const OXTGRectangle &p_user_rect)
 {
-    MCGAffineTransform t_transform;
-    t_transform = MCNativeControlUserToDeviceTransform();
-    return MCGRectangleApplyAffineTransform(p_user_rect, t_transform);
+    OXTGAffineTransform t_transform;
+    t_transform = OXTNativeControlUserToDeviceTransform();
+    return OXTGRectangleApplyAffineTransform(p_user_rect, t_transform);
 }
 
-MCGRectangle MCNativeControlUserRectFromDeviceRect(const MCGRectangle &p_device_rect)
+OXTGRectangle OXTNativeControlUserRectFromDeviceRect(const OXTGRectangle &p_device_rect)
 {
-    MCGAffineTransform t_transform;
-    t_transform = MCNativeControlUserFromDeviceTransform();
-    return MCGRectangleApplyAffineTransform(p_device_rect, t_transform);
+    OXTGAffineTransform t_transform;
+    t_transform = OXTNativeControlUserFromDeviceTransform();
+    return OXTGRectangleApplyAffineTransform(p_device_rect, t_transform);
 }
 
-MCGPoint MCNativeControlUserPointToDevicePoint(const MCGPoint &p_user_point)
+OXTGPoint OXTNativeControlUserPointToDevicePoint(const OXTGPoint &p_user_point)
 {
-    MCGAffineTransform t_transform;
-    t_transform = MCNativeControlUserToDeviceTransform();
-    return MCGPointApplyAffineTransform(p_user_point, t_transform);
+    OXTGAffineTransform t_transform;
+    t_transform = OXTNativeControlUserToDeviceTransform();
+    return OXTGPointApplyAffineTransform(p_user_point, t_transform);
 }
 
-MCGPoint MCNativeControlUserPointFromDevicePoint(const MCGPoint &p_device_point)
+OXTGPoint OXTNativeControlUserPointFromDevicePoint(const OXTGPoint &p_device_point)
 {
-    MCGAffineTransform t_transform;
-    t_transform = MCNativeControlUserFromDeviceTransform();
-    return MCGPointApplyAffineTransform(p_device_point, t_transform);
+    OXTGAffineTransform t_transform;
+    t_transform = OXTNativeControlUserFromDeviceTransform();
+    return OXTGPointApplyAffineTransform(p_device_point, t_transform);
 }
 
-int32_t MCNativeControlUserXLocToDeviceXLoc(int32_t p_user_x_loc)
+int32_t OXTNativeControlUserXLocToDeviceXLoc(int32_t p_user_x_loc)
 {
-    MCGPoint t_loc;
-    t_loc = MCNativeControlUserPointToDevicePoint(MCGPointMake((MCGFloat) p_user_x_loc, 0.0f));
+    OXTGPoint t_loc;
+    t_loc = OXTNativeControlUserPointToDevicePoint(OXTGPointMake((OXTGFloat) p_user_x_loc, 0.0f));
     return (int32_t) t_loc . x;
 }
 
-int32_t MCNativeControlUserXLocFromDeviceXLoc(int32_t p_device_x_loc)
+int32_t OXTNativeControlUserXLocFromDeviceXLoc(int32_t p_device_x_loc)
 {
-    MCGPoint t_loc;
-    t_loc = MCNativeControlUserPointFromDevicePoint(MCGPointMake((MCGFloat) p_device_x_loc, 0.0f));
+    OXTGPoint t_loc;
+    t_loc = OXTNativeControlUserPointFromDevicePoint(OXTGPointMake((OXTGFloat) p_device_x_loc, 0.0f));
     return (int32_t) t_loc . x;
 }
 
-int32_t MCNativeControlUserYLocToDeviceYLoc(int32_t p_user_y_loc)
+int32_t OXTNativeControlUserYLocToDeviceYLoc(int32_t p_user_y_loc)
 {
-    MCGPoint t_loc;
-    t_loc = MCNativeControlUserPointToDevicePoint(MCGPointMake(0.0f, (MCGFloat) p_user_y_loc));
+    OXTGPoint t_loc;
+    t_loc = OXTNativeControlUserPointToDevicePoint(OXTGPointMake(0.0f, (OXTGFloat) p_user_y_loc));
     return (int32_t) t_loc . y;
 }
 
-int32_t MCNativeControlUserYLocFromDeviceYLoc(int32_t p_device_y_loc)
+int32_t OXTNativeControlUserYLocFromDeviceYLoc(int32_t p_device_y_loc)
 {
-    MCGPoint t_loc;
-    t_loc = MCNativeControlUserPointFromDevicePoint(MCGPointMake(0.0f, (MCGFloat) p_device_y_loc));
+    OXTGPoint t_loc;
+    t_loc = OXTNativeControlUserPointFromDevicePoint(OXTGPointMake(0.0f, (OXTGFloat) p_device_y_loc));
     return (int32_t) t_loc . y;
 }
 

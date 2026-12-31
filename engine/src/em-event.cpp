@@ -16,6 +16,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "objdefs.h"
@@ -24,29 +28,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Functions implemented in em-event.js
  * ---------------------------------------------------------------- */
 
-extern "C" bool MCEmscriptenEventInitializeJS(void);
-extern "C" void MCEmscriptenEventFinalizeJS(void);
+extern "C" bool OXTEmscriptenEventInitializeJS(void);
+extern "C" void OXTEmscriptenEventFinalizeJS(void);
 
 /* ----------------------------------------------------------------
  * Initialisation / finalisation
  * ---------------------------------------------------------------- */
 
 bool
-MCEmscriptenEventInitialize()
+OXTEmscriptenEventInitialize()
 {
-	return MCEmscriptenEventInitializeJS();
+	return OXTEmscriptenEventInitializeJS();
 }
 
 void
-MCEmscriptenEventFinalize()
+OXTEmscriptenEventFinalize()
 {
-	MCEmscriptenEventFinalizeJS();
+	OXTEmscriptenEventFinalizeJS();
 }
 
 /* ---------------------------------------------------------------- */
 
-extern "C" MC_DLLEXPORT_DEF uint32_t
-MCEmscriptenEventEncodeModifiers(bool p_shift,
+extern "C" OXT_DLLEXPORT_DEF uint32_t
+OXTEmscriptenEventEncodeModifiers(bool p_shift,
                                  bool p_alt,
                                  bool p_ctrl,
                                  bool p_meta)

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -22,16 +26,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dllst.h"
 
-MCDLlist::~MCDLlist()
+OXTDLlist::~OXTDLlist()
 {
 	nptr->pptr = pptr;
 	pptr->nptr = nptr;
 }
 
-void MCDLlist::removelink(MCObject *optr)
+void OXTDLlist::removelink(OXTObject *optr)
 {}
 
-void MCDLlist::totop(MCDLlist *&list)
+void OXTDLlist::totop(OXTDLlist *&list)
 {
 	if (this != list)
 	{
@@ -40,7 +44,7 @@ void MCDLlist::totop(MCDLlist *&list)
 	}
 }
 
-void MCDLlist::appendto(MCDLlist *&list)
+void OXTDLlist::appendto(OXTDLlist *&list)
 {
 	if (list == NULL)
 		list = this;
@@ -48,19 +52,19 @@ void MCDLlist::appendto(MCDLlist *&list)
 	{
 		list->pptr->nptr = this;
 		pptr->nptr = list;
-		MCDLlist *tptr = list->pptr;
+		OXTDLlist *tptr = list->pptr;
 		list->pptr = pptr;
 		pptr = tptr;
 	}
 }
 
-void MCDLlist::insertto(MCDLlist *&list)
+void OXTDLlist::insertto(OXTDLlist *&list)
 {
 	appendto(list);
 	list = this;
 }
 
-void MCDLlist::append(MCDLlist *node)
+void OXTDLlist::append(OXTDLlist *node)
 {
 	node->pptr->nptr = nptr;
 	nptr->pptr = node->pptr;
@@ -68,16 +72,16 @@ void MCDLlist::append(MCDLlist *node)
 	nptr = node;
 }
 
-void MCDLlist::splitat(MCDLlist *node)
+void OXTDLlist::splitat(OXTDLlist *node)
 {
 	pptr->nptr = node;
 	node->pptr->nptr = this;
-	MCDLlist *tptr = node->pptr;
+	OXTDLlist *tptr = node->pptr;
 	node->pptr = pptr;
 	pptr = tptr;
 }
 
-MCDLlist *MCDLlist::remove(MCDLlist *&list)
+OXTDLlist *OXTDLlist::remove(OXTDLlist *&list)
 {
 	if (list == this)
 	{
@@ -93,9 +97,9 @@ MCDLlist *MCDLlist::remove(MCDLlist *&list)
 }
 
 #ifdef  _DEBUG_MALLOC_INC
-void MCDLlist::verify(char *where)
+void OXTDLlist::verify(char *where)
 {
-	MCDLlist *ptr = this;
+	OXTDLlist *ptr = this;
 	do
 	{
 		if (ptr->nptr->pptr != ptr)

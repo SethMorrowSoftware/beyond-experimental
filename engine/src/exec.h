@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC__
-#define __MC_EXEC__
+#ifndef __OXT_EXEC__
+#define __OXT_EXEC__
 
 // All that the functions of the script language declare. A file that needs only a
 // part of it includes only that: the context and the values are at the bottom, the

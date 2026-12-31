@@ -52,20 +52,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCGFloat MCWin32GetLogicalToScreenScale(void);
+extern OXTGFloat OXTWin32GetLogicalToScreenScale(void);
 
-extern void MCWin32RegionDestroy(HRGN p_region);
-extern bool MCWin32RegionOffset(HRGN p_region, int32_t p_dx, int32_t p_dy);
-extern bool MCRegionSetAsWindowShape(HRGN region, MCSysWindowHandle window);
+extern void OXTWin32RegionDestroy(HRGN p_region);
+extern bool OXTWin32RegionOffset(HRGN p_region, int32_t p_dx, int32_t p_dy);
+extern bool OXTRegionSetAsWindowShape(HRGN region, OXTSysWindowHandle window);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCRectangle MCRectangleFromWin32RECT(const RECT &p_rect)
+static inline OXTRectangle OXTRectangleFromWin32RECT(const RECT &p_rect)
 {
-	return MCRectangleMake(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
+	return OXTRectangleMake(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
 }
 
-void MCWin32GetWindowStyle(const MCWindowTraits& p_traits, uint32_t& r_style, uint32_t& r_ex_style)
+void OXTWin32GetWindowStyle(const OXTWindowTraits& p_traits, uint32_t& r_style, uint32_t& r_ex_style)
 {
 	r_style = 0;
 	r_ex_style = 0;
@@ -180,12 +180,12 @@ void MCWin32GetWindowStyle(const MCWindowTraits& p_traits, uint32_t& r_style, ui
 		r_ex_style |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
 }
 
-void MCStack::getstyle(uint32_t &wstyle, uint32_t &exstyle)
+void OXTStack::getstyle(uint32_t &wstyle, uint32_t &exstyle)
 {
-	MCWin32GetWindowStyle(getwindowtraits(), wstyle, exstyle);
+	OXTWin32GetWindowStyle(getwindowtraits(), wstyle, exstyle);
 }
 
-static RECT getwrect(MCRectangle rect, DWORD wstyle, DWORD exstyle)
+static RECT getwrect(OXTRectangle rect, DWORD wstyle, DWORD exstyle)
 {
 	RECT wrect;
 	wrect.left = rect.x;
@@ -196,12 +196,12 @@ static RECT getwrect(MCRectangle rect, DWORD wstyle, DWORD exstyle)
 	return wrect;
 }
 
-struct MCNativeLayerReattachVisitor : public MCObjectVisitor
+struct OXTNativeLayerReattachVisitor : public OXTObjectVisitor
 {
 public:
-	virtual bool OnObject(MCObject *p_control)
+	virtual bool OnObject(OXTObject *p_control)
 	{
-		MCNativeLayer *t_layer;
+		OXTNativeLayer *t_layer;
 		t_layer = p_control->getNativeLayer();
 		if (t_layer != nil && t_layer->isAttached())
 		{
@@ -215,12 +215,12 @@ public:
 };
 
 // OXT-Beyond: drop a window region Windows gave a window while its extended
-// style was different (see MCStack::setopacity). Only for a window without
+// style was different (see OXTStack::setopacity). Only for a window without
 // a windowShape, whose region is the stack's own. Nothing else about the
 // window changes: a frame recalculation (SWP_FRAMECHANGED) here was seen to
 // ADD such a region on Windows Server 2022 (the CI runners), so there is
 // none.
-static void MCWin32DropWindowRegion(HWND p_window)
+static void OXTWin32DropWindowRegion(HWND p_window)
 {
 	HRGN t_region;
 	t_region = CreateRectRgn(0, 0, 0, 0);
@@ -235,10 +235,10 @@ static void MCWin32DropWindowRegion(HWND p_window)
 //   when transitioning from no alpha to alpha. Therefore, we need to create a new
 //   window opened *behind* the current window; show it; redraw it; then delete
 //   the existing window.
-void MCStack::setopacity(uint1 p_level)
+void OXTStack::setopacity(uint1 p_level)
 {
 	// Do nothing if not NT
-	if (MCOSVersionGetCurrent() < MCOSVersionMake(5,0,0))
+	if (OXTOSVersionGetCurrent() < OXTOSVersionMake(5,0,0))
 		return;
 
 	if (!isopaque() || m_window_shape != NULL && !m_window_shape -> is_sharp)
@@ -301,7 +301,7 @@ void MCStack::setopacity(uint1 p_level)
 				// nothing. Without a windowShape a stack never has a region
 				// of its own, so drop any region it has.
 				if ((t_old_long & WS_EX_LAYERED) != 0 && m_window_shape == nil)
-					MCWin32DropWindowRegion((HWND)window -> handle . window);
+					OXTWin32DropWindowRegion((HWND)window -> handle . window);
 			}
 		}
 
@@ -317,26 +317,26 @@ void MCStack::setopacity(uint1 p_level)
 			// made with the stack's rect for the screen's. On a screen that
 			// scales, or with a scaleFactor, a stack that a script made
 			// translucent was in another place then, with another size)
-			MCRectangle t_content;
-			t_content = MCscreen->logicaltoscreenrect(view_getrect());
+			OXTRectangle t_content;
+			t_content = OXTscreen->logicaltoscreenrect(view_getrect());
 			RECT t_rect;
 			t_rect = getwrect(t_content, t_style, t_ex_style);
 
 			Bool t_is_xp_menu;
-			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN);
+			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEWIN);
 
-            MCAutoStringRefAsWString t_window_name;
-            /* UNCHECKED */ t_window_name.Lock(MCNameGetString(getname()));
-            window -> handle . window = (MCSysWindowHandle)CreateWindowExW(t_ex_style, MC_WIN_CLASS_NAME_W, *t_window_name, t_style | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t_rect . left, t_rect . top, t_rect . right - t_rect . left, t_rect . bottom - t_rect . top, NULL, NULL, MChInst, NULL);
+            OXTAutoStringRefAsWString t_window_name;
+            /* UNCHECKED */ t_window_name.Lock(OXTNameGetString(getname()));
+            window -> handle . window = (OXTSysWindowHandle)CreateWindowExW(t_ex_style, OXT_WIN_CLASS_NAME_W, *t_window_name, t_style | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t_rect . left, t_rect . top, t_rect . right - t_rect . left, t_rect . bottom - t_rect . top, NULL, NULL, OXThInst, NULL);
 			
 			//-- tperry 11th October 2025
 			// Apply dark mode to window title bar based on systemAppearance
-			MCSystemAppearance t_appearance;
-			MCscreen->getsystemappearance(t_appearance);
-			MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance == kMCSystemAppearanceDark);
+			OXTSystemAppearance t_appearance;
+			OXTscreen->getsystemappearance(t_appearance);
+			OXTWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance == kOXTSystemAppearanceDark);
 			
 			// MW-2010-10-22: [[ Bug 8151 ]] Make sure we update the title string.
-			MCscreen -> setname(window, titlestring);
+			OXTscreen -> setname(window, titlestring);
 
 			SetWindowLongPtrA((HWND)window->handle.window, GWLP_USERDATA, mode);
 			
@@ -347,8 +347,8 @@ void MCStack::setopacity(uint1 p_level)
 			{
 				HRGN t_region;
 				t_region = (HRGN)m_window_shape -> handle;
-				MCWin32RegionOffset(t_region, t_content . x - t_rect . left, t_content . y - t_rect . top);
-				MCRegionSetAsWindowShape(t_region, window->handle.window);
+				OXTWin32RegionOffset(t_region, t_content . x - t_rect . left, t_content . y - t_rect . top);
+				OXTRegionSetAsWindowShape(t_region, window->handle.window);
 
 				// The window now owns the region.
 				m_window_shape -> handle = nil;
@@ -365,8 +365,8 @@ void MCStack::setopacity(uint1 p_level)
 			SetWindowPos((HWND)window -> handle . window, t_old_window, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREDRAW | SWP_NOSENDCHANGING | SWP_NOSIZE | SWP_SHOWWINDOW);
 
 			// Reattach any native layers on this stack
-			MCNativeLayerReattachVisitor t_visitor;
-			visit_children(kMCObjectVisitorRecursive | kMCObjectVisitorHeirarchical, 0, &t_visitor);
+			OXTNativeLayerReattachVisitor t_visitor;
+			visit_children(kOXTObjectVisitorRecursive | kOXTObjectVisitorHeirarchical, 0, &t_visitor);
 		}
 
 		// (One that is layered isn't seen before it is given this)
@@ -396,18 +396,18 @@ void MCStack::setopacity(uint1 p_level)
 	}
 }
 
-void MCStack::destroywindowshape()
+void OXTStack::destroywindowshape()
 {
 	if (m_window_shape == nil)
 		return;
 
-	// (MCImage::makewindowshape has the data from malloc and the shape from MCMemoryNew)
-	MCMemoryDeallocate(m_window_shape -> data);
+	// (OXTImage::makewindowshape has the data from malloc and the shape from OXTMemoryNew)
+	OXTMemoryDeallocate(m_window_shape -> data);
 
 	// If the mask is sharp, delete the region; otherwise
 	// handle might be a pixmap.
 	if (m_window_shape -> is_sharp)
-		MCWin32RegionDestroy((HRGN)m_window_shape -> handle);
+		OXTWin32RegionDestroy((HRGN)m_window_shape -> handle);
 	else
 	{
 		HBITMAP t_bitmap = (HBITMAP)m_window_shape->handle;
@@ -415,13 +415,13 @@ void MCStack::destroywindowshape()
 			DeleteObject(t_bitmap);
 	}
 
-	MCMemoryDelete(m_window_shape);
+	OXTMemoryDelete(m_window_shape);
 	m_window_shape = nil;
 }
 
-void MCStack::realize()
+void OXTStack::realize()
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
 		start_externals();
 		return;
@@ -435,12 +435,12 @@ void MCStack::realize()
 	// IM-2013-09-23: [[ FullscreenMode ]] Don't change stack rect if fullscreen
 	/* CODE DELETED */
 
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	// IM-2014-01-16: [[ StackScale ]] Use scaled view rect as window size
 	t_rect = view_getrect();
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
-	t_rect = MCscreen->logicaltoscreenrect(t_rect);
+	t_rect = OXTscreen->logicaltoscreenrect(t_rect);
 
 	wrect = getwrect(t_rect, wstyle, exstyle);
 	LONG x = wrect.left;
@@ -456,7 +456,7 @@ void MCStack::realize()
 	// MW-2011-02-15: [[ Bug 9396 ]] Tooltips should have a shadow on Windows.
 	// IM-2015-03-12: [[ WidgetPopup ]] Disable dropshadow for non-opaque stacks.
 	Boolean isxpmenu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || mode == WM_TOOLTIP) \
-	                   && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
+	                   && (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
 
 	// MW-2012-09-07: [[ Bug 10368 ]] If the 'no-shadow' bit is set, then we don't
 	//   want to use the menu class.
@@ -465,16 +465,16 @@ void MCStack::realize()
 
 	HWND t_parenthwnd = NULL;
 
-        MCAutoStringRefAsWString t_window_name;
-        /* UNCHECKED */ t_window_name.Lock(MCNameGetString(getname()));
-        window -> handle . window = (MCSysWindowHandle)CreateWindowExW(exstyle, MC_WIN_CLASS_NAME_W, *t_window_name, wstyle | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, x, y, width, height,
-                                                                       t_parenthwnd, NULL, MChInst, NULL);
+        OXTAutoStringRefAsWString t_window_name;
+        /* UNCHECKED */ t_window_name.Lock(OXTNameGetString(getname()));
+        window -> handle . window = (OXTSysWindowHandle)CreateWindowExW(exstyle, OXT_WIN_CLASS_NAME_W, *t_window_name, wstyle | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, x, y, width, height,
+                                                                       t_parenthwnd, NULL, OXThInst, NULL);
 	
 	//-- tperry 11th October 2025
 	// Apply dark mode to window title bar based on systemAppearance
-	MCSystemAppearance t_appearance2;
-	MCscreen->getsystemappearance(t_appearance2);
-	MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance2 == kMCSystemAppearanceDark);
+	OXTSystemAppearance t_appearance2;
+	OXTscreen->getsystemappearance(t_appearance2);
+	OXTWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance2 == kOXTSystemAppearanceDark);
 
 	SetWindowLongPtrA((HWND)window->handle.window, GWLP_USERDATA, mode);
 	
@@ -485,8 +485,8 @@ void MCStack::realize()
 	{
 		HRGN t_region;
 		t_region = (HRGN)m_window_shape -> handle;
-		MCWin32RegionOffset(t_region, t_rect . x - wrect . left, t_rect . y - wrect . top);
-		MCRegionSetAsWindowShape(t_region, window->handle.window);
+		OXTWin32RegionOffset(t_region, t_rect . x - wrect . left, t_rect . y - wrect . top);
+		OXTRegionSetAsWindowShape(t_region, window->handle.window);
 
 		// The window now owns the region.
 		m_window_shape -> handle = nil;
@@ -495,58 +495,58 @@ void MCStack::realize()
 	if ((m_window_shape == NULL || m_window_shape -> is_sharp) && (exstyle & WS_EX_LAYERED) != 0)
 		setopacity(blendlevel * 255 / 100);
 	// OXT-Beyond: the opacity the window has, given above or opaque as
-	// it was made (MCStack::SetBlendLevel). A window with a shape that
+	// it was made (OXTStack::SetBlendLevel). A window with a shape that
 	// has an alpha channel is composited, and keeps what it had
 	if (m_window_shape == NULL || m_window_shape -> is_sharp)
 		old_blendlevel = blendlevel;
 	
 	// IM-2014-01-28: [[ HiDPI ]] Initialize window backing scale to the system DPI
 	// TODO - Windows 8 implementation will require getting the appropriate per-window value
-	view_setbackingscale(MCWin32GetLogicalToScreenScale());
+	view_setbackingscale(OXTWin32GetLogicalToScreenScale());
 
 	start_externals();
 }
 
-void MCStack::platform_openwindow(Boolean p_override)
+void OXTStack::platform_openwindow(Boolean p_override)
 {
-	MCscreen -> openwindow(window, p_override);
+	OXTscreen -> openwindow(window, p_override);
 }
 
-void MCStack::setsizehints()
+void OXTStack::setsizehints()
 {
 }
 
-void MCStack::sethints()
+void OXTStack::sethints()
 {
-	if (!opened || !MCStartupHasUI() || window == DNULL)
+	if (!opened || !OXTStartupHasUI() || window == DNULL)
 		return;
-	MCStack *sptr = MCDefaultStackGet() == this ? MCTopStackGet() : MCDefaultStackGet();
+	OXTStack *sptr = OXTDefaultStackGet() == this ? OXTTopStackGet() : OXTDefaultStackGet();
 	if (sptr != NULL && sptr != this && sptr->getw() != DNULL
 	        && GetWindowLongA((HWND)window->handle.window, 0) == 0)
 		SetWindowLongA((HWND)window->handle.window, 0, (LONG)sptr->getw()->handle.window);
 }
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return false;
 }
 
-void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
+void OXTStack::view_platform_getframe(OXTRectangle& r_content, OXTRectangle& r_frame) const
 {
 	RECT wrect;
 	GetWindowRect((HWND)window->handle.window, &wrect);
-	r_frame = MCscreen->screentologicalrect(MCRectangleFromWin32RECT(wrect));
-	MCscreen->platform_getwindowgeometry(window, r_content);
+	r_frame = OXTscreen->screentologicalrect(OXTRectangleFromWin32RECT(wrect));
+	OXTscreen->platform_getwindowgeometry(window, r_content);
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing
-void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
 	uint32_t wstyle, exstyle;
 	getstyle(wstyle, exstyle);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
-	RECT newrect = getwrect(MCscreen->logicaltoscreenrect(p_rect), wstyle, exstyle);
+	RECT newrect = getwrect(OXTscreen->logicaltoscreenrect(p_rect), wstyle, exstyle);
 	RECT wrect;
 	GetWindowRect((HWND)window->handle.window, &wrect);
 
@@ -561,22 +561,22 @@ void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 	}
 }
 
-void MCStack::constrain(intptr_t lp)
+void OXTStack::constrain(intptr_t lp)
 {
 	uint32_t wstyle, exstyle;
 	getstyle(wstyle, exstyle);
 
 	// IM-2014-05-27: [[ Bug 12462 ]] Convert stack rect to screen coords
-	MCRectangle t_rect;
-	t_rect = MCscreen->logicaltoscreenrect(rect);
+	OXTRectangle t_rect;
+	t_rect = OXTscreen->logicaltoscreenrect(rect);
 
 	RECT wrect = getwrect(t_rect, wstyle, exstyle);
 	int4 dx = wrect.right - wrect.left - t_rect.width;
 	int4 dy = wrect.bottom - wrect.top - t_rect.height;
 	LPMINMAXINFO mmptr = (LPMINMAXINFO)lp;
-	MCDisplay t_display;
-	/* UNCHECKED */ MCscreen -> getnearestdisplay(rect, t_display);
-	MCGFloat t_screenPixelScale = t_display . pixel_scale;
+	OXTDisplay t_display;
+	/* UNCHECKED */ OXTscreen -> getnearestdisplay(rect, t_display);
+	OXTGFloat t_screenPixelScale = t_display . pixel_scale;
 
 	// AB-2018-10-23: We no longer support Windows 98 -> remove clamping
 	mmptr -> ptMinTrackSize . x = minwidth * t_screenPixelScale + dx;
@@ -586,37 +586,37 @@ void MCStack::constrain(intptr_t lp)
 
 	if (mode < WM_MODAL)
 	{
-		MCRectangle t_workarea, t_viewport;
-		const MCRectangle& t_bounds = MCInterfaceWindowSettings() . bounding_rect;
-		if (MCU_point_in_rect(t_display . workarea, t_bounds . x, t_bounds . y))
-			t_workarea = MCU_intersect_rect(t_bounds, t_display . workarea);
+		OXTRectangle t_workarea, t_viewport;
+		const OXTRectangle& t_bounds = OXTInterfaceWindowSettings() . bounding_rect;
+		if (OXTU_point_in_rect(t_display . workarea, t_bounds . x, t_bounds . y))
+			t_workarea = OXTU_intersect_rect(t_bounds, t_display . workarea);
 		else
 			t_workarea = t_display . workarea;
 		t_viewport = t_display . viewport;
 
-		if (!MCU_equal_rect(t_workarea, t_display . workarea))
-			MCU_reduce_rect(t_workarea, -dx / 2);
+		if (!OXTU_equal_rect(t_workarea, t_display . workarea))
+			OXTU_reduce_rect(t_workarea, -dx / 2);
 
 		// IM-2014-05-27: [[ Bug 12462 ]] Convert screen rects to screen coords
-		t_workarea = MCscreen->logicaltoscreenrect(t_workarea);
-		t_viewport = MCscreen->logicaltoscreenrect(t_viewport);
+		t_workarea = OXTscreen->logicaltoscreenrect(t_workarea);
+		t_viewport = OXTscreen->logicaltoscreenrect(t_viewport);
 
 		// OXT-Beyond: with the scale of the screen, too. Without it a stack with a maxWidth of 600
 		// became no wider than 400 when it was maximized at 150 percent.
-		mmptr -> ptMaxSize . x = MCU_min(int4(mmptr -> ptMaxTrackSize . x), int4(t_workarea . width));
-		mmptr -> ptMaxSize . y = MCU_min(int4(mmptr -> ptMaxTrackSize . y), int4(t_workarea . height));
+		mmptr -> ptMaxSize . x = OXTU_min(int4(mmptr -> ptMaxTrackSize . x), int4(t_workarea . width));
+		mmptr -> ptMaxSize . y = OXTU_min(int4(mmptr -> ptMaxTrackSize . y), int4(t_workarea . height));
 		mmptr -> ptMaxPosition . x = t_workarea . x - t_viewport . x;
 		mmptr -> ptMaxPosition . y = t_workarea . y - t_viewport . y;
 	}
 }
 
-void MCStack::enablewindow(bool p_enable)
+void OXTStack::enablewindow(bool p_enable)
 {
 	EnableWindow((HWND)window -> handle . window, p_enable);
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Stub for ignoreMouseEvents.
-void MCStack::updateignoremouseevents(void)
+void OXTStack::updateignoremouseevents(void)
 {
 	// OXT-Beyond: a stack that is not open has no window, nor has any stack of
 	//   an engine that was started with -ui. The style is made from the
@@ -638,36 +638,36 @@ void MCStack::updateignoremouseevents(void)
 		SetLayeredWindowAttributes((HWND)window -> handle . window, 0, blendlevel * 255 / 100, LWA_ALPHA);
 }
 
-void MCStack::updatemodifiedmark(void)
+void OXTStack::updatemodifiedmark(void)
 {
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
-void MCStack::updatedocumentfilename(void)
+void OXTStack::updatedocumentfilename(void)
 {
 }
 
-void MCStack::redrawicon(void)
+void OXTStack::redrawicon(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void MCScreenDC::openwindow(Window w, Boolean override)
+void OXTScreenDC::openwindow(Window w, Boolean override)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
 		return;
 
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(w);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(w);
 
     // If there is a mainwindow callback then disable the mainwindow.
-    MCMainWindowCallback t_main_window_callback = X_get_screen_options().main_window_callback;
+    OXTMainWindowCallback t_main_window_callback = X_get_screen_options().main_window_callback;
     if (t_main_window_callback != NULL && !IsWindowVisible((HWND)w->handle.window))
     {
-        MCAssert(m_main_window_depth < INT_MAX - 1);
+        OXTAssert(m_main_window_depth < INT_MAX - 1);
         m_main_window_depth += 1;
         if (m_main_window_depth == 1)
         {
@@ -691,25 +691,25 @@ void MCScreenDC::openwindow(Window w, Boolean override)
 	if (t_stack != NULL)
 	{
 		if (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL)
-			MCOpenStacksEnableForModal(w, false);
+			OXTOpenStacksEnableForModal(w, false);
 	}
 }
 
 // MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void MCScreenDC::closewindow(Window w)
+void OXTScreenDC::closewindow(Window w)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
 		return;
 
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(w);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(w);
 
     // If there is a mainwindow callback then re-enable the mainwindow if at
     // depth 1.
     if (X_get_screen_options().main_window_callback != nullptr && IsWindowVisible((HWND)w->handle.window))
     {
-        MCAssert(m_main_window_depth > 0);
+        OXTAssert(m_main_window_depth > 0);
         m_main_window_depth -= 1;
         if (m_main_window_depth == 0 &&
             m_main_window_current != nullptr)
@@ -724,20 +724,20 @@ void MCScreenDC::closewindow(Window w)
 	if (t_stack != NULL && (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL))
 	{
 		// By default we will activate the (sheet's) parent...
-		MCStack *t_parent;
-		t_parent = MCdispatcher -> findstackd(t_stack -> getparentwindow());
+		OXTStack *t_parent;
+		t_parent = OXTdispatcher -> findstackd(t_stack -> getparentwindow());
 
 		// However modals do not a have a parent so we search...
-		MCStack *t_visual_parent;
+		OXTStack *t_visual_parent;
 		if (t_parent == NULL || !t_parent -> isvisible() || t_parent -> getwindow() == NULL)
 		{
 			t_visual_parent = NULL;
 
 			// Iterate through the open stacks from top to bottom...
-			for (uindex_t i = 0; i < MCOpenStacksGetCount() && t_visual_parent == NULL; i++)
+			for (uindex_t i = 0; i < OXTOpenStacksGetCount() && t_visual_parent == NULL; i++)
 			{
 				// Ignore the stack we are closing...
-				MCStack *t_other_stack = MCOpenStacksGet(i);
+				OXTStack *t_other_stack = OXTOpenStacksGet(i);
 				if (t_other_stack == t_stack)
 					continue;
 
@@ -745,20 +745,20 @@ void MCScreenDC::closewindow(Window w)
 				//   . it is a MODAL dialog, or
 				//   . it is a SHEET dialog that has a MODAL in its ancestry
 				//   . it has the topstack in its ancestry
-				MCStack *t_parent;
+				OXTStack *t_parent;
 				t_parent = t_other_stack;
 				while(t_parent != NULL)
 				{
 					if (t_parent -> isvisible() && t_parent -> getwindow() != NULL)
 					{
-						if (t_parent -> getmode() == WM_MODAL || t_parent == MCTopStackGet())
+						if (t_parent -> getmode() == WM_MODAL || t_parent == OXTTopStackGet())
 						{
 							t_visual_parent = t_other_stack;
 							break;
 						}
 					}
 
-					t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow());
+					t_parent = OXTdispatcher -> findstackd(t_parent -> getparentwindow());
 				}
 			}
 		}
@@ -766,7 +766,7 @@ void MCScreenDC::closewindow(Window w)
 			t_visual_parent = t_parent;
 		
 		// Ask the stacklist to iterate through and enable/disable windows as appropriate
-		MCOpenStacksEnableForModal(w, true);
+		OXTOpenStacksEnableForModal(w, true);
 
 		// If the dialog is the active window then we have to ensure we activate
 		// the next one in the chain - but atomically to stop window flicker!
@@ -789,7 +789,7 @@ void MCScreenDC::closewindow(Window w)
 	ShowWindow((HWND)w->handle.window, SW_HIDE);
 }
 
-void MCScreenDC::destroywindow(Window &w)
+void OXTScreenDC::destroywindow(Window &w)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
@@ -800,7 +800,7 @@ void MCScreenDC::destroywindow(Window &w)
 	w = DNULL;
 }
 
-void MCScreenDC::raisewindow(Window w)
+void OXTScreenDC::raisewindow(Window w)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
@@ -811,7 +811,7 @@ void MCScreenDC::raisewindow(Window w)
 
 }
 
-void MCScreenDC::iconifywindow(Window w)
+void OXTScreenDC::iconifywindow(Window w)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
@@ -820,7 +820,7 @@ void MCScreenDC::iconifywindow(Window w)
 	ShowWindow((HWND)w->handle.window, SW_MINIMIZE);
 }
 
-void MCScreenDC::uniconifywindow(Window w)
+void OXTScreenDC::uniconifywindow(Window w)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
@@ -838,7 +838,7 @@ void MCScreenDC::uniconifywindow(Window w)
 //   logic doesn't work :o(. Therefore I'm removing this for now and have instead
 //   added a bit to 'revRuntimeBehaviour' which allows turning off creation of
 //   unicode windows.
-void MCScreenDC::setname(Window w, MCStringRef newname)
+void OXTScreenDC::setname(Window w, OXTStringRef newname)
 {
 	// MW-2009-11-01: Do nothing if there is no window
 	if (w == NULL)
@@ -848,35 +848,35 @@ void MCScreenDC::setname(Window w, MCStringRef newname)
 	{
 		// If the name begins with an RTL character, force windows to interpret
         // it as such by pre-pending an RTL embedding (RTL) control.
-        MCAutoStringRef t_newname;
-        if (MCBidiFirstStrongIsolate(newname, 0) != 0)
+        OXTAutoStringRef t_newname;
+        if (OXTBidiFirstStrongIsolate(newname, 0) != 0)
         {
-            /* UNCHECKED */ MCStringMutableCopy(newname, &t_newname);
-            /* UNCHECKED */ MCStringPrependChar(*t_newname, 0x202B);
+            /* UNCHECKED */ OXTStringMutableCopy(newname, &t_newname);
+            /* UNCHECKED */ OXTStringPrependChar(*t_newname, 0x202B);
         }
         else
         {
             t_newname = newname;
         }
         
-        MCAutoStringRefAsWString t_newname_w;
+        OXTAutoStringRefAsWString t_newname_w;
 		/* UNCHECKED */ t_newname_w . Lock(*t_newname);
 		SetWindowTextW((HWND)w -> handle . window, *t_newname_w);
 	}
 	else
 	{
-		MCAutoStringRefAsCString t_newname_a;
+		OXTAutoStringRefAsCString t_newname_a;
 		/* UNCHECKED */ t_newname_a . Lock(newname);
 		SetWindowTextA((HWND)w->handle.window, *t_newname_a);
 	}
 }
 
-void MCScreenDC::setinputfocus(Window w)
+void OXTScreenDC::setinputfocus(Window w)
 {
 	SetFocus((HWND)w->handle.window);
 }
 
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &drect)
+bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &drect)
 {//get the client window's geometry in screen coord
 	if (w == DNULL || w->handle.window == 0)
 		return false;
@@ -887,8 +887,8 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &drect)
 	p.y = wrect.top;
 	ClientToScreen((HWND)w->handle.window, &p);
 
-	MCRectangle t_rect;
-	t_rect = MCRectangleMake(p.x, p.y, wrect.right - wrect.left, wrect.bottom - wrect.top);
+	OXTRectangle t_rect;
+	t_rect = OXTRectangleMake(p.x, p.y, wrect.right - wrect.left, wrect.bottom - wrect.top);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
 	drect = screentologicalrect(t_rect);
@@ -896,7 +896,7 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &drect)
 	return true;
 }
 
-uintptr_t MCScreenDC::dtouint(Drawable d)
+uintptr_t OXTScreenDC::dtouint(Drawable d)
 {
 	if (d == DNULL)
 		return 0;
@@ -907,15 +907,15 @@ uintptr_t MCScreenDC::dtouint(Drawable d)
 			return (uintptr_t)(d->handle.pixmap);
 }
 
-Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
+Boolean OXTScreenDC::uinttowindow(uintptr_t id, Window &w)
 {
 	w = new (nothrow) _Drawable;
 	w->type = DC_WINDOW;
-	w->handle.window = (MCSysWindowHandle)id;
+	w->handle.window = (OXTSysWindowHandle)id;
 	return True;
 }
 
-void MCScreenDC::bringprogramtofront(void)
+void OXTScreenDC::bringprogramtofront(void)
 {
 	SetForegroundWindow(getinvisiblewindow());
 }
@@ -923,18 +923,18 @@ void MCScreenDC::bringprogramtofront(void)
 // How much room the title bar of a window needs, for what brings one back to the screen
 #define WM_TITLE_HEIGHT 16
 
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
+void OXTScreenDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
 {
-	MCRectangle srect;
+	OXTRectangle srect;
 
 	if (m >= WM_MODAL)
 	{
-		MCDisplay t_display;
+		OXTDisplay t_display;
 		/* UNCHECKED */ getnearestdisplay(rect, t_display);
 		srect = t_display . workarea;
 	}
 	else
-		srect = MCInterfaceWindowSettings() . bounding_rect;
+		srect = OXTInterfaceWindowSettings() . bounding_rect;
 
 	// IM-2014-01-28: [[ HiDPI ]] Don't scale to screen coords here
 	/* CODE REMOVED */
@@ -944,12 +944,12 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 	if (rect.x < srect.x)
 		rect.x = srect.x;
 	else if (rect.x + rect.width > srect.x + srect.width)
-		rect.x = MCU_max(srect.x, srect.x + srect.width - rect.width);
+		rect.x = OXTU_max(srect.x, srect.x + srect.width - rect.width);
 	int2 top = title ? WM_TITLE_HEIGHT : 0;
 	srect.y += top;
 	srect.height -= top;
 	if (rect.y < srect.y)
 		rect.y = srect.y;
 	else if (rect.y + rect.height > srect.y + srect.height)
-		rect.y = MCU_max(srect.y, srect.y + srect.height - rect.height);
+		rect.y = OXTU_max(srect.y, srect.y + srect.height - rect.height);
 }

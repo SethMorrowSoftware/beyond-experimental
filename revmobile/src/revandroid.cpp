@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <external.h>
 
 #if defined(_MACOSX) || defined(_LINUX)
@@ -284,7 +288,7 @@ static bool s_tracking_enabled = false;
 static int s_tracking_socket = -1;
 static char *s_tracking_string = nil;
 static bool s_tracking_notification_pending = false;
-static MCObjectRef s_tracking_target = nil;
+static OXTObjectRef s_tracking_target = nil;
 
 static int connect_to_adb_and_start_tracking(void)
 {
@@ -392,8 +396,8 @@ static void device_tracking_notification(void *context)
 	s_tracking_notification_pending = false;
 	sys_leave_lock(&s_global_lock);
 	
-	MCDispatchStatus t_status;
-	MCObjectDispatch(s_tracking_target, kMCDispatchTypeCommand, "androidDevicesChanged", nil, 0, &t_status);
+	OXTDispatchStatus t_status;
+	OXTObjectDispatch(s_tracking_target, kOXTDispatchTypeCommand, "androidDevicesChanged", nil, 0, &t_status);
 }
 
 static void *device_tracking_thread(void *context)
@@ -445,7 +449,7 @@ static void *device_tracking_thread(void *context)
 				if (!s_tracking_notification_pending)
 				{
 					s_tracking_notification_pending = false;
-					MCRunOnMainThread(device_tracking_notification, nil, kMCRunOnMainThreadLater);
+					OXTRunOnMainThread(device_tracking_notification, nil, kOXTRunOnMainThreadLater);
 				}
 			}
 			sys_leave_lock(&s_global_lock);
@@ -485,20 +489,20 @@ static void stop_tracking_thread(void)
 	s_tracking_thread = nil;
 }
 
-bool revAndroidSetADBPath(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revAndroidSetADBPath(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	if (argc != 1)
 		return false;
 	
 	const char *t_path;
-	if (MCVariableFetch(argv[0], kMCOptionAsCString, &t_path) != kMCErrorNone)
+	if (OXTVariableFetch(argv[0], kOXTOptionAsCString, &t_path) != kOXTErrorNone)
 		return false;
 	
 	stop_tracking_thread();
 	
 	if (s_tracking_target != nil)
 	{
-		MCObjectRelease(s_tracking_target);
+		OXTObjectRelease(s_tracking_target);
 		s_tracking_target = nil;
 	}
 	
@@ -513,13 +517,13 @@ bool revAndroidSetADBPath(MCVariableRef *argv, uint32_t argc, MCVariableRef resu
 		s_adb_path = strdup(t_path);
 		start_tracking_thread();
 		
-		MCContextTarget(&s_tracking_target);
+		OXTContextTarget(&s_tracking_target);
 	}
 	
 	return true;
 }
 
-bool revAndroidListDevices(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revAndroidListDevices(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	sys_enter_lock(&s_global_lock);
 	const char *t_cstring;
@@ -527,19 +531,19 @@ bool revAndroidListDevices(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 		t_cstring = "";
 	else
 		t_cstring = s_tracking_string;
-	MCVariableStore(result, kMCOptionAsCString, &t_cstring);
+	OXTVariableStore(result, kOXTOptionAsCString, &t_cstring);
 	sys_leave_lock(&s_global_lock);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool revAndroidStartLogging(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revAndroidStartLogging(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	return false;
 }
 
-bool revAndroidStopLogging(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+bool revAndroidStopLogging(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	return false;
 }
@@ -566,7 +570,7 @@ void revAndroidShutdown(void)
 	
 	if (s_tracking_target != nil)
 	{
-		MCObjectRelease(s_tracking_target);
+		OXTObjectRelease(s_tracking_target);
 		s_tracking_target = nil;
 	}
 	
@@ -579,14 +583,14 @@ void revAndroidShutdown(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_EXTERNAL_NAME("revandroid")
-MC_EXTERNAL_STARTUP(revAndroidStartup)
-MC_EXTERNAL_SHUTDOWN(revAndroidShutdown)
-MC_EXTERNAL_HANDLERS_BEGIN
-	MC_EXTERNAL_COMMAND("revAndroidSetADBPath", revAndroidSetADBPath)
-	MC_EXTERNAL_FUNCTION("revAndroidListDevices", revAndroidListDevices)
-	MC_EXTERNAL_COMMAND("revAndroidStartLogging", revAndroidStartLogging)
-	MC_EXTERNAL_COMMAND("revAndroidStopLogging", revAndroidStopLogging)
-MC_EXTERNAL_HANDLERS_END
+OXT_EXTERNAL_NAME("revandroid")
+OXT_EXTERNAL_STARTUP(revAndroidStartup)
+OXT_EXTERNAL_SHUTDOWN(revAndroidShutdown)
+OXT_EXTERNAL_HANDLERS_BEGIN
+	OXT_EXTERNAL_COMMAND("revAndroidSetADBPath", revAndroidSetADBPath)
+	OXT_EXTERNAL_FUNCTION("revAndroidListDevices", revAndroidListDevices)
+	OXT_EXTERNAL_COMMAND("revAndroidStartLogging", revAndroidStartLogging)
+	OXT_EXTERNAL_COMMAND("revAndroidStopLogging", revAndroidStopLogging)
+OXT_EXTERNAL_HANDLERS_END
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -259,7 +259,7 @@
 					],
 
 					# A database driver calls no external interface: it uses
-					# the support functions, and has MCSupportLibraryLoad and
+					# the support functions, and has OXTSupportLibraryLoad and
 					# the others of its own (revdb/src/dbdrivercommon.cpp)
 					'sources':
 					[

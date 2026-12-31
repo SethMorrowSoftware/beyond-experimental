@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What is different about the stacks of the installer's engine
 
-MCObjectPropertyTable MCStack::kModePropertyTable =
+OXTObjectPropertyTable OXTStack::kModePropertyTable =
 {
 	nil,
 	0,
@@ -43,23 +43,23 @@ MCObjectPropertyTable MCStack::kModePropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::mode_load(void)
+void OXTStack::mode_load(void)
 {
 }
 
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
+void OXTStack::mode_getrealrect(OXTRectangle& r_rect)
 {
-	MCscreen->getwindowgeometry(window, r_rect);
+	OXTscreen->getwindowgeometry(window, r_rect);
 }
 
-void MCStack::mode_takefocus(void)
+void OXTStack::mode_takefocus(void)
 {
-	MCscreen->setinputfocus(window);
+	OXTscreen->setinputfocus(window);
 }
 
-void MCStack::mode_setcursor(void)
+void OXTStack::mode_setcursor(void)
 {
-	MCscreen->setcursor(window, cursor);
+	OXTscreen->setcursor(window, cursor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

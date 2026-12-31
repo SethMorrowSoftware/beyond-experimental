@@ -130,10 +130,10 @@ int main(int argc, char **argv)
 		t_line->m_switches.push_back({t_switch.substr(0, t_equals),
 		                              t_equals == std::string::npos ? "" : t_switch.substr(t_equals + 1)});
 	}
-	MCCefAppendQuietSwitches(t_line);
+	OXTCefAppendQuietSwitches(t_line);
 	for (auto &t_switch : t_line->m_switches)
 		printf("%s=%s\n", t_switch.first.c_str(), t_switch.second.c_str());
-	return MCCefWriteQuietPreferences(CefString(argv[1])) ? 0 : 3;
+	return OXTCefWriteQuietPreferences(CefString(argv[1])) ? 0 : 3;
 }
 '''
 
@@ -210,12 +210,12 @@ class Sources(unittest.TestCase):
         for path in (LIBBROWSER, REVBROWSER):
             text = code(read(*path))
             body = method(text, 'void OnBeforeCommandLineProcessing(')
-            self.assertEqual(text.count('MCCefAppendQuietSwitches(p_command_line);'), 1, path)
-            self.assertTrue(outside_ifs(body, body.index('MCCefAppendQuietSwitches(p_command_line);')), path)
+            self.assertEqual(text.count('OXTCefAppendQuietSwitches(p_command_line);'), 1, path)
+            self.assertTrue(outside_ifs(body, body.index('OXTCefAppendQuietSwitches(p_command_line);')), path)
             # and the class that has the method is what Chromium is started with
             app = re.search(r'CefRefPtr<CefApp> t_app = new (?:\(nothrow\) )?(\w+)\(\);', text).group(1)
             start = text.index('class %s : public CefApp' % app)
-            self.assertLess(start, text.index('MCCefAppendQuietSwitches(p_command_line);'))
+            self.assertLess(start, text.index('OXTCefAppendQuietSwitches(p_command_line);'))
             initialise = text.index('CefInitialize(t_args, t_settings, t_app, nil)')
             self.assertGreater(initialise, start)
             if path == REVBROWSER:
@@ -224,9 +224,9 @@ class Sources(unittest.TestCase):
     def test_the_preferences_are_in_the_folder_before_chromium_reads_them(self):
         for path, folder, setting in ((LIBBROWSER, 's_temp_cache.GetPath()', 'cache_path'),
                                       (REVBROWSER, 's_cef_folder', 'root_cache_path')):
-            body = method(code(read(*path)), 'bool MCCefInitialise(void)')
+            body = method(code(read(*path)), 'bool OXTCefInitialise(void)')
             given = body.index('CefString(&t_settings.%s).FromString(%s);' % (setting, folder))
-            written = body.index('MCCefWriteQuietPreferences(%s);' % folder)
+            written = body.index('OXTCefWriteQuietPreferences(%s);' % folder)
             self.assertTrue(outside_ifs(body, written), path)
             self.assertLess(given, written)
             self.assertLess(written, body.index('CefExecuteProcess('))
@@ -235,13 +235,13 @@ class Sources(unittest.TestCase):
     def test_the_spelling_is_checked_once_someone_writes(self):
         for path in (LIBBROWSER, REVBROWSER):
             text = code(read(*path))
-            self.assertEqual(text.count('MCCefCheckSpelling(p_browser);'), 2, path)
+            self.assertEqual(text.count('OXTCefCheckSpelling(p_browser);'), 2, path)
             key = method(text, 'virtual bool OnPreKeyEvent(')
-            self.assertRegex(key, r'if \(p_event\.focus_on_editable_field\)\s+MCCefCheckSpelling\(p_browser\);\s+'
+            self.assertRegex(key, r'if \(p_event\.focus_on_editable_field\)\s+OXTCefCheckSpelling\(p_browser\);\s+'
                                   r'return false;', path)
             # (before the handler ends for a browser that is closed)
             menu = method(text, 'virtual void OnBeforeContextMenu(')
-            asked = re.search(r'if \(p_params->IsEditable\(\)\)\s+MCCefCheckSpelling\(p_browser\);', menu)
+            asked = re.search(r'if \(p_params->IsEditable\(\)\)\s+OXTCefCheckSpelling\(p_browser\);', menu)
             self.assertIsNotNone(asked, path)
             self.assertLess(asked.start(), menu.index('return;'), path)
             # and the client hands these events out
@@ -252,29 +252,29 @@ class Sources(unittest.TestCase):
 class RevBrowserFolder(unittest.TestCase):
     def test_each_program_has_one_of_its_own(self):
         text = code(read(*REVBROWSER))
-        make = method(text, 'static bool __MCCefMakeFolder(void)')
+        make = method(text, 'static bool __OXTCefMakeFolder(void)')
         self.assertIn('CefCreateTempDirectoryInDirectory(t_temp, kCefFolderPrefix, t_folder)', make)
-        self.assertLess(make.index('MCCefPlatformRemoveOldFolders('), make.index('CefCreateTempDirectoryInDirectory('))
-        body = method(text, 'bool MCCefInitialise(void)')
-        self.assertRegex(body, r'if \(t_success && __MCCefMakeFolder\(\)\)\s+\{\s+'
+        self.assertLess(make.index('OXTCefPlatformRemoveOldFolders('), make.index('CefCreateTempDirectoryInDirectory('))
+        body = method(text, 'bool OXTCefInitialise(void)')
+        self.assertRegex(body, r'if \(t_success && __OXTCefMakeFolder\(\)\)\s+\{\s+'
                                r'CefString\(&t_settings\.root_cache_path\)\.FromString\(s_cef_folder\);')
         # nothing is kept: that is what a cache_path would do
         self.assertNotRegex(body, r't_settings\.cache_path')
 
     def test_it_goes_with_the_program(self):
         text = code(read(*REVBROWSER))
-        end = method(text, 'void MCCefFinalise(void)')
-        self.assertIn('MCCefPlatformRemoveFolder(s_cef_folder.c_str());', end)
+        end = method(text, 'void OXTCefFinalise(void)')
+        self.assertIn('OXTCefPlatformRemoveFolder(s_cef_folder.c_str());', end)
         # The library itself is not shut down (it cannot be started again)
         self.assertNotIn('CefShutdown', end)
         # as the external goes, not with the last browser: one can come later
-        self.assertNotIn('MCCefFinalise();', method(text, 'void MCCefBrowserFinalise(void)'))
+        self.assertNotIn('OXTCefFinalise();', method(text, 'void OXTCefBrowserFinalise(void)'))
         external = code(read('revbrowser', 'src', 'revbrowser.cpp'))
-        self.assertEqual(external.count('MCCefFinalise();'), 1)
+        self.assertEqual(external.count('OXTCefFinalise();'), 1)
 
     def test_linux_takes_the_socket_s_folder_too_and_nothing_else(self):
         body = method(code(read('revbrowser', 'src', 'cefbrowser_lnx.cpp')),
-                      'void MCCefPlatformRemoveFolder(const char *p_folder)')
+                      'void OXTCefPlatformRemoveFolder(const char *p_folder)')
         self.assertIn('/SingletonSocket', body)
         # (a folder that a link leads to is not emptied: rmdir takes an empty one)
         self.assertEqual(re.findall(r'\b(rmdir|nftw|remove)\((\w+)', body),
@@ -285,18 +285,18 @@ class RevBrowserFolder(unittest.TestCase):
         # Chromium's network, a process of its own, writes the index of its
         # cache when the program is gone, and makes the folder again for that
         text = code(read('revbrowser', 'src', 'cefbrowser_lnx.cpp'))
-        body = method(text, 'void MCCefPlatformRemoveFolder(const char *p_folder)')
-        self.assertRegex(body, r'for \(int i = 0; i < \d+ && MCCefLinuxEndProcesses\(p_folder\); i\+\+\)\s+usleep\(')
-        self.assertLess(body.index('MCCefLinuxEndProcesses('), body.index('nftw('))
+        body = method(text, 'void OXTCefPlatformRemoveFolder(const char *p_folder)')
+        self.assertRegex(body, r'for \(int i = 0; i < \d+ && OXTCefLinuxEndProcesses\(p_folder\); i\+\+\)\s+usleep\(')
+        self.assertLess(body.index('OXTCefLinuxEndProcesses('), body.index('nftw('))
         # only those of this program, by the name of its folder, and not itself
-        end = method(text, 'static bool MCCefLinuxEndProcesses(const char *p_folder)')
+        end = method(text, 'static bool OXTCefLinuxEndProcesses(const char *p_folder)')
         self.assertIn('t_option = std::string("--user-data-dir=") + p_folder;', end)
         self.assertRegex(end, r'if \(t_process <= 0 \|\| t_process == getpid\(\)\)\s+continue;')
         self.assertEqual(end.count('kill('), 1)
 
     def test_windows_takes_the_folders_of_programs_that_are_gone(self):
         text = code(read('revbrowser', 'src', 'cefbrowser_w32.cpp'))
-        body = method(text, 'void MCCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix)')
+        body = method(text, 'void OXTCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix)')
         # (a program that has quit has its number still while somebody, such as
         # the one that started it, keeps a handle to it)
         self.assertIn('t_has_quit = WaitForSingleObject(t_process, 0) == WAIT_OBJECT_0;', body)

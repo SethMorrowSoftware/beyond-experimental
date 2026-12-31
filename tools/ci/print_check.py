@@ -93,7 +93,7 @@ def jobs_into_files(copies):
 
 
 def checksum(data):
-    """What an engine puts before the settings that it writes (MCDictionary::Checksum).
+    """What an engine puts before the settings that it writes (OXTDictionary::Checksum).
     That is an Adler-32, but for more than some thousand bytes: the second sum goes
     round at 32 bits then."""
     a, b = 1, 0
@@ -109,7 +109,7 @@ def checksum(data):
 
 def saved_settings(*parts):
     """The printerSettings that hold these parts, (name of four letters, bytes) each,
-    as an engine writes them (MCDictionary::Pickle), as a part of a script."""
+    as an engine writes them (OXTDictionary::Pickle), as a part of a script."""
     data = b''.join(name + struct.pack('>I', len(value)) + value + bytes(-len(value) % 4) for name, value in parts)
     data = b'QDCT' + struct.pack('>II', 12 + len(data), checksum(data)) + data
     return 'base64Decode("%s")' % b64encode(data).decode()

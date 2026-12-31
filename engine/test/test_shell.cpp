@@ -139,7 +139,7 @@ const Log kWhileItReads =
 	{"play", "wait for something"};
 #endif
 
-class Host : public MCCommandHost
+class Host : public OXTCommandHost
 {
 public:
 	Log log;
@@ -152,13 +152,13 @@ public:
 		if (stop != nullptr && stop())
 			return true;
 #if defined(_WIN32)
-		MCWindowsWait(p_seconds);
+		OXTWindowsWait(p_seconds);
 #else
-		MCUnixWait(p_seconds, nullptr, 0);
+		OXTUnixWait(p_seconds, nullptr, 0);
 #endif
-		MCNotifyDispatch(false);
+		OXTNotifyDispatch(false);
 		// (the engine does this when a program tells it that it has ended)
-		MCS_checkprocesses();
+		OXTS_checkprocesses();
 		return false;
 	}
 
@@ -172,25 +172,25 @@ class shell : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
-		ASSERT_TRUE(MCNotifyInitialize());
-		m_had_ui = MCStartupHasUI();
+		ASSERT_TRUE(OXTInitialize());
+		if (OXTsystem == nil)
+			OXTS_preinit();
+		ASSERT_TRUE(OXTNotifyInitialize());
+		m_had_ui = OXTStartupHasUI();
 #if defined(MODE_SERVER)
-		MCStartupSetHasUI(false);
+		OXTStartupSetHasUI(false);
 #else
-		MCStartupSetHasUI(true);
+		OXTStartupSetHasUI(true);
 #endif
-		MCEngineInitializeStop();
-		MCFilesInitializeSettings();
-		MCFilesChangeShellCommand(MCSTR(kShell));
-		m_old_name = MCM_shell;
-		MCM_shell = MCNAME("shell");
-		m_old_errors = MCeerror;
-		MCeerror = new MCError;
-		m_old_host = MCprocesses.GetHost();
-		MCprocesses.SetHost(&m_host);
+		OXTEngineInitializeStop();
+		OXTFilesInitializeSettings();
+		OXTFilesChangeShellCommand(OXTSTR(kShell));
+		m_old_name = OXTM_shell;
+		OXTM_shell = OXTNAME("shell");
+		m_old_errors = OXTeerror;
+		OXTeerror = new OXTError;
+		m_old_host = OXTprocesses.GetHost();
+		OXTprocesses.SetHost(&m_host);
 
 		m_folder = MakeFolder();
 		ASSERT_FALSE(m_folder.empty());
@@ -199,27 +199,27 @@ protected:
 	void TearDown() override
 	{
 		RemoveFolder(m_folder, Marker());
-		MCprocesses.Clear();
-		MCprocesses.SetHost(m_old_host);
-		delete MCeerror;
-		MCeerror = m_old_errors;
-		MCM_shell = m_old_name;
-		MCFilesFinalizeSettings();
-		MCEngineInitializeStop();
-		MCStartupSetHasUI(m_had_ui);
-		MCNotifyFinalize();
-		MCFinalize();
+		OXTprocesses.Clear();
+		OXTprocesses.SetHost(m_old_host);
+		delete OXTeerror;
+		OXTeerror = m_old_errors;
+		OXTM_shell = m_old_name;
+		OXTFilesFinalizeSettings();
+		OXTEngineInitializeStop();
+		OXTStartupSetHasUI(m_had_ui);
+		OXTNotifyFinalize();
+		OXTFinalize();
 	}
 
 	// What shell() gives: "(stopped)", or the output and the exit code
 	std::string Run(const std::string& p_command)
 	{
-		MCAutoStringRef t_command, t_output;
-		EXPECT_TRUE(MCStringCreateWithCString(p_command.c_str(), &t_command));
+		OXTAutoStringRef t_command, t_output;
+		EXPECT_TRUE(OXTStringCreateWithCString(p_command.c_str(), &t_command));
 		int t_exit_code;
-		if (!MCS_shell(*t_command, &t_output, t_exit_code))
+		if (!OXTS_shell(*t_command, &t_output, t_exit_code))
 			return "(stopped)";
-		return std::string(MCStringGetCString(*t_output)) + "(" + std::to_string(t_exit_code) + ")";
+		return std::string(OXTStringGetCString(*t_output)) + "(" + std::to_string(t_exit_code) + ")";
 	}
 
 	// Whether the only program there is ends now. (One that was not ended runs for half
@@ -232,16 +232,16 @@ protected:
 		bool t_ended = m_process != 0 && (t_process == nullptr || WaitForSingleObject(t_process, 5000) == WAIT_OBJECT_0);
 		if (t_process != nullptr)
 			CloseHandle(t_process);
-		return t_ended && MCprocesses.GetCount() == 0;
+		return t_ended && OXTprocesses.GetCount() == 0;
 #else
-		if (MCprocesses.GetCount() != 1)
+		if (OXTprocesses.GetCount() != 1)
 			return false;
-		for (int i = 0; i < 1000 && MCprocesses[0].pid != 0; i++)
+		for (int i = 0; i < 1000 && OXTprocesses[0].pid != 0; i++)
 		{
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
-			MCS_checkprocesses();
+			OXTS_checkprocesses();
 		}
-		return MCprocesses[0].pid == 0;
+		return OXTprocesses[0].pid == 0;
 #endif
 	}
 
@@ -261,7 +261,7 @@ protected:
 	{
 		m_host.stop = [this, t_times = 0]() mutable
 		{
-			m_process = MCprocesses[0].pid;
+			m_process = OXTprocesses[0].pid;
 			return IsThere(Marker()) && ++t_times == 2;
 		};
 	}
@@ -271,9 +271,9 @@ protected:
 private:
 	bool m_had_ui = false;
 	int4 m_process = 0;
-	MCNameRef m_old_name = nullptr;
-	MCError *m_old_errors = nullptr;
-	MCCommandHost *m_old_host = nullptr;
+	OXTNameRef m_old_name = nullptr;
+	OXTError *m_old_errors = nullptr;
+	OXTCommandHost *m_old_host = nullptr;
 	std::string m_folder;
 };
 
@@ -282,7 +282,7 @@ private:
 TEST_F(shell, gives_what_the_command_writes)
 {
 	EXPECT_EQ("one\ntwo\n(3)", Run(kOneAndTwo));
-	EXPECT_TRUE(MCeerror->isempty());
+	EXPECT_TRUE(OXTeerror->isempty());
 
 	size_t t_line = 0;
 	size_t t_reads = 0;
@@ -305,21 +305,21 @@ TEST_F(shell, is_stopped_by_the_user)
 {
 	StopWhenWritten();
 	EXPECT_EQ("(stopped)", Run(OneAndThenNothing(Marker())));
-	EXPECT_FALSE(MCeerror->isempty());
+	EXPECT_FALSE(OXTeerror->isempty());
 	EXPECT_TRUE(Ends());
 }
 
 // On Linux the script goes on, with what there is
 TEST_F(shell, is_stopped_by_an_engine_that_quits)
 {
-	MCEngineQuit();
+	OXTEngineQuit();
 	StopWhenWritten();
 #if defined(__linux__)
 	EXPECT_EQ("one\n(0)", Run(OneAndThenNothing(Marker())));
 #else
 	EXPECT_EQ("(stopped)", Run(OneAndThenNothing(Marker())));
 #endif
-	EXPECT_FALSE(MCeerror->isempty());
+	EXPECT_FALSE(OXTeerror->isempty());
 	EXPECT_TRUE(Ends());
 }
 

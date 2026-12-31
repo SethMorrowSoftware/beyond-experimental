@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CURRENT_STACKS__
-#define __MC_CURRENT_STACKS__
+#ifndef __OXT_CURRENT_STACKS__
+#define __OXT_CURRENT_STACKS__
 
 #include "object.h"
 #include "stack.h"
@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // another. When no handler runs it is the one that was set for good.
 //
 // The top stack is the one in front of the others ("the topStack"). The list of the open
-// stacks says which that is (MCOpenStacksTop).
+// stacks says which that is (OXTOpenStacksTop).
 //
 // The focused stack is the one that has the keyboard.
 //
@@ -37,63 +37,63 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCDefaultStackGet(void);
+OXTStack *OXTDefaultStackGet(void);
 
 // For now
-void MCDefaultStackSet(MCStack *p_stack);
+void OXTDefaultStackSet(OXTStack *p_stack);
 
 // For now, and for when no handler runs any more
-void MCDefaultStackSetForGood(MCStack *p_stack);
+void OXTDefaultStackSetForGood(OXTStack *p_stack);
 
 // Only for when no handler runs any more
-void MCDefaultStackSetForLater(MCStack *p_stack);
+void OXTDefaultStackSetForLater(OXTStack *p_stack);
 
 // No handler runs any more
-void MCDefaultStackReset(void);
+void OXTDefaultStackReset(void);
 
 // The default stack at the time this is made, for what sets another for a while. It has to say
 // itself when it gives it back, as it depends on what was done whether a script's own "set the
 // defaultStack" stays.
 //
 // (These are on the stack while handlers call each other. They are one pointer there.)
-class MCDefaultStackBefore
+class OXTDefaultStackBefore
 {
 public:
-	MCDefaultStackBefore(void);
+	OXTDefaultStackBefore(void);
 
 	// It is the default stack again, whatever a script has set. Not when it has been deleted
 	void giveback(void);
 
 	// Only if p_stack is the default stack. If it is not, a script has set another, and that stays
-	void givebackfrom(MCStack *p_stack);
+	void givebackfrom(OXTStack *p_stack);
 
 private:
-	MCStackHandle m_stack;
+	OXTStackHandle m_stack;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCTopStackGet(void);
-void MCTopStackSet(MCStack *p_stack);
+OXTStack *OXTTopStackGet(void);
+void OXTTopStackSet(OXTStack *p_stack);
 
-MCStack *MCFocusedStackGet(void);
-void MCFocusedStackSet(MCStack *p_stack);
+OXTStack *OXTFocusedStackGet(void);
+void OXTFocusedStackSet(OXTStack *p_stack);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // This stack is being deleted. If it was one of them, the next one in front is the top stack,
 // and that, or else the home stack, is the default stack (stacklst.cpp, which knows the stacks
 // that are open)
-void MCCurrentStacksForget(MCStack *p_stack);
+void OXTCurrentStacksForget(OXTStack *p_stack);
 
 // Its two steps. Whether this was the top stack: then there is none
-bool MCTopStackForget(MCStack *p_stack);
+bool OXTTopStackForget(OXTStack *p_stack);
 // If this was the default stack, that is the one that p_get_next gives. (It is only asked then:
 // some stacks are deleted when the engine ends, after the home stack.)
-void MCDefaultStackForget(MCStack *p_stack, MCStack *(*p_get_next)(MCStack *p_deleted));
+void OXTDefaultStackForget(OXTStack *p_stack, OXTStack *(*p_get_next)(OXTStack *p_deleted));
 
 // There is none (as when the engine starts, and when it starts anew)
-void MCCurrentStacksForgetAll(void);
+void OXTCurrentStacksForgetAll(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

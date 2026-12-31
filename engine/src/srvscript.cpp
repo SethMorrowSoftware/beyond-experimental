@@ -47,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCServerScript::MCServerScript(void)
+OXTServerScript::OXTServerScript(void)
 {
 	m_files = NULL;
 	m_ctxt = NULL;
@@ -58,7 +58,7 @@ MCServerScript::MCServerScript(void)
 	m_it = nil;
 }
 
-MCServerScript::~MCServerScript(void)
+OXTServerScript::~OXTServerScript(void)
 {
 	while(m_files != NULL)
 	{
@@ -66,7 +66,7 @@ MCServerScript::~MCServerScript(void)
 		t_file = m_files;
 		m_files = m_files -> next;
 
-        // Closing a MCMemoryMappedFileHandle calls unmap()
+        // Closing a OXTMemoryMappedFileHandle calls unmap()
         // and thus deallocates the memory mapped - which is what's stored in t_file -> script
         if (t_file -> handle != NULL)
             t_file -> handle -> Close();
@@ -82,17 +82,17 @@ MCServerScript::~MCServerScript(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCServerScript::ListFiles(MCStringRef &r_string)
+void OXTServerScript::ListFiles(OXTStringRef &r_string)
 {
-	MCListRef t_list;
-	/* UNCHECKED */ MCListCreateMutable('\n', t_list);
+	OXTListRef t_list;
+	/* UNCHECKED */ OXTListCreateMutable('\n', t_list);
 	for(File *t_file = m_files; t_file != NULL; t_file = t_file -> next)
-		/* UNCHECKED */ MCListAppend(t_list, *t_file->filename);
+		/* UNCHECKED */ OXTListAppend(t_list, *t_file->filename);
 	
-	/* UNCHECKED */ MCListCopyAsStringAndRelease(t_list, r_string);
+	/* UNCHECKED */ OXTListCopyAsStringAndRelease(t_list, r_string);
 }
 
-uint4 MCServerScript::GetFileIndexForContext(MCExecContext &ctxt)
+uint4 OXTServerScript::GetFileIndexForContext(OXTExecContext &ctxt)
 {
 	uint32_t t_file_index;
 	if (ctxt.GetHandler() != NULL)
@@ -103,7 +103,7 @@ uint4 MCServerScript::GetFileIndexForContext(MCExecContext &ctxt)
 	return t_file_index;
 }
 
-bool MCServerScript::GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
+bool OXTServerScript::GetFileForContext(OXTExecContext &ctxt, OXTStringRef &r_file)
 {
 	uint32_t t_file_index;
 	if (ctxt.GetHandler() != NULL)
@@ -113,12 +113,12 @@ bool MCServerScript::GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
 	
 	for(File *t_file = m_files; t_file != NULL; t_file = t_file -> next)
 		if (t_file -> index == t_file_index)
-            return MCStringCopy(*t_file -> filename, r_file);
+            return OXTStringCopy(*t_file -> filename, r_file);
 	
     return false;
 }
 
-uint4 MCServerScript::FindFileIndex(MCStringRef p_filename, bool p_add)
+uint4 OXTServerScript::FindFileIndex(OXTStringRef p_filename, bool p_add)
 {
 	File *t_file;
 	t_file = FindFile(p_filename, p_add);
@@ -126,7 +126,7 @@ uint4 MCServerScript::FindFileIndex(MCStringRef p_filename, bool p_add)
 	if (t_file == NULL)
 		return 0;
 
-    /* If the file was newly-created, link it into the MCServerScript
+    /* If the file was newly-created, link it into the OXTServerScript
      * instance's list of files so that it doesn't get leaked. */
     /* TODO[2017-02-06] This is fragile; FindFile() should be
      * refactored so that it's not necessary to guess whether the
@@ -138,22 +138,22 @@ uint4 MCServerScript::FindFileIndex(MCStringRef p_filename, bool p_add)
 }
 
 // SN-2014-09-05: [[ Bug 13378 ]] Added forgotten function GetIt
-MCVarref* MCServerScript::GetIt()
+OXTVarref* OXTServerScript::GetIt()
 {
     return m_it;
 }
 
-MCServerScript::File *MCServerScript::FindFile(MCStringRef p_filename, bool p_add)
+OXTServerScript::File *OXTServerScript::FindFile(OXTStringRef p_filename, bool p_add)
 {
 	// First resolve the filename.
 
-	MCAutoStringRef t_resolved_filename;
-	MCsystem -> ResolvePath(p_filename, &t_resolved_filename);
+	OXTAutoStringRef t_resolved_filename;
+	OXTsystem -> ResolvePath(p_filename, &t_resolved_filename);
 	
 	// Look through the file list...
 	File *t_file;
 	for(t_file = m_files; t_file != NULL; t_file = t_file -> next)
-        if (MCStringIsEqualTo(*t_file -> filename, *t_resolved_filename, kMCStringOptionCompareExact))
+        if (OXTStringIsEqualTo(*t_file -> filename, *t_resolved_filename, kOXTStringOptionCompareExact))
 			break;
 	
 	// If we are here the file doesn't exist (yet). If we aren't in
@@ -166,7 +166,7 @@ MCServerScript::File *MCServerScript::FindFile(MCStringRef p_filename, bool p_ad
 	// Create a new entry.
 	t_file = new (nothrow) File;
 	t_file -> next = m_files;
-    t_file -> filename = MCValueRetain(*t_resolved_filename);
+    t_file -> filename = OXTValueRetain(*t_resolved_filename);
 	t_file -> index = m_files == NULL ? 1 : m_files -> index + 1;
 	t_file -> script = NULL;
 	t_file -> handle = NULL;
@@ -182,10 +182,10 @@ MCServerScript::File *MCServerScript::FindFile(MCStringRef p_filename, bool p_ad
 // the rest of the line as the next statement: here, a next statement that
 // starts on the line is read with the first, the same way, and anything
 // else is left to ParseNextStatement, as before.
-static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type, MCStatement*& r_statements)
+static Parse_stat OXTServerScriptParseLine(OXTScriptPoint& sp, Symbol_type p_type, OXTStatement*& r_statements)
 {
 	r_statements = NULL;
-	MCStatement *t_last = NULL;
+	OXTStatement *t_last = NULL;
 	Symbol_type t_type;
 	t_type = p_type;
 	for(;;)
@@ -193,7 +193,7 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 		Parse_stat t_stat;
 		t_stat = PS_NORMAL;
 
-		MCStatement *t_statement;
+		OXTStatement *t_statement;
 		t_statement = NULL;
 
 		const LT *t_symbol;
@@ -202,7 +202,7 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 			// It's a statement
 			if (t_symbol -> type == TT_STATEMENT)
 			{
-				t_statement = MCN_new_statement(t_symbol -> which);
+				t_statement = OXTN_new_statement(t_symbol -> which);
 				
 				if (t_statement -> parse(sp) != PS_NORMAL)
 				{
@@ -219,7 +219,7 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 		else if (t_type == ST_ID)
 		{
 			// Treat it as a call
-			t_statement = new (nothrow) MCComref(sp . gettoken_nameref());
+			t_statement = new (nothrow) OXTComref(sp . gettoken_nameref());
 			if (t_statement -> parse(sp) != PS_NORMAL)
 			{
 				sp.adderror(PE_SCRIPT_BADCOMMAND);
@@ -246,7 +246,7 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 
 		// Whether a statement starts next on the line (a copy looks, so that
 		// sp is as it was whatever comes)
-		MCScriptPoint t_next(sp);
+		OXTScriptPoint t_next(sp);
 		const LT *t_next_symbol;
 		if (t_next . next(t_type) != PS_NORMAL || t_type == ST_DATA ||
 			t_next . lookup(SP_HANDLER, t_next_symbol) == PS_NORMAL ||
@@ -258,42 +258,42 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 
 // A line of a server script's top level that parses without the syntax
 // from HyperXTalk parses as it did; only one that does not is read again
-// with it (MCNewSyntaxRetry). As with a handler, but a line, not a
+// with it (OXTNewSyntaxRetry). As with a handler, but a line, not a
 // statement: the statements on a line that held "get tText matches wildcard
 // tPattern" parsed (and so does "get tText") until the one that started
 // with "matches" failed
-static void MCServerScriptDeleteLine(MCStatement*& x_statements)
+static void OXTServerScriptDeleteLine(OXTStatement*& x_statements)
 {
 	if (x_statements != NULL)
 		x_statements -> deletestatements(x_statements);
 	x_statements = NULL;
 }
 
-static Parse_stat MCServerScriptParseLineAgain(MCScriptPoint& sp, Symbol_type p_type, MCStatement*& r_statements)
+static Parse_stat OXTServerScriptParseLineAgain(OXTScriptPoint& sp, Symbol_type p_type, OXTStatement*& r_statements)
 {
-	MCNewSyntaxRetry t_retry(sp);
+	OXTNewSyntaxRetry t_retry(sp);
 	Parse_stat t_stat;
-	t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
+	t_stat = OXTServerScriptParseLine(sp, p_type, r_statements);
 	if (t_retry . Failed(t_stat) && t_retry . Again())
 	{
-		MCServerScriptDeleteLine(r_statements);
-		t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
+		OXTServerScriptDeleteLine(r_statements);
+		t_stat = OXTServerScriptParseLine(sp, p_type, r_statements);
 		if (t_retry . Failed(t_stat))
 		{
-			MCServerScriptDeleteLine(r_statements);
+			OXTServerScriptDeleteLine(r_statements);
 			t_retry . Undo();
-			t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
+			t_stat = OXTServerScriptParseLine(sp, p_type, r_statements);
 			t_retry . Finish(t_stat);
 		}
 	}
 
 	if (t_stat != PS_NORMAL)
-		MCServerScriptDeleteLine(r_statements);
+		OXTServerScriptDeleteLine(r_statements);
 
 	return t_stat;
 }
 
-Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r_statement)
+Parse_stat OXTServerScript::ParseNextStatement(OXTScriptPoint& sp, OXTStatement*& r_statement)
 {
 	Parse_stat t_stat;
 	t_stat = PS_NORMAL;
@@ -303,7 +303,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 	const LT *t_symbol;
 	
 	// If we end up parsing a statement, it will be stored here.
-	MCStatement *t_statement;
+	OXTStatement *t_statement;
 	t_statement = NULL;
 
 	// Loop until we either encounter a non-normal parse state, or have a statement
@@ -316,7 +316,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 			if (t_type == ST_DATA)
 			{
 				// A data token turns into an Echo command.
-				t_statement = new (nothrow) MCEcho;
+				t_statement = new (nothrow) OXTEcho;
 				if (t_statement != NULL && t_statement -> parse(sp) != PS_NORMAL)
 				{
 					sp.adderror(PE_SCRIPT_BADECHO);
@@ -342,20 +342,20 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 					}
 					if (t_symbol != nil && (t_symbol -> which == HT_MESSAGE || t_symbol -> which == HT_FUNCTION))
 					{
-						MCHandler *t_new_handler;
-						t_new_handler = new (nothrow) MCHandler((uint1)t_symbol -> which, t_is_private);
+						OXTHandler *t_new_handler;
+						t_new_handler = new (nothrow) OXTHandler((uint1)t_symbol -> which, t_is_private);
 						t_new_handler -> setfileindex(m_current_file -> index);
 
-						// OXT-Beyond: as in MCHandlerlist::parse, a handler
+						// OXT-Beyond: as in OXTHandlerlist::parse, a handler
 						// that compiles without the syntax from HyperXTalk
-						// compiles as it did (MCNewSyntaxRetry)
-						MCNewSyntaxRetry t_retry(sp);
+						// compiles as it did (OXTNewSyntaxRetry)
+						OXTNewSyntaxRetry t_retry(sp);
 						Parse_stat t_parsed;
 						t_parsed = t_new_handler -> parse(sp, false);
 						if (t_retry . Failed(t_parsed) && t_retry . Again())
 						{
 							delete t_new_handler;
-							t_new_handler = new (nothrow) MCHandler((uint1)t_symbol -> which, t_is_private);
+							t_new_handler = new (nothrow) OXTHandler((uint1)t_symbol -> which, t_is_private);
 							t_new_handler -> setfileindex(m_current_file -> index);
 							t_parsed = t_new_handler -> parse(sp, false);
 
@@ -367,7 +367,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 								sp . sethandler(NULL);
 								delete t_new_handler;
 								t_retry . Undo();
-								t_new_handler = new (nothrow) MCHandler((uint1)t_symbol -> which, t_is_private);
+								t_new_handler = new (nothrow) OXTHandler((uint1)t_symbol -> which, t_is_private);
 								t_new_handler -> setfileindex(m_current_file -> index);
 								t_parsed = t_new_handler -> parse(sp, false);
 								t_retry . Finish(t_parsed);
@@ -399,13 +399,13 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 					switch (t_symbol -> which)
 					{
 						case S_GLOBAL:
-							t_statement = new (nothrow) MCGlobal;
+							t_statement = new (nothrow) OXTGlobal;
 							break;
 						case S_LOCAL:
-							t_statement = new (nothrow) MCLocalVariable;
+							t_statement = new (nothrow) OXTLocalVariable;
 							break;
 						case S_CONSTANT:
-							t_statement = new (nothrow) MCLocalConstant;
+							t_statement = new (nothrow) OXTLocalConstant;
 							break;
 						default:
 							t_statement = NULL;
@@ -422,8 +422,8 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 			else
 			{
 				// A statement, or a call; OXT-Beyond: and those that follow
-				// it on its line (MCServerScriptParseLine)
-				t_stat = MCServerScriptParseLineAgain(sp, t_type, t_statement);
+				// it on its line (OXTServerScriptParseLine)
+				t_stat = OXTServerScriptParseLineAgain(sp, t_type, t_statement);
 			}
 		}
 		else if (t_stat == PS_EOF)
@@ -455,40 +455,40 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 }
 
 // MW-2009-06-02: Add support for 'require' style includes.
-bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p_require)
+bool OXTServerScript::Include(OXTExecContext& ctxt, OXTStringRef p_filename, bool p_require)
 {
-	if (MCStringIsEmpty(p_filename))
+	if (OXTStringIsEmpty(p_filename))
 	{
-		MCeerror->add(EE_INCLUDE_BADFILENAME, 0, 0, p_filename);
+		OXTeerror->add(EE_INCLUDE_BADFILENAME, 0, 0, p_filename);
 		return false;
 	}
 
-	MCHandlerlist *t_handlers;
+	OXTHandlerlist *t_handlers;
 	t_handlers = m_script . EnsureHandlers();
 	
 	if (m_ctxt == NULL)
 	{
-		m_ctxt = new (nothrow) MCExecContext(this, t_handlers, NULL);
+		m_ctxt = new (nothrow) OXTExecContext(this, t_handlers, NULL);
 		// MW-2013-11-08: [[ RefactorIt ]] Make sure we have an 'it' var in global context.
-		/* UNCHECKED */ t_handlers -> newvar(MCN_it, nil, &m_it, False);
+		/* UNCHECKED */ t_handlers -> newvar(OXTN_it, nil, &m_it, False);
 	}
 
 	// Save the old default folder
-	MCAutoStringRef t_old_folder;
-	MCsystem->GetCurrentFolder(&t_old_folder);
+	OXTAutoStringRef t_old_folder;
+	OXTsystem->GetCurrentFolder(&t_old_folder);
 
 	if (m_current_file != nil)
     {
 		// Set the default folder to the folder containing the current script
-		MCAutoStringRef t_full_path;
-        /* UNCHECKED */ MCsystem->LongFilePath(*m_current_file -> filename, &t_full_path);
+		OXTAutoStringRef t_full_path;
+        /* UNCHECKED */ OXTsystem->LongFilePath(*m_current_file -> filename, &t_full_path);
 		
 		uindex_t t_last_separator;
-		if (MCStringLastIndexOfChar(*t_full_path, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_separator))
+		if (OXTStringLastIndexOfChar(*t_full_path, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_separator))
 		{
-			MCAutoStringRef t_folder;
-			/* UNCHECKED */ MCStringCopySubstring(*t_full_path, MCRangeMake(0, t_last_separator), &t_folder);
-			MCsystem->SetCurrentFolder(*t_folder);
+			OXTAutoStringRef t_folder;
+			/* UNCHECKED */ OXTStringCopySubstring(*t_full_path, OXTRangeMake(0, t_last_separator), &t_folder);
+			OXTsystem->SetCurrentFolder(*t_folder);
 		}
 	}
 
@@ -501,7 +501,7 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	}
 
 	// Set back the old default folder
-	MCsystem->SetCurrentFolder(*t_old_folder);
+	OXTsystem->SetCurrentFolder(*t_old_folder);
 
 	// If we are 'requiring' and the script is already loaded, we are done.
 	// OXT-Beyond: without deleting t_file. A file whose script is loaded is
@@ -515,22 +515,22 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	// If the file isn't open yet, open it
 	if (t_file -> script == NULL)
 	{
-		MCAutoDataRef t_file_contents;
+		OXTAutoDataRef t_file_contents;
 
-		if (!MCS_loadbinaryfile (*t_file->filename,
+		if (!OXTS_loadbinaryfile (*t_file->filename,
 								 &t_file_contents))
 		{
-			MCeerror -> add(EE_INCLUDE_FILENOTFOUND, 0, 0, *t_file -> filename);
+			OXTeerror -> add(EE_INCLUDE_FILENOTFOUND, 0, 0, *t_file -> filename);
 			delete t_file;
 			return false;
 		}
 
 		uindex_t t_length;
-		t_length = MCDataGetLength (*t_file_contents);
+		t_length = OXTDataGetLength (*t_file_contents);
 		t_file -> script = new (nothrow) char[t_length + 1];
 
-		MCMemoryCopy (t_file -> script,
-					  MCDataGetBytePtr (*t_file_contents),
+		OXTMemoryCopy (t_file -> script,
+					  OXTDataGetBytePtr (*t_file_contents),
 					  t_length);
 		/* Ensure trailing nul */
 		t_file -> script[t_length] = 0;
@@ -554,8 +554,8 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
     // MW-2014-10-24: [[ Bug 13730 ]] When in script file mode, we check the second
     //   line for a match to the RE "coding[=:]\s*([-\w.]+)" and take this to be the
     //   source encoding.
-    MCStringEncoding t_encoding;
-    t_encoding = kMCStringEncodingNative;
+    OXTStringEncoding t_encoding;
+    t_encoding = kOXTStringEncodingNative;
     if (t_is_script_file)
     {
         char *t_end_of_first_line;
@@ -572,44 +572,44 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
                 if (t_end_of_second_line == NULL)
                     t_end_of_second_line = t_end_of_first_line + strlen(t_end_of_first_line);
                 
-                MCAutoStringRef t_line;
-                /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)t_end_of_first_line, t_end_of_second_line - t_end_of_first_line, &t_line);
+                OXTAutoStringRef t_line;
+                /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)t_end_of_first_line, t_end_of_second_line - t_end_of_first_line, &t_line);
 
-                MCAutoStringRef t_encoding_str;
+                OXTAutoStringRef t_encoding_str;
                 
                 regexp *t_regexp;
-                t_regexp = MCR_compile(MCSTR("coding[=:]\\s*([-\\w.]+)"), false);
+                t_regexp = OXTR_compile(OXTSTR("coding[=:]\\s*([-\\w.]+)"), false);
                 if (t_regexp != NULL)
                 {
-                    if (MCR_exec(t_regexp, *t_line, MCRangeMake(0, MCStringGetLength(*t_line))) != 0 &&
+                    if (OXTR_exec(t_regexp, *t_line, OXTRangeMake(0, OXTStringGetLength(*t_line))) != 0 &&
                         t_regexp -> matchinfo[1] . rm_so != -1)
                     {
                         uindex_t t_start, t_length;
                         t_start = t_regexp->matchinfo[1].rm_so;
                         t_length = t_regexp->matchinfo[1].rm_eo - t_start;
-                        /* UNCHECKED */ MCStringCopySubstring(*t_line, MCRangeMake(t_start, t_length), &t_encoding_str);
+                        /* UNCHECKED */ OXTStringCopySubstring(*t_line, OXTRangeMake(t_start, t_length), &t_encoding_str);
                     }
                 }
                 
                 if (*t_encoding_str != NULL)
-                    MCStringsEvalTextEncoding(*t_encoding_str, t_encoding);
+                    OXTStringsEvalTextEncoding(*t_encoding_str, t_encoding);
             }
         }
     }
     
-    MCAutoStringRef t_file_script;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)t_file -> script, strlen(t_file -> script), t_encoding, false, &t_file_script);
-	MCScriptPoint sp(this, t_handlers, *t_file_script);
+    OXTAutoStringRef t_file_script;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)t_file -> script, strlen(t_file -> script), t_encoding, false, &t_file_script);
+	OXTScriptPoint sp(this, t_handlers, *t_file_script);
 
     if (!t_is_script_file)
         sp . allowtags(True);
 	
 	// The statement chain that will executed.
-	MCStatement *t_statements, *t_last_statement;
+	OXTStatement *t_statements, *t_last_statement;
 	t_statements = t_last_statement = nil;
 
 	// Clear any parse errors
-	MCperror -> clear();
+	OXTperror -> clear();
 
 	// Parse the statements
 	Parse_stat t_stat;
@@ -617,7 +617,7 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	for(;;)
 	{	
 		// If we end up parsing a statement, it will be stored here.
-		MCStatement *t_statement;
+		OXTStatement *t_statement;
 		t_statement = NULL;
 
 		// Fetch the next statement (if any).
@@ -654,14 +654,14 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	// Execute any statements
 	if (t_stat == PS_NORMAL && t_statements != nil)
 	{
-		MCStatement *t_statement;
+		OXTStatement *t_statement;
 		t_statement = t_statements;
-		while(t_stat == PS_NORMAL && !MCExitToTop::IsAsked() && t_statement != nil)
+		while(t_stat == PS_NORMAL && !OXTExitToTop::IsAsked() && t_statement != nil)
 		{
-			if (MCScriptDebugger::IsFollowing())
-				MCB_trace(*m_ctxt, t_statement -> getline(), t_statement -> getpos());
+			if (OXTScriptDebugger::IsFollowing())
+				OXTB_trace(*m_ctxt, t_statement -> getline(), t_statement -> getpos());
 			
-			if (!MCExitToTop::IsAsked())
+			if (!OXTExitToTop::IsAsked())
 			{
 				m_ctxt -> SetLineAndPos(t_statement -> getline(), t_statement -> getpos());
 				
@@ -672,7 +672,7 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 				
 				// Throw an error in the debugger
 				if (t_exec_stat != ES_NORMAL)
-					t_exec_stat = MCB_retrystatement(*m_ctxt, t_statement, EE_HANDLER_BADSTATEMENT);
+					t_exec_stat = OXTB_retrystatement(*m_ctxt, t_statement, EE_HANDLER_BADSTATEMENT);
 				
 				if (t_exec_stat != ES_NORMAL)
 				{
@@ -695,24 +695,24 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	////
 
 	// Report a parse error, if any. Otherwise append a file index.
-	if (t_stat == PS_ERROR && !MCperror -> isempty())
+	if (t_stat == PS_ERROR && !OXTperror -> isempty())
 	{
 		char t_buffer[U4L];
 		sprintf(t_buffer, "%u", t_file -> index);
-		MCeerror -> add(EE_SCRIPT_SYNTAXERROR, 0, 0, t_buffer);
-		MCeerror -> append(*MCperror);
-		MCeerror -> add(EE_SCRIPT_SYNTAXERROR, 0, 0);
-		MCperror -> clear();
+		OXTeerror -> add(EE_SCRIPT_SYNTAXERROR, 0, 0, t_buffer);
+		OXTeerror -> append(*OXTperror);
+		OXTeerror -> add(EE_SCRIPT_SYNTAXERROR, 0, 0);
+		OXTperror -> clear();
 		
 		// Throw an error in the debugger
-		if (MCB_wantserror())
-			MCB_error(*m_ctxt, 0, 0, EE_SCRIPT_SYNTAXERROR);
+		if (OXTB_wantserror())
+			OXTB_error(*m_ctxt, 0, 0, EE_SCRIPT_SYNTAXERROR);
 	}
 	else
 	{
 		char t_buffer[U4L];
 		sprintf(t_buffer, "%u", t_file -> index);
-		MCeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, t_buffer);
+		OXTeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, t_buffer);
 	}
 
 	////
@@ -724,7 +724,7 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	return t_stat == PS_NORMAL;
 }
 
-uint32_t MCServerScript::GetIncludeDepth(void)
+uint32_t OXTServerScript::GetIncludeDepth(void)
 {
 	return m_include_depth;
 }

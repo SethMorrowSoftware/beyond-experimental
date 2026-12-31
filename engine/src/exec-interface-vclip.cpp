@@ -42,18 +42,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCVideoClip::kProperties[] =
+OXTPropertyInfo OXTVideoClip::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_REFRESH, Bool, MCVideoClip, DontRefresh)
-	DEFINE_RW_OBJ_PROPERTY(P_FRAME_RATE, OptionalInt16, MCVideoClip, FrameRate)
-	DEFINE_RW_OBJ_PROPERTY(P_SCALE, Double, MCVideoClip, Scale)
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, Int16, MCVideoClip, Size)
-	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, MCVideoClip, Text)
+	DEFINE_RW_OBJ_PROPERTY(P_DONT_REFRESH, Bool, OXTVideoClip, DontRefresh)
+	DEFINE_RW_OBJ_PROPERTY(P_FRAME_RATE, OptionalInt16, OXTVideoClip, FrameRate)
+	DEFINE_RW_OBJ_PROPERTY(P_SCALE, Double, OXTVideoClip, Scale)
+	DEFINE_RO_OBJ_PROPERTY(P_SIZE, Int16, OXTVideoClip, Size)
+	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, OXTVideoClip, Text)
 };
 
-MCObjectPropertyTable MCVideoClip::kPropertyTable =
+OXTObjectPropertyTable OXTVideoClip::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -61,17 +61,17 @@ MCObjectPropertyTable MCVideoClip::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCVideoClip::GetDontRefresh(MCExecContext& ctxt, bool& r_setting)
+void OXTVideoClip::GetDontRefresh(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DONT_REFRESH);	
 }
 
-void MCVideoClip::SetDontRefresh(MCExecContext& ctxt, bool setting)
+void OXTVideoClip::SetDontRefresh(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_DONT_REFRESH);
 }
 
-void MCVideoClip::GetFrameRate(MCExecContext& ctxt, integer_t*& r_rate)
+void OXTVideoClip::GetFrameRate(OXTExecContext& ctxt, integer_t*& r_rate)
 {
 	if (flags & F_FRAME_RATE)
 	
@@ -80,7 +80,7 @@ void MCVideoClip::GetFrameRate(MCExecContext& ctxt, integer_t*& r_rate)
 		r_rate = nil;
 }
 
-void MCVideoClip::SetFrameRate(MCExecContext& ctxt, integer_t* p_rate)
+void OXTVideoClip::SetFrameRate(OXTExecContext& ctxt, integer_t* p_rate)
 {
 	if (p_rate == nil)
 		flags &= ~F_FRAME_RATE;
@@ -91,33 +91,33 @@ void MCVideoClip::SetFrameRate(MCExecContext& ctxt, integer_t* p_rate)
 	}
 }
 
-void MCVideoClip::GetScale(MCExecContext& ctxt, double& r_scale)
+void OXTVideoClip::GetScale(OXTExecContext& ctxt, double& r_scale)
 {
 	r_scale = scale;
 }
 
-void MCVideoClip::SetScale(MCExecContext& ctxt, double p_scale)
+void OXTVideoClip::SetScale(OXTExecContext& ctxt, double p_scale)
 {
 	scale = p_scale;
 	flags |= F_SCALE_FACTOR;
 }
 
-void MCVideoClip::GetSize(MCExecContext& ctxt, integer_t& r_size)
+void OXTVideoClip::GetSize(OXTExecContext& ctxt, integer_t& r_size)
 {
 	r_size = size;
 }
 
-void MCVideoClip::GetText(MCExecContext& ctxt, MCStringRef& r_text)
+void OXTVideoClip::GetText(OXTExecContext& ctxt, OXTStringRef& r_text)
 {
-	if (MCStringCreateWithNativeChars((const char_t *)frames, size, r_text))
+	if (OXTStringCreateWithNativeChars((const char_t *)frames, size, r_text))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCVideoClip::SetText(MCExecContext& ctxt, MCStringRef p_text)
+void OXTVideoClip::SetText(OXTExecContext& ctxt, OXTStringRef p_text)
 {
-	MCAutoStringRefAsNativeChars t_text;
+	OXTAutoStringRefAsNativeChars t_text;
 	const char_t *t_chars;
 	uindex_t t_size;
 	if (!t_text.Lock(p_text, t_chars, t_size))

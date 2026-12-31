@@ -14,51 +14,55 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
-static bool MCProperListCombine(void *context, MCValueRef p_value)
+static bool OXTProperListCombine(void *context, OXTValueRef p_value)
 {
-    MCListRef t_list = *(MCListRef *)context;
+    OXTListRef t_list = *(OXTListRef *)context;
     
-    if (MCValueGetTypeCode(p_value) != kMCValueTypeCodeString)
+    if (OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeString)
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("cannot combine list with non-string elements"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("cannot combine list with non-string elements"), nil);
         return false;
     }
     
-    return MCListAppend(t_list, p_value);
+    return OXTListAppend(t_list, p_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCProperListRef MCTypeConvertExecSplitStringByDelimiter(MCStringRef p_target, MCStringRef p_delimiter)
+extern "C" OXT_DLLEXPORT_DEF OXTProperListRef OXTTypeConvertExecSplitStringByDelimiter(OXTStringRef p_target, OXTStringRef p_delimiter)
 {
-    MCAutoProperListRef t_list;
-    if (!MCStringSplitByDelimiter(p_target, p_delimiter, kMCStringOptionCompareExact, &t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTStringSplitByDelimiter(p_target, p_delimiter, kOXTStringOptionCompareExact, &t_list))
         return nil;
     
-    return MCValueRetain(*t_list);
+    return OXTValueRetain(*t_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCStringRef MCTypeConvertExecCombineListWithDelimiter(MCProperListRef p_target, MCStringRef p_delimiter)
+extern "C" OXT_DLLEXPORT_DEF OXTStringRef OXTTypeConvertExecCombineListWithDelimiter(OXTProperListRef p_target, OXTStringRef p_delimiter)
 {
-    MCListRef t_list;
-    if (!MCListCreateMutable(p_delimiter, t_list))
+    OXTListRef t_list;
+    if (!OXTListCreateMutable(p_delimiter, t_list))
         return nil;
     
-    if (!MCProperListApply(p_target, MCProperListCombine, &t_list))
+    if (!OXTProperListApply(p_target, OXTProperListCombine, &t_list))
     {
-        MCValueRelease(t_list);
+        OXTValueRelease(t_list);
         return nil;
     }
    
-    MCAutoStringRef t_string;
-    if (!MCListCopyAsStringAndRelease(t_list, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTListCopyAsStringAndRelease(t_list, &t_string))
     {
-        MCValueRelease(t_list);
+        OXTValueRelease(t_list);
         return nil;
     }
     
-    return MCValueRetain(*t_string);
+    return OXTValueRetain(*t_string);
 }
 
 ////////////////////////////////////////////////////////////////

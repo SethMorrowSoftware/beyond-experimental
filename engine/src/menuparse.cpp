@@ -40,12 +40,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "menuparse.h"
 
-void ParseMenuItemString(MCStringRef p_string, MCStringRef p_mutable, MCMenuItem *p_menuitem);
-void ParseMenuItemTabs(MCStringRef p_string, uindex_t &x_offset, MCMenuItem *p_menuitem);
-void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_mutable, MCMenuItem *p_menuitem);
-void ParseMenuItemLabel(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_mutable, MCMenuItem *p_menuitem);
-void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuItem *p_menuitem);
-bool IsEscapeChar(MCStringRef p_string, uindex_t p_offset, uint1 p_menumod);
+void ParseMenuItemString(OXTStringRef p_string, OXTStringRef p_mutable, OXTMenuItem *p_menuitem);
+void ParseMenuItemTabs(OXTStringRef p_string, uindex_t &x_offset, OXTMenuItem *p_menuitem);
+void ParseMenuItemSwitches(OXTStringRef p_string, uindex_t &x_offset, OXTStringRef p_mutable, OXTMenuItem *p_menuitem);
+void ParseMenuItemLabel(OXTStringRef p_string, uindex_t &x_offset, OXTStringRef p_mutable, OXTMenuItem *p_menuitem);
+void ParseMenuItemAccelerator(OXTStringRef p_string, uindex_t &x_offset, OXTMenuItem *p_menuitem);
+bool IsEscapeChar(OXTStringRef p_string, uindex_t p_offset, uint1 p_menumod);
 
 static const Keynames accelerator_keys[] =
     {
@@ -208,29 +208,29 @@ static ModKeyToken modifier_tokens[] =
 		{0, 0, NULL}
 	};
 
-void MCMenuItem::assignFrom(MCMenuItem *p_other)
+void OXTMenuItem::assignFrom(OXTMenuItem *p_other)
 {
 	depth = p_other->depth;
-	MCValueAssign(label, p_other->label);
+	OXTValueAssign(label, p_other->label);
 	is_disabled = p_other->is_disabled;
 	is_radio = p_other->is_radio;
 	is_hilited = p_other->is_hilited;
 	accelerator = p_other->accelerator;
-	MCValueAssign(accelerator_name, p_other->accelerator_name);
+	OXTValueAssign(accelerator_name, p_other->accelerator_name);
 	modifiers = p_other->modifiers;
 	mnemonic = p_other->mnemonic;
-	MCValueAssign(tag, p_other->tag);
+	OXTValueAssign(tag, p_other->tag);
 	menumode = p_other->menumode;
     // SN-2014-07-29: [[ Bug 12998 ]] has_tag member put back
     has_tag = p_other->has_tag;
 	has_mark = p_other->has_mark;
 }
 
-uint4 MCLookupAcceleratorKeysym(MCStringRef p_name)
+uint4 OXTLookupAcceleratorKeysym(OXTStringRef p_name)
 {
 	for (int i = 0; accelerator_keys[i].keysym != 0; i++)
 	{
-		if (MCStringIsEqualToCString(p_name, accelerator_keys[i].name, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_name, accelerator_keys[i].name, kOXTCompareCaseless))
 		{
 			return accelerator_keys[i].keysym;
 		}
@@ -238,7 +238,7 @@ uint4 MCLookupAcceleratorKeysym(MCStringRef p_name)
 	return 0;
 }
 
-const char *MCLookupAcceleratorName(uint4 p_keysym)
+const char *OXTLookupAcceleratorName(uint4 p_keysym)
 {
 	for (int i = 0; accelerator_keys[i].keysym != 0; i++)
 	{
@@ -250,42 +250,42 @@ const char *MCLookupAcceleratorName(uint4 p_keysym)
 	return NULL;
 }
 
-void MCParseMenuString(MCStringRef p_string, IParseMenuCallback *p_callback, uint1 p_menumode)
+void OXTParseMenuString(OXTStringRef p_string, IParseMenuCallback *p_callback, uint1 p_menumode)
 {
-	MCAutoArrayRef t_lines;
+	OXTAutoArrayRef t_lines;
 	uindex_t t_nlines = 0;
-	/* UNCHECKED */ MCStringSplit(p_string, kMCLineEndString, nil, kMCStringOptionCompareExact, &t_lines);
-	t_nlines = MCArrayGetCount(*t_lines);
+	/* UNCHECKED */ OXTStringSplit(p_string, kOXTLineEndString, nil, kOXTStringOptionCompareExact, &t_lines);
+	t_nlines = OXTArrayGetCount(*t_lines);
 	bool t_hastags = false;
 	
 	p_callback->Start();
 	
 	for (uindex_t i=0; i<t_nlines; i++)
 	{
-		MCMenuItem t_menuitem;
+		OXTMenuItem t_menuitem;
 		t_menuitem.menumode = p_menumode;
 
-		MCValueRef t_lineval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(*t_lines, i + 1, t_lineval);
-		MCStringRef t_line;
-		t_line = (MCStringRef)t_lineval;
+		OXTValueRef t_lineval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_lines, i + 1, t_lineval);
+		OXTStringRef t_line;
+		t_line = (OXTStringRef)t_lineval;
 		
-		MCStringRef t_new_line = nil;
-		/* UNCHECKED */ MCStringCreateMutable(0, t_new_line);
+		OXTStringRef t_new_line = nil;
+		/* UNCHECKED */ OXTStringCreateMutable(0, t_new_line);
 		ParseMenuItemString(t_line, t_new_line, &t_menuitem);
-		MCValueRelease(t_new_line);
+		OXTValueRelease(t_new_line);
 		
 		// MW-2013-12-18: [[ Bug 11605 ]] If the tag is empty, and the label can convert
 		//   to native then take that to be the tag.
         // SN-2014-06-23: The tag can now have unicode as well
-		if (MCStringIsEmpty(t_menuitem . tag))
-            MCValueAssign(t_menuitem . tag, t_menuitem . label);
+		if (OXTStringIsEmpty(t_menuitem . tag))
+            OXTValueAssign(t_menuitem . tag, t_menuitem . label);
         
 		p_callback->ProcessItem(&t_menuitem);
 
-		if (!MCStringIsEmpty(t_menuitem.tag))
+		if (!OXTStringIsEmpty(t_menuitem.tag))
 		{
-			MCValueAssign(t_menuitem.tag, kMCEmptyString);
+			OXTValueAssign(t_menuitem.tag, kOXTEmptyString);
 			t_hastags = true;
 		}
 	}
@@ -293,7 +293,7 @@ void MCParseMenuString(MCStringRef p_string, IParseMenuCallback *p_callback, uin
 	p_callback->End(t_hastags);
 }
 
-void ParseMenuItemString(MCStringRef p_string, MCStringRef p_mutable, MCMenuItem *p_menuitem)
+void ParseMenuItemString(OXTStringRef p_string, OXTStringRef p_mutable, OXTMenuItem *p_menuitem)
 {
 	// This now only traverses the input string once and copies non-special
 	// characters to the output instead of erasing them in-place.
@@ -302,16 +302,16 @@ void ParseMenuItemString(MCStringRef p_string, MCStringRef p_mutable, MCMenuItem
 	ParseMenuItemLabel(p_string, t_offset, p_mutable, p_menuitem);
 }
 
-void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_mutable, MCMenuItem *p_menuitem)
+void ParseMenuItemSwitches(OXTStringRef p_string, uindex_t &x_offset, OXTStringRef p_mutable, OXTMenuItem *p_menuitem)
 {
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	
 	bool t_done = false;
 	
 	while (!t_done && x_offset < t_length)
 	{
-		switch (MCStringGetCharAtIndex(p_string, x_offset))
+		switch (OXTStringGetCharAtIndex(p_string, x_offset))
 		{
 			case '(':
 				if (p_menuitem->is_disabled)
@@ -319,11 +319,11 @@ void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef
 				
 				x_offset++;
 				
-				if (x_offset < t_length && MCStringGetCharAtIndex(p_string, x_offset) == '(')
+				if (x_offset < t_length && OXTStringGetCharAtIndex(p_string, x_offset) == '(')
 				{
 					// Emit a literal '('
 					x_offset++;
-					/* UNCHECKED */ MCStringAppendFormat(p_mutable, "(");
+					/* UNCHECKED */ OXTStringAppendFormat(p_mutable, "(");
 				}
 				else 
 					p_menuitem->is_disabled = true;
@@ -337,12 +337,12 @@ void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef
 				else
 				{
 					unichar_t t_char;
-					t_char = MCStringGetCharAtIndex(p_string, x_offset + 1);
+					t_char = OXTStringGetCharAtIndex(p_string, x_offset + 1);
 					if (t_char == '!')
 					{
 						// Emit a literal '!'
 						x_offset += 2;
-						/* UNCHECKED */ MCStringAppendFormat(p_mutable, "!");
+						/* UNCHECKED */ OXTStringAppendFormat(p_mutable, "!");
 					}
 					else
 					{
@@ -367,7 +367,7 @@ void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef
 				}
 				else
 				{
-					/* UNCHECKED */ MCStringAppendFormat(p_mutable, "\t");
+					/* UNCHECKED */ OXTStringAppendFormat(p_mutable, "\t");
 					x_offset++;
 				}
 				break;
@@ -378,19 +378,19 @@ void ParseMenuItemSwitches(MCStringRef p_string, uindex_t &x_offset, MCStringRef
 	}
 }
 
-void ParseMenuItemLabel(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_mutable, MCMenuItem *p_menuitem)
+void ParseMenuItemLabel(OXTStringRef p_string, uindex_t &x_offset, OXTStringRef p_mutable, OXTMenuItem *p_menuitem)
 {
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	
 	while (x_offset < t_length)
 	{
 		unichar_t t_char;
-		t_char = MCStringGetCharAtIndex(p_string, x_offset);
+		t_char = OXTStringGetCharAtIndex(p_string, x_offset);
 		if (IsEscapeChar(p_string, x_offset, p_menuitem->menumode))
 		{
 			// Don't treat the next character as special; copy it to the output
-			/* UNCHECKED */ MCStringAppendSubstring(p_mutable, p_string, MCRangeMake(x_offset + 1, 1));
+			/* UNCHECKED */ OXTStringAppendSubstring(p_mutable, p_string, OXTRangeMake(x_offset + 1, 1));
             // And move the offset past the escape char and the copied char.
 			x_offset += 2;
 		}
@@ -400,16 +400,16 @@ void ParseMenuItemLabel(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_
 				 && (t_length - x_offset > 1))
 		{
 			// Note: the "mnemonic" field is offset by 1 from the index of the mnemonic char
-			p_menuitem->mnemonic = MCStringGetLength(p_mutable) + 1;
+			p_menuitem->mnemonic = OXTStringGetLength(p_mutable) + 1;
 			x_offset++;
 		}
 		else if (p_menuitem->menumode != WM_OPTION && t_char == '/')
 		{
 			// The text copied up to this point should become the label
-			MCStringRef t_label = nil;
-			/* UNCHECKED */ MCStringCopy(p_mutable, t_label);
-			MCValueAssign(p_menuitem->label, t_label);
-			MCValueRelease(t_label);
+			OXTStringRef t_label = nil;
+			/* UNCHECKED */ OXTStringCopy(p_mutable, t_label);
+			OXTValueAssign(p_menuitem->label, t_label);
+			OXTValueRelease(t_label);
 			
 			ParseMenuItemAccelerator(p_string, ++x_offset, p_menuitem);
 			return;
@@ -417,26 +417,26 @@ void ParseMenuItemLabel(MCStringRef p_string, uindex_t &x_offset, MCStringRef p_
 		else
 		{
 			// Copy this character to the output
-			/* UNCHECKED */ MCStringAppendSubstring(p_mutable, p_string, MCRangeMake(x_offset, 1));
+			/* UNCHECKED */ OXTStringAppendSubstring(p_mutable, p_string, OXTRangeMake(x_offset, 1));
 			x_offset++;
 		}
 	}
 	
-	MCStringRef t_label = nil;
-	/* UNCHECKED */ MCStringCopy(p_mutable, t_label);
-	MCValueAssign(p_menuitem->label, t_label);
-	MCValueRelease(t_label);
+	OXTStringRef t_label = nil;
+	/* UNCHECKED */ OXTStringCopy(p_mutable, t_label);
+	OXTValueAssign(p_menuitem->label, t_label);
+	OXTValueRelease(t_label);
 }
 
-bool IsEscapeChar(MCStringRef p_string, uindex_t p_offset, uint1 p_menumode)
+bool IsEscapeChar(OXTStringRef p_string, uindex_t p_offset, uint1 p_menumode)
 {
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	if (t_length < 2)
 		return false;
 	
 	unichar_t t_char;
-	t_char = MCStringGetCharAtIndex(p_string, p_offset);
+	t_char = OXTStringGetCharAtIndex(p_string, p_offset);
 	switch (t_char)
 	{
 		case '/':
@@ -446,7 +446,7 @@ bool IsEscapeChar(MCStringRef p_string, uindex_t p_offset, uint1 p_menumode)
 				return false;
 			// Fallthrough
 		case '(':
-			return MCStringGetCharAtIndex(p_string, p_offset + 1) == t_char;
+			return OXTStringGetCharAtIndex(p_string, p_offset + 1) == t_char;
 		case '\\':
 			return true;
 	}
@@ -454,23 +454,23 @@ bool IsEscapeChar(MCStringRef p_string, uindex_t p_offset, uint1 p_menumode)
 	return false;
 }
 										   
-void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuItem *p_menuitem)
+void ParseMenuItemAccelerator(OXTStringRef p_string, uindex_t &x_offset, OXTMenuItem *p_menuitem)
 {
 	uint1 t_mods = 0;
 	unichar_t t_key = 0;
-    MCAutoStringRef t_keyname;
-    t_keyname = kMCEmptyString;
+    OXTAutoStringRef t_keyname;
+    t_keyname = kOXTEmptyString;
 	
 	uindex_t t_tag;
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	
-	if (MCStringLastIndexOfChar(p_string, '|', t_length, kMCStringOptionCompareExact, t_tag)
+	if (OXTStringLastIndexOfChar(p_string, '|', t_length, kOXTStringOptionCompareExact, t_tag)
 		&& (t_length - t_tag) > 1)
 	{
-		MCStringRef t_tag_str = nil;
-		/* UNCHECKED */ MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_tag + 1, t_length), t_tag_str);
-		MCValueAssignAndRelease(p_menuitem->tag, t_tag_str);
+		OXTStringRef t_tag_str = nil;
+		/* UNCHECKED */ OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_tag + 1, t_length), t_tag_str);
+		OXTValueAssignAndRelease(p_menuitem->tag, t_tag_str);
 		
 		// Don't do any further processing of the string after the '|'
 		t_length = t_tag;
@@ -483,7 +483,7 @@ void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuIt
 		
 		while (t_length - x_offset > 1)
 		{
-			if (MCStringGetCharAtIndex(p_string, x_offset) == ' ')
+			if (OXTStringGetCharAtIndex(p_string, x_offset) == ' ')
 			{
 				x_offset++;
 			}
@@ -494,11 +494,11 @@ void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuIt
 				bool t_token_found = false;
 				while (!t_token_found && modifier_tokens[i].token != NULL)
 				{
-					MCAutoStringRef t_tok_str;
-					MCRange t_range;
-					t_range = MCRangeMake(x_offset, modifier_tokens[i].token_length);
-					/* UNCHECKED */ MCStringCreateWithCString(modifier_tokens[i].token, &t_tok_str);
-					if (MCStringSubstringIsEqualTo(p_string, t_range, *t_tok_str, kMCStringOptionCompareCaseless))
+					OXTAutoStringRef t_tok_str;
+					OXTRange t_range;
+					t_range = OXTRangeMake(x_offset, modifier_tokens[i].token_length);
+					/* UNCHECKED */ OXTStringCreateWithCString(modifier_tokens[i].token, &t_tok_str);
+					if (OXTStringSubstringIsEqualTo(p_string, t_range, *t_tok_str, kOXTStringOptionCompareCaseless))
 					{
 						t_mods |= modifier_tokens[i].modifier;
 						x_offset += modifier_tokens[i].token_length;
@@ -515,12 +515,12 @@ void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuIt
 			}
 		}
 		if ((t_length - x_offset) == 1)
-			t_key = MCStringGetCharAtIndex(p_string, x_offset);
+			t_key = OXTStringGetCharAtIndex(p_string, x_offset);
 		else if ((t_length - x_offset) > 1)
 		{
-			MCAutoStringRef t_key_string;
-			MCStringCopySubstring(p_string, MCRangeMakeMinMax(x_offset, t_length), &t_key_string);
-			t_key = MCLookupAcceleratorKeysym(*t_key_string);
+			OXTAutoStringRef t_key_string;
+			OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(x_offset, t_length), &t_key_string);
+			t_key = OXTLookupAcceleratorKeysym(*t_key_string);
 			if (t_key != 0)
                 t_keyname.Reset(*t_key_string);
             else
@@ -528,18 +528,18 @@ void ParseMenuItemAccelerator(MCStringRef p_string, uindex_t &x_offset, MCMenuIt
 		}
 		
 		// Ignore shift state for non-letter keys
-		// Will this work for non-English locales? Maybe "if (!MCS_isletter(t_key))"
-		if (!MCUnicodeIsAlphabetic(t_key))
+		// Will this work for non-English locales? Maybe "if (!OXTS_isletter(t_key))"
+		if (!OXTUnicodeIsAlphabetic(t_key))
 				t_mods &= ~MS_SHIFT;
 		p_menuitem->modifiers = t_mods;
 		p_menuitem->accelerator = t_key;
-		MCValueAssign(p_menuitem->accelerator_name, *t_keyname);
+		OXTValueAssign(p_menuitem->accelerator_name, *t_keyname);
 	}
 }
 	
-void ParseMenuItemTabs(MCStringRef p_string, uindex_t &x_offset, MCMenuItem *p_menuitem)
+void ParseMenuItemTabs(OXTStringRef p_string, uindex_t &x_offset, OXTMenuItem *p_menuitem)
 {
 	// Eat all consecutive tab characters in the input string
-	while (MCStringGetCharAtIndex(p_string, x_offset) == '\t')
+	while (OXTStringGetCharAtIndex(p_string, x_offset) == '\t')
 		x_offset++, p_menuitem->depth++;
 }

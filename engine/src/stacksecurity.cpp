@@ -32,81 +32,81 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStackSecurityInit(void)
+void OXTStackSecurityInit(void)
 {
 	// MW-2013-11-07: [[ CmdLineStack ]] Mark the license type as community.
-	MClicenseparameters . license_class = kMCLicenseClassCommunity;  
+	OXTlicenseparameters . license_class = kOXTLicenseClassCommunity;  
 }
 
 ///////////
 
-bool MCStackSecurityEncryptString(MCStringRef p_string, MCStringRef &r_enc)
+bool OXTStackSecurityEncryptString(OXTStringRef p_string, OXTStringRef &r_enc)
 {
 	return false;
 }
 
 ///////////
 
-bool MCStackSecurityCreateObjectInputStream(IO_handle p_stream, uint32_t p_length, bool p_new_format, MCObjectInputStream *&r_object_stream)
+bool OXTStackSecurityCreateObjectInputStream(IO_handle p_stream, uint32_t p_length, bool p_new_format, OXTObjectInputStream *&r_object_stream)
 {
-	r_object_stream = new (nothrow) MCObjectInputStream(p_stream, p_length, p_new_format);
+	r_object_stream = new (nothrow) OXTObjectInputStream(p_stream, p_length, p_new_format);
 	return r_object_stream != nil;
 }
 
-bool MCStackSecurityCreateObjectOutputStream(IO_handle p_stream, MCObjectOutputStream *&r_object_stream)
+bool OXTStackSecurityCreateObjectOutputStream(IO_handle p_stream, OXTObjectOutputStream *&r_object_stream)
 {
-	r_object_stream = new (nothrow) MCObjectOutputStream(p_stream);
+	r_object_stream = new (nothrow) OXTObjectOutputStream(p_stream);
 	return r_object_stream != nil;
 }
 
 //////////
 
-bool MCStackSecurityIsIOEncrypted(void)
+bool OXTStackSecurityIsIOEncrypted(void)
 {
 	return false;
 }
 
-bool MCStackSecurityIsIOEncryptionEnabled(void)
+bool OXTStackSecurityIsIOEncryptionEnabled(void)
 {
 	return false;
 }
 
-void MCStackSecuritySetIOEncryptionEnabled(bool p_encrypted)
+void OXTStackSecuritySetIOEncryptionEnabled(bool p_encrypted)
 {
 }
 
 //////////
 
-IO_stat MCStackSecurityWrite(const char *p_string, uint32_t p_length, IO_handle p_stream)
+IO_stat OXTStackSecurityWrite(const char *p_string, uint32_t p_length, IO_handle p_stream)
 {
 	IO_stat t_stat;
-	t_stat = MCS_write(p_string, sizeof(char), p_length, p_stream);
+	t_stat = OXTS_write(p_string, sizeof(char), p_length, p_stream);
 	
 	return t_stat;
 }
 
-IO_stat MCStackSecurityRead(char *r_string, uint32_t p_length, IO_handle p_stream)
+IO_stat OXTStackSecurityRead(char *r_string, uint32_t p_length, IO_handle p_stream)
 {
 	IO_stat t_stat;
-	t_stat = MCS_readfixed(r_string, p_length, p_stream);
+	t_stat = OXTS_readfixed(r_string, p_length, p_stream);
 	
 	return t_stat;
 }
 
-IO_stat MCStackSecurityReadUTF8StringRef(MCStringRef& r_string, uint32_t p_length, IO_handle p_stream)
+IO_stat OXTStackSecurityReadUTF8StringRef(OXTStringRef& r_string, uint32_t p_length, IO_handle p_stream)
 {
-    MCAutoArray<byte_t> t_utf8_string;
+    OXTAutoArray<byte_t> t_utf8_string;
     if (!t_utf8_string.New(p_length))
         return IO_ERROR;
     
-    if (MCStackSecurityRead(reinterpret_cast<char *>(t_utf8_string.Ptr()),
+    if (OXTStackSecurityRead(reinterpret_cast<char *>(t_utf8_string.Ptr()),
                             p_length,
                             p_stream) != IO_NORMAL)
         return IO_ERROR;
     
-    if (!MCStringCreateWithBytes(t_utf8_string.Ptr(),
+    if (!OXTStringCreateWithBytes(t_utf8_string.Ptr(),
                                  p_length,
-                                 kMCStringEncodingUTF8,
+                                 kOXTStringEncodingUTF8,
                                  false,
                                  r_string))
         return IO_ERROR;
@@ -116,18 +116,18 @@ IO_stat MCStackSecurityReadUTF8StringRef(MCStringRef& r_string, uint32_t p_lengt
 
 ///////////
 
-void MCStackSecurityProcessCapsule(void *p_start, void *p_finish)
+void OXTStackSecurityProcessCapsule(void *p_start, void *p_finish)
 {
 }
 
 ///////////
 
-bool MCStackSecurityPreDeploy(uint32_t p_platform, MCDeployParameters& p_params)
+bool OXTStackSecurityPreDeploy(uint32_t p_platform, OXTDeployParameters& p_params)
 {
 	return true;
 }
 
-void MCStackSecurityExecutionTimeout(void)
+void OXTStackSecurityExecutionTimeout(void)
 {
 }
 

@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_RANDOM_NUMBERS__
-#define __MC_RANDOM_NUMBERS__
+#ifndef __OXT_RANDOM_NUMBERS__
+#define __OXT_RANDOM_NUMBERS__
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -26,11 +26,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // Whoever has seen a few of them can tell the next ones, so they are no good for
 // a password or a key. randomBytes() and encryption ask the system for theirs
-// (MCSRandomData).
-class MCRandomNumbers
+// (OXTSRandomData).
+class OXTRandomNumbers
 {
 public:
-	constexpr MCRandomNumbers(void)
+	constexpr OXTRandomNumbers(void)
 		: m_seed(0), m_last(FirstOf(0))
 	{
 	}
@@ -58,7 +58,7 @@ private:
 };
 
 // The engine's
-extern MCRandomNumbers MCrandomnumbers;
+extern OXTRandomNumbers OXTrandomnumbers;
 
 ////////////////////////////////////////////////////////////////////////////////
 

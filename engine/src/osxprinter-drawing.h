@@ -21,28 +21,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // What a card draws, on a printer of the Mac: the marks of a drawing (metacontext.h),
 // drawn with Quartz. What Quartz isn't asked to do, it gets as a picture.
 
-#ifndef __MC_OSXPRINTER_DRAWING__
-#define __MC_OSXPRINTER_DRAWING__
+#ifndef __OXT_OSXPRINTER_DRAWING__
+#define __OXT_OSXPRINTER_DRAWING__
 
 #include "metacontext.h"
 #include "printer.h"
 
-class MCQuartzMetaContext: public MCMetaContext
+class OXTQuartzMetaContext: public OXTMetaContext
 {
 public:
-	MCQuartzMetaContext(const MCRectangle& p_rect, int p_width, int p_height);
-	~MCQuartzMetaContext(void);
+	OXTQuartzMetaContext(const OXTRectangle& p_rect, int p_width, int p_height);
+	~OXTQuartzMetaContext(void);
 	
-	void render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
+	void render(PMPrintSession p_session, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, bool p_color);
 
 	// The page can be any that Quartz draws on, whose first point is at the bottom left
-	void render(CGContextRef p_context, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
+	void render(CGContextRef p_context, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, bool p_color);
 
 protected:
-	void domark(MCMark *p_mark);
-	bool candomark(MCMark *p_mark);
+	void domark(OXTMark *p_mark);
+	bool candomark(OXTMark *p_mark);
 	
-	bool begincomposite(const MCRectangle &p_region, MCGContextRef &r_context);
+	bool begincomposite(const OXTRectangle &p_region, OXTGContextRef &r_context);
 	void endcomposite(void);
 	bool cancompositeclear(void);
 
@@ -53,8 +53,8 @@ private:
 	
 	CGContextRef m_context;
 
-	MCGContextRef m_composite_context;
-	MCRectangle m_composite_rect;
+	OXTGContextRef m_composite_context;
+	OXTRectangle m_composite_rect;
 };
 
 #endif

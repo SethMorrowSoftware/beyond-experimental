@@ -32,8 +32,8 @@ namespace
 class cardlst : public EngineWithObjects
 {
 protected:
-	MCStack *m_stack = nil;
-	MCCard *m_cards[4] = {};
+	OXTStack *m_stack = nil;
+	OXTCard *m_cards[4] = {};
 
 	void SetUp() override
 	{
@@ -45,23 +45,23 @@ protected:
 
 	void TearDown() override
 	{
-		for (MCCard *t_card : m_cards)
+		for (OXTCard *t_card : m_cards)
 			delete t_card;
 		delete m_stack;
 		EngineWithObjects::TearDown();
 	}
 
 	// The names of the recent cards of a stack, or of all
-	static std::string recent(MCStack *p_stack = nil)
+	static std::string recent(OXTStack *p_stack = nil)
 	{
-		MCExecContext ctxt(nil, nil, nil);
-		MCAutoStringRef t_names;
-		if (!MCRecentCardsCopyList(ctxt, p_stack, P_SHORT_NAME, &t_names))
+		OXTExecContext ctxt(nil, nil, nil);
+		OXTAutoStringRef t_names;
+		if (!OXTRecentCardsCopyList(ctxt, p_stack, P_SHORT_NAME, &t_names))
 			return "(error)";
 		std::string t_result;
-		for (uindex_t i = 0; i < MCStringGetLength(*t_names); i++)
-			if (MCStringGetCharAtIndex(*t_names, i) != '\n')
-				t_result += char(MCStringGetCharAtIndex(*t_names, i));
+		for (uindex_t i = 0; i < OXTStringGetLength(*t_names); i++)
+			if (OXTStringGetCharAtIndex(*t_names, i) != '\n')
+				t_result += char(OXTStringGetCharAtIndex(*t_names, i));
 		return t_result;
 	}
 };
@@ -71,37 +71,37 @@ protected:
 TEST_F(cardlst, none_at_the_start)
 {
 	EXPECT_EQ("", recent());
-	EXPECT_EQ(nullptr, MCRecentCardsGetPrevious());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
-	EXPECT_FALSE(MCRecentCardsIsLocked());
+	EXPECT_EQ(nullptr, OXTRecentCardsGetPrevious());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
+	EXPECT_FALSE(OXTRecentCardsIsLocked());
 
 	// There is nowhere to go
-	MCRecentCardsGo(-1);
-	MCRecentCardsGo(1);
-	MCRecentCardsGoToEnd(true);
-	MCRecentCardsGoToEnd(false);
-	EXPECT_EQ(nullptr, MCDefaultStackGet());
+	OXTRecentCardsGo(-1);
+	OXTRecentCardsGo(1);
+	OXTRecentCardsGoToEnd(true);
+	OXTRecentCardsGoToEnd(false);
+	EXPECT_EQ(nullptr, OXTDefaultStackGet());
 }
 
 TEST_F(cardlst, a_card_that_is_visited_is_the_newest)
 {
-	MCRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsAdd(m_cards[0]);
 	EXPECT_EQ("a", recent());
-	EXPECT_EQ(m_cards[0], MCRecentCardsGetPrevious()) << "the only one is the one before itself";
-	MCRecentCardsAdd(m_cards[1]);
-	MCRecentCardsAdd(m_cards[2]);
+	EXPECT_EQ(m_cards[0], OXTRecentCardsGetPrevious()) << "the only one is the one before itself";
+	OXTRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsAdd(m_cards[2]);
 	EXPECT_EQ("cba", recent());
-	EXPECT_EQ(m_cards[1], MCRecentCardsGetPrevious());
-	MCRecentCardsAdd(m_cards[2]);
+	EXPECT_EQ(m_cards[1], OXTRecentCardsGetPrevious());
+	OXTRecentCardsAdd(m_cards[2]);
 	EXPECT_EQ("cba", recent()) << "it is the newest already";
-	MCRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsAdd(m_cards[0]);
 	EXPECT_EQ("acba", recent());
-	EXPECT_EQ(m_cards[2], MCRecentCardsGetPrevious());
+	EXPECT_EQ(m_cards[2], OXTRecentCardsGetPrevious());
 
 	// Those of another stack are not in the list of this one
-	MCStack *t_other = make_stack();
-	MCCard *t_card = make_card(t_other, "x");
-	MCRecentCardsAdd(t_card);
+	OXTStack *t_other = make_stack();
+	OXTCard *t_card = make_card(t_other, "x");
+	OXTRecentCardsAdd(t_card);
 	EXPECT_EQ("xacba", recent());
 	EXPECT_EQ("acba", recent(m_stack));
 	EXPECT_EQ("x", recent(t_other));
@@ -112,65 +112,65 @@ TEST_F(cardlst, a_card_that_is_visited_is_the_newest)
 
 TEST_F(cardlst, none_comes_in_while_it_is_locked)
 {
-	MCRecentCardsAdd(m_cards[0]);
-	MCRecentCardsSetLocked(true);
-	EXPECT_TRUE(MCRecentCardsIsLocked());
-	MCRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsSetLocked(true);
+	EXPECT_TRUE(OXTRecentCardsIsLocked());
+	OXTRecentCardsAdd(m_cards[1]);
 	EXPECT_EQ("a", recent());
-	MCRecentCardsSetLocked(false);
-	MCRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsSetLocked(false);
+	OXTRecentCardsAdd(m_cards[1]);
 	EXPECT_EQ("ba", recent());
 }
 
 TEST_F(cardlst, the_last_one_that_was_pushed_comes_off_first)
 {
-	MCPushedCardsPush(m_cards[0]);
-	MCPushedCardsPush(m_cards[1]);
-	MCPushedCardsPush(nil);
-	MCPushedCardsPush(m_cards[1]);
+	OXTPushedCardsPush(m_cards[0]);
+	OXTPushedCardsPush(m_cards[1]);
+	OXTPushedCardsPush(nil);
+	OXTPushedCardsPush(m_cards[1]);
 	EXPECT_EQ("", recent()) << "they are lists of their own";
-	EXPECT_EQ(m_cards[1], MCPushedCardsPop());
-	EXPECT_EQ(m_cards[1], MCPushedCardsPop());
-	EXPECT_EQ(m_cards[0], MCPushedCardsPop());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
+	EXPECT_EQ(m_cards[1], OXTPushedCardsPop());
+	EXPECT_EQ(m_cards[1], OXTPushedCardsPop());
+	EXPECT_EQ(m_cards[0], OXTPushedCardsPop());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
 }
 
 TEST_F(cardlst, a_card_that_is_forgotten)
 {
-	for (MCCard *t_card : m_cards)
+	for (OXTCard *t_card : m_cards)
 	{
-		MCRecentCardsAdd(t_card);
-		MCPushedCardsPush(t_card);
+		OXTRecentCardsAdd(t_card);
+		OXTPushedCardsPush(t_card);
 	}
-	MCRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsAdd(m_cards[0]);
 	EXPECT_EQ("adcba", recent());
-	MCRecentCardsForgetCard(m_cards[0]);
+	OXTRecentCardsForgetCard(m_cards[0]);
 	EXPECT_EQ("dcb", recent());
-	MCRecentCardsForgetCard(m_cards[2]);
+	OXTRecentCardsForgetCard(m_cards[2]);
 	EXPECT_EQ("db", recent());
-	EXPECT_EQ(m_cards[3], MCPushedCardsPop());
-	EXPECT_EQ(m_cards[1], MCPushedCardsPop());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
+	EXPECT_EQ(m_cards[3], OXTPushedCardsPop());
+	EXPECT_EQ(m_cards[1], OXTPushedCardsPop());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
 
-	MCPushedCardsPush(m_cards[0]);
-	MCRecentCardsForgetAll();
+	OXTPushedCardsPush(m_cards[0]);
+	OXTRecentCardsForgetAll();
 	EXPECT_EQ("", recent());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
 }
 
 // A stack that is destroyed has its cards forgotten before they are
 TEST_F(cardlst, a_stack_that_is_destroyed)
 {
-	MCRecentCardsAdd(m_cards[0]);
-	MCPushedCardsPush(m_cards[0]);
-	MCStack *t_other = make_stack();
-	MCCard *t_card = make_card(t_other, "x");
-	MCRecentCardsAdd(t_card);
-	MCPushedCardsPush(t_card);
-	MCRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsAdd(m_cards[0]);
+	OXTPushedCardsPush(m_cards[0]);
+	OXTStack *t_other = make_stack();
+	OXTCard *t_card = make_card(t_other, "x");
+	OXTRecentCardsAdd(t_card);
+	OXTPushedCardsPush(t_card);
+	OXTRecentCardsAdd(m_cards[1]);
 	delete t_other;
 	EXPECT_EQ("ba", recent());
-	EXPECT_EQ(m_cards[0], MCPushedCardsPop());
+	EXPECT_EQ(m_cards[0], OXTPushedCardsPop());
 	delete t_card;
 }
 
@@ -178,22 +178,22 @@ TEST_F(cardlst, a_stack_that_is_destroyed)
 // keeps it, its cards are forgotten all the same
 TEST_F(cardlst, a_deleted_stack_that_something_keeps)
 {
-	MCStack *t_other = make_stack();
-	MCCard *t_card = make_card(t_other, "x");
-	MCRecentCardsAdd(m_cards[0]);
-	MCRecentCardsAdd(m_cards[1]);
-	MCRecentCardsAdd(t_card);
-	MCPushedCardsPush(m_cards[0]);
-	MCPushedCardsPush(t_card);
+	OXTStack *t_other = make_stack();
+	OXTCard *t_card = make_card(t_other, "x");
+	OXTRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsAdd(t_card);
+	OXTPushedCardsPush(m_cards[0]);
+	OXTPushedCardsPush(t_card);
 	{
-		MCObjectKeeper t_keeper(t_other);
-		MCdispatcher -> appendstack(t_other);
+		OXTObjectKeeper t_keeper(t_other);
+		OXTdispatcher -> appendstack(t_other);
 		t_card -> removereferences();
 		remove(t_other);
-		MCDeletedObjectsDoDrain();
+		OXTDeletedObjectsDoDrain();
 		EXPECT_TRUE(t_other -> isdeleted());
-		EXPECT_EQ(m_cards[0], MCRecentCardsGetPrevious()) << "the one before b";
-		EXPECT_EQ(m_cards[0], MCPushedCardsPop());
+		EXPECT_EQ(m_cards[0], OXTRecentCardsGetPrevious()) << "the one before b";
+		EXPECT_EQ(m_cards[0], OXTPushedCardsPop());
 	}
 	delete t_card;
 }
@@ -202,23 +202,23 @@ TEST_F(cardlst, a_deleted_stack_that_something_keeps)
 // nothing goes
 TEST_F(cardlst, a_deleted_stack_that_was_made_before_this_wait)
 {
-	MCStack *t_other = make_stack();
-	MCCard *t_card = make_card(t_other, "x");
-	MCRecentCardsAdd(m_cards[0]);
-	MCRecentCardsAdd(m_cards[1]);
-	MCRecentCardsAdd(t_card);
-	MCPushedCardsPush(m_cards[0]);
-	MCPushedCardsPush(t_card);
-	MCDeletedObjectsEnterWait(true);
-	MCdispatcher -> appendstack(t_other);
+	OXTStack *t_other = make_stack();
+	OXTCard *t_card = make_card(t_other, "x");
+	OXTRecentCardsAdd(m_cards[0]);
+	OXTRecentCardsAdd(m_cards[1]);
+	OXTRecentCardsAdd(t_card);
+	OXTPushedCardsPush(m_cards[0]);
+	OXTPushedCardsPush(t_card);
+	OXTDeletedObjectsEnterWait(true);
+	OXTdispatcher -> appendstack(t_other);
 	t_card -> removereferences();
 	remove(t_other);
-	MCDeletedObjectsDoDrain();
-	EXPECT_EQ(m_cards[1], MCRecentCardsGetPrevious()) << "the one before the deleted one";
-	EXPECT_EQ(m_cards[0], MCPushedCardsPop());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
+	OXTDeletedObjectsDoDrain();
+	EXPECT_EQ(m_cards[1], OXTRecentCardsGetPrevious()) << "the one before the deleted one";
+	EXPECT_EQ(m_cards[0], OXTPushedCardsPop());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
 	EXPECT_EQ("ba", recent());
-	MCDeletedObjectsLeaveWait(true);
+	OXTDeletedObjectsLeaveWait(true);
 	EXPECT_EQ("ba", recent());
 	delete t_card;
 }
@@ -226,25 +226,25 @@ TEST_F(cardlst, a_deleted_stack_that_was_made_before_this_wait)
 // Nothing but cards that are gone
 TEST_F(cardlst, no_card_that_is_left)
 {
-	MCStack *t_other = make_stack();
-	MCCard *t_card = make_card(t_other, "x");
-	MCCard *t_card2 = make_card(t_other, "y");
-	MCRecentCardsAdd(t_card);
-	MCRecentCardsAdd(t_card2);
-	MCPushedCardsPush(t_card);
-	MCDeletedObjectsEnterWait(true);
-	MCdispatcher -> appendstack(t_other);
+	OXTStack *t_other = make_stack();
+	OXTCard *t_card = make_card(t_other, "x");
+	OXTCard *t_card2 = make_card(t_other, "y");
+	OXTRecentCardsAdd(t_card);
+	OXTRecentCardsAdd(t_card2);
+	OXTPushedCardsPush(t_card);
+	OXTDeletedObjectsEnterWait(true);
+	OXTdispatcher -> appendstack(t_other);
 	t_card -> removereferences();
 	t_card2 -> removereferences();
 	remove(t_other);
-	EXPECT_EQ(nullptr, MCRecentCardsGetPrevious());
-	MCRecentCardsGo(-1);
-	MCRecentCardsGo(2);
-	MCRecentCardsGoToEnd(true);
-	MCRecentCardsGoToEnd(false);
-	EXPECT_EQ(nullptr, MCDefaultStackGet());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
-	MCDeletedObjectsLeaveWait(true);
+	EXPECT_EQ(nullptr, OXTRecentCardsGetPrevious());
+	OXTRecentCardsGo(-1);
+	OXTRecentCardsGo(2);
+	OXTRecentCardsGoToEnd(true);
+	OXTRecentCardsGoToEnd(false);
+	EXPECT_EQ(nullptr, OXTDefaultStackGet());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
+	OXTDeletedObjectsLeaveWait(true);
 	delete t_card2;
 	delete t_card;
 }
@@ -252,12 +252,12 @@ TEST_F(cardlst, no_card_that_is_left)
 // (Android starts the engine again in the same process)
 TEST_F(cardlst, starts_again_without_what_was_there)
 {
-	MCRecentCardsAdd(m_cards[0]);
-	MCPushedCardsPush(m_cards[1]);
-	MCRecentCardsSetLocked(true);
-	MCRecentCardsFinalize();
-	MCRecentCardsInitialize();
+	OXTRecentCardsAdd(m_cards[0]);
+	OXTPushedCardsPush(m_cards[1]);
+	OXTRecentCardsSetLocked(true);
+	OXTRecentCardsFinalize();
+	OXTRecentCardsInitialize();
 	EXPECT_EQ("", recent());
-	EXPECT_EQ(nullptr, MCPushedCardsPop());
-	EXPECT_FALSE(MCRecentCardsIsLocked());
+	EXPECT_EQ(nullptr, OXTPushedCardsPop());
+	EXPECT_FALSE(OXTRecentCardsIsLocked());
 }

@@ -19,12 +19,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "libbrowser_internal.h"
 
 // The web engine's browser is a frame of the page (libbrowser_em.cpp)
-extern bool MCEmscriptenBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+extern bool OXTEmscriptenBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
-MCBrowserFactoryMap kMCBrowserFactoryMap[] =
+OXTBrowserFactoryMap kOXTBrowserFactoryMap[] =
 {
-	{ "iframe", nil, MCEmscriptenBrowserFactoryCreate },
+	{ "iframe", nil, OXTEmscriptenBrowserFactoryCreate },
 	{ nil, nil, nil },
 };
 
-MCBrowserFactoryMap* s_factory_list = kMCBrowserFactoryMap;
+OXTBrowserFactoryMap* s_factory_list = kOXTBrowserFactoryMap;

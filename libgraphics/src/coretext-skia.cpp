@@ -36,7 +36,7 @@ static CGColorRef s_text_colour = NULL;
 static CGContextRef s_measure_context;
 static void *s_measure_data = NULL;
 
-void MCGPlatformInitialize(void)
+void OXTGPlatformInitialize(void)
 {
     s_colour_space = NULL;
     s_text_colour = NULL;
@@ -46,11 +46,11 @@ void MCGPlatformInitialize(void)
     s_colour_space = CGColorSpaceCreateWithName(kCGColorSpaceGenericGray);
     s_text_colour = CGColorCreate(s_colour_space, t_colour_components);
     
-    /* UNCHECKED */ MCMemoryAllocate(1, s_measure_data);
+    /* UNCHECKED */ OXTMemoryAllocate(1, s_measure_data);
     s_measure_context =  CGBitmapContextCreate(s_measure_data, 1, 1, 8, 1, NULL, kCGImageAlphaOnly);
 }
 
-void MCGPlatformFinalize(void)
+void OXTGPlatformFinalize(void)
 {
     if (s_text_colour != NULL)
         CGColorRelease(s_text_colour);
@@ -58,7 +58,7 @@ void MCGPlatformFinalize(void)
         CGColorSpaceRelease(s_colour_space);
     if (s_measure_context != NULL)
         CGContextRelease(s_measure_context);
-    MCMemoryDelete(s_measure_data);
+    OXTMemoryDelete(s_measure_data);
     s_colour_space = NULL;
     s_text_colour = NULL;
     s_measure_context = NULL;
@@ -68,14 +68,14 @@ void MCGPlatformFinalize(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Creates an SkTypeface from a CTFontRef
-static inline sk_sp<SkTypeface> MCGSkTypefaceFromCTFontRef(CTFontRef p_ref)
+static inline sk_sp<SkTypeface> OXTGSkTypefaceFromCTFontRef(CTFontRef p_ref)
 {
     return sk_sp<SkTypeface>(SkCreateTypefaceFromCTFont(p_ref, nil));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static CTLineRef MCGCreateCTLineFromText(const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font)
+static CTLineRef OXTGCreateCTLineFromText(const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font)
 {
     bool t_success = true;
     
@@ -141,26 +141,26 @@ static CTLineRef MCGCreateCTLineFromText(const unichar_t *p_text, uindex_t p_len
 
 // Wrapper used for managing glyph/position arrays
 template <class T>
-class MCGMaybeOwnedArray
+class OXTGMaybeOwnedArray
 {
 public:
     
-    MCGMaybeOwnedArray(uindex_t t_length) :
+    OXTGMaybeOwnedArray(uindex_t t_length) :
       m_length(t_length)
     {
     }
     
-    MCGMaybeOwnedArray(const MCGMaybeOwnedArray&) = delete;
+    OXTGMaybeOwnedArray(const OXTGMaybeOwnedArray&) = delete;
     
-    ~MCGMaybeOwnedArray()
+    ~OXTGMaybeOwnedArray()
     {
         if (m_owned)
-            MCMemoryDeleteArray(m_array);
+            OXTMemoryDeleteArray(m_array);
     }
     
     bool TryBorrow(const T* p_array)
     {
-        MCAssert(m_array == nil);
+        OXTAssert(m_array == nil);
         
         if (p_array != nil)
             m_array = const_cast<T*>(p_array);
@@ -170,10 +170,10 @@ public:
     
     bool Allocate()
     {
-        MCAssert(m_array == nil);
+        OXTAssert(m_array == nil);
         
         m_owned = true;
-        return MCMemoryNewArray(m_length, m_array);
+        return OXTMemoryNewArray(m_length, m_array);
     }
     
     operator T* ()
@@ -191,7 +191,7 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 
 template <class Callback>
-static void MCGForEachRunInLine(CTLineRef p_line, Callback p_callback)
+static void OXTGForEachRunInLine(CTLineRef p_line, Callback p_callback)
 {
     // Get the array containing the runs
     CFArrayRef t_runs = CTLineGetGlyphRuns(p_line);
@@ -206,13 +206,13 @@ static void MCGForEachRunInLine(CTLineRef p_line, Callback p_callback)
 }
 
 template <class Callback>
-static void MCGForEachGlyphInRun(CTRunRef p_run, Callback p_callback)
+static void OXTGForEachGlyphInRun(CTRunRef p_run, Callback p_callback)
 {
     // Number of glyphs in the run
     CFIndex t_length = CTRunGetGlyphCount(p_run);
     
     // Get a copy of the glyph array
-    MCGMaybeOwnedArray<CGGlyph> t_glyphs(t_length);
+    OXTGMaybeOwnedArray<CGGlyph> t_glyphs(t_length);
     if (!t_glyphs.TryBorrow(CTRunGetGlyphsPtr(p_run)))
     {
         if (t_glyphs.Allocate())
@@ -220,7 +220,7 @@ static void MCGForEachGlyphInRun(CTRunRef p_run, Callback p_callback)
     }
     
     // Get a copy of the advances array
-    MCGMaybeOwnedArray<CGPoint> t_points(t_length);
+    OXTGMaybeOwnedArray<CGPoint> t_points(t_length);
     if (!t_points.TryBorrow(CTRunGetPositionsPtr(p_run)))
     {
         if (t_points.Allocate())
@@ -240,21 +240,21 @@ static void MCGForEachGlyphInRun(CTRunRef p_run, Callback p_callback)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;	
 	
     // The paint containing the fill settings
     SkPaint t_paint;
-    if (!MCGContextSetupFill(self, t_paint))
+    if (!OXTGContextSetupFill(self, t_paint))
     {
         self->is_valid = false;
         return;
     }
     
     // Only use LCD-style anti-aliasing if the layer is opaque.
-    t_paint.setLCDRenderText(self != nullptr ? MCGContextIsLayerOpaque(self) : true);
+    t_paint.setLCDRenderText(self != nullptr ? OXTGContextIsLayerOpaque(self) : true);
     
     // Enable emoji style fonts
     t_paint.setEmbeddedBitmapText(true);
@@ -270,14 +270,14 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
     
     // Set the transform we're using
     SkMatrix t_matrix;
-    MCGAffineTransformToSkMatrix(MCGContextGetDeviceTransform(self), t_matrix);
+    OXTGAffineTransformToSkMatrix(OXTGContextGetDeviceTransform(self), t_matrix);
     t_paint.setTextMatrix(&t_matrix);
     
     // Create a fully laid-out line of text
-    CTLineRef t_line = MCGCreateCTLineFromText(p_text, p_length, p_font);
+    CTLineRef t_line = OXTGCreateCTLineFromText(p_text, p_length, p_font);
     
     // Iterate over the runs of text within the line
-    MCGForEachRunInLine(t_line,
+    OXTGForEachRunInLine(t_line,
     [=, &t_paint](CTRunRef p_run)
     {
         // Get the attribute dictionary for this run
@@ -288,23 +288,23 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
         
         // Calculate the origin of this run
         CGAffineTransform t_text_transform = CTRunGetTextMatrix(p_run);
-        MCGFloat t_x = p_location.x + t_text_transform.tx;
-        MCGFloat t_y = p_location.y + t_text_transform.ty;
+        OXTGFloat t_x = p_location.x + t_text_transform.tx;
+        OXTGFloat t_y = p_location.y + t_text_transform.ty;
         
         // Convert the CTFontRef into a Skia Typeface object
-        t_paint.setTypeface(MCGSkTypefaceFromCTFontRef(t_font));
+        t_paint.setTypeface(OXTGSkTypefaceFromCTFontRef(t_font));
         t_paint.setTextSize(CTFontGetSize(t_font));
         
         // Iterate through the glyphs of the run
-        MCGForEachGlyphInRun(p_run,
+        OXTGForEachGlyphInRun(p_run,
         [=](CGPoint p_point, CGGlyph p_glyph)
         {
             // Both Skia and CG glyphs are just indices into the typeface glyph list
             SkGlyphID t_glyph = p_glyph;
             
             // Adjust the position for this glyph
-            MCGFloat t_glyph_x = t_x + p_point.x;
-            MCGFloat t_glyph_y = t_y + p_point.y;
+            OXTGFloat t_glyph_x = t_x + p_point.x;
+            OXTGFloat t_glyph_y = t_y + p_point.y;
             
             // Finally, draw this glyph to the canvas
             self->layer->canvas->drawText(&t_glyph, sizeof(t_glyph), t_glyph_x, t_glyph_y, t_paint);
@@ -317,18 +317,18 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {
     // Create a fully laid-out line of text
     CTLineRef t_line =
-            MCGCreateCTLineFromText(p_text, p_length, p_font);
+            OXTGCreateCTLineFromText(p_text, p_length, p_font);
     
     if (t_line == nullptr)
     {
         return 0.0;
     }
     
-	MCGFloat t_width =
+	OXTGFloat t_width =
             CTLineGetTypographicBounds(t_line, NULL, NULL, NULL);
     
     CFRelease(t_line);
@@ -336,11 +336,11 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
     return t_width;
 }
 
-bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds)
+bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds)
 {
     // Create a fully laid-out line of text
     CTLineRef t_line =
-            MCGCreateCTLineFromText(p_text, p_length, p_font);
+            OXTGCreateCTLineFromText(p_text, p_length, p_font);
     
     if (t_line == nullptr)
     {
@@ -350,7 +350,7 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 	CGRect t_bounds =
             CTLineGetImageBounds(t_line, s_measure_context);
     
-    r_bounds = MCGRectangleMake(t_bounds.origin.x,
+    r_bounds = OXTGRectangleMake(t_bounds.origin.x,
                                 -(t_bounds.origin.y + t_bounds.size.height),
                                 t_bounds.size.width,
                                 t_bounds.size.height);

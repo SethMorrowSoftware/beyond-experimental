@@ -36,43 +36,43 @@
 
 
 // COCOA-TODO: Clean up external linkage for surface.
-extern MCRectangle MCU_intersect_rect(const MCRectangle&, const MCRectangle&);
-extern bool MCGRasterToCGImage(const MCGRaster &p_raster, const MCGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image);
-extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
-extern MCGFloat MCResGetDeviceScale(void);
+extern OXTRectangle OXTU_intersect_rect(const OXTRectangle&, const OXTRectangle&);
+extern bool OXTGRasterToCGImage(const OXTGRaster &p_raster, const OXTGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_copy, bool p_invert, CGImageRef &r_image);
+extern bool OXTGImageToCGImage(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
+extern OXTGFloat OXTResGetDeviceScale(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2014-10-03: [[ Bug 13432 ]] Add src_rect, alpha & blend mode parameters to MCMacRenderRasterToCG().
-static void MCMacRenderRasterToCG(CGContextRef p_target, CGRect p_dst_rect, const MCGRaster &p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend);
-static void MCMacRenderImageToCG(CGContextRef p_target, CGRect p_dst_rect, MCGImageRef &p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend);
+// IM-2014-10-03: [[ Bug 13432 ]] Add src_rect, alpha & blend mode parameters to OXTMacRenderRasterToCG().
+static void OXTMacRenderRasterToCG(CGContextRef p_target, CGRect p_dst_rect, const OXTGRaster &p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend);
+static void OXTMacRenderImageToCG(CGContextRef p_target, CGRect p_dst_rect, OXTGImageRef &p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend);
 
-static void MCMacClipCGContextToRegion(CGContextRef p_context, MCGRegionRef p_region, uint32_t p_surface_height);
+static void OXTMacClipCGContextToRegion(CGContextRef p_context, OXTGRegionRef p_region, uint32_t p_surface_height);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-CGRect MCGIntegerRectangleToCGRect(const MCGIntegerRectangle &p_rect)
+CGRect OXTGIntegerRectangleToCGRect(const OXTGIntegerRectangle &p_rect)
 {
 	return CGRectMake(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
 }
 
-CGRect MCMacFlipCGRect(const CGRect &p_rect, uint32_t p_surface_height)
+CGRect OXTMacFlipCGRect(const CGRect &p_rect, uint32_t p_surface_height)
 {
 	return CGRectMake(p_rect.origin.x, p_surface_height - (p_rect.origin.y + p_rect.size.height), p_rect.size.width, p_rect.size.height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCMacPlatformSurface::MCMacPlatformSurface(MCMacPlatformWindow *p_window, CGContextRef p_cg_context, MCGRegionRef p_update_rgn)
+OXTMacPlatformSurface::OXTMacPlatformSurface(OXTMacPlatformWindow *p_window, CGContextRef p_cg_context, OXTGRegionRef p_update_rgn)
 {
 	// Retain the window to ensure it doesn't vanish whilst the surface is alive.
 	m_window = p_window;
 	m_window -> Retain();
 	
 	// IM-2015-02-23: [[ WidgetPopup ]] Find out if this surface is for an opaque window
-	MCPlatformGetWindowProperty(p_window, kMCPlatformWindowPropertyIsOpaque, kMCPlatformPropertyTypeBool, &m_opaque);
+	OXTPlatformGetWindowProperty(p_window, kOXTPlatformWindowPropertyIsOpaque, kOXTPlatformPropertyTypeBool, &m_opaque);
 	
-	// Borrow the CGContext and MCRegion for now.
+	// Borrow the CGContext and OXTRegion for now.
 	m_cg_context = p_cg_context;
 	m_cg_context_first_lock = true;
 	
@@ -84,7 +84,7 @@ MCMacPlatformSurface::MCMacPlatformSurface(MCMacPlatformWindow *p_window, CGCont
 	Lock();
 }
 
-MCMacPlatformSurface::~MCMacPlatformSurface(void)
+OXTMacPlatformSurface::~OXTMacPlatformSurface(void)
 {
 	// Teardown any setup.
 	Unlock();
@@ -93,27 +93,27 @@ MCMacPlatformSurface::~MCMacPlatformSurface(void)
 }
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new platform surface API.
-bool MCMacPlatformSurface::LockGraphics(MCGIntegerRectangle p_region, MCGContextRef& r_context, MCGRaster &r_raster)
+bool OXTMacPlatformSurface::LockGraphics(OXTGIntegerRectangle p_region, OXTGContextRef& r_context, OXTGRaster &r_raster)
 {
-	MCGRaster t_raster;
-	MCGIntegerRectangle t_locked_area;
+	OXTGRaster t_raster;
+	OXTGIntegerRectangle t_locked_area;
 	if (LockPixels(p_region, t_raster, t_locked_area))
 	{
-        MCGContextRef t_gcontext;
-		if (MCGContextCreateWithRaster(t_raster, t_gcontext))
+        OXTGContextRef t_gcontext;
+		if (OXTGContextCreateWithRaster(t_raster, t_gcontext))
 		{
-            MCGFloat t_scale;
+            OXTGFloat t_scale;
             t_scale = GetBackingScaleFactor();
             
 			// Scale by backing scale
-			MCGContextScaleCTM(t_gcontext, t_scale, t_scale);
+			OXTGContextScaleCTM(t_gcontext, t_scale, t_scale);
 			
 			// Set origin
-			MCGContextTranslateCTM(t_gcontext, -t_locked_area . origin . x, -t_locked_area . origin . y);
+			OXTGContextTranslateCTM(t_gcontext, -t_locked_area . origin . x, -t_locked_area . origin . y);
 			
 			// Set clipping rect
-            MCGContextClipToRegion(t_gcontext, m_update_rgn);
-            MCGContextClipToRect(t_gcontext, MCGIntegerRectangleToMCGRectangle(p_region));
+            OXTGContextClipToRegion(t_gcontext, m_update_rgn);
+            OXTGContextClipToRect(t_gcontext, OXTGIntegerRectangleToOXTGRectangle(p_region));
 			
 			r_context = t_gcontext;
             r_raster = t_raster;
@@ -127,24 +127,24 @@ bool MCMacPlatformSurface::LockGraphics(MCGIntegerRectangle p_region, MCGContext
 }
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new platform surface API.
-void MCMacPlatformSurface::UnlockGraphics(MCGIntegerRectangle p_region, MCGContextRef p_context, MCGRaster &p_raster)
+void OXTMacPlatformSurface::UnlockGraphics(OXTGIntegerRectangle p_region, OXTGContextRef p_context, OXTGRaster &p_raster)
 {
 	if (p_context == nil)
 		return;
     
-	MCGContextRelease(p_context);
+	OXTGContextRelease(p_context);
 	UnlockPixels(p_region, p_raster);
 }
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new platform surface API.
 //  We create a single backing buffer for the entire surface (created the first time lock pixels is called)
 //  and return a raster that points to the desired region of the backing buffer.
-bool MCMacPlatformSurface::LockPixels(MCGIntegerRectangle p_region, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area)
+bool OXTMacPlatformSurface::LockPixels(OXTGIntegerRectangle p_region, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area)
 {
-    MCGIntegerRectangle t_bounds;
-    t_bounds = MCGRegionGetBounds(m_update_rgn);
+    OXTGIntegerRectangle t_bounds;
+    t_bounds = OXTGRegionGetBounds(m_update_rgn);
     
-    MCGFloat t_scale;
+    OXTGFloat t_scale;
     t_scale = GetBackingScaleFactor();
     
     if (m_raster . pixels == nil)
@@ -158,14 +158,14 @@ bool MCMacPlatformSurface::LockPixels(MCGIntegerRectangle p_region, MCGRaster& r
         m_raster . height = t_bounds . size . height * t_scale;
         m_raster . stride = m_raster . width * sizeof(uint32_t);
 		// IM-2015-02-23: [[ WidgetPopup ]] Specify ARGB format for non-opaque surfaces
-		m_raster . format = m_opaque ? kMCGRasterFormat_xRGB : kMCGRasterFormat_ARGB;
+		m_raster . format = m_opaque ? kOXTGRasterFormat_xRGB : kOXTGRasterFormat_ARGB;
         m_raster . pixels = t_bits;
     }
     
-	MCGIntegerRectangle t_actual_area;
-	t_actual_area = MCGIntegerRectangleIntersection(p_region, t_bounds);
+	OXTGIntegerRectangle t_actual_area;
+	t_actual_area = OXTGIntegerRectangleIntersection(p_region, t_bounds);
 	
-	if (MCGIntegerRectangleIsEmpty(t_actual_area))
+	if (OXTGIntegerRectangleIsEmpty(t_actual_area))
 		return false;
 	
     r_raster . width = t_actual_area . size . width * t_scale;
@@ -180,11 +180,11 @@ bool MCMacPlatformSurface::LockPixels(MCGIntegerRectangle p_region, MCGRaster& r
 }
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new platform surface API.
-void MCMacPlatformSurface::UnlockPixels(MCGIntegerRectangle p_region, MCGRaster& p_raster)
+void OXTMacPlatformSurface::UnlockPixels(OXTGIntegerRectangle p_region, OXTGRaster& p_raster)
 {
 }
 
-bool MCMacPlatformSurface::LockSystemContext(void*& r_context)
+bool OXTMacPlatformSurface::LockSystemContext(void*& r_context)
 {
 	// IM-2014-10-03: [[ Bug 13432 ]] Make sure the window mask has been applied to the context.
 	if (m_cg_context_first_lock)
@@ -204,16 +204,16 @@ bool MCMacPlatformSurface::LockSystemContext(void*& r_context)
 	return true;
 }
 
-void MCMacPlatformSurface::UnlockSystemContext(void)
+void OXTMacPlatformSurface::UnlockSystemContext(void)
 {
 	CGContextRestoreGState(m_cg_context);
 }
 
-bool MCMacPlatformSurface::Composite(MCGRectangle p_dst_rect, MCGImageRef p_src_image, MCGRectangle p_src_rect, MCGFloat p_opacity, MCGBlendMode p_blend_mode)
+bool OXTMacPlatformSurface::Composite(OXTGRectangle p_dst_rect, OXTGImageRef p_src_image, OXTGRectangle p_src_rect, OXTGFloat p_opacity, OXTGBlendMode p_blend_mode)
 {
 	// IM-2013-08-21: [[ RefactorGraphics]] Rework to fix positioning of composited src image
 	// compute transform from src rect to dst rect
-	MCGFloat t_sx, t_sy, t_dx, t_dy;
+	OXTGFloat t_sx, t_sy, t_dx, t_dy;
 	t_sx = p_dst_rect.size.width / p_src_rect.size.width;
 	t_sy = p_dst_rect.size.height / p_src_rect.size.height;
 	
@@ -226,9 +226,9 @@ bool MCMacPlatformSurface::Composite(MCGRectangle p_dst_rect, MCGImageRef p_src_
 	t_surface_height = m_window -> m_content . height * GetBackingScaleFactor();
 	
 	// apply transformation to rect (0, 0, image width, image height)
-	MCGRectangle t_dst_rect, t_src_rect;
-	t_src_rect = MCGRectangleMake(0, 0, MCGImageGetWidth(p_src_image), MCGImageGetHeight(p_src_image));
-	t_dst_rect = MCGRectangleMake(t_dx, t_dy, t_src_rect.size.width * t_sx, t_src_rect.size.height * t_sy);
+	OXTGRectangle t_dst_rect, t_src_rect;
+	t_src_rect = OXTGRectangleMake(0, 0, OXTGImageGetWidth(p_src_image), OXTGImageGetHeight(p_src_image));
+	t_dst_rect = OXTGRectangleMake(t_dx, t_dy, t_src_rect.size.width * t_sx, t_src_rect.size.height * t_sy);
     
 	CGContext *t_context;
 	t_context = nil;
@@ -237,8 +237,8 @@ bool MCMacPlatformSurface::Composite(MCGRectangle p_dst_rect, MCGImageRef p_src_
 	/* UNCHECKED */ LockSystemContext((void*&)t_context);
 	
 	// clip to dst rect
-	MCRectangle t_bounds;
-	t_bounds = MCGRectangleGetIntegerBounds(p_dst_rect);
+	OXTRectangle t_bounds;
+	t_bounds = OXTGRectangleGetIntegerBounds(p_dst_rect);
 	CGRect t_dst_clip;
 	t_dst_clip = CGRectMake(t_bounds . x, t_surface_height - (t_bounds . y + t_bounds . height), t_bounds . width, t_bounds . height);
 	CGContextClipToRect(t_context, t_dst_clip);
@@ -246,19 +246,19 @@ bool MCMacPlatformSurface::Composite(MCGRectangle p_dst_rect, MCGImageRef p_src_
 	// render image to transformed rect
 	CGRect t_dst_cgrect;
 	t_dst_cgrect = CGRectMake(t_dst_rect . origin . x, t_surface_height - (t_dst_rect . origin . y + t_dst_rect . size . height), t_dst_rect . size . width, t_dst_rect . size . height);
-	MCMacRenderImageToCG(t_context, t_dst_cgrect, p_src_image, t_src_rect, p_opacity, p_blend_mode);
+	OXTMacRenderImageToCG(t_context, t_dst_cgrect, p_src_image, t_src_rect, p_opacity, p_blend_mode);
 	
 	UnlockSystemContext();
 	
 	return true;
 }
 
-void MCMacPlatformSurface::ApplyMaskToCGContext()
+void OXTMacPlatformSurface::ApplyMaskToCGContext()
 {
     CGImageRef t_mask;
 	t_mask = nil;
 	if (m_window -> m_mask != nil)
-		t_mask = ((MCMacPlatformWindowMask*)m_window -> m_mask) -> cg_mask;
+		t_mask = ((OXTMacPlatformWindowMask*)m_window -> m_mask) -> cg_mask;
     
 	if (t_mask != nil)
 	{
@@ -266,12 +266,12 @@ void MCMacPlatformSurface::ApplyMaskToCGContext()
 		int t_surface_height;
 		t_surface_height = m_window -> m_content . height;
 		
-        MCGIntegerRectangle t_rect;
-        t_rect = MCGRegionGetBounds(m_update_rgn);
+        OXTGIntegerRectangle t_rect;
+        t_rect = OXTGRegionGetBounds(m_update_rgn);
         
-		CGContextClearRect(m_cg_context, MCMacFlipCGRect(MCGIntegerRectangleToCGRect(t_rect), t_surface_height));
+		CGContextClearRect(m_cg_context, OXTMacFlipCGRect(OXTGIntegerRectangleToCGRect(t_rect), t_surface_height));
 		
-		MCGFloat t_mask_height, t_mask_width;
+		OXTGFloat t_mask_height, t_mask_width;
 		t_mask_width = CGImageGetWidth(t_mask);
 		t_mask_height = CGImageGetHeight(t_mask);
 		
@@ -284,12 +284,12 @@ void MCMacPlatformSurface::ApplyMaskToCGContext()
 	}
 }
 
-void MCMacPlatformSurface::Lock(void)
+void OXTMacPlatformSurface::Lock(void)
 {
 	CGContextSaveGState(m_cg_context);
 }
 
-void MCMacPlatformSurface::Unlock(void)
+void OXTMacPlatformSurface::Unlock(void)
 {
     // MM-2014-07-31: [[ ThreadedRendering ]] Moved the drawing to the system context to unlock from unlock pixels.
     //  This way, we only blit to screen once, after all individual tiles have been rendered.
@@ -299,27 +299,27 @@ void MCMacPlatformSurface::Unlock(void)
         int t_surface_height;
         t_surface_height = m_window -> m_content . height;
         
-        MCGIntegerRectangle t_bounds;
-        t_bounds = MCGRegionGetBounds(m_update_rgn);
+        OXTGIntegerRectangle t_bounds;
+        t_bounds = OXTGRegionGetBounds(m_update_rgn);
         
         CGRect t_dst_rect;
-        t_dst_rect = MCMacFlipCGRect(MCGIntegerRectangleToCGRect(t_bounds), t_surface_height);
+        t_dst_rect = OXTMacFlipCGRect(OXTGIntegerRectangleToCGRect(t_bounds), t_surface_height);
         
 		if (m_window->m_mask != nil)
 		{
 			// IM-2014-10-22: [[ Bug 13746 ]] Apply the backing scale to the mask offset
-			MCGFloat t_scale;
+			OXTGFloat t_scale;
 			t_scale = GetBackingScaleFactor();
 			
 			// IM-2014-10-03: [[ Bug 13432 ]] Set the buffer alpha directly from the mask raster.
-			MCMacPlatformWindowMask *t_mask;
-			t_mask = (MCMacPlatformWindowMask*)m_window->m_mask;
-			MCGRasterApplyAlpha(m_raster, t_mask->mask, MCGIntegerPointMake(-t_bounds.origin.x * t_scale, -t_bounds.origin.y * t_scale));
+			OXTMacPlatformWindowMask *t_mask;
+			t_mask = (OXTMacPlatformWindowMask*)m_window->m_mask;
+			OXTGRasterApplyAlpha(m_raster, t_mask->mask, OXTGIntegerPointMake(-t_bounds.origin.x * t_scale, -t_bounds.origin.y * t_scale));
 		}
 			
-        MCMacClipCGContextToRegion(m_cg_context, m_update_rgn, t_surface_height);
+        OXTMacClipCGContextToRegion(m_cg_context, m_update_rgn, t_surface_height);
         // IM-2014-10-03: [[ Bug 13432 ]] Render with copy blend mode to replace destination alpha with the source alpha.
-        MCMacRenderRasterToCG(m_cg_context, t_dst_rect, m_raster, MCGRectangleMake(0, 0, m_raster.width, m_raster.height), 1.0, kMCGBlendModeCopy);
+        OXTMacRenderRasterToCG(m_cg_context, t_dst_rect, m_raster, OXTGRectangleMake(0, 0, m_raster.width, m_raster.height), 1.0, kOXTGBlendModeCopy);
         
         m_raster . pixels = nil;
     }
@@ -327,121 +327,121 @@ void MCMacPlatformSurface::Unlock(void)
 	CGContextRestoreGState(m_cg_context);
 }
 
-MCGFloat MCMacPlatformSurface::GetBackingScaleFactor(void)
+OXTGFloat OXTMacPlatformSurface::GetBackingScaleFactor(void)
 {
 	if ([m_window -> GetHandle() respondsToSelector: @selector(backingScaleFactor)])
     {
-        return static_cast<MCGFloat>([m_window -> GetHandle() backingScaleFactor]);
+        return static_cast<OXTGFloat>([m_window -> GetHandle() backingScaleFactor]);
     }
 	return 1.0f;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline CGBlendMode MCGBlendModeToCGBlendMode(MCGBlendMode p_blend)
+static inline CGBlendMode OXTGBlendModeToCGBlendMode(OXTGBlendMode p_blend)
 {
 	// MM-2013-08-28: [[ RefactorGraphics ]] Tweak for 10.4 SDK support.
 	switch (p_blend)
 	{
-		case kMCGBlendModeClear:
+		case kOXTGBlendModeClear:
 			return kCGBlendModeClear;
-		case kMCGBlendModeCopy:
+		case kOXTGBlendModeCopy:
 			return kCGBlendModeCopy;
-		case kMCGBlendModeSourceIn:
+		case kOXTGBlendModeSourceIn:
 			return kCGBlendModeSourceIn;
-		case kMCGBlendModeSourceOut:
+		case kOXTGBlendModeSourceOut:
 			return kCGBlendModeSourceOut;
-		case kMCGBlendModeSourceAtop:
+		case kOXTGBlendModeSourceAtop:
 			return kCGBlendModeSourceAtop;
-		case kMCGBlendModeDestinationOver:
+		case kOXTGBlendModeDestinationOver:
 			return kCGBlendModeDestinationOver;
-		case kMCGBlendModeDestinationIn:
+		case kOXTGBlendModeDestinationIn:
 			return kCGBlendModeDestinationIn;
-		case kMCGBlendModeDestinationOut:
+		case kOXTGBlendModeDestinationOut:
 			return kCGBlendModeDestinationOut;
-		case kMCGBlendModeDestinationAtop:
+		case kOXTGBlendModeDestinationAtop:
 			return kCGBlendModeDestinationAtop;
-		case kMCGBlendModeXor:
+		case kOXTGBlendModeXor:
 			return kCGBlendModeXOR;
-		case kMCGBlendModePlusDarker:
+		case kOXTGBlendModePlusDarker:
 			return kCGBlendModePlusDarker;
-		case kMCGBlendModePlusLighter:
+		case kOXTGBlendModePlusLighter:
 			return kCGBlendModePlusLighter;
-		case kMCGBlendModeSourceOver:
+		case kOXTGBlendModeSourceOver:
 			return kCGBlendModeNormal;
-		case kMCGBlendModeMultiply:
+		case kOXTGBlendModeMultiply:
 			return kCGBlendModeMultiply;
-		case kMCGBlendModeScreen:
+		case kOXTGBlendModeScreen:
 			return kCGBlendModeScreen;
-		case kMCGBlendModeOverlay:
+		case kOXTGBlendModeOverlay:
 			return kCGBlendModeOverlay;
-		case kMCGBlendModeDarken:
+		case kOXTGBlendModeDarken:
 			return kCGBlendModeDarken;
-		case kMCGBlendModeLighten:
+		case kOXTGBlendModeLighten:
 			return kCGBlendModeLighten;
-		case kMCGBlendModeColorDodge:
+		case kOXTGBlendModeColorDodge:
 			return kCGBlendModeColorDodge;
-		case kMCGBlendModeColorBurn:
+		case kOXTGBlendModeColorBurn:
 			return kCGBlendModeColorBurn;
-		case kMCGBlendModeSoftLight:
+		case kOXTGBlendModeSoftLight:
 			return kCGBlendModeSoftLight;
-		case kMCGBlendModeHardLight:
+		case kOXTGBlendModeHardLight:
 			return kCGBlendModeHardLight;
-		case kMCGBlendModeDifference:
+		case kOXTGBlendModeDifference:
 			return kCGBlendModeDifference;
-		case kMCGBlendModeExclusion:
+		case kOXTGBlendModeExclusion:
 			return kCGBlendModeExclusion;
-		case kMCGBlendModeHue:
+		case kOXTGBlendModeHue:
 			return kCGBlendModeHue;
-		case kMCGBlendModeSaturation:
+		case kOXTGBlendModeSaturation:
 			return kCGBlendModeSaturation;
-		case kMCGBlendModeColor:
+		case kOXTGBlendModeColor:
 			return kCGBlendModeColor;
-		case kMCGBlendModeLuminosity:
+		case kOXTGBlendModeLuminosity:
 			return kCGBlendModeLuminosity;
 		default:
-			MCUnreachableReturn(kCGBlendModeNormal); // unknown blend mode
+			OXTUnreachableReturn(kCGBlendModeNormal); // unknown blend mode
 	}
 	
 }
 
-static void MCMacRenderCGImage(CGContextRef p_target, CGRect p_dst_rect, CGImageRef p_src, MCGFloat p_alpha, MCGBlendMode p_blend)
+static void OXTMacRenderCGImage(CGContextRef p_target, CGRect p_dst_rect, CGImageRef p_src, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 {
 	CGContextSaveGState(p_target);
 	
 	CGContextClipToRect(p_target, p_dst_rect);
 	CGContextSetAlpha(p_target, p_alpha);
-	CGContextSetBlendMode(p_target, MCGBlendModeToCGBlendMode(p_blend));
+	CGContextSetBlendMode(p_target, OXTGBlendModeToCGBlendMode(p_blend));
 	CGContextDrawImage(p_target, p_dst_rect, p_src);
 	
 	CGContextRestoreGState(p_target);
 }
 
-static void MCMacRenderImageToCG(CGContextRef p_target, CGRect p_dst_rect, MCGImageRef &p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend)
+static void OXTMacRenderImageToCG(CGContextRef p_target, CGRect p_dst_rect, OXTGImageRef &p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 {
 	bool t_success = true;
 	
 	CGImageRef t_image = nil;
 	
-	t_success = MCGImageToCGImage(p_src, MCGRectangleGetBounds(p_src_rect), false, t_image);
+	t_success = OXTGImageToCGImage(p_src, OXTGRectangleGetBounds(p_src_rect), false, t_image);
 	if (t_success)
 	{
-		MCMacRenderCGImage(p_target, p_dst_rect, t_image, p_alpha, p_blend);
+		OXTMacRenderCGImage(p_target, p_dst_rect, t_image, p_alpha, p_blend);
 		CGImageRelease(t_image);
 	}
 }
 
-static void MCMacRenderRasterToCG(CGContextRef p_target, CGRect p_dst_rect, const MCGRaster &p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend)
+static void OXTMacRenderRasterToCG(CGContextRef p_target, CGRect p_dst_rect, const OXTGRaster &p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 {
 	CGColorSpaceRef t_colorspace;
-	if (MCMacPlatformGetImageColorSpace(t_colorspace))
+	if (OXTMacPlatformGetImageColorSpace(t_colorspace))
 	{
 		CGImageRef t_image;
 		t_image = nil;
 		
-		if (MCGRasterToCGImage(p_src, MCGRectangleGetBounds(p_src_rect), t_colorspace, false, false, t_image))
+		if (OXTGRasterToCGImage(p_src, OXTGRectangleGetBounds(p_src_rect), t_colorspace, false, false, t_image))
 		{
-			MCMacRenderCGImage(p_target, p_dst_rect, t_image, p_alpha, p_blend);
+			OXTMacRenderCGImage(p_target, p_dst_rect, t_image, p_alpha, p_blend);
 			CGImageRelease(t_image);
 		}
 		
@@ -451,34 +451,34 @@ static void MCMacRenderRasterToCG(CGContextRef p_target, CGRect p_dst_rect, cons
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGRegionConvertToCGRectsState
+struct OXTGRegionConvertToCGRectsState
 {
 	CGRect *rects;
 	uint32_t count;
 };
 
-static bool MCGRegionConvertToCGRectsCallback(void *p_state, const MCGIntegerRectangle &p_rect)
+static bool OXTGRegionConvertToCGRectsCallback(void *p_state, const OXTGIntegerRectangle &p_rect)
 {
-	MCGRegionConvertToCGRectsState *state;
-	state = static_cast<MCGRegionConvertToCGRectsState*>(p_state);
+	OXTGRegionConvertToCGRectsState *state;
+	state = static_cast<OXTGRegionConvertToCGRectsState*>(p_state);
 	
-	if (!MCMemoryResizeArray(state -> count + 1, state -> rects, state -> count))
+	if (!OXTMemoryResizeArray(state -> count + 1, state -> rects, state -> count))
 		return false;
 	
-	state -> rects[state -> count - 1] = MCGIntegerRectangleToCGRect(p_rect);
+	state -> rects[state -> count - 1] = OXTGIntegerRectangleToCGRect(p_rect);
 	
 	return true;
 }
 
-bool MCGRegionConvertToCGRects(MCGRegionRef self, CGRect *&r_cgrects, uint32_t& r_cgrect_count)
+bool OXTGRegionConvertToCGRects(OXTGRegionRef self, CGRect *&r_cgrects, uint32_t& r_cgrect_count)
 {
-	MCGRegionConvertToCGRectsState t_state;
+	OXTGRegionConvertToCGRectsState t_state;
 	t_state . rects = nil;
 	t_state . count = 0;
 	
-	if (!MCGRegionIterate(self, MCGRegionConvertToCGRectsCallback, &t_state))
+	if (!OXTGRegionIterate(self, OXTGRegionConvertToCGRectsCallback, &t_state))
 	{
-		MCMemoryDeleteArray(t_state . rects);
+		OXTMemoryDeleteArray(t_state . rects);
 		return false;
 	}
 	
@@ -488,21 +488,21 @@ bool MCGRegionConvertToCGRects(MCGRegionRef self, CGRect *&r_cgrects, uint32_t& 
 	return true;
 }
 
-static void MCMacClipCGContextToRegion(CGContextRef p_context, MCGRegionRef p_region, uint32_t p_surface_height)
+static void OXTMacClipCGContextToRegion(CGContextRef p_context, OXTGRegionRef p_region, uint32_t p_surface_height)
 {
 	CGRect *t_rects;
 	t_rects = nil;
 	
 	uint32_t t_count;
 	
-	if (!MCGRegionConvertToCGRects(p_region, t_rects, t_count))
+	if (!OXTGRegionConvertToCGRects(p_region, t_rects, t_count))
 		return;
 	
 	for (uint32_t i = 0; i < t_count; i++)
-		t_rects[i] = MCMacFlipCGRect(t_rects[i], p_surface_height);
+		t_rects[i] = OXTMacFlipCGRect(t_rects[i], p_surface_height);
 	
 	CGContextClipToRects(p_context, t_rects, t_count);
-	MCMemoryDeleteArray(t_rects);
+	OXTMemoryDeleteArray(t_rects);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

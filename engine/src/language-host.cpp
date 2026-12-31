@@ -44,79 +44,79 @@ namespace
 {
 
 // What a statement has made necessary (actions.h)
-class EngineActions : public MCActionsHost
+class EngineActions : public OXTActionsHost
 {
 public:
 	void DrainDeletedObjects(void) override
 	{
-		MCDeletedObjectsDoDrain();
+		OXTDeletedObjectsDoDrain();
 	}
 
 	void UpdateScreen(void) override
 	{
-		MCRedrawDoUpdateScreen();
+		OXTRedrawDoUpdateScreen();
 	}
 
 	void AnswerEndSignal(void) override
 	{
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
-		MCS_answerendsignalafterstatement();
+		OXTS_answerendsignalafterstatement();
 #endif
 	}
 
 	bool IsScreenUpdateDue(void) override
 	{
-		return MCRedrawIsScreenUpdateDue();
+		return OXTRedrawIsScreenUpdateDue();
 	}
 };
 
 // The object whose script runs, and its behavior (scriptobject.h)
-class EngineScriptObjects : public MCScriptObjectHost
+class EngineScriptObjects : public OXTScriptObjectHost
 {
 public:
-	MCObjectHandle GetHandle(MCObject *p_object) override
+	OXTObjectHandle GetHandle(OXTObject *p_object) override
 	{
-		return MCObjectHandle(p_object);
+		return OXTObjectHandle(p_object);
 	}
 
-	void GetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id) override
+	void GetLongId(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef& r_long_id) override
 	{
 		p_object -> GetLongId(ctxt, 0, r_long_id);
 	}
 
-	bool IsHyperTalkCompatible(MCObject *p_object) override
+	bool IsHyperTalkCompatible(OXTObject *p_object) override
 	{
 		if (p_object == nil)
 			return false;
-		MCStackHandle t_stack = p_object -> getstack();
+		OXTStackHandle t_stack = p_object -> getstack();
 		return t_stack . IsValid() && t_stack -> ishypertalkcompatible();
 	}
 
-	MCVarref *GetIt(MCObject *p_object) override
+	OXTVarref *GetIt(OXTObject *p_object) override
 	{
 #ifdef _SERVER
-		return static_cast<MCServerScript *>(p_object) -> GetIt();
+		return static_cast<OXTServerScript *>(p_object) -> GetIt();
 #else
 		return nil;
 #endif
 	}
 
-	bool IsBehavior(MCObject *p_object, MCHandlerlist *p_handlers) override
+	bool IsBehavior(OXTObject *p_object, OXTHandlerlist *p_handlers) override
 	{
 		return p_object != nil && p_object -> gethandlers() == p_handlers && p_object -> getisparentscript();
 	}
 
-	void KeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count) override
+	void KeepBehaviorVariables(OXTObject *p_behavior, uint32_t *p_map, OXTVariable *p_variables, OXTValueRef *p_initial_values, uint32_t p_count) override
 	{
-		MCParentScript::PreserveVars(p_behavior, p_map, p_variables, p_initial_values, p_count);
+		OXTParentScript::PreserveVars(p_behavior, p_map, p_variables, p_initial_values, p_count);
 	}
 
-	void ClearBehaviorVariables(MCObject *p_behavior) override
+	void ClearBehaviorVariables(OXTObject *p_behavior) override
 	{
-		MCParentScript::ClearVars(p_behavior);
+		OXTParentScript::ClearVars(p_behavior);
 	}
 
-	MCVariable *GetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index) override
+	OXTVariable *GetBehaviorVariable(OXTParentScriptUse *p_use, OXTObject *p_behavior, uint32_t p_index) override
 	{
 		return p_use -> GetVariable(p_behavior, p_index);
 	}
@@ -124,18 +124,18 @@ public:
 
 } // namespace
 
-void MCEngineConnectLanguage(void)
+void OXTEngineConnectLanguage(void)
 {
 	static EngineActions s_actions;
-	MCActionsSetHost(&s_actions);
+	OXTActionsSetHost(&s_actions);
 
 	static EngineScriptObjects s_script_objects;
-	MCScriptObjectSetHost(&s_script_objects);
+	OXTScriptObjectSetHost(&s_script_objects);
 
-	MCScriptDebuggerSetHost(MCEngineGetDebugger());
-	MCSyntaxSetFactory(MCEngineGetSyntax());
-	MCScriptCallSetHost(MCEngineGetScriptCalls());
-	MCClipboardKeysSetHost(MCEngineGetClipboardKeys());
+	OXTScriptDebuggerSetHost(OXTEngineGetDebugger());
+	OXTSyntaxSetFactory(OXTEngineGetSyntax());
+	OXTScriptCallSetHost(OXTEngineGetScriptCalls());
+	OXTClipboardKeysSetHost(OXTEngineGetClipboardKeys());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

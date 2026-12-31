@@ -22,7 +22,7 @@ engine keeps the widths of the texts it has measured in a table, and took
 the width of a text that has none (a zero width space, an accent that is a
 character of its own, a vowel above a Thai letter) for an empty place of it:
 a text that was measured later could put its own width there, and from then
-on the first was as wide as that (MCGCacheTableLookup,
+on the first was as wide as that (OXTGCacheTableLookup,
 libgraphics/src/cachetable.cpp; inherited from LiveCode). A line with such a
 character in it, in a style of its own or in Thai, then broke, or ended, at
 the wrong place, in some runs of a program and not in others.

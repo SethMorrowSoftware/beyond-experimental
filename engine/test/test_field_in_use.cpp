@@ -33,18 +33,18 @@ namespace
 class field_in_use : public EngineWithObjects
 {
 protected:
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
-	MCField *m_one = nil;
-	MCField *m_two = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
+	OXTField *m_one = nil;
+	OXTField *m_two = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "c");
-		m_one = make_field(MCSTR("alpha beta alpha"));
-		m_two = make_field(MCSTR("beta gamma"));
+		m_one = make_field(OXTSTR("alpha beta alpha"));
+		m_two = make_field(OXTSTR("beta gamma"));
 	}
 
 	void TearDown() override
@@ -56,17 +56,17 @@ protected:
 		EngineWithObjects::TearDown();
 	}
 
-	MCField *make_field(MCStringRef p_text)
+	OXTField *make_field(OXTStringRef p_text)
 	{
-		MCField *t_field = new MCField;
+		OXTField *t_field = new OXTField;
 		t_field -> setparent(m_card);
 		t_field -> settext(0, p_text, False);
 		return t_field;
 	}
 
-	static bool find(MCField *p_field, MCStringRef p_text)
+	static bool find(OXTField *p_field, OXTStringRef p_text)
 	{
-		MCExecContext ctxt(nil, nil, nil);
+		OXTExecContext ctxt(nil, nil, nil);
 		return p_field -> find(ctxt, 0, FM_NORMAL, p_text, True) == True;
 	}
 };
@@ -75,80 +75,80 @@ protected:
 
 TEST_F(field_in_use, none_at_the_start)
 {
-	EXPECT_EQ(nullptr, MCField::getactive());
-	EXPECT_EQ(nullptr, MCField::getclicked());
-	EXPECT_EQ(nullptr, MCField::getfound());
-	MCField::forgetclicked();
-	MCField::forgetfound();
-	EXPECT_FALSE(MCField::takefound() . IsBound());
+	EXPECT_EQ(nullptr, OXTField::getactive());
+	EXPECT_EQ(nullptr, OXTField::getclicked());
+	EXPECT_EQ(nullptr, OXTField::getfound());
+	OXTField::forgetclicked();
+	OXTField::forgetfound();
+	EXPECT_FALSE(OXTField::takefound() . IsBound());
 
 	// (Android starts the engine again in the same process)
-	EXPECT_TRUE(find(m_one, MCSTR("beta")));
-	EXPECT_EQ(m_one, MCField::getfound());
-	MCField::initializeinuse();
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_TRUE(find(m_one, OXTSTR("beta")));
+	EXPECT_EQ(m_one, OXTField::getfound());
+	OXTField::initializeinuse();
+	EXPECT_EQ(nullptr, OXTField::getfound());
 }
 
 TEST_F(field_in_use, only_one_has_what_find_found)
 {
-	EXPECT_FALSE(find(m_one, MCSTR("gamma")));
-	EXPECT_EQ(nullptr, MCField::getfound());
-	EXPECT_TRUE(find(m_one, MCSTR("beta")));
-	EXPECT_EQ(m_one, MCField::getfound());
-	EXPECT_TRUE(find(m_two, MCSTR("gamma")));
-	EXPECT_EQ(m_two, MCField::getfound());
+	EXPECT_FALSE(find(m_one, OXTSTR("gamma")));
+	EXPECT_EQ(nullptr, OXTField::getfound());
+	EXPECT_TRUE(find(m_one, OXTSTR("beta")));
+	EXPECT_EQ(m_one, OXTField::getfound());
+	EXPECT_TRUE(find(m_two, OXTSTR("gamma")));
+	EXPECT_EQ(m_two, OXTField::getfound());
 
 	// Nothing is found in the first one any more: this says nothing about the other
 	m_one -> clearfound();
-	EXPECT_EQ(m_two, MCField::getfound());
+	EXPECT_EQ(m_two, OXTField::getfound());
 	m_two -> clearfound();
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_EQ(nullptr, OXTField::getfound());
 
-	EXPECT_TRUE(find(m_two, MCSTR("beta")));
-	MCField::forgetfound();
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_TRUE(find(m_two, OXTSTR("beta")));
+	OXTField::forgetfound();
+	EXPECT_EQ(nullptr, OXTField::getfound());
 }
 
 TEST_F(field_in_use, one_that_is_deleted_is_not_found)
 {
-	EXPECT_TRUE(find(m_one, MCSTR("beta")));
+	EXPECT_TRUE(find(m_one, OXTSTR("beta")));
 	remove(m_one);
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_EQ(nullptr, OXTField::getfound());
 	m_one = nil;
-	MCField::forgetfound();
-	EXPECT_TRUE(find(m_two, MCSTR("beta")));
-	EXPECT_EQ(m_two, MCField::getfound());
+	OXTField::forgetfound();
+	EXPECT_TRUE(find(m_two, OXTSTR("beta")));
+	EXPECT_EQ(m_two, OXTField::getfound());
 }
 
 // find takes it away while it goes to the card
 TEST_F(field_in_use, what_was_found_is_given_back)
 {
-	EXPECT_TRUE(find(m_one, MCSTR("beta")));
-	MCFieldHandle t_found = MCField::takefound();
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_TRUE(find(m_one, OXTSTR("beta")));
+	OXTFieldHandle t_found = OXTField::takefound();
+	EXPECT_EQ(nullptr, OXTField::getfound());
 	ASSERT_TRUE(t_found . IsValid());
-	MCField::givebackfound(t_found);
-	EXPECT_EQ(m_one, MCField::getfound());
+	OXTField::givebackfound(t_found);
+	EXPECT_EQ(m_one, OXTField::getfound());
 
 	// A handler of the messages about the card finds something in another field: that is
 	// forgotten
-	t_found = MCField::takefound();
-	EXPECT_TRUE(find(m_two, MCSTR("gamma")));
-	MCField::givebackfound(t_found);
-	EXPECT_EQ(m_one, MCField::getfound());
+	t_found = OXTField::takefound();
+	EXPECT_TRUE(find(m_two, OXTSTR("gamma")));
+	OXTField::givebackfound(t_found);
+	EXPECT_EQ(m_one, OXTField::getfound());
 	m_two -> clearfound();
-	EXPECT_EQ(m_one, MCField::getfound());
+	EXPECT_EQ(m_one, OXTField::getfound());
 
 	// In the same one: what it found last stays
-	t_found = MCField::takefound();
-	EXPECT_TRUE(find(m_one, MCSTR("alpha")));
-	MCField::givebackfound(t_found);
-	EXPECT_EQ(m_one, MCField::getfound());
+	t_found = OXTField::takefound();
+	EXPECT_TRUE(find(m_one, OXTSTR("alpha")));
+	OXTField::givebackfound(t_found);
+	EXPECT_EQ(m_one, OXTField::getfound());
 
 	// It deletes the field
-	t_found = MCField::takefound();
+	t_found = OXTField::takefound();
 	remove(m_one);
 	m_one = nil;
 	EXPECT_FALSE(t_found . IsValid());
-	EXPECT_EQ(nullptr, MCField::getfound());
+	EXPECT_EQ(nullptr, OXTField::getfound());
 }

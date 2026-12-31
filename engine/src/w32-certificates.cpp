@@ -23,7 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#ifdef MCSSL
+#ifdef OXTSSL
 
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
@@ -118,4 +118,4 @@ bool export_system_crl_stack(STACK_OF(X509_CRL) *&r_crls)
 	return t_success;
 }
 
-#endif /* MCSSL */
+#endif /* OXTSSL */

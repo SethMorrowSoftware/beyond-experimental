@@ -30,16 +30,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32ThemeIsDark(void)
+bool OXTWin32ThemeIsDark(void)
 {
-	MCSystemAppearance t_appearance;
-	MCscreen -> getsystemappearance(t_appearance);
-	return t_appearance == kMCSystemAppearanceDark;
+	OXTSystemAppearance t_appearance;
+	OXTscreen -> getsystemappearance(t_appearance);
+	return t_appearance == kOXTSystemAppearanceDark;
 }
 
-void MCWin32ThemeSetGrey(MCDC *p_dc, uint2 p_level)
+void OXTWin32ThemeSetGrey(OXTDC *p_dc, uint2 p_level)
 {
-	MCColor t_color;
+	OXTColor t_color;
 	t_color . red = t_color . green = t_color . blue = (p_level << 8) | p_level;
 	p_dc -> setforeground(t_color);
 }
@@ -47,83 +47,83 @@ void MCWin32ThemeSetGrey(MCDC *p_dc, uint2 p_level)
 ////////////////////////////////////////////////////////////////////////////////
 
 // What the parts of a scrollbar lie on is a little darker than a window
-const uint2 kMCWin32ThemeDarkTrack = 0x17;
+const uint2 kOXTWin32ThemeDarkTrack = 0x17;
 
-static bool MCWin32ThemeIsDisabled(const MCWidgetInfo& p_info)
+static bool OXTWin32ThemeIsDisabled(const OXTWidgetInfo& p_info)
 {
 	return (p_info . state & WTHEME_STATE_DISABLED) != 0;
 }
 
-static bool MCWin32ThemeIsHovered(const MCWidgetInfo& p_info)
+static bool OXTWin32ThemeIsHovered(const OXTWidgetInfo& p_info)
 {
 	return (p_info . state & WTHEME_STATE_HOVER) != 0;
 }
 
-static bool MCWin32ThemeIsPressed(const MCWidgetInfo& p_info)
+static bool OXTWin32ThemeIsPressed(const OXTWidgetInfo& p_info)
 {
 	return (p_info . state & WTHEME_STATE_PRESSED) != 0;
 }
 
-enum MCWin32ThemeDirection
+enum OXTWin32ThemeDirection
 {
-	kMCWin32ThemeUp,
-	kMCWin32ThemeDown,
-	kMCWin32ThemeLeft,
-	kMCWin32ThemeRight,
+	kOXTWin32ThemeUp,
+	kOXTWin32ThemeDown,
+	kOXTWin32ThemeLeft,
+	kOXTWin32ThemeRight,
 };
 
 // A triangle, twice as wide as p_half and half as high, with its middle at a place
-static void MCWin32ThemeDrawTriangle(MCDC *p_dc, int2 p_x, int2 p_y, MCWin32ThemeDirection p_direction, int2 p_half, uint2 p_level)
+static void OXTWin32ThemeDrawTriangle(OXTDC *p_dc, int2 p_x, int2 p_y, OXTWin32ThemeDirection p_direction, int2 p_half, uint2 p_level)
 {
 	int2 t_depth;
 	t_depth = p_half / 2;
 	// (Which way its tip is)
 	int2 t_tip;
-	t_tip = p_direction == kMCWin32ThemeDown || p_direction == kMCWin32ThemeRight ? t_depth : -t_depth;
+	t_tip = p_direction == kOXTWin32ThemeDown || p_direction == kOXTWin32ThemeRight ? t_depth : -t_depth;
 
-	MCPoint t_points[3];
-	if (p_direction == kMCWin32ThemeUp || p_direction == kMCWin32ThemeDown)
+	OXTPoint t_points[3];
+	if (p_direction == kOXTWin32ThemeUp || p_direction == kOXTWin32ThemeDown)
 	{
-		t_points[0] = MCPointMake(p_x - p_half, p_y - t_tip);
-		t_points[1] = MCPointMake(p_x + p_half, p_y - t_tip);
-		t_points[2] = MCPointMake(p_x, p_y + t_tip);
+		t_points[0] = OXTPointMake(p_x - p_half, p_y - t_tip);
+		t_points[1] = OXTPointMake(p_x + p_half, p_y - t_tip);
+		t_points[2] = OXTPointMake(p_x, p_y + t_tip);
 	}
 	else
 	{
-		t_points[0] = MCPointMake(p_x - t_tip, p_y - p_half);
-		t_points[1] = MCPointMake(p_x - t_tip, p_y + p_half);
-		t_points[2] = MCPointMake(p_x + t_tip, p_y);
+		t_points[0] = OXTPointMake(p_x - t_tip, p_y - p_half);
+		t_points[1] = OXTPointMake(p_x - t_tip, p_y + p_half);
+		t_points[2] = OXTPointMake(p_x + t_tip, p_y);
 	}
 
-	MCWin32ThemeSetGrey(p_dc, p_level);
+	OXTWin32ThemeSetGrey(p_dc, p_level);
 	p_dc -> setfillstyle(FillSolid, nil, 0, 0);
 	p_dc -> fillpolygon(t_points, 3);
 }
 
 // The arrow of a scrollbar's button. It is smaller in a smaller button, and there is none in
 // one that is very small
-static void MCWin32ThemeDrawArrow(MCDC *p_dc, const MCRectangle& p_rect, MCWin32ThemeDirection p_direction, uint2 p_level)
+static void OXTWin32ThemeDrawArrow(OXTDC *p_dc, const OXTRectangle& p_rect, OXTWin32ThemeDirection p_direction, uint2 p_level)
 {
 	int4 t_half;
-	t_half = MCMin(4, (MCMin(p_rect . width, p_rect . height) - 4) / 2);
+	t_half = OXTMin(4, (OXTMin(p_rect . width, p_rect . height) - 4) / 2);
 	if (t_half >= 2)
-		MCWin32ThemeDrawTriangle(p_dc, p_rect . x + p_rect . width / 2, p_rect . y + p_rect . height / 2, p_direction, t_half, p_level);
+		OXTWin32ThemeDrawTriangle(p_dc, p_rect . x + p_rect . width / 2, p_rect . y + p_rect . height / 2, p_direction, t_half, p_level);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCWin32ThemeDrawDarkTrack(MCDC *p_dc, const MCWidgetInfo&, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkTrack(OXTDC *p_dc, const OXTWidgetInfo&, const OXTRectangle& p_rect)
 {
-	MCWin32ThemeSetGrey(p_dc, kMCWin32ThemeDarkTrack);
+	OXTWin32ThemeSetGrey(p_dc, kOXTWin32ThemeDarkTrack);
 	p_dc -> fillrect(p_rect);
 }
 
-static void MCWin32ThemeDrawDarkThumb(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkThumb(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
 	// The track is seen at both of its sides
-	MCWin32ThemeDrawDarkTrack(p_dc, p_info, p_rect);
+	OXTWin32ThemeDrawDarkTrack(p_dc, p_info, p_rect);
 
-	MCRectangle t_thumb;
+	OXTRectangle t_thumb;
 	t_thumb = p_rect;
 	if (p_info . type == WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL && t_thumb . width > 4)
 	{
@@ -137,75 +137,75 @@ static void MCWin32ThemeDrawDarkThumb(MCDC *p_dc, const MCWidgetInfo& p_info, co
 	}
 
 	uint2 t_level;
-	if (MCWin32ThemeIsDisabled(p_info))
+	if (OXTWin32ThemeIsDisabled(p_info))
 		t_level = 0x30;
-	else if (MCWin32ThemeIsPressed(p_info))
+	else if (OXTWin32ThemeIsPressed(p_info))
 		t_level = 0x9E;
-	else if (MCWin32ThemeIsHovered(p_info))
+	else if (OXTWin32ThemeIsHovered(p_info))
 		t_level = 0x7A;
 	else
 		t_level = 0x4D;
-	MCWin32ThemeSetGrey(p_dc, t_level);
+	OXTWin32ThemeSetGrey(p_dc, t_level);
 	p_dc -> fillrect(t_thumb);
 }
 
 // The thumbs of Windows' own dark scrollbars have none
-static void MCWin32ThemeDrawDarkGripper(MCDC *, const MCWidgetInfo&, const MCRectangle&)
+static void OXTWin32ThemeDrawDarkGripper(OXTDC *, const OXTWidgetInfo&, const OXTRectangle&)
 {
 }
 
-static void MCWin32ThemeDrawDarkScrollbarButton(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkScrollbarButton(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
 	uint2 t_back, t_arrow;
-	t_back = kMCWin32ThemeDarkTrack;
+	t_back = kOXTWin32ThemeDarkTrack;
 	t_arrow = 0xA0;
-	if (MCWin32ThemeIsDisabled(p_info))
+	if (OXTWin32ThemeIsDisabled(p_info))
 		t_arrow = 0x50;
-	else if (MCWin32ThemeIsHovered(p_info))
+	else if (OXTWin32ThemeIsHovered(p_info))
 	{
-		t_back = MCWin32ThemeIsPressed(p_info) ? 0x4D : 0x2D;
+		t_back = OXTWin32ThemeIsPressed(p_info) ? 0x4D : 0x2D;
 		t_arrow = 0xD0;
 	}
 
-	MCWin32ThemeSetGrey(p_dc, t_back);
+	OXTWin32ThemeSetGrey(p_dc, t_back);
 	p_dc -> fillrect(p_rect);
-	MCWin32ThemeDrawArrow(p_dc, p_rect, (MCWin32ThemeDirection)(p_info . type - WTHEME_TYPE_SCROLLBAR_BUTTON_UP), t_arrow);
+	OXTWin32ThemeDrawArrow(p_dc, p_rect, (OXTWin32ThemeDirection)(p_info . type - WTHEME_TYPE_SCROLLBAR_BUTTON_UP), t_arrow);
 }
 
 // The two arrows of a short scrollbar are boxes, as push buttons are
-static void MCWin32ThemeDrawDarkSpinButton(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkSpinButton(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
 	uint2 t_back, t_arrow;
 	t_back = 0x2D;
 	t_arrow = 0xA0;
-	if (MCWin32ThemeIsDisabled(p_info))
+	if (OXTWin32ThemeIsDisabled(p_info))
 		t_arrow = 0x50;
-	else if (MCWin32ThemeIsHovered(p_info))
+	else if (OXTWin32ThemeIsHovered(p_info))
 	{
-		t_back = MCWin32ThemeIsPressed(p_info) ? 0x4D : 0x3C;
+		t_back = OXTWin32ThemeIsPressed(p_info) ? 0x4D : 0x3C;
 		t_arrow = 0xD0;
 	}
 
-	MCWin32ThemeSetGrey(p_dc, t_back);
+	OXTWin32ThemeSetGrey(p_dc, t_back);
 	p_dc -> fillrect(p_rect);
 	p_dc -> setforeground(p_dc -> getgray());
 	p_dc -> drawrect(p_rect);
 
-	MCWin32ThemeDirection t_direction;
+	OXTWin32ThemeDirection t_direction;
 	switch (p_info . part)
 	{
-	case WTHEME_PART_SPIN_ARROW_UP: t_direction = kMCWin32ThemeUp; break;
-	case WTHEME_PART_SPIN_ARROW_DOWN: t_direction = kMCWin32ThemeDown; break;
-	case WTHEME_PART_SPIN_ARROW_LEFT: t_direction = kMCWin32ThemeLeft; break;
-	default: t_direction = kMCWin32ThemeRight; break;
+	case WTHEME_PART_SPIN_ARROW_UP: t_direction = kOXTWin32ThemeUp; break;
+	case WTHEME_PART_SPIN_ARROW_DOWN: t_direction = kOXTWin32ThemeDown; break;
+	case WTHEME_PART_SPIN_ARROW_LEFT: t_direction = kOXTWin32ThemeLeft; break;
+	default: t_direction = kOXTWin32ThemeRight; break;
 	}
-	MCWin32ThemeDrawArrow(p_dc, p_rect, t_direction, t_arrow);
+	OXTWin32ThemeDrawArrow(p_dc, p_rect, t_direction, t_arrow);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // A box in the colour of a dark window, with a grey border
-static void MCWin32ThemeDrawDarkBox(MCDC *p_dc, const MCWidgetInfo&, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkBox(OXTDC *p_dc, const OXTWidgetInfo&, const OXTRectangle& p_rect)
 {
 	p_dc -> setforeground(p_dc -> getbg());
 	p_dc -> fillrect(p_rect);
@@ -215,23 +215,23 @@ static void MCWin32ThemeDrawDarkBox(MCDC *p_dc, const MCWidgetInfo&, const MCRec
 
 // An option menu and a combo box have an arrow, as in the light style, in the middle of what
 // their label keeps free for it
-static void MCWin32ThemeDrawDarkMenuButton(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkMenuButton(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
-	MCWin32ThemeDrawDarkBox(p_dc, p_info, p_rect);
+	OXTWin32ThemeDrawDarkBox(p_dc, p_info, p_rect);
 
 	int4 t_free;
 	if (p_info . type == WTHEME_TYPE_COMBO)
-		t_free = MCMax(p_rect . height - 2, 0);
+		t_free = OXTMax(p_rect . height - 2, 0);
 	else
-		t_free = kMCWin32ThemeOptionMenuArrowWidth;
-	MCWin32ThemeDrawTriangle(p_dc, p_rect . x + p_rect . width - 1 - t_free / 2, p_rect . y + p_rect . height / 2, kMCWin32ThemeDown, 4, MCWin32ThemeIsDisabled(p_info) ? 0x70 : 0xC8);
+		t_free = kOXTWin32ThemeOptionMenuArrowWidth;
+	OXTWin32ThemeDrawTriangle(p_dc, p_rect . x + p_rect . width - 1 - t_free / 2, p_rect . y + p_rect . height / 2, kOXTWin32ThemeDown, 4, OXTWin32ThemeIsDisabled(p_info) ? 0x70 : 0xC8);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCWin32ThemeDrawDarkTab(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static void OXTWin32ThemeDrawDarkTab(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
-	MCRectangle t_tab;
+	OXTRectangle t_tab;
 	t_tab = p_rect;
 
 	// The chosen one has no line at its bottom, where it covers the border of the pane
@@ -253,7 +253,7 @@ static void MCWin32ThemeDrawDarkTab(MCDC *p_dc, const MCWidgetInfo& p_info, cons
 	// The others are a little lighter, and end above the pane as in the light style
 	if (t_tab . height > 1)
 		t_tab . height--;
-	MCWin32ThemeSetGrey(p_dc, (p_info . state & (WTHEME_STATE_HOVER | WTHEME_STATE_PRESSED)) != 0 ? 0x3C : 0x2D);
+	OXTWin32ThemeSetGrey(p_dc, (p_info . state & (WTHEME_STATE_HOVER | WTHEME_STATE_PRESSED)) != 0 ? 0x3C : 0x2D);
 	p_dc -> fillrect(t_tab);
 	p_dc -> setforeground(p_dc -> getgray());
 	p_dc -> drawrect(t_tab);
@@ -261,54 +261,54 @@ static void MCWin32ThemeDrawDarkTab(MCDC *p_dc, const MCWidgetInfo& p_info, cons
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef void (*MCWin32ThemeDarkDrawing)(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect);
+typedef void (*OXTWin32ThemeDarkDrawing)(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect);
 
-static MCWin32ThemeDarkDrawing MCWin32ThemeFindDarkDrawing(Widget_Type p_type)
+static OXTWin32ThemeDarkDrawing OXTWin32ThemeFindDarkDrawing(Widget_Type p_type)
 {
 	switch (p_type)
 	{
 	case WTHEME_TYPE_SCROLLBAR_TRACK_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_TRACK_HORIZONTAL:
-		return MCWin32ThemeDrawDarkTrack;
+		return OXTWin32ThemeDrawDarkTrack;
 
 	case WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL:
-		return MCWin32ThemeDrawDarkThumb;
+		return OXTWin32ThemeDrawDarkThumb;
 
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_HORIZONTAL:
-		return MCWin32ThemeDrawDarkGripper;
+		return OXTWin32ThemeDrawDarkGripper;
 
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_UP:
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_DOWN:
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_LEFT:
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_RIGHT:
-		return MCWin32ThemeDrawDarkScrollbarButton;
+		return OXTWin32ThemeDrawDarkScrollbarButton;
 
 	case WTHEME_TYPE_SPIN:
-		return MCWin32ThemeDrawDarkSpinButton;
+		return OXTWin32ThemeDrawDarkSpinButton;
 
 	case WTHEME_TYPE_PUSHBUTTON:
 	case WTHEME_TYPE_TABPANE:
-		return MCWin32ThemeDrawDarkBox;
+		return OXTWin32ThemeDrawDarkBox;
 
 	case WTHEME_TYPE_OPTIONBUTTON:
 	case WTHEME_TYPE_COMBO:
-		return MCWin32ThemeDrawDarkMenuButton;
+		return OXTWin32ThemeDrawDarkMenuButton;
 
 	case WTHEME_TYPE_TAB:
-		return MCWin32ThemeDrawDarkTab;
+		return OXTWin32ThemeDrawDarkTab;
 
 	default:
 		return nullptr;
 	}
 }
 
-bool MCWin32ThemeDrawDark(MCDC *p_dc, const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+bool OXTWin32ThemeDrawDark(OXTDC *p_dc, const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
-	MCWin32ThemeDarkDrawing t_draw;
-	t_draw = MCWin32ThemeFindDarkDrawing(p_info . type);
-	if (t_draw == nullptr || !MCWin32ThemeIsDark())
+	OXTWin32ThemeDarkDrawing t_draw;
+	t_draw = OXTWin32ThemeFindDarkDrawing(p_info . type);
+	if (t_draw == nullptr || !OXTWin32ThemeIsDark())
 		return false;
 
 	t_draw(p_dc, p_info, p_rect);

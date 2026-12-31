@@ -39,7 +39,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class Told : public MCGraphic
+class Told : public OXTGraphic
 {
 public:
 	Told(char p_name, std::string& r_log)
@@ -48,7 +48,7 @@ public:
 	}
 
 	// A capital letter when it says that it is selected then
-	Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *) override
+	Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *) override
 	{
 		m_log += getstate(CS_SELECTED) ? m_name - 'a' + 'A' : m_name;
 		std::function<void()> t_do;
@@ -71,8 +71,8 @@ class selectedobjects : public EngineWithObjects
 {
 protected:
 	std::string m_log;
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 	Told *m_a = nil;
 	Told *m_b = nil;
 	Told *m_c = nil;
@@ -80,7 +80,7 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 		// (The first stack is the home stack, which nothing deletes)
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");
@@ -88,22 +88,22 @@ protected:
 		m_a = make_control(m_card, 'a');
 		m_b = make_control(m_card, 'b');
 		m_c = make_control(m_card, 'c');
-		MCMessagesSetLocked(false);
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCSelectedObjectsInitialize();
-		MCSelectedObjectsInitializeMove();
+		OXTMessagesSetLocked(false);
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTSelectedObjectsInitialize();
+		OXTSelectedObjectsInitializeMove();
 	}
 
 	void TearDown() override
 	{
-		MCSelectedObjectsFinalize();
-		MCMessagesSetLocked(true);
+		OXTSelectedObjectsFinalize();
+		OXTMessagesSetLocked(true);
 		delete m_stack;
-		MCScriptResultFinalize();
+		OXTScriptResultFinalize();
 		EngineWithObjects::TearDown();
 	}
 
-	Told *make_control(MCCard *p_card, char p_name)
+	Told *make_control(OXTCard *p_card, char p_name)
 	{
 		Told *t_control = new Told(p_name, m_log);
 		t_control -> setparent(p_card);
@@ -115,16 +115,16 @@ protected:
 	std::string selected(void)
 	{
 		std::string t_names;
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		std::vector<Told *> t_objects;
-		while (MCObject *t_object = MCSelectedObjectsGetFirst())
+		while (OXTObject *t_object = OXTSelectedObjectsGetFirst())
 		{
 			t_objects . push_back(static_cast<Told *>(t_object));
 			t_names += t_objects . back() -> m_name;
-			MCSelectedObjectsRemove(t_object);
+			OXTSelectedObjectsRemove(t_object);
 		}
 		for (size_t i = 0; i < t_objects . size(); i++)
-			MCSelectedObjectsAdd(t_objects[i]);
+			OXTSelectedObjectsAdd(t_objects[i]);
 		return t_names;
 	}
 
@@ -146,37 +146,37 @@ protected:
 
 TEST_F(selectedobjects, are_none_to_begin_with)
 {
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), nullptr);
-	MCAutoListRef t_ids;
-	ASSERT_TRUE(MCSelectedObjectsGetIds(&t_ids));
-	EXPECT_TRUE(MCListIsEmpty(*t_ids));
-	MCSelectedObjectsClear(true);
-	MCSelectedObjectsRemove(m_a);
-	MCSelectedObjectsBringToFront(m_a);
-	MCSelectedObjectsRedraw();
-	EXPECT_FALSE(MCSelectedObjectsEndMove());
-	EXPECT_FALSE(MCSelectedObjectsCopy());
-	EXPECT_FALSE(MCSelectedObjectsCut());
-	EXPECT_FALSE(MCSelectedObjectsDelete());
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), nullptr);
+	OXTAutoListRef t_ids;
+	ASSERT_TRUE(OXTSelectedObjectsGetIds(&t_ids));
+	EXPECT_TRUE(OXTListIsEmpty(*t_ids));
+	OXTSelectedObjectsClear(true);
+	OXTSelectedObjectsRemove(m_a);
+	OXTSelectedObjectsBringToFront(m_a);
+	OXTSelectedObjectsRedraw();
+	EXPECT_FALSE(OXTSelectedObjectsEndMove());
+	EXPECT_FALSE(OXTSelectedObjectsCopy());
+	EXPECT_FALSE(OXTSelectedObjectsCut());
+	EXPECT_FALSE(OXTSelectedObjectsDelete());
 	EXPECT_EQ(told(), "");
 }
 
 TEST_F(selectedobjects, are_in_the_order_in_which_they_were)
 {
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_c);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_c);
 	EXPECT_EQ(told(), "BAC");
 	EXPECT_EQ(selected(), "bac");
 	EXPECT_TRUE(m_a -> getstate(CS_SELECTED));
 
-	MCSelectedObjectsBringToFront(m_c);
+	OXTSelectedObjectsBringToFront(m_c);
 	EXPECT_EQ(selected(), "cba");
-	MCSelectedObjectsBringToFront(m_c);
+	OXTSelectedObjectsBringToFront(m_c);
 	EXPECT_EQ(selected(), "cba");
 	EXPECT_EQ(told(), "");
 
-	MCSelectedObjectsReplace(m_a);
+	OXTSelectedObjectsReplace(m_a);
 	EXPECT_EQ(told(), "A");
 	EXPECT_EQ(selected(), "a");
 	EXPECT_FALSE(m_b -> getstate(CS_SELECTED));
@@ -185,76 +185,76 @@ TEST_F(selectedobjects, are_in_the_order_in_which_they_were)
 // It says that it is selected until all is done
 TEST_F(selectedobjects, are_told_when_they_are_not_any_more)
 {
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsAdd(m_c);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(m_c);
 	told();
-	MCSelectedObjectsRemove(m_b);
+	OXTSelectedObjectsRemove(m_b);
 	EXPECT_EQ(told(), "B");
 	EXPECT_FALSE(m_b -> getstate(CS_SELECTED));
-	MCSelectedObjectsRemove(m_b);
+	OXTSelectedObjectsRemove(m_b);
 	EXPECT_EQ(told(), "");
 	EXPECT_EQ(selected(), "ac");
 
 	// (Only the last of them, and all are out then)
-	MCSelectedObjectsClear(true);
+	OXTSelectedObjectsClear(true);
 	EXPECT_EQ(told(), "c");
 	EXPECT_EQ(selected(), "");
 	EXPECT_FALSE(m_a -> getstate(CS_SELECTED));
 
-	MCSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_a);
 	told();
-	MCSelectedObjectsClear(false);
+	OXTSelectedObjectsClear(false);
 	EXPECT_EQ(told(), "");
 	EXPECT_EQ(selected(), "");
 }
 
 TEST_F(selectedobjects, can_be_there_twice)
 {
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsRemove(m_a);
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), m_b);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsRemove(m_a);
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), m_b);
 	EXPECT_EQ(selected(), "ba");
 }
 
 TEST_F(selectedobjects, are_of_one_stack_and_one_kind)
 {
-	MCMessagesSetLocked(true);
-	MCStack *t_stack = make_stack();
-	MCCard *t_card = make_card(t_stack, "b");
+	OXTMessagesSetLocked(true);
+	OXTStack *t_stack = make_stack();
+	OXTCard *t_card = make_card(t_stack, "b");
 	t_stack -> appendcard(t_card);
 	Told *t_other = make_control(t_card, 'x');
-	MCMessagesSetLocked(false);
+	OXTMessagesSetLocked(false);
 
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsAdd(t_other);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(t_other);
 	EXPECT_EQ(told(), "ABX");
 	EXPECT_EQ(selected(), "x");
 	EXPECT_FALSE(m_a -> getstate(CS_SELECTED));
 
 	// A card is alone too, when it was the first
-	MCSelectedObjectsAdd(m_card);
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), m_card);
-	MCSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_card);
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), m_card);
+	OXTSelectedObjectsAdd(m_a);
 	EXPECT_EQ(selected(), "a");
 
-	MCMessagesSetLocked(true);
+	OXTMessagesSetLocked(true);
 	delete t_stack;
 }
 
 TEST_F(selectedobjects, stay_while_they_are_kept)
 {
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsSetKept(true);
-	MCSelectedObjectsClear(true);
-	MCSelectedObjectsReplace(m_b);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsSetKept(true);
+	OXTSelectedObjectsClear(true);
+	OXTSelectedObjectsReplace(m_b);
 	EXPECT_EQ(told(), "AB");
-	MCSelectedObjectsSetKept(false);
+	OXTSelectedObjectsSetKept(false);
 	EXPECT_EQ(selected(), "ab");
-	MCSelectedObjectsClear(true);
+	OXTSelectedObjectsClear(true);
 	EXPECT_EQ(selected(), "");
 }
 
@@ -262,22 +262,22 @@ TEST_F(selectedobjects, can_be_deleted_by_a_handler)
 {
 	// The one that is selected
 	m_a -> m_then = [&]() { deleted(m_a); };
-	MCSelectedObjectsAdd(m_a);
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), nullptr);
+	OXTSelectedObjectsAdd(m_a);
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), nullptr);
 
 	// The one that is told that it is not any more
-	MCSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(m_b);
 	m_b -> m_then = [&]() { deleted(m_b); };
-	MCSelectedObjectsRemove(m_b);
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), nullptr);
+	OXTSelectedObjectsRemove(m_b);
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), nullptr);
 }
 
 TEST_F(selectedobjects, can_be_selected_again_by_a_handler)
 {
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	m_a -> m_then = [&]() { MCSelectedObjectsAdd(m_a); };
-	MCSelectedObjectsRemove(m_a);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	m_a -> m_then = [&]() { OXTSelectedObjectsAdd(m_a); };
+	OXTSelectedObjectsRemove(m_a);
 	EXPECT_EQ(told(), "ABAA");
 	EXPECT_TRUE(m_a -> getstate(CS_SELECTED));
 	EXPECT_EQ(selected(), "ba");
@@ -286,58 +286,58 @@ TEST_F(selectedobjects, can_be_selected_again_by_a_handler)
 // What closes with its card is told when all of it is closed
 TEST_F(selectedobjects, are_told_when_the_last_has_closed)
 {
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsAdd(m_c);
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsAdd(m_c);
 	told();
-	MCSelectedObjectsRemoveClosed(m_a);
+	OXTSelectedObjectsRemoveClosed(m_a);
 	EXPECT_EQ(told(), "A");
 	{
-		MCSelectedObjectsClosing t_card;
+		OXTSelectedObjectsClosing t_card;
 		{
-			MCSelectedObjectsClosing t_group;
-			MCSelectedObjectsRemoveClosed(m_c);
+			OXTSelectedObjectsClosing t_group;
+			OXTSelectedObjectsRemoveClosed(m_c);
 		}
-		MCSelectedObjectsRemoveClosed(m_b);
+		OXTSelectedObjectsRemoveClosed(m_b);
 		EXPECT_EQ(told(), "");
 		m_c -> m_then = [&]() { deleted(m_b); };
 	}
 	// (The b is deleteGraphic, for which it is not selected any more)
 	EXPECT_EQ(told()[0], 'C');
-	EXPECT_EQ(MCSelectedObjectsGetFirst(), nullptr);
+	EXPECT_EQ(OXTSelectedObjectsGetFirst(), nullptr);
 }
 
 TEST_F(selectedobjects, move_together)
 {
-	MCExecContext ctxt(nil, nil, nil);
-	bool t_old_grid = MCInterfacePaintToolSettings() . grid;
-	MCInterfaceSetGrid(ctxt, true);
-	MCInterfaceSetGridSize(ctxt, 4);
+	OXTExecContext ctxt(nil, nil, nil);
+	bool t_old_grid = OXTInterfacePaintToolSettings() . grid;
+	OXTInterfaceSetGrid(ctxt, true);
+	OXTInterfaceSetGridSize(ctxt, 4);
 
-	MCRectangle t_rect;
-	MCU_set_rect(t_rect, 8, 20, 30, 30);
+	OXTRectangle t_rect;
+	OXTU_set_rect(t_rect, 8, 20, 30, 30);
 	m_a -> setrect(t_rect);
 	t_rect . x = 101;
 	m_b -> setrect(t_rect);
 
-	MCSelectedObjectsAdd(m_a);
-	MCSelectedObjectsAdd(m_b);
-	MCSelectedObjectsStartMove(15, 25, false);
-	EXPECT_FALSE(MCSelectedObjectsEndMove());
+	OXTSelectedObjectsAdd(m_a);
+	OXTSelectedObjectsAdd(m_b);
+	OXTSelectedObjectsStartMove(15, 25, false);
+	EXPECT_FALSE(OXTSelectedObjectsEndMove());
 	// The first one goes to the grid, and the other keeps its distance to it
-	MCSelectedObjectsContinueMove(20, 26);
+	OXTSelectedObjectsContinueMove(20, 26);
 	EXPECT_EQ(m_a -> getrect() . x, 12);
 	EXPECT_EQ(m_a -> getrect() . y, 20);
 	EXPECT_EQ(m_b -> getrect() . x, 105);
 	EXPECT_EQ(m_b -> getrect() . y, 20);
-	MCInterfaceSetGrid(ctxt, false);
-	MCSelectedObjectsContinueMove(35, 46);
+	OXTInterfaceSetGrid(ctxt, false);
+	OXTSelectedObjectsContinueMove(35, 46);
 	EXPECT_EQ(m_a -> getrect() . x, 28);
 	EXPECT_EQ(m_a -> getrect() . y, 41);
 	EXPECT_EQ(m_b -> getrect() . x, 121);
 	EXPECT_EQ(m_b -> getrect() . y, 41);
-	EXPECT_TRUE(MCSelectedObjectsEndMove());
-	MCUndoForget();
+	EXPECT_TRUE(OXTSelectedObjectsEndMove());
+	OXTUndoForget();
 
-	MCInterfaceSetGrid(ctxt, t_old_grid);
+	OXTInterfaceSetGrid(ctxt, t_old_grid);
 }

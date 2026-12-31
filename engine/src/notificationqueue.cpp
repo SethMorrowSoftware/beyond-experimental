@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCNotificationQueue::Notification
+struct OXTNotificationQueue::Notification
 {
 	Notification *next;
 	Function function;
@@ -31,7 +31,7 @@ struct MCNotificationQueue::Notification
 	bool finished;
 };
 
-static void Call(MCNotificationQueue::Function p_function, void *p_context, bool p_always, int p_dropped)
+static void Call(OXTNotificationQueue::Function p_function, void *p_context, bool p_always, int p_dropped)
 {
 	if (p_always)
 		reinterpret_cast<void (*)(void *, int)>(p_function)(p_context, p_dropped);
@@ -41,24 +41,24 @@ static void Call(MCNotificationQueue::Function p_function, void *p_context, bool
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNotificationQueue::MCNotificationQueue(void (*p_wake)(void))
+OXTNotificationQueue::OXTNotificationQueue(void (*p_wake)(void))
 	: m_wake(p_wake), m_any_time(), m_safe(), m_state(kNotOpenedYet)
 {
 }
 
-MCNotificationQueue::~MCNotificationQueue(void)
+OXTNotificationQueue::~OXTNotificationQueue(void)
 {
 	Close();
 }
 
-void MCNotificationQueue::Open(void)
+void OXTNotificationQueue::Open(void)
 {
 	std::lock_guard<std::mutex> t_lock(m_lock);
 	m_state = kOpen;
 	m_main_thread = std::this_thread::get_id();
 }
 
-void MCNotificationQueue::Close(void)
+void OXTNotificationQueue::Close(void)
 {
 	{
 		std::lock_guard<std::mutex> t_lock(m_lock);
@@ -68,7 +68,7 @@ void MCNotificationQueue::Close(void)
 	DropAll(m_safe);
 }
 
-bool MCNotificationQueue::IsOpen(void)
+bool OXTNotificationQueue::IsOpen(void)
 {
 	std::lock_guard<std::mutex> t_lock(m_lock);
 	return m_state == kOpen;
@@ -76,7 +76,7 @@ bool MCNotificationQueue::IsOpen(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNotificationQueue::Add(Function p_function, void *p_context, bool p_wait, bool p_safe, bool p_always)
+bool OXTNotificationQueue::Add(Function p_function, void *p_context, bool p_wait, bool p_safe, bool p_always)
 {
 	Notification t_awaited;
 	Notification *t_notification = p_wait ? &t_awaited : new (std::nothrow) Notification;
@@ -129,7 +129,7 @@ bool MCNotificationQueue::Add(Function p_function, void *p_context, bool p_wait,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNotificationQueue::Notification *MCNotificationQueue::TakeFirst(List& x_list)
+OXTNotificationQueue::Notification *OXTNotificationQueue::TakeFirst(List& x_list)
 {
 	std::lock_guard<std::mutex> t_lock(m_lock);
 	Notification *t_first = x_list.first;
@@ -138,7 +138,7 @@ MCNotificationQueue::Notification *MCNotificationQueue::TakeFirst(List& x_list)
 	return t_first;
 }
 
-void MCNotificationQueue::Finish(Notification *p_notification)
+void OXTNotificationQueue::Finish(Notification *p_notification)
 {
 	if (!p_notification->awaited)
 	{
@@ -152,7 +152,7 @@ void MCNotificationQueue::Finish(Notification *p_notification)
 	m_finished.notify_all();
 }
 
-bool MCNotificationQueue::DispatchAll(List& x_list)
+bool OXTNotificationQueue::DispatchAll(List& x_list)
 {
 	bool t_any = false;
 	// (one at a time, as a function can look here again: that of a script that
@@ -166,7 +166,7 @@ bool MCNotificationQueue::DispatchAll(List& x_list)
 	return t_any;
 }
 
-bool MCNotificationQueue::Dispatch(bool p_safe)
+bool OXTNotificationQueue::Dispatch(bool p_safe)
 {
 	bool t_any = DispatchAll(m_any_time);
 	if (p_safe && DispatchAll(m_safe))
@@ -174,7 +174,7 @@ bool MCNotificationQueue::Dispatch(bool p_safe)
 	return t_any;
 }
 
-void MCNotificationQueue::DropAll(List& x_list)
+void OXTNotificationQueue::DropAll(List& x_list)
 {
 	while (Notification *t_notification = TakeFirst(x_list))
 	{

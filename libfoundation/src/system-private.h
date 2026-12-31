@@ -15,12 +15,16 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MCS_SYSTEM_PRIVATE_H__
-#define __MCS_SYSTEM_PRIVATE_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXTS_SYSTEM_PRIVATE_H__
+#define __OXTS_SYSTEM_PRIVATE_H__
 
 /* Enable internal-only declarations */
-#define __MCS_INTERNAL_API__
+#define __OXTS_INTERNAL_API__
 
 #include <foundation-system.h>
 
-#endif /* !__MC_SYSTEM_PRIVATE_H__ */
+#endif /* !__OXT_SYSTEM_PRIVATE_H__ */

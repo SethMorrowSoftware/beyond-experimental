@@ -205,10 +205,10 @@ void EmitCheckNoRegisters(void);
 
 //////////
 
-//static MCTypeInfoRef *s_typeinfos = nil;
+//static OXTTypeInfoRef *s_typeinfos = nil;
 //static uindex_t s_typeinfo_count = 0;
 
-static MCNameRef to_mcnameref(NameRef p_name)
+static OXTNameRef to_mcnameref(NameRef p_name)
 {
     const char *t_cstring;
     GetStringOfNameLiteral(p_name, &t_cstring);
@@ -216,13 +216,13 @@ static MCNameRef to_mcnameref(NameRef p_name)
     /* Names _may_ contain non-ASCII characters.  Therefore interpret
      * them as UTF-8.  This is particularly important for properties,
      * for example, which generate a name but via a string literal. */
-    MCAutoStringRef t_string;
-    MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_cstring),
-                            (uindex_t)strlen(t_cstring), kMCStringEncodingUTF8,
+    OXTAutoStringRef t_string;
+    OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_cstring),
+                            (uindex_t)strlen(t_cstring), kOXTStringEncodingUTF8,
                             false, &t_string);
     
-    MCNameRef t_name;
-    MCNameCreate(*t_string, t_name);
+    OXTNameRef t_name;
+    OXTNameCreate(*t_string, t_name);
 
     return t_name;
 }
@@ -243,21 +243,21 @@ nameref_from_cstring(const char *p_cstring)
     return t_name;
 }
 
-static MCStringRef to_mcstringref(intptr_t p_string)
+static OXTStringRef to_mcstringref(intptr_t p_string)
 {
-    MCAutoStringRef t_string;
-    MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_string),
+    OXTAutoStringRef t_string;
+    OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_string),
                             (uindex_t)strlen(reinterpret_cast<const char *>(p_string)),
-                            kMCStringEncodingUTF8, false, &t_string);
-    MCAutoStringRef t_uniq_string;
-    MCValueInter(*t_string, &t_uniq_string);
+                            kOXTStringEncodingUTF8, false, &t_string);
+    OXTAutoStringRef t_uniq_string;
+    OXTValueInter(*t_string, &t_uniq_string);
     return t_uniq_string.Take();
 }
 
-static NameRef nameref_from_mcstringref(MCStringRef p_string)
+static NameRef nameref_from_mcstringref(OXTStringRef p_string)
 {
-    MCAutoMallocPointer<char> t_utf8_string;
-    MCStringConvertToUTF8String(p_string, &t_utf8_string);
+    OXTAutoMallocPointer<char> t_utf8_string;
+    OXTStringConvertToUTF8String(p_string, &t_utf8_string);
     
     NameRef t_name;
     MakeNameLiteral(*t_utf8_string, &t_name);
@@ -267,7 +267,7 @@ static NameRef nameref_from_mcstringref(MCStringRef p_string)
 
 //////////
 
-static MCScriptModuleBuilderRef s_builder;
+static OXTScriptModuleBuilderRef s_builder;
 static NameRef s_module_name;
 
 static NameRef *s_ordered_modules = NULL;
@@ -365,28 +365,45 @@ struct EmittedBuiltin
     EmittedBuiltin *next;
     NameRef name;
     uindex_t ordinal;
-    MCStringRef ordinal_stringref;
+    OXTStringRef ordinal_stringref;
     
-    MCScriptForeignPrimitiveType return_type;
+    OXTScriptForeignPrimitiveType return_type;
     uindex_t parameter_count;
-    MCScriptForeignPrimitiveType *parameter_types;
+    OXTScriptForeignPrimitiveType *parameter_types;
 };
+
+/* The function of the engine that a builtin stands for. A module names it as
+ * the engine did until 0.2.10: MCCanvasFillPath, for one (an old name, kept).
+ * Compiled modules have those names in them, those of the standard modules'
+ * handlers too, and every engine made so far looks for them. In the engine's
+ * source the names begin with "OXT" now, and the C++ made here is compiled
+ * with it. */
+static void FunctionOfBuiltin(const EmittedBuiltin *p_builtin, const char*& r_prefix, const char*& r_name)
+{
+    r_prefix = "";
+    r_name = cstring_from_nameref(p_builtin->name);
+    if (strncmp(r_name, "MC", 2) == 0)
+    {
+        r_prefix = "OXT";
+        r_name += 2;
+    }
+}
 
 static EmittedBuiltin *s_emitted_builtins = nullptr;
 static uindex_t s_emitted_builtin_count = 0;
 
-static MCStringRef EmittedBuiltinAdd(NameRef p_symbol_name, uindex_t p_type_index, bool p_force)
+static OXTStringRef EmittedBuiltinAdd(NameRef p_symbol_name, uindex_t p_type_index, bool p_force)
 {
     if (!p_force && (!OutputFileAsC || OutputFileAsAuxC))
     {
-        return MCNameGetString(to_mcnameref(p_symbol_name));
+        return OXTNameGetString(to_mcnameref(p_symbol_name));
     }
 
     /* If this is a parameterized foriegn type, then don't shim it */
     if (p_type_index == UINDEX_MAX &&
         strchr(cstring_from_nameref(p_symbol_name), ':') != NULL)
     {
-        return MCNameGetString(to_mcnameref(p_symbol_name));
+        return OXTNameGetString(to_mcnameref(p_symbol_name));
     }
     
     for(EmittedBuiltin *t_builtin = s_emitted_builtins; t_builtin != nullptr; t_builtin = t_builtin->next)
@@ -405,17 +422,17 @@ static MCStringRef EmittedBuiltinAdd(NameRef p_symbol_name, uindex_t p_type_inde
     
     if (p_type_index != UINDEX_MAX)
     {
-        t_builtin->return_type = MCScriptQueryForeignHandlerReturnTypeInModule(s_builder, p_type_index);
-        t_builtin->parameter_count = MCScriptQueryForeignHandlerParameterCountInModule(s_builder, p_type_index);
-        t_builtin->parameter_types = new MCScriptForeignPrimitiveType[t_builtin->parameter_count];
+        t_builtin->return_type = OXTScriptQueryForeignHandlerReturnTypeInModule(s_builder, p_type_index);
+        t_builtin->parameter_count = OXTScriptQueryForeignHandlerParameterCountInModule(s_builder, p_type_index);
+        t_builtin->parameter_types = new OXTScriptForeignPrimitiveType[t_builtin->parameter_count];
         for(uindex_t i = 0; i < t_builtin->parameter_count; i++)
         {
-            t_builtin->parameter_types[i] = MCScriptQueryForeignHandlerParameterTypeInModule(s_builder, p_type_index, i);
+            t_builtin->parameter_types[i] = OXTScriptQueryForeignHandlerParameterTypeInModule(s_builder, p_type_index, i);
         }
     }
     else
     {
-        t_builtin->return_type = kMCScriptForeignPrimitiveTypePointer;
+        t_builtin->return_type = kOXTScriptForeignPrimitiveTypePointer;
         t_builtin->parameter_count = 0;
         t_builtin->parameter_types = nullptr;
     }
@@ -431,9 +448,9 @@ static MCStringRef EmittedBuiltinAdd(NameRef p_symbol_name, uindex_t p_type_inde
 };
 
 #define DEFINE_PRIMITIVE_TYPE_MAPPING(PType, CType) \
-    { kMCScriptForeignPrimitiveType##PType, #CType },
+    { kOXTScriptForeignPrimitiveType##PType, #CType },
 
-static struct { MCScriptForeignPrimitiveType type; const char *ctype; } s_primitive_type_map[] =
+static struct { OXTScriptForeignPrimitiveType type; const char *ctype; } s_primitive_type_map[] =
 {
     DEFINE_PRIMITIVE_TYPE_MAPPING(Unknown, void)
     DEFINE_PRIMITIVE_TYPE_MAPPING(Void, void)
@@ -475,9 +492,9 @@ static struct { MCScriptForeignPrimitiveType type; const char *ctype; } s_primit
 
 #undef DEFINE_PRIMITIVE_TYPE_MAPPING
 
-static const char *CTypeFromPrimitiveType(MCScriptForeignPrimitiveType p_type)
+static const char *CTypeFromPrimitiveType(OXTScriptForeignPrimitiveType p_type)
 {
-    if (p_type == kMCScriptForeignPrimitiveTypeUnknown)
+    if (p_type == kOXTScriptForeignPrimitiveTypeUnknown)
     {
         Fatal_InternalInconsistency("type bound in foreign handler unknown");
         return nullptr;
@@ -505,7 +522,7 @@ static bool EmitEmittedBuiltins(void)
 		return false;
     }
     
-    MCAutoArray<EmittedBuiltin*> t_builtins;
+    OXTAutoArray<EmittedBuiltin*> t_builtins;
     if (!t_builtins.Resize(s_emitted_builtin_count))
     {
         return false;
@@ -524,11 +541,15 @@ static bool EmitEmittedBuiltins(void)
     
     for(uindex_t i = 0; i < s_emitted_builtin_count; i++)
     {
+        const char *t_function_prefix, *t_function_name;
+        FunctionOfBuiltin(t_builtins[i], t_function_prefix, t_function_name);
+        
         /* Generate extern for original function */
         if (0 > fprintf(t_file,
-                        "extern \"C\" %s %s(",
+                        "extern \"C\" %s %s%s(",
                         CTypeFromPrimitiveType(t_builtins[i]->return_type),
-                        cstring_from_nameref(t_builtins[i]->name)))
+                        t_function_prefix,
+                        t_function_name))
         {
             return false;
         }
@@ -556,7 +577,7 @@ static bool EmitEmittedBuiltins(void)
             return false;
         }
         
-        if (t_builtins[i]->return_type != kMCScriptForeignPrimitiveTypeVoid)
+        if (t_builtins[i]->return_type != kOXTScriptForeignPrimitiveTypeVoid)
         {
             if (0 > fprintf(t_file,
                             "\t*(%s *)rv =",
@@ -567,8 +588,9 @@ static bool EmitEmittedBuiltins(void)
         }
             
         if (0 > fprintf(t_file,
-                        "%s(",
-                        cstring_from_nameref(t_builtins[i]->name)))
+                        "%s%s(",
+                        t_function_prefix,
+                        t_function_name))
         {
             return false;
         }
@@ -635,13 +657,13 @@ static const char *kOutputCDefinitions =
     "    void (*finalizer)();\n"
     "    __builtin_shim_type *builtins;\n"
     "};\n"
-    "extern \"C\" void MCScriptRegisterBuiltinModule(__builtin_module_info *desc);\n"
+    "extern \"C\" void OXTScriptRegisterBuiltinModule(__builtin_module_info *desc);\n"
     "class __builtin_module_loader\n"
     "{\n"
     "public:\n"
     "    __builtin_module_loader(__builtin_module_info *p_desc)\n"
     "    {\n"
-    "        MCScriptRegisterBuiltinModule(p_desc);\n"
+    "        OXTScriptRegisterBuiltinModule(p_desc);\n"
     "    }\n"
     "};\n\n";
 
@@ -649,7 +671,7 @@ static void BuildBuiltinModule(void);
 
 void EmitStart(void)
 {
-    MCInitialize();
+    OXTInitialize();
 
     s_output_code_file = OpenOutputCodeFile(&s_output_code_filename);
     s_emitted_modules = NULL;
@@ -754,56 +776,56 @@ error_cleanup:
 
 void EmitBeginModule(NameRef p_name, intptr_t& r_index)
 {
-    MCInitialize();
+    OXTInitialize();
 
     Debug_Emit("BeginModule(%s) -> 0", cstring_from_nameref(p_name));
 
     s_module_name = p_name;
     
-    MCScriptBeginModule(kMCScriptModuleKindNone, to_mcnameref(p_name), s_builder);
+    OXTScriptBeginModule(kOXTScriptModuleKindNone, to_mcnameref(p_name), s_builder);
     r_index = 0;
 }
 
 void EmitBeginWidgetModule(NameRef p_name, intptr_t& r_index)
 {
-    MCInitialize();
+    OXTInitialize();
 
     Debug_Emit("BeginWidgetModule(%s) -> 0", cstring_from_nameref(p_name));
 
     s_module_name = p_name;
     
-    MCScriptBeginModule(kMCScriptModuleKindWidget, to_mcnameref(p_name), s_builder);
+    OXTScriptBeginModule(kOXTScriptModuleKindWidget, to_mcnameref(p_name), s_builder);
     r_index = 0;
 }
 
 void EmitBeginLibraryModule(NameRef p_name, intptr_t& r_index)
 {
-    MCInitialize();
+    OXTInitialize();
 
     Debug_Emit("BeginLibraryModule(%s) -> 0", cstring_from_nameref(p_name));
 
     s_module_name = p_name;
     
-    MCScriptBeginModule(kMCScriptModuleKindLibrary, to_mcnameref(p_name), s_builder);
+    OXTScriptBeginModule(kOXTScriptModuleKindLibrary, to_mcnameref(p_name), s_builder);
     r_index = 0;
 }
 
 static bool
 EmitEndModuleGetByteCodeBuffer (byte_t*& r_bytecode, size_t& r_bytecode_len)
 {
-	MCAutoValueRefBase<MCStreamRef> t_stream;
-	MCMemoryOutputStreamCreate (&t_stream);
+	OXTAutoValueRefBase<OXTStreamRef> t_stream;
+	OXTMemoryOutputStreamCreate (&t_stream);
 
-	if (!MCScriptEndModule (s_builder, *t_stream))
+	if (!OXTScriptEndModule (s_builder, *t_stream))
 		goto error_cleanup;
 
 	void *t_bytecode;
 	size_t t_bytecode_len;
-	MCMemoryOutputStreamFinish (*t_stream,
+	OXTMemoryOutputStreamFinish (*t_stream,
 	                            t_bytecode,
 	                            t_bytecode_len);
 
-	MCAssert (t_bytecode_len <= UINDEX_MAX);
+	OXTAssert (t_bytecode_len <= UINDEX_MAX);
     r_bytecode = (byte_t*)t_bytecode;
     r_bytecode_len = t_bytecode_len;
 
@@ -884,32 +906,32 @@ EmitEndModuleOutputC (NameRef p_module_name,
 static bool
 EmitEndModuleGetInterfaceBuffer (const byte_t *p_bytecode,
                                  const size_t p_bytecode_len,
-                                 MCAutoByteArray & r_interface)
+                                 OXTAutoByteArray & r_interface)
 {
-	MCAutoValueRefBase<MCStreamRef> t_stream;
-	MCAutoScriptModuleRef t_module;
-	MCAutoValueRefBase<MCStreamRef> t_output_stream;
+	OXTAutoValueRefBase<OXTStreamRef> t_stream;
+	OXTAutoScriptModuleRef t_module;
+	OXTAutoValueRefBase<OXTStreamRef> t_output_stream;
 
 	void *t_interface = nil;
 	size_t t_interface_len = 0;
 
-	if (!MCMemoryInputStreamCreate(p_bytecode, p_bytecode_len, &t_stream))
+	if (!OXTMemoryInputStreamCreate(p_bytecode, p_bytecode_len, &t_stream))
 		goto error_cleanup;
 
-	if (!MCScriptCreateModuleFromStream(*t_stream, &t_module))
+	if (!OXTScriptCreateModuleFromStream(*t_stream, &t_module))
 		goto error_cleanup;
 
-	if (!MCMemoryOutputStreamCreate(&t_output_stream))
+	if (!OXTMemoryOutputStreamCreate(&t_output_stream))
 		goto error_cleanup;
 
-	if (!MCScriptWriteInterfaceOfModule(*t_module, *t_output_stream))
+	if (!OXTScriptWriteInterfaceOfModule(*t_module, *t_output_stream))
 		goto error_cleanup;
 
-	if (!MCMemoryOutputStreamFinish(*t_output_stream,
+	if (!OXTMemoryOutputStreamFinish(*t_output_stream,
 	                                t_interface, t_interface_len))
 		goto error_cleanup;
 
-	MCAssert (t_interface_len <= UINDEX_MAX);
+	OXTAssert (t_interface_len <= UINDEX_MAX);
 	r_interface.Give ((byte_t *) t_interface, (uindex_t)t_interface_len);
 
 	return true;
@@ -957,7 +979,7 @@ EmitEndModule (void)
     byte_t *t_bytecode_buf = nil;
 	size_t t_bytecode_len = 0;
 
-	MCAutoByteArray t_interface;
+	OXTAutoByteArray t_interface;
 	const byte_t *t_interface_buf = nil;
 	size_t t_interface_len = 0;
 
@@ -966,7 +988,7 @@ EmitEndModule (void)
     __EmitModuleOrder(s_module_name);
     
 	GetStringOfNameLiteral(s_module_name, &t_module_string);
-	MCAssert (nil != t_module_string);
+	OXTAssert (nil != t_module_string);
 
 	/* ---------- 1. Get bytecode */
 
@@ -1011,7 +1033,7 @@ void EmitModuleDependency(NameRef p_name, intptr_t& r_index)
     __EmitModuleOrder(p_name);
     
     uindex_t t_index;
-    MCScriptAddDependencyToModule(s_builder, to_mcnameref(p_name), t_index);
+    OXTScriptAddDependencyToModule(s_builder, to_mcnameref(p_name), t_index);
     r_index = t_index + 1;
 
     Debug_Emit("ModuleDependency(%s -> %d)", cstring_from_nameref(p_name), t_index + 1);
@@ -1020,7 +1042,7 @@ void EmitModuleDependency(NameRef p_name, intptr_t& r_index)
 void EmitImportedType(intptr_t p_module_index, NameRef p_name, intptr_t p_type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kMCScriptDefinitionKindType, (uindex_t)p_type_index, t_index);
+    OXTScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kOXTScriptDefinitionKindType, (uindex_t)p_type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("ImportedType(%ld, %s, %ld -> %d)", p_module_index,
@@ -1030,7 +1052,7 @@ void EmitImportedType(intptr_t p_module_index, NameRef p_name, intptr_t p_type_i
 void EmitImportedConstant(intptr_t p_module_index, NameRef p_name, intptr_t p_type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kMCScriptDefinitionKindConstant, (uindex_t)p_type_index, t_index);
+    OXTScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kOXTScriptDefinitionKindConstant, (uindex_t)p_type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("ImportedConstant(%ld, %s, %ld -> %d)", p_module_index,
@@ -1040,7 +1062,7 @@ void EmitImportedConstant(intptr_t p_module_index, NameRef p_name, intptr_t p_ty
 void EmitImportedVariable(intptr_t p_module_index, NameRef p_name, intptr_t p_type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kMCScriptDefinitionKindVariable, (uindex_t)p_type_index, t_index);
+    OXTScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kOXTScriptDefinitionKindVariable, (uindex_t)p_type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("ImportedVariable(%ld, %s, %ld -> %d)", p_module_index,
@@ -1050,7 +1072,7 @@ void EmitImportedVariable(intptr_t p_module_index, NameRef p_name, intptr_t p_ty
 void EmitImportedHandler(intptr_t p_module_index, NameRef p_name, intptr_t p_type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kMCScriptDefinitionKindHandler, (uindex_t)p_type_index, t_index);
+    OXTScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kOXTScriptDefinitionKindHandler, (uindex_t)p_type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("ImportedHandler(%ld, %s, %ld -> %d)", p_module_index,
@@ -1060,7 +1082,7 @@ void EmitImportedHandler(intptr_t p_module_index, NameRef p_name, intptr_t p_typ
 void EmitImportedSyntax(intptr_t p_module_index, NameRef p_name, intptr_t p_type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kMCScriptDefinitionKindSyntax, (uindex_t)p_type_index, t_index);
+    OXTScriptAddImportToModule(s_builder, (uindex_t)p_module_index - 1, to_mcnameref(p_name), kOXTScriptDefinitionKindSyntax, (uindex_t)p_type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("ImportedSyntax(%ld, %s, %ld -> %d)", p_module_index,
@@ -1069,25 +1091,25 @@ void EmitImportedSyntax(intptr_t p_module_index, NameRef p_name, intptr_t p_type
 
 void EmitExportedDefinition(intptr_t p_index)
 {
-    MCScriptAddExportToModule(s_builder, (uindex_t)p_index);
+    OXTScriptAddExportToModule(s_builder, (uindex_t)p_index);
 
     Debug_Emit("ExportedDefinition(%ld)", p_index);
 }
 
 void EmitDefinitionIndex(const char *p_type, intptr_t& r_index)
 {
-    static const struct { const char *name; MCScriptDefinitionKind kind; } kTypeMap[] =
+    static const struct { const char *name; OXTScriptDefinitionKind kind; } kTypeMap[] =
     {
-        { "external", kMCScriptDefinitionKindExternal },
-        { "type", kMCScriptDefinitionKindType },
-        { "constant", kMCScriptDefinitionKindConstant },
-        { "variable", kMCScriptDefinitionKindVariable },
-        { "handler", kMCScriptDefinitionKindHandler },
-        { "foreignhandler", kMCScriptDefinitionKindForeignHandler },
-        { "property", kMCScriptDefinitionKindProperty },
-        { "event", kMCScriptDefinitionKindEvent },
-        { "syntax", kMCScriptDefinitionKindSyntax },
-        { "definitiongroup", kMCScriptDefinitionKindDefinitionGroup },
+        { "external", kOXTScriptDefinitionKindExternal },
+        { "type", kOXTScriptDefinitionKindType },
+        { "constant", kOXTScriptDefinitionKindConstant },
+        { "variable", kOXTScriptDefinitionKindVariable },
+        { "handler", kOXTScriptDefinitionKindHandler },
+        { "foreignhandler", kOXTScriptDefinitionKindForeignHandler },
+        { "property", kOXTScriptDefinitionKindProperty },
+        { "event", kOXTScriptDefinitionKindEvent },
+        { "syntax", kOXTScriptDefinitionKindSyntax },
+        { "definitiongroup", kOXTScriptDefinitionKindDefinitionGroup },
     };
     static const int kTypeMapLength = sizeof(kTypeMap) / sizeof(kTypeMap[0]);
     
@@ -1105,7 +1127,7 @@ void EmitDefinitionIndex(const char *p_type, intptr_t& r_index)
         Fatal_InternalInconsistency("unknown definition kind");
     
     uindex_t t_index;
-    MCScriptAddDefinitionToModule(s_builder, kTypeMap[t_kind_index] . kind, t_index);
+    OXTScriptAddDefinitionToModule(s_builder, kTypeMap[t_kind_index] . kind, t_index);
     r_index = t_index;
 
     Debug_Emit("DefinitionIndex(%s -> %u)", p_type, t_index);
@@ -1113,7 +1135,7 @@ void EmitDefinitionIndex(const char *p_type, intptr_t& r_index)
 
 void EmitTypeDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index)
 {
-    MCScriptAddTypeToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
+    OXTScriptAddTypeToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
 
     Debug_Emit("TypeDefinition(%ld, %s, %ld)", p_index,
                cstring_from_nameref(p_name), p_type_index);
@@ -1121,7 +1143,7 @@ void EmitTypeDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name
 
 void EmitConstantDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_const_index)
 {
-    MCScriptAddConstantToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_const_index, (uindex_t)p_index);
+    OXTScriptAddConstantToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_const_index, (uindex_t)p_index);
 
     Debug_Emit("ConstantDefinition(%ld, %s, %ld)", p_index,
                cstring_from_nameref(p_name), p_const_index);
@@ -1129,7 +1151,7 @@ void EmitConstantDefinition(intptr_t p_index, PositionRef p_position, NameRef p_
 
 void EmitVariableDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index)
 {
-    MCScriptAddVariableToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
+    OXTScriptAddVariableToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
 
     Debug_Emit("VariableDefinition(%ld, %s, %ld)", p_index,
                cstring_from_nameref(p_name), p_type_index);
@@ -1137,23 +1159,23 @@ void EmitVariableDefinition(intptr_t p_index, PositionRef p_position, NameRef p_
 
 static void EmitForeignHandlerDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index, intptr_t p_binding, bool p_force_builtin)
 {
-    MCAutoStringRef t_binding(to_mcstringref(p_binding));
-    MCAutoCustomPointer<struct MCScriptForeignHandlerInfo, MCScriptForeignHandlerInfoRelease> t_info;
-    if (!MCScriptForeignHandlerInfoParse(*t_binding, &t_info))
+    OXTAutoStringRef t_binding(to_mcstringref(p_binding));
+    OXTAutoCustomPointer<struct OXTScriptForeignHandlerInfo, OXTScriptForeignHandlerInfoRelease> t_info;
+    if (!OXTScriptForeignHandlerInfoParse(*t_binding, &t_info))
     {
         return;
     }
     
-    bool t_force_c_builtin = t_info->language == kMCScriptForeignHandlerLanguageC &&
+    bool t_force_c_builtin = t_info->language == kOXTScriptForeignHandlerLanguageC &&
                             ForceCBindingsAsBuiltins();
     
-    MCAutoStringRef t_binding_str;
-    if (t_info->language == kMCScriptForeignHandlerLanguageBuiltinC ||
+    OXTAutoStringRef t_binding_str;
+    if (t_info->language == kOXTScriptForeignHandlerLanguageBuiltinC ||
         p_force_builtin ||
         t_force_c_builtin)
     {
         NameRef t_symbol_name;
-        if (t_info->language == kMCScriptForeignHandlerLanguageBuiltinC)
+        if (t_info->language == kOXTScriptForeignHandlerLanguageBuiltinC)
         {
             t_symbol_name = p_name;
         }
@@ -1163,7 +1185,7 @@ static void EmitForeignHandlerDefinition(intptr_t p_index, PositionRef p_positio
         }
         else
         {
-            MCAutoStringRefAsCString t_symbol_c_string;
+            OXTAutoStringRefAsCString t_symbol_c_string;
             if (!t_symbol_c_string . Lock(t_info->c.function))
             {
                 return;
@@ -1177,20 +1199,20 @@ static void EmitForeignHandlerDefinition(intptr_t p_index, PositionRef p_positio
     else
         t_binding_str = to_mcstringref(p_binding);
     
-    if (!MCStringBeginsWithCString(*t_binding_str, (const char_t *)"lcb:", kMCStringOptionCompareExact))
-        MCScriptAddForeignHandlerToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, *t_binding_str, (uindex_t)p_index);
+    if (!OXTStringBeginsWithCString(*t_binding_str, (const char_t *)"lcb:", kOXTStringOptionCompareExact))
+        OXTScriptAddForeignHandlerToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, *t_binding_str, (uindex_t)p_index);
     else
     {
         // The string should be of the form:
         //   lcb:<module>.<handler>
         
-        MCAutoStringRef t_module_dot_handler;
-        MCStringCopySubstring(*t_binding_str, MCRangeMake(4, UINDEX_MAX), &t_module_dot_handler);
+        OXTAutoStringRef t_module_dot_handler;
+        OXTStringCopySubstring(*t_binding_str, OXTRangeMake(4, UINDEX_MAX), &t_module_dot_handler);
         
-        MCAutoStringRef t_module, t_handler;
+        OXTAutoStringRef t_module, t_handler;
         uindex_t t_offset;
-        if (MCStringLastIndexOfChar(*t_module_dot_handler, '.', UINDEX_MAX, kMCStringOptionCompareExact, t_offset))
-            MCStringDivideAtIndex(*t_module_dot_handler, t_offset, &t_module, &t_handler);
+        if (OXTStringLastIndexOfChar(*t_module_dot_handler, '.', UINDEX_MAX, kOXTStringOptionCompareExact, t_offset))
+            OXTStringDivideAtIndex(*t_module_dot_handler, t_offset, &t_module, &t_handler);
         else
             t_handler = *t_module_dot_handler;
 
@@ -1200,10 +1222,10 @@ static void EmitForeignHandlerDefinition(intptr_t p_index, PositionRef p_positio
         else
             EmitModuleDependency(nameref_from_mcstringref(*t_module), t_module_dep);
         
-        MCNewAutoNameRef t_hand_name;
-        MCNameCreate(*t_handler, &t_hand_name);
+        OXTNewAutoNameRef t_hand_name;
+        OXTNameCreate(*t_handler, &t_hand_name);
         
-        MCScriptAddImportToModuleWithIndex(s_builder, (uindex_t)t_module_dep - 1, *t_hand_name, kMCScriptDefinitionKindHandler, (uindex_t)p_type_index, (uindex_t)p_index);
+        OXTScriptAddImportToModuleWithIndex(s_builder, (uindex_t)t_module_dep - 1, *t_hand_name, kOXTScriptDefinitionKindHandler, (uindex_t)p_type_index, (uindex_t)p_index);
     }
 
     Debug_Emit("ForeignHandlerDefinition(%ld, %s, %ld, %s)", p_index,
@@ -1218,7 +1240,7 @@ void EmitForeignHandlerDefinition(intptr_t p_index, PositionRef p_position, Name
 
 void EmitPropertyDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_getter, intptr_t p_setter)
 {
-    MCScriptAddPropertyToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_getter, (uindex_t)p_setter, (uindex_t)p_index);
+    OXTScriptAddPropertyToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_getter, (uindex_t)p_setter, (uindex_t)p_index);
 
     Debug_Emit("PropertyDefinition(%ld, %s, %ld, %ld)", p_index,
                cstring_from_nameref(p_name), p_getter, p_setter);
@@ -1226,7 +1248,7 @@ void EmitPropertyDefinition(intptr_t p_index, PositionRef p_position, NameRef p_
 
 void EmitEventDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index)
 {
-    MCScriptAddEventToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
+    OXTScriptAddEventToModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, (uindex_t)p_index);
 
     Debug_Emit("EmitEvent(%ld, %s, %ld)", p_index, cstring_from_nameref(p_name),
                p_type_index);
@@ -1234,7 +1256,7 @@ void EmitEventDefinition(intptr_t p_index, PositionRef p_position, NameRef p_nam
 
 void EmitBeginHandlerDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index)
 {
-    MCScriptBeginHandlerInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, kMCScriptHandlerAttributeSafe, (uindex_t)p_index);
+    OXTScriptBeginHandlerInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, kOXTScriptHandlerAttributeSafe, (uindex_t)p_index);
 
     Debug_Emit("BeginHandlerDefinition(%ld, %s, %ld)", p_index,
                cstring_from_nameref(p_name), p_type_index);
@@ -1242,7 +1264,7 @@ void EmitBeginHandlerDefinition(intptr_t p_index, PositionRef p_position, NameRe
 
 void EmitBeginUnsafeHandlerDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name, intptr_t p_type_index)
 {
-    MCScriptBeginHandlerInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, kMCScriptHandlerAttributeUnsafe, (uindex_t)p_index);
+    OXTScriptBeginHandlerInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_type_index, kOXTScriptHandlerAttributeUnsafe, (uindex_t)p_index);
     
     Debug_Emit("BeginUnsafeHandlerDefinition(%ld, %s, %ld)", p_index,
                cstring_from_nameref(p_name), p_type_index);
@@ -1260,14 +1282,14 @@ void EmitEndHandlerDefinition(void)
         Fatal_InternalInconsistency("Handler code generated with dangling register attachments");
     }
     
-    MCScriptEndHandlerInModule(s_builder);
+    OXTScriptEndHandlerInModule(s_builder);
 
     Debug_Emit("EndHandlerDefinition()");
 }
 
 void EmitBeginSyntaxDefinition(intptr_t p_index, PositionRef p_position, NameRef p_name)
 {
-    MCScriptBeginSyntaxInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_index);
+    OXTScriptBeginSyntaxInModule(s_builder, to_mcnameref(p_name), (uindex_t)p_index);
 
     Debug_Emit("BeginSyntaxDefinition(%ld, %s)", p_index,
                cstring_from_nameref(p_name));
@@ -1275,35 +1297,35 @@ void EmitBeginSyntaxDefinition(intptr_t p_index, PositionRef p_position, NameRef
 
 void EmitEndSyntaxDefinition(void)
 {
-    MCScriptEndSyntaxInModule(s_builder);
+    OXTScriptEndSyntaxInModule(s_builder);
 
     Debug_Emit("EndSyntaxDefinition()");
 }
 
 void EmitBeginSyntaxMethod(intptr_t p_handler_index)
 {
-    MCScriptBeginSyntaxMethodInModule(s_builder, (uindex_t)p_handler_index);
+    OXTScriptBeginSyntaxMethodInModule(s_builder, (uindex_t)p_handler_index);
 
     Debug_Emit("BeginSyntaxMethod(%ld)", p_handler_index);
 }
 
 void EmitEndSyntaxMethod(void)
 {
-    MCScriptEndSyntaxMethodInModule(s_builder);
+    OXTScriptEndSyntaxMethodInModule(s_builder);
 
     Debug_Emit("EmitEndSyntaxMethod()");
 }
 
 void EmitInputSyntaxMethodArgument(void)
 {
-    MCScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 0);
+    OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 0);
 
     Debug_Emit("InputSyntaxMethodArgument()");
 }
 
 void EmitOutputSyntaxMethodArgument(void)
 {
-    MCScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 1);
+    OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 1);
 
     Debug_Emit("OutputSyntaxMethodArgument()");
 }
@@ -1311,7 +1333,7 @@ void EmitOutputSyntaxMethodArgument(void)
 void EmitContextSyntaxMethodArgument(void)
 {
     // TODO: Sort out context
-    // MCScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 2);
+    // OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 2);
 
     Debug_Emit("ContextSyntaxMethodArgument()");
 }
@@ -1319,7 +1341,7 @@ void EmitContextSyntaxMethodArgument(void)
 void EmitIteratorSyntaxMethodArgument(void)
 {
     // TODO: Sort out iterate
-    MCScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 2);
+    OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 2);
 
     Debug_Emit("IteratorSyntaxMethodArgument()");
 }
@@ -1327,68 +1349,68 @@ void EmitIteratorSyntaxMethodArgument(void)
 void EmitContainerSyntaxMethodArgument(void)
 {
     // TODO: Sort out iterate
-    MCScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 3);
+    OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(s_builder, 3);
 
     Debug_Emit("ContainerSyntaxMethodArgument()");
 }
 
 void EmitUndefinedSyntaxMethodArgument(void)
 {
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kMCNull);
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kOXTNull);
 
     Debug_Emit("UndefinedSyntaxMethodArgument()");
 }
 
 void EmitTrueSyntaxMethodArgument(void)
 {
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kMCTrue);
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kOXTTrue);
 
     Debug_Emit("TrueSyntaxMethodArgument()");
 }
 
 void EmitFalseSyntaxMethodArgument(void)
 {
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kMCFalse);
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, kOXTFalse);
 
     Debug_Emit("FalseSyntaxMethodArgument()");
 }
 
 void EmitIntegerSyntaxMethodArgument(intptr_t p_int)
 {
-    MCAutoNumberRef t_number;
-    MCNumberCreateWithInteger((uindex_t)p_int, &t_number);
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_number);
+    OXTAutoNumberRef t_number;
+    OXTNumberCreateWithInteger((uindex_t)p_int, &t_number);
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_number);
 
     Debug_Emit("IntegerSyntaxMethodArgument(%ld)", p_int);
 }
 
 void EmitRealSyntaxMethodArgument(intptr_t p_double)
 {
-    MCAutoNumberRef t_number;
-    MCNumberCreateWithInteger((uindex_t)p_double, &t_number);
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_number);
+    OXTAutoNumberRef t_number;
+    OXTNumberCreateWithInteger((uindex_t)p_double, &t_number);
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_number);
 
     Debug_Emit("RealSyntaxMethodArgument(%lf)", *(double *)p_double);
 }
 
 void EmitStringSyntaxMethodArgument(intptr_t p_string)
 {
-	MCAutoStringRef t_string(to_mcstringref(p_string));
-    MCScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_string);
+	OXTAutoStringRef t_string(to_mcstringref(p_string));
+    OXTScriptAddConstantArgumentToSyntaxMethodInModule(s_builder, *t_string);
 
     Debug_Emit("RealSyntaxMethodArgument(\"%s\")", (const char *)p_string);
 }
 
 void EmitVariableSyntaxMethodArgument(intptr_t p_index)
 {
-    MCScriptAddVariableArgumentToSyntaxMethodInModule(s_builder, (uindex_t)p_index);
+    OXTScriptAddVariableArgumentToSyntaxMethodInModule(s_builder, (uindex_t)p_index);
 
     Debug_Emit("VariableSyntaxMethodArgument(%ld)", p_index);
 }
 
 void EmitIndexedVariableSyntaxMethodArgument(intptr_t p_var_index, intptr_t p_element_index)
 {
-    MCScriptAddIndexedVariableArgumentToSyntaxMethodInModule(s_builder, (uindex_t)p_var_index, (uindex_t)p_element_index);
+    OXTScriptAddIndexedVariableArgumentToSyntaxMethodInModule(s_builder, (uindex_t)p_var_index, (uindex_t)p_element_index);
 
     Debug_Emit("IndexedVariableSyntaxMethodArgument(%ld, %ld)", p_var_index,
                p_element_index);
@@ -1396,14 +1418,14 @@ void EmitIndexedVariableSyntaxMethodArgument(intptr_t p_var_index, intptr_t p_el
 
 void EmitBeginDefinitionGroup(void)
 {
-    MCScriptBeginDefinitionGroupInModule(s_builder);
+    OXTScriptBeginDefinitionGroupInModule(s_builder);
 
     Debug_Emit("BeginDefinitionGroup()");
 }
 
 void EmitContinueDefinitionGroup(intptr_t p_index)
 {
-    MCScriptAddHandlerToDefinitionGroupInModule(s_builder, (uindex_t)p_index);
+    OXTScriptAddHandlerToDefinitionGroupInModule(s_builder, (uindex_t)p_index);
 
     Debug_Emit("ContinueDefinitionGroup(%ld)", p_index);
 }
@@ -1411,7 +1433,7 @@ void EmitContinueDefinitionGroup(intptr_t p_index)
 void EmitEndDefinitionGroup(intptr_t *r_index)
 {
     uindex_t t_index;
-    MCScriptEndDefinitionGroupInModule(s_builder, t_index);
+    OXTScriptEndDefinitionGroupInModule(s_builder, t_index);
     *r_index = t_index;
 
     Debug_Emit("EndDefinitionGroup(-> %ld)", *r_index);
@@ -1422,13 +1444,13 @@ void EmitEndDefinitionGroup(intptr_t *r_index)
 static bool define_builtin_typeinfo(const char *name, intptr_t& r_new_index)
 {
     uindex_t t_mod_index;
-    MCScriptAddDependencyToModule(s_builder, MCNAME("__builtin__"), t_mod_index);
+    OXTScriptAddDependencyToModule(s_builder, OXTNAME("__builtin__"), t_mod_index);
     
     uindex_t t_index;
-    MCScriptAddImportToModule(s_builder, t_mod_index, MCNAME(name), kMCScriptDefinitionKindType, 0, t_index);
+    OXTScriptAddImportToModule(s_builder, t_mod_index, OXTNAME(name), kOXTScriptDefinitionKindType, 0, t_index);
     
     uindex_t t_typeindex;
-    MCScriptAddDefinedTypeToModule(s_builder, t_index, t_typeindex);
+    OXTScriptAddDefinedTypeToModule(s_builder, t_index, t_typeindex);
     
     r_new_index = t_typeindex;
     
@@ -1438,7 +1460,7 @@ static bool define_builtin_typeinfo(const char *name, intptr_t& r_new_index)
 void EmitDefinedType(intptr_t index, intptr_t& r_type_index)
 {
     uindex_t t_type_index;
-    MCScriptAddDefinedTypeToModule(s_builder, (uindex_t)index, t_type_index);
+    OXTScriptAddDefinedTypeToModule(s_builder, (uindex_t)index, t_type_index);
     r_type_index = t_type_index;
 
     Debug_Emit("DefinedType(%ld -> %ld)", index, r_type_index);
@@ -1447,10 +1469,10 @@ void EmitDefinedType(intptr_t index, intptr_t& r_type_index)
 void EmitForeignType(intptr_t p_binding, intptr_t& r_type_index)
 {
     uindex_t t_type_index;
-    MCStringRef t_binding_str = 
+    OXTStringRef t_binding_str = 
             EmittedBuiltinAdd(nameref_from_mcstringref(to_mcstringref(p_binding)), UINDEX_MAX, false);
     
-    MCScriptAddForeignTypeToModule(s_builder, t_binding_str, t_type_index);
+    OXTScriptAddForeignTypeToModule(s_builder, t_binding_str, t_type_index);
     r_type_index = t_type_index;
 
 
@@ -1460,7 +1482,7 @@ void EmitForeignType(intptr_t p_binding, intptr_t& r_type_index)
 void EmitOptionalType(intptr_t base_index, intptr_t& r_new_index)
 {
     uindex_t t_index;
-    MCScriptAddOptionalTypeToModule(s_builder, (uindex_t)base_index, t_index);
+    OXTScriptAddOptionalTypeToModule(s_builder, (uindex_t)base_index, t_index);
     r_new_index = t_index;
 
     Debug_Emit("OptionalType(%ld -> %ld)", base_index, r_new_index);
@@ -1551,14 +1573,14 @@ void EmitUndefinedType(intptr_t& r_new_index)
 
 void EmitBeginRecordType()
 {
-    MCScriptBeginRecordTypeInModule(s_builder);
+    OXTScriptBeginRecordTypeInModule(s_builder);
 
     Debug_Emit("BeginRecordType()");
 }
 
 void EmitRecordTypeField(NameRef name, intptr_t type_index)
 {
-    MCScriptContinueRecordTypeInModule(s_builder, to_mcnameref(name), (uindex_t)type_index);
+    OXTScriptContinueRecordTypeInModule(s_builder, to_mcnameref(name), (uindex_t)type_index);
     Debug_Emit("RecordTypeField(%s, %ld)", cstring_from_nameref(name),
                type_index);
 }
@@ -1566,7 +1588,7 @@ void EmitRecordTypeField(NameRef name, intptr_t type_index)
 void EmitEndRecordType(intptr_t& r_type_index)
 {
     uindex_t t_index;
-    MCScriptEndRecordTypeInModule(s_builder, t_index);
+    OXTScriptEndRecordTypeInModule(s_builder, t_index);
     r_type_index = t_index;
 
     Debug_Emit("EndRecordType(-> %ld)", r_type_index);
@@ -1576,21 +1598,21 @@ void EmitEndRecordType(intptr_t& r_type_index)
 
 void EmitBeginHandlerType(intptr_t return_type_index)
 {
-    MCScriptBeginHandlerTypeInModule(s_builder, (uindex_t)return_type_index);
+    OXTScriptBeginHandlerTypeInModule(s_builder, (uindex_t)return_type_index);
 
     Debug_Emit("BeginHandlerType(%ld)", return_type_index);
 }
 
 void EmitBeginForeignHandlerType(intptr_t return_type_index)
 {
-    MCScriptBeginForeignHandlerTypeInModule(s_builder, (uindex_t)return_type_index);
+    OXTScriptBeginForeignHandlerTypeInModule(s_builder, (uindex_t)return_type_index);
     
     Debug_Emit("BeginForeignHandlerType(%ld)", return_type_index);
 }
 
-static void EmitHandlerTypeParameter(MCHandlerTypeFieldMode mode, NameRef name, intptr_t type_index)
+static void EmitHandlerTypeParameter(OXTHandlerTypeFieldMode mode, NameRef name, intptr_t type_index)
 {
-    MCScriptContinueHandlerTypeInModule(s_builder, (MCScriptHandlerTypeParameterMode)mode, to_mcnameref(name), (uindex_t)type_index);
+    OXTScriptContinueHandlerTypeInModule(s_builder, (OXTScriptHandlerTypeParameterMode)mode, to_mcnameref(name), (uindex_t)type_index);
 
     Debug_Emit("HandlerTypeParameter(%d, %s, %ld)", mode,
                cstring_from_nameref(name), type_index);
@@ -1598,30 +1620,30 @@ static void EmitHandlerTypeParameter(MCHandlerTypeFieldMode mode, NameRef name, 
 
 void EmitHandlerTypeInParameter(NameRef name, intptr_t type_index)
 {
-    EmitHandlerTypeParameter(kMCHandlerTypeFieldModeIn, name, type_index);
+    EmitHandlerTypeParameter(kOXTHandlerTypeFieldModeIn, name, type_index);
 }
 
 void EmitHandlerTypeOutParameter(NameRef name, intptr_t type_index)
 {
-    EmitHandlerTypeParameter(kMCHandlerTypeFieldModeOut, name, type_index);
+    EmitHandlerTypeParameter(kOXTHandlerTypeFieldModeOut, name, type_index);
 }
 
 void EmitHandlerTypeInOutParameter(NameRef name, intptr_t type_index)
 {
-    EmitHandlerTypeParameter(kMCHandlerTypeFieldModeInOut, name, type_index);
+    EmitHandlerTypeParameter(kOXTHandlerTypeFieldModeInOut, name, type_index);
 }
 
 void EmitHandlerTypeVariadicParameter(NameRef name)
 {
     intptr_t type_index;
     EmitListType(type_index);
-    EmitHandlerTypeParameter(kMCHandlerTypeFieldModeVariadic, name, type_index);
+    EmitHandlerTypeParameter(kOXTHandlerTypeFieldModeVariadic, name, type_index);
 }
 
 void EmitEndHandlerType(intptr_t& r_type_index)
 {
     uindex_t t_index;
-    MCScriptEndHandlerTypeInModule(s_builder, t_index);
+    OXTScriptEndHandlerTypeInModule(s_builder, t_index);
     r_type_index = t_index;
 
     Debug_Emit("EndHandlerType(-> %ld)", t_index);
@@ -1632,7 +1654,7 @@ void EmitEndHandlerType(intptr_t& r_type_index)
 void EmitHandlerParameter(NameRef name, intptr_t type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddParameterToHandlerInModule(s_builder, to_mcnameref(name), (uindex_t)type_index, t_index);
+    OXTScriptAddParameterToHandlerInModule(s_builder, to_mcnameref(name), (uindex_t)type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("HandlerParameter(%s, %ld -> %ld)", cstring_from_nameref(name),
@@ -1642,7 +1664,7 @@ void EmitHandlerParameter(NameRef name, intptr_t type_index, intptr_t& r_index)
 void EmitHandlerVariable(NameRef name, intptr_t type_index, intptr_t& r_index)
 {
     uindex_t t_index;
-    MCScriptAddVariableToHandlerInModule(s_builder, to_mcnameref(name), (uindex_t)type_index, t_index);
+    OXTScriptAddVariableToHandlerInModule(s_builder, to_mcnameref(name), (uindex_t)type_index, t_index);
     r_index = t_index;
 
     Debug_Emit("HandlerVariable(%s, %ld -> %ld)", cstring_from_nameref(name),
@@ -1652,7 +1674,7 @@ void EmitHandlerVariable(NameRef name, intptr_t type_index, intptr_t& r_index)
 void EmitDeferLabel(intptr_t& r_label)
 {
     uindex_t t_index;
-    MCScriptDeferLabelForBytecodeInModule(s_builder, t_index);
+    OXTScriptDeferLabelForBytecodeInModule(s_builder, t_index);
     r_label = t_index;
 
     Debug_Emit("DeferLabel(-> %ld)", r_label);
@@ -1660,7 +1682,7 @@ void EmitDeferLabel(intptr_t& r_label)
 
 void EmitResolveLabel(intptr_t label)
 {
-    MCScriptResolveLabelForBytecodeInModule(s_builder, (uindex_t)label);
+    OXTScriptResolveLabelForBytecodeInModule(s_builder, (uindex_t)label);
 
     Debug_Emit("ResolveLabel(%ld)", label);
 }
@@ -1684,7 +1706,7 @@ void EmitCreateRegister(intptr_t& r_regindex)
 
     if (t_reg == -1)
     {
-        MCMemoryResizeArray(s_register_count + 1, s_registers, s_register_count);
+        OXTMemoryResizeArray(s_register_count + 1, s_registers, s_register_count);
         t_reg = s_register_count - 1;
         s_registers[t_reg] = 1;
     }
@@ -1734,7 +1756,7 @@ static RepeatLabels *s_repeat_labels = nil;
 void EmitPushRepeatLabels(intptr_t next, intptr_t exit)
 {
     RepeatLabels *t_labels = nullptr;
-    /* UNCHECKED */ MCMemoryNew(t_labels);
+    /* UNCHECKED */ OXTMemoryNew(t_labels);
     t_labels -> head = next;
     t_labels -> tail = exit;
     t_labels -> next = s_repeat_labels;
@@ -1759,7 +1781,7 @@ void EmitCurrentRepeatLabels(intptr_t& r_next, intptr_t& r_exit)
 void EmitUndefinedConstant(intptr_t *idx)
 {
     uindex_t t_index;
-    MCScriptAddValueToModule(s_builder, kMCNull, t_index);
+    OXTScriptAddValueToModule(s_builder, kOXTNull, t_index);
     *idx = t_index;
     
     Debug_Emit("UndefinedConstant(-> %ld)", *idx);
@@ -1768,7 +1790,7 @@ void EmitUndefinedConstant(intptr_t *idx)
 void EmitTrueConstant(intptr_t *idx)
 {
     uindex_t t_index;
-    MCScriptAddValueToModule(s_builder, kMCTrue, t_index);
+    OXTScriptAddValueToModule(s_builder, kOXTTrue, t_index);
     *idx = t_index;
     
     Debug_Emit("TrueConstant(-> %ld)", *idx);
@@ -1777,7 +1799,7 @@ void EmitTrueConstant(intptr_t *idx)
 void EmitFalseConstant(intptr_t *idx)
 {
     uindex_t t_index;
-    MCScriptAddValueToModule(s_builder, kMCFalse, t_index);
+    OXTScriptAddValueToModule(s_builder, kOXTFalse, t_index);
     *idx = t_index;
     
     Debug_Emit("FalseConstant(%ld)", *idx);
@@ -1785,10 +1807,10 @@ void EmitFalseConstant(intptr_t *idx)
 
 void EmitIntegerConstant(intptr_t value, intptr_t *idx)
 {
-    MCAutoNumberRef t_number;
+    OXTAutoNumberRef t_number;
     uindex_t t_index;
-    MCNumberCreateWithInteger((integer_t)value, &t_number);
-    MCScriptAddValueToModule(s_builder, *t_number, t_index);
+    OXTNumberCreateWithInteger((integer_t)value, &t_number);
+    OXTScriptAddValueToModule(s_builder, *t_number, t_index);
     *idx = t_index;
     
     Debug_Emit("IntegerConstant(%ld -> %ld)", value, *idx);
@@ -1796,10 +1818,10 @@ void EmitIntegerConstant(intptr_t value, intptr_t *idx)
 
 void EmitUnsignedIntegerConstant(uintptr_t value, intptr_t *idx)
 {
-    MCAutoNumberRef t_number;
+    OXTAutoNumberRef t_number;
     uindex_t t_index;
-    MCNumberCreateWithUnsignedInteger((uinteger_t)value, &t_number);
-    MCScriptAddValueToModule(s_builder, *t_number, t_index);
+    OXTNumberCreateWithUnsignedInteger((uinteger_t)value, &t_number);
+    OXTScriptAddValueToModule(s_builder, *t_number, t_index);
     *idx = t_index;
     
     Debug_Emit("UnsignedIntegerConstant(%lu -> %ld)", value, *idx);
@@ -1807,10 +1829,10 @@ void EmitUnsignedIntegerConstant(uintptr_t value, intptr_t *idx)
 
 void EmitRealConstant(intptr_t value, intptr_t *idx)
 {
-    MCAutoNumberRef t_number;
+    OXTAutoNumberRef t_number;
     uindex_t t_index;
-    MCNumberCreateWithReal(*(double *)value, &t_number);
-    MCScriptAddValueToModule(s_builder, *t_number, t_index);
+    OXTNumberCreateWithReal(*(double *)value, &t_number);
+    OXTScriptAddValueToModule(s_builder, *t_number, t_index);
     *idx = t_index;
     
     Debug_Emit("RealConstant(%lf -> %ld)", *(double *)value, *idx);
@@ -1818,10 +1840,10 @@ void EmitRealConstant(intptr_t value, intptr_t *idx)
 
 void EmitStringConstant(intptr_t value, intptr_t *idx)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     uindex_t t_index;
-    MCStringCreateWithBytes((const byte_t *)value, (uindex_t)strlen((const char *)value), kMCStringEncodingUTF8, false, &t_string);
-    MCScriptAddValueToModule(s_builder, *t_string, t_index);
+    OXTStringCreateWithBytes((const byte_t *)value, (uindex_t)strlen((const char *)value), kOXTStringEncodingUTF8, false, &t_string);
+    OXTScriptAddValueToModule(s_builder, *t_string, t_index);
     *idx = t_index;
     
     Debug_Emit("StringConstant(\"%s\" -> %ld)", (const char *)value, *idx);
@@ -1829,35 +1851,35 @@ void EmitStringConstant(intptr_t value, intptr_t *idx)
 
 void EmitBeginListConstant(void)
 {
-    MCScriptBeginListValueInModule(s_builder);
+    OXTScriptBeginListValueInModule(s_builder);
     
     Debug_Emit("BeginListConstant()", 0);
 }
 
 void EmitContinueListConstant(intptr_t idx)
 {
-    MCScriptContinueListValueInModule(s_builder, (uindex_t)idx);
+    OXTScriptContinueListValueInModule(s_builder, (uindex_t)idx);
     
     Debug_Emit("ContinueListConstant(%ld)", idx);
 }
 
 void EmitEndListConstant(intptr_t *idx)
 {
-    MCScriptEndListValueInModule(s_builder, (uindex_t&)*idx);
+    OXTScriptEndListValueInModule(s_builder, (uindex_t&)*idx);
     
     Debug_Emit("EndListConstant(-> %ld)", *idx);
 }
 
 void EmitBeginArrayConstant(void)
 {
-    MCScriptBeginArrayValueInModule(s_builder);
+    OXTScriptBeginArrayValueInModule(s_builder);
     
     Debug_Emit("BeginArrayConstant()", 0);
 }
 
 void EmitContinueArrayConstant(intptr_t key_idx, intptr_t value_idx)
 {
-    MCScriptContinueArrayValueInModule(s_builder, (uindex_t)key_idx, (uindex_t)value_idx);
+    OXTScriptContinueArrayValueInModule(s_builder, (uindex_t)key_idx, (uindex_t)value_idx);
     
     Debug_Emit("ContinueArrayConstant(%ld, %ld)", key_idx, value_idx);
 }
@@ -1865,7 +1887,7 @@ void EmitContinueArrayConstant(intptr_t key_idx, intptr_t value_idx)
 void EmitEndArrayConstant(intptr_t *idx)
 {
     uindex_t t_index;
-    MCScriptEndArrayValueInModule(s_builder, t_index);
+    OXTScriptEndArrayValueInModule(s_builder, t_index);
     *idx = t_index;
     
     Debug_Emit("EndArrayConstant(-> %ld)", *idx);
@@ -1878,7 +1900,7 @@ class __opcode_index
 public:
     __opcode_index(const char *p_name) : m_index(0)
     {
-        if (!MCScriptLookupBytecode(p_name, m_index))
+        if (!OXTScriptLookupBytecode(p_name, m_index))
         {
             Fatal_InternalInconsistency(p_name /*"unknown bytecode op"*/);
             return;
@@ -1907,18 +1929,18 @@ static void push_argument(intptr_t arg)
 
 static void log_instruction(void)
 {
-    MCAutoStringRef t_string;
-    MCStringCreateMutable(0, &t_string);
-    MCStringAppendFormat(*t_string, "%s(", MCScriptDescribeBytecode(s_opcode));
+    OXTAutoStringRef t_string;
+    OXTStringCreateMutable(0, &t_string);
+    OXTStringAppendFormat(*t_string, "%s(", OXTScriptDescribeBytecode(s_opcode));
     for(uindex_t i = 0; i < s_argument_count; i++)
     {
         if (i != 0)
-            MCStringAppendFormat(*t_string, ", ");
-        MCStringAppendFormat(*t_string, "%ld", s_arguments[i]);
+            OXTStringAppendFormat(*t_string, ", ");
+        OXTStringAppendFormat(*t_string, "%ld", s_arguments[i]);
     }
-    MCStringAppendFormat(*t_string, ")");
+    OXTStringAppendFormat(*t_string, ")");
     
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring.Lock(*t_string);
     Debug_Emit("%s", *t_cstring);
 }
@@ -1936,7 +1958,7 @@ void EmitContinueOpcode(intptr_t param)
 
 void EmitEndOpcode(void)
 {
-    MCScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
+    OXTScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
     
     log_instruction();
     
@@ -1946,7 +1968,7 @@ void EmitEndOpcode(void)
 void EmitJump(intptr_t label)
 {
     static const __opcode_index kJumpOpcodeIndex("jump");
-    MCScriptEmitBytecodeInModule(s_builder, kJumpOpcodeIndex, label, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kJumpOpcodeIndex, label, UINDEX_MAX);
     
     Debug_Emit("Jump(%ld)", label);
 }
@@ -1954,7 +1976,7 @@ void EmitJump(intptr_t label)
 void EmitJumpIfTrue(intptr_t reg, intptr_t label)
 {
     static const __opcode_index kJumpIfTrueOpcodeIndex("jump_if_true");
-    MCScriptEmitBytecodeInModule(s_builder, kJumpIfTrueOpcodeIndex, reg, label, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kJumpIfTrueOpcodeIndex, reg, label, UINDEX_MAX);
     
     Debug_Emit("JumpIfTrue(%ld, %ld)", label);
 }
@@ -1962,7 +1984,7 @@ void EmitJumpIfTrue(intptr_t reg, intptr_t label)
 void EmitJumpIfFalse(intptr_t reg, intptr_t label)
 {
     static const __opcode_index kJumpIfFalseOpcodeIndex("jump_if_false");
-    MCScriptEmitBytecodeInModule(s_builder, kJumpIfFalseOpcodeIndex, reg, label, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kJumpIfFalseOpcodeIndex, reg, label, UINDEX_MAX);
     
     Debug_Emit("JumpIfFalse(%ld, %ld)", reg, label);
 }
@@ -1992,7 +2014,7 @@ void EmitContinueInvoke(intptr_t reg)
 
 void EmitEndInvoke(void)
 {
-    MCScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
+    OXTScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
 
     log_instruction();
     
@@ -2016,7 +2038,7 @@ void EmitContinueAssignList(intptr_t reg)
 
 void EmitEndAssignList(void)
 {
-    MCScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
+    OXTScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
     
     log_instruction();
     
@@ -2038,7 +2060,7 @@ void EmitContinueAssignArray(intptr_t reg)
 
 void EmitEndAssignArray(void)
 {
-    MCScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
+    OXTScriptEmitBytecodeInModuleA(s_builder, s_opcode, s_arguments, s_argument_count);
     
     log_instruction();
     
@@ -2048,7 +2070,7 @@ void EmitEndAssignArray(void)
 void EmitAssign(intptr_t dst, intptr_t src)
 {
     static const __opcode_index kAssignOpcodeIndex("assign");
-    MCScriptEmitBytecodeInModule(s_builder, kAssignOpcodeIndex, dst, src, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kAssignOpcodeIndex, dst, src, UINDEX_MAX);
     
     Debug_Emit("Assign(%ld, %ld)", dst, src);
 }
@@ -2056,7 +2078,7 @@ void EmitAssign(intptr_t dst, intptr_t src)
 void EmitAssignConstant(intptr_t dst, intptr_t idx)
 {
     static const __opcode_index kAssignConstantOpcodeIndex("assign_constant");
-    MCScriptEmitBytecodeInModule(s_builder, kAssignConstantOpcodeIndex, dst, idx, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kAssignConstantOpcodeIndex, dst, idx, UINDEX_MAX);
 
     Debug_Emit("AssignConstant(%ld, %ld)", dst, idx);
 }
@@ -2066,7 +2088,7 @@ void EmitAssignConstant(intptr_t dst, intptr_t idx)
 void EmitFetch(intptr_t reg, intptr_t var, intptr_t level)
 {
     static const __opcode_index kFetchOpcodeIndex("fetch");
-    MCScriptEmitBytecodeInModule(s_builder, kFetchOpcodeIndex, reg, var, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kFetchOpcodeIndex, reg, var, UINDEX_MAX);
 
     Debug_Emit("Fetch(%ld, %ld)", reg, var);
 }
@@ -2074,7 +2096,7 @@ void EmitFetch(intptr_t reg, intptr_t var, intptr_t level)
 void EmitStore(intptr_t reg, intptr_t var, intptr_t level)
 {
     static const __opcode_index kStoreOpcodeIndex("store");
-    MCScriptEmitBytecodeInModule(s_builder, kStoreOpcodeIndex, reg, var, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kStoreOpcodeIndex, reg, var, UINDEX_MAX);
 
     Debug_Emit("Store(%ld, %ld)", reg, var);
 }
@@ -2082,7 +2104,7 @@ void EmitStore(intptr_t reg, intptr_t var, intptr_t level)
 void EmitReturn(intptr_t reg)
 {
     static const __opcode_index kReturnOpcodeIndex("return");
-    MCScriptEmitBytecodeInModule(s_builder, kReturnOpcodeIndex, reg, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kReturnOpcodeIndex, reg, UINDEX_MAX);
 
     Debug_Emit("Return(%ld)", reg);
 }
@@ -2090,7 +2112,7 @@ void EmitReturn(intptr_t reg)
 void EmitReturnNothing(void)
 {
     static const __opcode_index kReturnOpcodeIndex("return");
-    MCScriptEmitBytecodeInModule(s_builder, kReturnOpcodeIndex, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kReturnOpcodeIndex, UINDEX_MAX);
 
     Debug_Emit("ReturnUndefined()", 0);
 }
@@ -2098,7 +2120,7 @@ void EmitReturnNothing(void)
 void EmitReset(intptr_t reg)
 {
     static const __opcode_index kResetOpcodeIndex("reset");
-    MCScriptEmitBytecodeInModule(s_builder, kResetOpcodeIndex, reg, UINDEX_MAX);
+    OXTScriptEmitBytecodeInModule(s_builder, kResetOpcodeIndex, reg, UINDEX_MAX);
     
     Debug_Emit("Reset(%ld)", reg);
 }
@@ -2123,7 +2145,7 @@ void EmitAttachRegisterToExpression(intptr_t reg, intptr_t expr)
     if (FindAttachedReg(expr, t_attach))
         Fatal_InternalInconsistency("Register attached to expression which is already attached");
     
-    /* UNCHECKED */ MCMemoryNew(t_attach);
+    /* UNCHECKED */ OXTMemoryNew(t_attach);
     t_attach -> next = s_attached_regs;
     t_attach -> expr = expr;
     t_attach -> reg = reg;
@@ -2159,7 +2181,7 @@ void EmitDetachRegisterFromExpression(intptr_t expr)
     if (t_remove != nil)
         Debug_Emit("DetachRegister(%d, %p)", t_remove -> reg, t_remove -> expr);
     
-    MCMemoryDelete(t_remove);
+    OXTMemoryDelete(t_remove);
 }
 
 int EmitIsRegisterAttachedToExpression(intptr_t expr)
@@ -2189,7 +2211,7 @@ void EmitPosition(PositionRef p_position)
     MakeNameLiteral(t_filename, &t_filename_name);
     intptr_t t_line;
     GetRowOfPosition(p_position, &t_line);
-    MCScriptEmitPositionForBytecodeInModule(s_builder, to_mcnameref(t_filename_name), (uindex_t)t_line);
+    OXTScriptEmitPositionForBytecodeInModule(s_builder, to_mcnameref(t_filename_name), (uindex_t)t_line);
 
     Debug_Emit("Position('%s', %ld)", t_filename, t_line);
 }
@@ -2439,22 +2461,22 @@ void DependDefineDependency(NameRef p_module_name, NameRef p_dependency_name)
 
 //////////
 
-static MCProperListRef s_bytecode_names = nil;
+static OXTProperListRef s_bytecode_names = nil;
 
 int BytecodeEnumerate(intptr_t index, intptr_t *r_name)
 {
     if (s_bytecode_names == nil)
-        MCScriptCopyBytecodeNames(s_bytecode_names);
+        OXTScriptCopyBytecodeNames(s_bytecode_names);
     
-    if (index >= MCProperListGetLength(s_bytecode_names))
+    if (index >= OXTProperListGetLength(s_bytecode_names))
     {
-        MCValueRelease(s_bytecode_names);
+        OXTValueRelease(s_bytecode_names);
         s_bytecode_names = nil;
         return 0;
     }
     
-    MCStringRef t_name;
-    t_name = (MCStringRef)MCProperListFetchElementAtIndex(s_bytecode_names, (uindex_t)index);
+    OXTStringRef t_name;
+    t_name = (OXTStringRef)OXTProperListFetchElementAtIndex(s_bytecode_names, (uindex_t)index);
     *r_name = (intptr_t)nameref_from_mcstringref(t_name);
     
     return 1;
@@ -2463,7 +2485,7 @@ int BytecodeEnumerate(intptr_t index, intptr_t *r_name)
 int BytecodeLookup(intptr_t name, intptr_t *r_opcode)
 {
     uindex_t t_opcode;
-    if (!MCScriptLookupBytecode((const char *)name, t_opcode))
+    if (!OXTScriptLookupBytecode((const char *)name, t_opcode))
         return 0;
     
     *r_opcode = t_opcode;
@@ -2472,17 +2494,17 @@ int BytecodeLookup(intptr_t name, intptr_t *r_opcode)
 
 void BytecodeDescribe(intptr_t opcode, intptr_t *r_name)
 {
-    *r_name = (intptr_t)MCScriptDescribeBytecode((uindex_t)opcode);
+    *r_name = (intptr_t)OXTScriptDescribeBytecode((uindex_t)opcode);
 }
 
 int BytecodeIsValidArgumentCount(intptr_t opcode, intptr_t count)
 {
-    return MCScriptCheckBytecodeParameterCount((uindex_t)opcode, (uindex_t)count) ? 1 : 0;
+    return OXTScriptCheckBytecodeParameterCount((uindex_t)opcode, (uindex_t)count) ? 1 : 0;
 }
 
 void BytecodeDescribeParameter(intptr_t opcode, intptr_t index, intptr_t *r_type)
 {
-    *r_type = (intptr_t)MCScriptDescribeBytecodeParameter((uindex_t)opcode, (uindex_t)index);
+    *r_type = (intptr_t)OXTScriptDescribeBytecodeParameter((uindex_t)opcode, (uindex_t)index);
 }
 
 //////////
@@ -2499,7 +2521,7 @@ static void BuildBuiltinModule_ForeignType(const char *p_name, const char *p_for
         EmitDefinedType(t_def_index, *r_type_index);
 }
 
-static void BuildBuiltinModule_ForeignHandler1(intptr_t p_return_type, MCHandlerTypeFieldMode p_arg_mode_0, const char *p_arg_name_0, intptr_t p_arg_type_0, const char *p_name, const char *p_foreign_name)
+static void BuildBuiltinModule_ForeignHandler1(intptr_t p_return_type, OXTHandlerTypeFieldMode p_arg_mode_0, const char *p_arg_name_0, intptr_t p_arg_type_0, const char *p_name, const char *p_foreign_name)
 {
     intptr_t t_handler_type_index = -1;
     EmitBeginForeignHandlerType(p_return_type);
@@ -2513,8 +2535,8 @@ static void BuildBuiltinModule_ForeignHandler1(intptr_t p_return_type, MCHandler
 }
 
 static void BuildBuiltinModule_ForeignHandler2(intptr_t p_return_type,
-                                               MCHandlerTypeFieldMode p_arg_mode_0, const char *p_arg_name_0, intptr_t p_arg_type_0,
-                                               MCHandlerTypeFieldMode p_arg_mode_1, const char *p_arg_name_1, intptr_t p_arg_type_1,
+                                               OXTHandlerTypeFieldMode p_arg_mode_0, const char *p_arg_name_0, intptr_t p_arg_type_0,
+                                               OXTHandlerTypeFieldMode p_arg_mode_1, const char *p_arg_name_1, intptr_t p_arg_type_1,
                                                const char *p_name, const char *p_foreign_name)
 {
     intptr_t t_handler_type_index = -1;
@@ -2551,54 +2573,54 @@ void BuildBuiltinModule(void)
     BuildBuiltinModule_ForeignType("pointer", "MCForeignPointerTypeInfo");
     
     BuildBuiltinModule_ForeignHandler1(t_bool_type_def,
-                                       kMCHandlerTypeFieldModeInOut,
+                                       kOXTHandlerTypeFieldModeInOut,
                                        "count",
                                        t_uint_type_def,
                                        "RepeatCounted",
                                        "MCScriptBuiltinRepeatCounted");
     
     BuildBuiltinModule_ForeignHandler2(t_bool_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "counter",
                                        t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "limit",
                                        t_double_type_def,
                                        "RepeatUpToCondition",
                                        "MCScriptBuiltinRepeatUpToCondition");
                                        
     BuildBuiltinModule_ForeignHandler2(t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "counter",
                                        t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "step",
                                        t_double_type_def,
                                        "RepeatUpToIterate",
                                        "MCScriptBuiltinRepeatUpToIterate");
                                        
     BuildBuiltinModule_ForeignHandler2(t_bool_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "counter",
                                        t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "step",
                                        t_double_type_def,
                                        "RepeatDownToCondition",
                                        "MCScriptBuiltinRepeatDownToCondition");
     
     BuildBuiltinModule_ForeignHandler2(t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "counter",
                                        t_double_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "step",
                                        t_double_type_def,
                                        "RepeatDownToIterate",
                                        "MCScriptBuiltinRepeatDownToIterate");
                                        
     BuildBuiltinModule_ForeignHandler1(t_null_type_def,
-                                       kMCHandlerTypeFieldModeIn,
+                                       kOXTHandlerTypeFieldModeIn,
                                        "reason",
                                        t_string_type_def,
                                        "Throw",
@@ -2612,6 +2634,6 @@ void BuildBuiltinModule(void)
 extern "C" void InitializeFoundation(void);
 void InitializeFoundation(void)
 {
-    if (!MCInitialize())
+    if (!OXTInitialize())
         Fatal_InternalInconsistency("unable to initialize foundation");
 }

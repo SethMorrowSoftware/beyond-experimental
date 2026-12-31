@@ -23,21 +23,21 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The part of the macOS system that starts other programs, shell(), "open
 // process", "kill process" and "launch", and the environment that they get
-struct MCMacProcesses: public MCSystemInterface
+struct OXTMacProcesses: public OXTSystemInterface
 {
-	virtual bool Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode);
+	virtual bool Shell(OXTStringRef p_command, OXTDataRef& r_data, int& r_retcode);
 	virtual void CheckProcesses(void);
-	virtual bool StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated);
+	virtual bool StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated);
 	virtual void CloseProcess(uint2 p_index);
 	virtual void Kill(int4 p_pid, int4 p_sig);
 	virtual void KillAll(void);
 
-	virtual void SetEnv(MCStringRef p_name, MCStringRef p_value);
-	virtual bool GetEnv(MCStringRef p_name, MCStringRef& r_value);
+	virtual void SetEnv(OXTStringRef p_name, OXTStringRef p_value);
+	virtual bool GetEnv(OXTStringRef p_name, OXTStringRef& r_value);
 };
 
 // Reads from p_fd no longer wait
-Boolean MCS_mac_nodelay(int4 p_fd);
+Boolean OXTS_mac_nodelay(int4 p_fd);
 
 ////////////////////////////////////////////////////////////////////////////////
 

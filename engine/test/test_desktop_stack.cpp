@@ -49,9 +49,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-MCRectangle rect_of(int p_x, int p_y, int p_width, int p_height)
+OXTRectangle rect_of(int p_x, int p_y, int p_width, int p_height)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect.x = p_x;
 	t_rect.y = p_y;
 	t_rect.width = p_width;
@@ -59,7 +59,7 @@ MCRectangle rect_of(int p_x, int p_y, int p_width, int p_height)
 	return t_rect;
 }
 
-void expect_rect(const MCRectangle& p_rect, int p_x, int p_y, int p_width, int p_height)
+void expect_rect(const OXTRectangle& p_rect, int p_x, int p_y, int p_width, int p_height)
 {
 	EXPECT_EQ(p_rect.x, p_x);
 	EXPECT_EQ(p_rect.y, p_y);
@@ -68,9 +68,9 @@ void expect_rect(const MCRectangle& p_rect, int p_x, int p_y, int p_width, int p
 }
 
 // A stack as it is made: it can be resized, and what is around it is for the mode to say
-MCWindowTraits plain_stack(Window_mode p_mode)
+OXTWindowTraits plain_stack(Window_mode p_mode)
 {
-	MCWindowTraits t_traits;
+	OXTWindowTraits t_traits;
 	t_traits.mode = p_mode;
 	t_traits.is_resizable = true;
 	t_traits.has_decorations = false;
@@ -83,9 +83,9 @@ MCWindowTraits plain_stack(Window_mode p_mode)
 	return t_traits;
 }
 
-MCWindowTraits decorated_stack(Window_mode p_mode, uint32_t p_decorations)
+OXTWindowTraits decorated_stack(Window_mode p_mode, uint32_t p_decorations)
 {
-	MCWindowTraits t_traits = plain_stack(p_mode);
+	OXTWindowTraits t_traits = plain_stack(p_mode);
 	t_traits.has_decorations = true;
 	t_traits.decorations = p_decorations;
 	return t_traits;
@@ -100,12 +100,12 @@ const Window_mode kMenus[] = {WM_PULLDOWN, WM_POPUP, WM_OPTION, WM_CASCADE, WM_C
 TEST(DesktopStack, FrameStaysAsWideOnEachSide)
 {
 	// A title bar of 20 and an edge of 1, 2 and 5
-	const MCRectangle t_content = rect_of(200, 150, 300, 200);
-	const MCRectangle t_frame = rect_of(199, 130, 303, 225);
-	expect_rect(MCWindowGetRectWithFrame(t_content, t_content, t_frame), 199, 130, 303, 225);
-	expect_rect(MCWindowGetRectWithFrame(rect_of(-50, 0, 10, 700), t_content, t_frame), -51, -20, 13, 725);
+	const OXTRectangle t_content = rect_of(200, 150, 300, 200);
+	const OXTRectangle t_frame = rect_of(199, 130, 303, 225);
+	expect_rect(OXTWindowGetRectWithFrame(t_content, t_content, t_frame), 199, 130, 303, 225);
+	expect_rect(OXTWindowGetRectWithFrame(rect_of(-50, 0, 10, 700), t_content, t_frame), -51, -20, 13, 725);
 	// None
-	expect_rect(MCWindowGetRectWithFrame(rect_of(5, 6, 7, 8), t_content, t_content), 5, 6, 7, 8);
+	expect_rect(OXTWindowGetRectWithFrame(rect_of(5, 6, 7, 8), t_content, t_content), 5, 6, 7, 8);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -118,9 +118,9 @@ namespace
 struct WindowsStyle
 {
 	uint32_t style, ex_style;
-	explicit WindowsStyle(const MCWindowTraits& p_traits)
+	explicit WindowsStyle(const OXTWindowTraits& p_traits)
 	{
-		MCWin32GetWindowStyle(p_traits, style, ex_style);
+		OXTWin32GetWindowStyle(p_traits, style, ex_style);
 	}
 	bool has(uint32_t p_style) const { return (style & p_style) == p_style; }
 	bool has_ex(uint32_t p_style) const { return (ex_style & p_style) == p_style; }
@@ -160,7 +160,7 @@ TEST(WindowsWindowStyle, EachModeWithoutDecorations)
 
 TEST(WindowsWindowStyle, OneThatCannotBeResized)
 {
-	MCWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
+	OXTWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
 	t_traits.is_resizable = false;
 	WindowsStyle t_style(t_traits);
 	EXPECT_TRUE(t_style.has(WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX));
@@ -191,7 +191,7 @@ TEST(WindowsWindowStyle, Decorations)
 
 TEST(WindowsWindowStyle, SeenThroughAndClickedThrough)
 {
-	MCWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
+	OXTWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
 	t_traits.is_translucent = true;
 	EXPECT_EQ(WindowsStyle(t_traits).style, uint32_t(WS_OVERLAPPEDWINDOW));
 	EXPECT_EQ(WindowsStyle(t_traits).ex_style, uint32_t(WS_EX_LAYERED));
@@ -217,9 +217,9 @@ namespace
 
 // What is in the title bar: t for the title itself, c close, m minimize, z zoom, and r when
 // it can be resized
-std::string boxes_of(const MCWindowTraits& p_traits)
+std::string boxes_of(const OXTWindowTraits& p_traits)
 {
-	MCMacWindowStyle t_style = MCMacGetWindowStyle(p_traits);
+	OXTMacWindowStyle t_style = OXTMacGetWindowStyle(p_traits);
 	std::string t_boxes;
 	if (t_style.has_title) t_boxes += 't';
 	if (t_style.has_close_box) t_boxes += 'c';
@@ -235,25 +235,25 @@ TEST(MacWindowStyle, EachModeWithoutDecorations)
 {
 	for (Window_mode t_mode : {WM_TOP_LEVEL, WM_TOP_LEVEL_LOCKED, WM_MODELESS})
 	{
-		EXPECT_EQ(MCMacGetWindowStyle(plain_stack(t_mode)).style, kMCPlatformWindowStyleDocument);
+		EXPECT_EQ(OXTMacGetWindowStyle(plain_stack(t_mode)).style, kOXTPlatformWindowStyleDocument);
 		EXPECT_EQ(boxes_of(plain_stack(t_mode)), "tcmzr");
 	}
 	for (Window_mode t_mode : {WM_PALETTE, WM_DRAWER})
 	{
-		EXPECT_EQ(MCMacGetWindowStyle(plain_stack(t_mode)).style, kMCPlatformWindowStylePalette);
+		EXPECT_EQ(OXTMacGetWindowStyle(plain_stack(t_mode)).style, kOXTPlatformWindowStylePalette);
 		EXPECT_EQ(boxes_of(plain_stack(t_mode)), "tcr");
 	}
 	for (Window_mode t_mode : {WM_MODAL, WM_SHEET})
 	{
-		EXPECT_EQ(MCMacGetWindowStyle(plain_stack(t_mode)).style, kMCPlatformWindowStyleDialog);
+		EXPECT_EQ(OXTMacGetWindowStyle(plain_stack(t_mode)).style, kOXTPlatformWindowStyleDialog);
 		EXPECT_EQ(boxes_of(plain_stack(t_mode)), "tr");
 	}
 	for (Window_mode t_mode : kMenus)
 	{
-		EXPECT_EQ(MCMacGetWindowStyle(plain_stack(t_mode)).style, kMCPlatformWindowStylePopUp);
+		EXPECT_EQ(OXTMacGetWindowStyle(plain_stack(t_mode)).style, kOXTPlatformWindowStylePopUp);
 		EXPECT_EQ(boxes_of(plain_stack(t_mode)), "");
 	}
-	EXPECT_EQ(MCMacGetWindowStyle(plain_stack(WM_TOOLTIP)).style, kMCPlatformWindowStyleToolTip);
+	EXPECT_EQ(OXTMacGetWindowStyle(plain_stack(WM_TOOLTIP)).style, kOXTPlatformWindowStyleToolTip);
 	EXPECT_EQ(boxes_of(plain_stack(WM_TOOLTIP)), "");
 }
 
@@ -270,13 +270,13 @@ TEST(MacWindowStyle, Decorations)
 	EXPECT_EQ(boxes_of(decorated_stack(WM_PULLDOWN, WD_TITLE | WD_CLOSE)), "");
 
 	// A system window is above the others, however the stack is open
-	EXPECT_EQ(MCMacGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_UTILITY)).style, kMCPlatformWindowStyleUtility);
-	EXPECT_EQ(MCMacGetWindowStyle(decorated_stack(WM_MODAL, WD_UTILITY)).style, kMCPlatformWindowStyleUtility);
+	EXPECT_EQ(OXTMacGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_UTILITY)).style, kOXTPlatformWindowStyleUtility);
+	EXPECT_EQ(OXTMacGetWindowStyle(decorated_stack(WM_MODAL, WD_UTILITY)).style, kOXTPlatformWindowStyleUtility);
 }
 
 TEST(MacWindowStyle, ShapesAndSizes)
 {
-	MCWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
+	OXTWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
 	t_traits.is_resizable = false;
 	EXPECT_EQ(boxes_of(t_traits), "tcmz");
 
@@ -297,7 +297,7 @@ TEST(LinuxWindowStyle, EachModeWithoutDecorations)
 	const int t_any = GDK_FUNC_RESIZE | GDK_FUNC_MOVE | GDK_FUNC_MINIMIZE | GDK_FUNC_MAXIMIZE | GDK_FUNC_CLOSE;
 	for (Window_mode t_mode : {WM_TOP_LEVEL, WM_TOP_LEVEL_LOCKED, WM_MODELESS})
 	{
-		MCLinuxWindowStyle t_style = MCLinuxGetWindowStyle(plain_stack(t_mode));
+		OXTLinuxWindowStyle t_style = OXTLinuxGetWindowStyle(plain_stack(t_mode));
 		EXPECT_EQ(t_style.type, GDK_WINDOW_TYPE_HINT_NORMAL);
 		EXPECT_FALSE(t_style.is_unmanaged);
 		EXPECT_EQ(t_style.decorations, t_all);
@@ -305,59 +305,59 @@ TEST(LinuxWindowStyle, EachModeWithoutDecorations)
 	}
 
 	// A palette asks for its border too, and has no button to minimize it
-	MCLinuxWindowStyle t_palette = MCLinuxGetWindowStyle(plain_stack(WM_PALETTE));
+	OXTLinuxWindowStyle t_palette = OXTLinuxGetWindowStyle(plain_stack(WM_PALETTE));
 	EXPECT_EQ(t_palette.type, GDK_WINDOW_TYPE_HINT_UTILITY);
 	EXPECT_EQ(t_palette.decorations, (t_all & ~GDK_DECOR_MINIMIZE) | GDK_DECOR_BORDER);
 	EXPECT_EQ(t_palette.functions, t_any & ~GDK_FUNC_MINIMIZE);
 
 	for (Window_mode t_mode : {WM_MODAL, WM_SHEET})
 	{
-		MCLinuxWindowStyle t_dialog = MCLinuxGetWindowStyle(plain_stack(t_mode));
+		OXTLinuxWindowStyle t_dialog = OXTLinuxGetWindowStyle(plain_stack(t_mode));
 		EXPECT_EQ(t_dialog.type, GDK_WINDOW_TYPE_HINT_DIALOG);
 		EXPECT_FALSE(t_dialog.is_unmanaged);
 		EXPECT_EQ(t_dialog.decorations, GDK_DECOR_RESIZEH | GDK_DECOR_TITLE | GDK_DECOR_MAXIMIZE);
 	}
 
 	for (Window_mode t_mode : kMenus)
-		EXPECT_TRUE(MCLinuxGetWindowStyle(plain_stack(t_mode)).is_unmanaged);
-	EXPECT_EQ(MCLinuxGetWindowStyle(plain_stack(WM_PULLDOWN)).type, GDK_WINDOW_TYPE_HINT_DROPDOWN_MENU);
-	EXPECT_EQ(MCLinuxGetWindowStyle(plain_stack(WM_POPUP)).type, GDK_WINDOW_TYPE_HINT_POPUP_MENU);
-	EXPECT_EQ(MCLinuxGetWindowStyle(plain_stack(WM_COMBO)).type, GDK_WINDOW_TYPE_HINT_COMBO);
-	EXPECT_EQ(MCLinuxGetWindowStyle(plain_stack(WM_TOOLTIP)).type, GDK_WINDOW_TYPE_HINT_TOOLTIP);
-	EXPECT_TRUE(MCLinuxGetWindowStyle(plain_stack(WM_TOOLTIP)).is_unmanaged);
+		EXPECT_TRUE(OXTLinuxGetWindowStyle(plain_stack(t_mode)).is_unmanaged);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(plain_stack(WM_PULLDOWN)).type, GDK_WINDOW_TYPE_HINT_DROPDOWN_MENU);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(plain_stack(WM_POPUP)).type, GDK_WINDOW_TYPE_HINT_POPUP_MENU);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(plain_stack(WM_COMBO)).type, GDK_WINDOW_TYPE_HINT_COMBO);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(plain_stack(WM_TOOLTIP)).type, GDK_WINDOW_TYPE_HINT_TOOLTIP);
+	EXPECT_TRUE(OXTLinuxGetWindowStyle(plain_stack(WM_TOOLTIP)).is_unmanaged);
 }
 
 TEST(LinuxWindowStyle, SmallAndOfOneSize)
 {
 	// One that is too narrow for them has no button to minimize it
-	MCWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
+	OXTWindowTraits t_traits = plain_stack(WM_TOP_LEVEL);
 	t_traits.width = DECORATION_MINIMIZE_WIDTH;
-	EXPECT_EQ(MCLinuxGetWindowStyle(t_traits).decorations & GDK_DECOR_MINIMIZE, 0);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(t_traits).decorations & GDK_DECOR_MINIMIZE, 0);
 	t_traits.width++;
-	EXPECT_NE(MCLinuxGetWindowStyle(t_traits).decorations & GDK_DECOR_MINIMIZE, 0);
+	EXPECT_NE(OXTLinuxGetWindowStyle(t_traits).decorations & GDK_DECOR_MINIMIZE, 0);
 
 	t_traits.is_resizable = false;
-	EXPECT_EQ(MCLinuxGetWindowStyle(t_traits).decorations, GDK_DECOR_TITLE | GDK_DECOR_BORDER | GDK_DECOR_MENU | GDK_DECOR_MINIMIZE);
-	EXPECT_EQ(MCLinuxGetWindowStyle(t_traits).functions, GDK_FUNC_MOVE | GDK_FUNC_MINIMIZE | GDK_FUNC_CLOSE);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(t_traits).decorations, GDK_DECOR_TITLE | GDK_DECOR_BORDER | GDK_DECOR_MENU | GDK_DECOR_MINIMIZE);
+	EXPECT_EQ(OXTLinuxGetWindowStyle(t_traits).functions, GDK_FUNC_MOVE | GDK_FUNC_MINIMIZE | GDK_FUNC_CLOSE);
 }
 
 TEST(LinuxWindowStyle, Decorations)
 {
-	MCLinuxWindowStyle t_style = MCLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_CLOSE));
+	OXTLinuxWindowStyle t_style = OXTLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_CLOSE));
 	EXPECT_EQ(t_style.decorations, GDK_DECOR_RESIZEH | GDK_DECOR_TITLE | GDK_DECOR_BORDER);
 	EXPECT_EQ(t_style.functions, GDK_FUNC_RESIZE | GDK_FUNC_CLOSE | GDK_FUNC_MOVE);
 
-	t_style = MCLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_MENU | WD_MINIMIZE | WD_MAXIMIZE));
+	t_style = OXTLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_TITLE | WD_MENU | WD_MINIMIZE | WD_MAXIMIZE));
 	EXPECT_EQ(t_style.decorations, GDK_DECOR_RESIZEH | GDK_DECOR_TITLE | GDK_DECOR_BORDER | GDK_DECOR_MENU | GDK_DECOR_MINIMIZE | GDK_DECOR_MAXIMIZE);
 	EXPECT_EQ(t_style.functions, GDK_FUNC_RESIZE | GDK_FUNC_MINIMIZE | GDK_FUNC_MAXIMIZE | GDK_FUNC_MOVE);
 
 	// None at all: a person can't do anything with it
-	t_style = MCLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, 0));
+	t_style = OXTLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, 0));
 	EXPECT_EQ(t_style.decorations, 0);
 	EXPECT_EQ(t_style.functions, 0);
 
 	// One with a shape has nothing around it, and can be moved
-	t_style = MCLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_SHAPE));
+	t_style = OXTLinuxGetWindowStyle(decorated_stack(WM_TOP_LEVEL, WD_SHAPE));
 	EXPECT_EQ(t_style.decorations, 0);
 	EXPECT_EQ(t_style.functions, GDK_FUNC_MOVE);
 }
@@ -407,8 +407,8 @@ protected:
 	// Nothing has come for some time. Whether the stack is to have what the window has
 	bool believe() { return requests.believe(has, now); }
 
-	MCLinuxWindowRequests requests;
-	MCRectangle has = rect_of(200, 150, 300, 200);
+	OXTLinuxWindowRequests requests;
+	OXTRectangle has = rect_of(200, 150, 300, 200);
 	std::string again;
 	real8 now = 1000;
 };

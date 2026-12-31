@@ -14,175 +14,179 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
-static bool is_not_among_the_elements_of(void *context, MCArrayRef p_target, MCNameRef p_key, MCValueRef p_value)
+static bool is_not_among_the_elements_of(void *context, OXTArrayRef p_target, OXTNameRef p_key, OXTValueRef p_value)
 {
-    MCValueRef t_needle = (MCValueRef)context;
-    return !MCValueIsEqualTo(t_needle, p_value);
+    OXTValueRef t_needle = (OXTValueRef)context;
+    return !OXTValueIsEqualTo(t_needle, p_value);
 }
 
-static bool list_array_keys(void *context, MCArrayRef p_target, MCNameRef p_key, MCValueRef p_value)
+static bool list_array_keys(void *context, OXTArrayRef p_target, OXTNameRef p_key, OXTValueRef p_value)
 {
-    MCProperListRef t_list = (MCProperListRef)context;
-    return MCProperListPushElementOntoBack(t_list, MCNameGetString(p_key));
+    OXTProperListRef t_list = (OXTProperListRef)context;
+    return OXTProperListPushElementOntoBack(t_list, OXTNameGetString(p_key));
 }
 
-static bool list_array_elements(void *context, MCArrayRef p_target, MCNameRef p_key, MCValueRef p_value)
+static bool list_array_elements(void *context, OXTArrayRef p_target, OXTNameRef p_key, OXTValueRef p_value)
 {
-    MCProperListRef t_list = (MCProperListRef)context;
-    return MCProperListPushElementOntoBack(t_list, p_value);
+    OXTProperListRef t_list = (OXTProperListRef)context;
+    return OXTProperListPushElementOntoBack(t_list, p_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalKeysOf(MCArrayRef p_target, MCProperListRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalKeysOf(OXTArrayRef p_target, OXTProperListRef& r_output)
 {
-    MCProperListRef t_list;
-    if (MCProperListCreateMutable(t_list) &&
-        MCArrayApply(p_target, list_array_keys, t_list) &&
-        MCProperListCopyAndRelease(t_list, r_output))
+    OXTProperListRef t_list;
+    if (OXTProperListCreateMutable(t_list) &&
+        OXTArrayApply(p_target, list_array_keys, t_list) &&
+        OXTProperListCopyAndRelease(t_list, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalElementsOf(MCArrayRef p_target, MCProperListRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalElementsOf(OXTArrayRef p_target, OXTProperListRef& r_output)
 {
-    MCProperListRef t_list;
-    if (MCProperListCreateMutable(t_list) &&
-        MCArrayApply(p_target, list_array_elements, t_list) &&
-        MCProperListCopyAndRelease(t_list, r_output))
+    OXTProperListRef t_list;
+    if (OXTProperListCreateMutable(t_list) &&
+        OXTArrayApply(p_target, list_array_elements, t_list) &&
+        OXTProperListCopyAndRelease(t_list, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalNumberOfElementsIn(MCArrayRef p_target, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalNumberOfElementsIn(OXTArrayRef p_target, uindex_t& r_output)
 {
-    r_output = MCArrayGetCount(p_target);
+    r_output = OXTArrayGetCount(p_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalIsAmongTheElementsOf(MCValueRef p_needle, bool p_is_not, MCArrayRef p_target, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalIsAmongTheElementsOf(OXTValueRef p_needle, bool p_is_not, OXTArrayRef p_target, bool& r_output)
 {
-    MCValueRef t_value;
-    t_value = p_needle != nil ? p_needle : kMCNull;
-    r_output = !MCArrayApply(p_target, is_not_among_the_elements_of, t_value);
+    OXTValueRef t_value;
+    t_value = p_needle != nil ? p_needle : kOXTNull;
+    r_output = !OXTArrayApply(p_target, is_not_among_the_elements_of, t_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalIsAmongTheKeysOfCaseless(MCStringRef p_needle, bool p_is_not, MCArrayRef p_target, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalIsAmongTheKeysOfCaseless(OXTStringRef p_needle, bool p_is_not, OXTArrayRef p_target, bool& r_output)
 {
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(p_needle, &t_key))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(p_needle, &t_key))
         return;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = nil;
     
-    r_output = MCArrayFetchValue(p_target, false, *t_key, t_value);
+    r_output = OXTArrayFetchValue(p_target, false, *t_key, t_value);
     
     if (p_is_not)
         r_output = !r_output;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayFetchElementOfCaseless(MCArrayRef p_target, MCStringRef p_key, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayFetchElementOfCaseless(OXTArrayRef p_target, OXTStringRef p_key, OXTValueRef& r_output)
 {
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(p_key, &t_key))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(p_key, &t_key))
         return;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = nil;
-    if (!MCArrayFetchValue(p_target, false, *t_key, t_value))
+    if (!OXTArrayFetchValue(p_target, false, *t_key, t_value))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("array key does not exist"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("array key does not exist"), nil);
         return;
     }
     
-    r_output = MCValueRetain(t_value);
+    r_output = OXTValueRetain(t_value);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayStoreElementOfCaseless(MCValueRef p_value, MCArrayRef& x_target, MCStringRef p_key)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayStoreElementOfCaseless(OXTValueRef p_value, OXTArrayRef& x_target, OXTStringRef p_key)
 {
-    MCAutoArrayRef t_array;
-    MCArrayMutableCopy(x_target, &t_array);
+    OXTAutoArrayRef t_array;
+    OXTArrayMutableCopy(x_target, &t_array);
     
-    MCValueRef t_value;
-    t_value = p_value != nil ? p_value : kMCNull;
+    OXTValueRef t_value;
+    t_value = p_value != nil ? p_value : kOXTNull;
     
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(p_key, &t_key) ||
-        !MCArrayStoreValue(*t_array, false, *t_key, t_value))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(p_key, &t_key) ||
+        !OXTArrayStoreValue(*t_array, false, *t_key, t_value))
         return;
     
-    MCAutoArrayRef t_new_array;
-    if (!MCArrayCopy(*t_array, &t_new_array))
+    OXTAutoArrayRef t_new_array;
+    if (!OXTArrayCopy(*t_array, &t_new_array))
         return;
     
-    MCValueAssign(x_target, *t_new_array);
+    OXTValueAssign(x_target, *t_new_array);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayDeleteElementOfCaseless(MCArrayRef& x_target, MCStringRef p_key)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayDeleteElementOfCaseless(OXTArrayRef& x_target, OXTStringRef p_key)
 {
-    MCAutoArrayRef t_array;
-    MCArrayMutableCopy(x_target, &t_array);
+    OXTAutoArrayRef t_array;
+    OXTArrayMutableCopy(x_target, &t_array);
     
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(p_key, &t_key) ||
-        !MCArrayRemoveValue(*t_array, false, *t_key))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(p_key, &t_key) ||
+        !OXTArrayRemoveValue(*t_array, false, *t_key))
         return;
     
-    MCAutoArrayRef t_new_array;
-    if (!MCArrayCopy(*t_array, &t_new_array))
+    OXTAutoArrayRef t_new_array;
+    if (!OXTArrayCopy(*t_array, &t_new_array))
         return;
     
-    MCValueAssign(x_target, *t_new_array);
+    OXTValueAssign(x_target, *t_new_array);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArrayEvalEmpty(MCArrayRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArrayEvalEmpty(OXTArrayRef& r_output)
 {
-    r_output = MCValueRetain(kMCEmptyArray);
+    r_output = OXTValueRetain(kOXTEmptyArray);
 }
 
-extern "C" bool MC_DLLEXPORT_DEF MCArrayRepeatForEachElement(void*& x_iterator, MCValueRef& r_iterand, MCArrayRef p_array)
+extern "C" bool OXT_DLLEXPORT_DEF OXTArrayRepeatForEachElement(void*& x_iterator, OXTValueRef& r_iterand, OXTArrayRef p_array)
 {
-    MCValueRef t_value;
+    OXTValueRef t_value;
     // If this is a numerical array, do it in order
-/*    if (MCArrayIsSequence(p_array))
+/*    if (OXTArrayIsSequence(p_array))
     {
         uindex_t t_offset;
         t_offset = (uindex_t)x_iterator;
         
-        if (t_offset == MCArrayGetCount(p_array))
+        if (t_offset == OXTArrayGetCount(p_array))
             return false;
         
-        if (!MCArrayFetchValueAtIndex(p_array, t_offset, t_value))
+        if (!OXTArrayFetchValueAtIndex(p_array, t_offset, t_value))
             return false;
     }
     else */
     {
-        MCNameRef t_key;
+        OXTNameRef t_key;
         
         uintptr_t t_ptr;
         t_ptr = (uintptr_t)x_iterator;
         
-        if (!MCArrayIterate(p_array, t_ptr, t_key, t_value))
+        if (!OXTArrayIterate(p_array, t_ptr, t_key, t_value))
             return false;
         
         x_iterator = (void *)(t_ptr);
     }
     
-    r_iterand = MCValueRetain(t_value);
+    r_iterand = OXTValueRetain(t_value);
     return true;
 }
 
-extern "C" bool MC_DLLEXPORT_DEF MCArrayRepeatForEachKey(void*& x_iterator, MCStringRef& r_iterand, MCArrayRef p_array)
+extern "C" bool OXT_DLLEXPORT_DEF OXTArrayRepeatForEachKey(void*& x_iterator, OXTStringRef& r_iterand, OXTArrayRef p_array)
 {
-    MCNameRef t_key;
-    MCValueRef t_value;
+    OXTNameRef t_key;
+    OXTValueRef t_value;
     
     uintptr_t t_offset;
     t_offset = (uintptr_t)x_iterator;
     
-    if (!MCArrayIterate(p_array, t_offset, t_key, t_value))
+    if (!OXTArrayIterate(p_array, t_offset, t_key, t_value))
         return false;
     
-    r_iterand = MCValueRetain(MCNameGetString(t_key));
+    r_iterand = OXTValueRetain(OXTNameGetString(t_key));
     
     x_iterator = (void *)(t_offset);
     

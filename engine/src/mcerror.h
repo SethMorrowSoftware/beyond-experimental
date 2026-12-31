@@ -20,58 +20,58 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCError class declarations
+// OXTError class declarations
 //
 #ifndef	ERROR_H
 #define	ERROR_H
 
 #include "objecthandle.h"
 
-class MCScriptPoint;
+class OXTScriptPoint;
 
-class MCErrorKeyCapture;
-class MCError
+class OXTErrorKeyCapture;
+class OXTError
 {
-	friend class MCErrorKeyCapture;
-	MCAutoStringRef buffer;
+	friend class OXTErrorKeyCapture;
+	OXTAutoStringRef buffer;
 	uint2 errorline;
 	uint2 errorpos;
 	// OXT-Beyond: the object that has the script which errorline is in, once it
 	// is known
-	MCObjectHandle errorowner;
+	OXTObjectHandle errorowner;
 	uint2 depth;
 	Boolean thrown;
 public:
-	MCError()
+	OXTError()
 	{
-		/* UNCHECKED */ MCStringCreateMutable(0, &buffer);
+		/* UNCHECKED */ OXTStringCreateMutable(0, &buffer);
 		errorline = errorpos = 0;
 		depth = 0;
 		thrown = False;
 	}
-	void add(uint2 id, MCScriptPoint &);
+	void add(uint2 id, OXTScriptPoint &);
 	void add(uint2 id, uint2 line, uint2 pos);
 	void add(uint2 id, uint2 line, uint2 pos, uint32_t);
-	// void add(uint2 id, uint2 line, uint2 pos, const MCString &);
+	// void add(uint2 id, uint2 line, uint2 pos, const OXTString &);
 	void add(uint2 id, uint2 line, uint2 pos, const char *);
-	void add(uint2 id, uint2 line, uint2 pos, MCValueRef);
-	void append(MCError& string);
+	void add(uint2 id, uint2 line, uint2 pos, OXTValueRef);
+	void append(OXTError& string);
 	// OXT-Beyond: makes this error the same as p_other, its location and
-	// whether it was thrown included (MCNewSyntaxRetry)
-	void copyfrom(MCError& p_other);
-	void copystringref(MCStringRef s, Boolean t);
-	bool copyasstringref(MCStringRef &r_string);
+	// whether it was thrown included (OXTNewSyntaxRetry)
+	void copyfrom(OXTError& p_other);
+	void copystringref(OXTStringRef s, Boolean t);
+	bool copyasstringref(OXTStringRef &r_string);
 	bool isthrown(void) const {return thrown;}
 	void clear();
 	Boolean isempty()
 	{
-		return MCStringIsEmpty(*buffer);
+		return OXTStringIsEmpty(*buffer);
 	}
 	// OXT-Beyond: whether this error is as clear() leaves it, its location
-	// and whether it was thrown included (MCNewSyntaxRetry)
+	// and whether it was thrown included (OXTNewSyntaxRetry)
 	bool isclear()
 	{
-		return MCStringIsEmpty(*buffer) && errorline == 0 && errorpos == 0 &&
+		return OXTStringIsEmpty(*buffer) && errorline == 0 && errorpos == 0 &&
 			depth == 0 && !thrown;
 	}
 	void geterrorloc(uint2 &line, uint2 &pos);
@@ -83,46 +83,46 @@ public:
 	}
 	// OXT-Beyond: a handler in the script of p_owner has ended with this error.
 	// The first that does is the one where it went wrong
-	void adderrorowner(const MCObjectHandle &p_owner);
+	void adderrorowner(const OXTObjectHandle &p_owner);
 	// nil if that is not known, or if it is no more
-	MCObject *geterrorowner(void)
+	OXTObject *geterrorowner(void)
 	{
 		return errorowner.IsValid() ? errorowner.Get() : nil;
 	}
 
 	// OXT-Beyond: adds p_other's lines after this one's, and takes its
-	// location when this one has none yet (MCErrorKeyCapture)
-	void appendchain(MCError& p_other);
+	// location when this one has none yet (OXTErrorKeyCapture)
+	void appendchain(OXTError& p_other);
 
 private:
-	void doadd(uint2 id, uint2 line, uint2 pos, MCStringRef token);
+	void doadd(uint2 id, uint2 line, uint2 pos, OXTStringRef token);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The engine has two of these lists (docs/development/script-pipeline.md): why the
 // script that runs has failed
-extern MCError *MCeerror;
+extern OXTError *OXTeerror;
 // and why a script does not compile
-extern MCError *MCperror;
+extern OXTError *OXTperror;
 
-// The object whose script has the error of MCeerror, as far as the way of the message
+// The object whose script has the error of OXTeerror, as far as the way of the message
 // tells: the first one that was left because of it. errorDialog is sent to it
 // (nil if that is not known, or if it is no more)
-MCObject *MCErrorsGetObject(void);
-void MCErrorsSetObject(const MCObjectHandle &p_object);
+OXTObject *OXTErrorsGetObject(void);
+void OXTErrorsSetObject(const OXTObjectHandle &p_object);
 
 // While there is one of these nothing is added to the lists: something is only tried, and
 // all that matters is whether it fails.
-class MCErrorsLocked
+class OXTErrorsLocked
 {
 public:
-	MCErrorsLocked(void)
+	OXTErrorsLocked(void)
 	{
 		s_count++;
 	}
 
-	~MCErrorsLocked(void)
+	~OXTErrorsLocked(void)
 	{
 		s_count--;
 	}
@@ -138,13 +138,13 @@ public:
 		return s_count;
 	}
 
-	// While a script waits, others run that know nothing of its locks (MCU_saveprops)
+	// While a script waits, others run that know nothing of its locks (OXTU_saveprops)
 	static void SetCount(int p_count)
 	{
 		s_count = p_count;
 	}
 
-	// From now on until no script runs any more (MCU_resetprops): the debugger has shown
+	// From now on until no script runs any more (OXTU_resetprops): the debugger has shown
 	// the error, and the handlers that it ends have no more to say
 	static void StayLocked(void)
 	{
@@ -152,47 +152,47 @@ public:
 	}
 
 private:
-	MCErrorsLocked(const MCErrorsLocked&);
-	MCErrorsLocked& operator=(const MCErrorsLocked&);
+	OXTErrorsLocked(const OXTErrorsLocked&);
+	OXTErrorsLocked& operator=(const OXTErrorsLocked&);
 
 	static int s_count;
 };
 
 // Both lists are there, and empty, from one of these to the other
-bool MCErrorsInitialize(void);
-void MCErrorsFinalize(void);
+bool OXTErrorsInitialize(void);
+void OXTErrorsFinalize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // "lock error dialogs" and the lockErrorDialogs of a script. While they are locked the
 // debugger does not stop at an error. It ends when no script runs any more
-// (MCU_resetprops).
-bool MCErrorDialogsAreLocked(void);
-void MCErrorDialogsSetLocked(bool p_locked);
+// (OXTU_resetprops).
+bool OXTErrorDialogsAreLocked(void);
+void OXTErrorDialogsSetLocked(bool p_locked);
 
 // The object whose script has locked them, or has set the lockErrorDialogs: it gets
 // errorDialog in place of the one with the error. nil if there is none, or no more
-MCObject *MCErrorDialogsGetReceiver(void);
-void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object);
+OXTObject *OXTErrorDialogsGetReceiver(void);
+void OXTErrorDialogsSetReceiver(const OXTObjectHandle &p_object);
 
 // While there is one of these, they are locked. Then it is as it was before
-class MCErrorDialogsLocked
+class OXTErrorDialogsLocked
 {
 public:
-	MCErrorDialogsLocked(void)
-		: m_before(MCErrorDialogsAreLocked())
+	OXTErrorDialogsLocked(void)
+		: m_before(OXTErrorDialogsAreLocked())
 	{
-		MCErrorDialogsSetLocked(true);
+		OXTErrorDialogsSetLocked(true);
 	}
 
-	~MCErrorDialogsLocked(void)
+	~OXTErrorDialogsLocked(void)
 	{
-		MCErrorDialogsSetLocked(m_before);
+		OXTErrorDialogsSetLocked(m_before);
 	}
 
 private:
-	MCErrorDialogsLocked(const MCErrorDialogsLocked&);
-	MCErrorDialogsLocked& operator=(const MCErrorDialogsLocked&);
+	OXTErrorDialogsLocked(const OXTErrorDialogsLocked&);
+	OXTErrorDialogsLocked& operator=(const OXTErrorDialogsLocked&);
 
 	bool m_before;
 };
@@ -206,42 +206,42 @@ private:
 // an error, that error used to be empty. While one of these is live, the
 // lines a key's evaluation adds at the sort's own lock level are kept
 // aside instead of dropped; Finish adds the FIRST failing key's lines to
-// MCeerror, only when the sort ends in an error. Errors locked deeper
+// OXTeerror, only when the sort ends in an error. Errors locked deeper
 // inside a key (a "there is a", a nested lock) are dropped as before, and
 // a sort inside a key's function has its own capture.
-class MCExecContext;
-class MCErrorKeyCapture
+class OXTExecContext;
+class OXTErrorKeyCapture
 {
 public:
-	MCErrorKeyCapture();
-	~MCErrorKeyCapture();
-	// Before each key, with the sort's MCErrorsLocked not yet taken
+	OXTErrorKeyCapture();
+	~OXTErrorKeyCapture();
+	// Before each key, with the sort's OXTErrorsLocked not yet taken
 	void Begin(void);
 	// After each key: whether it evaluated
 	void End(bool p_success);
 	// After the last key, before the sort's statement reports its error
-	void Finish(MCExecContext& ctxt);
+	void Finish(OXTExecContext& ctxt);
 
-	// MCError::add: whether a line added while errors are locked is kept
-	static bool Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token);
-	// MCError::adderrorowner: the same for the owner of a key's function
-	static bool CaptureOwner(MCError *p_error, const MCObjectHandle &p_owner);
-	// MCKeywordsExecTry: Mark, as a try starts, copies what a capture at
+	// OXTError::add: whether a line added while errors are locked is kept
+	static bool Capture(OXTError *p_error, uint2 id, uint2 line, uint2 pos, OXTStringRef p_token);
+	// OXTError::adderrorowner: the same for the owner of a key's function
+	static bool CaptureOwner(OXTError *p_error, const OXTObjectHandle &p_owner);
+	// OXTKeywordsExecTry: Mark, as a try starts, copies what a capture at
 	// the current lock level holds (nil when there is none, so a try
 	// outside a sort's key allocates nothing); Caught, when
 	// that try catches, puts it back, so only what the try itself caught
 	// is dropped and a failure still pending around it is kept
-	static MCError *Mark(void);
-	static void Caught(MCError *p_mark);
+	static OXTError *Mark(void);
+	static void Caught(OXTError *p_mark);
 
 private:
-	MCError m_current;
-	MCError m_first;
+	OXTError m_current;
+	OXTError m_first;
 	bool m_have_first;
 	bool m_live;
 	int m_level;
-	MCErrorKeyCapture *m_previous;
-	static MCErrorKeyCapture *s_current;
+	OXTErrorKeyCapture *m_previous;
+	static OXTErrorKeyCapture *s_current;
 };
 #endif
 

@@ -36,11 +36,11 @@ static std::string seen(const std::string& p_text, uint8_t p_base_level)
 	for (char t_char : p_text)
 		t_chars.push_back(t_char >= 'A' && t_char <= 'Z' ? unichar_t(0x05D0 + (t_char - 'A')) : unichar_t(t_char));
 
-	MCAutoStringRef t_string;
-	EXPECT_TRUE(MCStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
+	OXTAutoStringRef t_string;
+	EXPECT_TRUE(OXTStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
 
-	MCAutoArray<MCBidiRun> t_runs;
-	EXPECT_TRUE(MCBidiGetVisualRuns(*t_string, p_base_level, t_runs.PtrRef(), t_runs.SizeRef()));
+	OXTAutoArray<OXTBidiRun> t_runs;
+	EXPECT_TRUE(OXTBidiGetVisualRuns(*t_string, p_base_level, t_runs.PtrRef(), t_runs.SizeRef()));
 
 	std::string t_seen;
 	for (uindex_t i = 0; i < t_runs.Size(); i++)
@@ -82,8 +82,8 @@ TEST(bidi, visual_runs_are_in_the_order_of_icu)
 	static const unichar_t kChars[] = {
 		'a', 'b', ' ', '1', '2', '.', '(', ')', '-',
 		0x05D0, 0x05D1, 0x0627, 0x0628, 0x0661, 0x0662,
-		kMCBidiLRE, kMCBidiRLE, kMCBidiLRO, kMCBidiRLO, kMCBidiPDF,
-		kMCBidiLRI, kMCBidiRLI, kMCBidiFSI, kMCBidiPDI, kMCBidiLRM, kMCBidiRLM,
+		kOXTBidiLRE, kOXTBidiRLE, kOXTBidiLRO, kOXTBidiRLO, kOXTBidiPDF,
+		kOXTBidiLRI, kOXTBidiRLI, kOXTBidiFSI, kOXTBidiPDI, kOXTBidiLRM, kOXTBidiRLM,
 	};
 
 	std::minstd_rand t_random(1);
@@ -93,19 +93,19 @@ TEST(bidi, visual_runs_are_in_the_order_of_icu)
 		for (unichar_t& t_char : t_chars)
 			t_char = kChars[t_random() % (sizeof(kChars) / sizeof(kChars[0]))];
 
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
 
 		uint8_t t_base = uint8_t(t_try & 1);
-		MCAutoArray<uint8_t> t_levels;
-		ASSERT_TRUE(MCBidiResolveTextDirection(*t_string, t_base, t_levels.PtrRef(), t_levels.SizeRef()));
+		OXTAutoArray<uint8_t> t_levels;
+		ASSERT_TRUE(OXTBidiResolveTextDirection(*t_string, t_base, t_levels.PtrRef(), t_levels.SizeRef()));
 		ASSERT_EQ(t_levels.Size(), t_chars.size());
 
 		std::vector<int32_t> t_theirs(t_chars.size());
 		ubidi_reorderVisual(t_levels.Ptr(), int32_t(t_chars.size()), t_theirs.data());
 
-		MCAutoArray<MCBidiRun> t_runs;
-		ASSERT_TRUE(MCBidiGetVisualRuns(*t_string, t_base, t_runs.PtrRef(), t_runs.SizeRef()));
+		OXTAutoArray<OXTBidiRun> t_runs;
+		ASSERT_TRUE(OXTBidiGetVisualRuns(*t_string, t_base, t_runs.PtrRef(), t_runs.SizeRef()));
 		std::vector<int32_t> t_ours;
 		for (uindex_t i = 0; i < t_runs.Size(); i++)
 			for (uindex_t j = 0; j < t_runs[i].range.length; j++)
@@ -119,7 +119,7 @@ TEST(bidi, visual_runs_are_in_the_order_of_icu)
 static codepoint_t joining(const std::vector<unichar_t>& p_chars)
 {
 	codepoint_t t_letter = 0;
-	return MCUnicodeFindJoiningLetter(p_chars.data(), uindex_t(p_chars.size()), t_letter) ? t_letter : 0;
+	return OXTUnicodeFindJoiningLetter(p_chars.data(), uindex_t(p_chars.size()), t_letter) ? t_letter : 0;
 }
 
 TEST(bidi, joining_letters)

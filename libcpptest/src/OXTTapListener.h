@@ -14,18 +14,22 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TAP_LISTENER__
-#define __MC_TAP_LISTENER__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_TAP_LISTENER__
+#define __OXT_TAP_LISTENER__
 
 #include <fstream>
 #include "gtest/gtest.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCTapListener : public ::testing::TestEventListener {
+class OXTTapListener : public ::testing::TestEventListener {
 public:
-	MCTapListener(const char* log_file);
-	virtual ~MCTapListener();
+	OXTTapListener(const char* log_file);
+	virtual ~OXTTapListener();
 
 	// Fired before any test activity starts.
 	virtual void OnTestProgramStart(const ::testing::UnitTest& unit_test);

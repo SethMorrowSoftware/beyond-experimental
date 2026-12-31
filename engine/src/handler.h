@@ -19,41 +19,41 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026), Mark Wieder (2026) and Emily-Elizabeth Howard (2026);
    its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_HANDLER__
-#define	__MC_HANDLER__
+#ifndef __OXT_HANDLER__
+#define	__OXT_HANDLER__
 
-struct MCExecValue;
+struct OXTExecValue;
 
 // A single variable definition. If 'init' is nil then it means the var should
 // be created as a uql.
-struct MCHandlerVarInfo
+struct OXTHandlerVarInfo
 {
-	MCNameRef name;
-	MCValueRef init;
+	OXTNameRef name;
+	OXTValueRef init;
 };
 
-struct MCHandlerParamInfo
+struct OXTHandlerParamInfo
 {
-	MCNameRef name;
+	OXTNameRef name;
 	bool is_reference : 1;
 };
 
-struct MCHandlerConstantInfo
+struct OXTHandlerConstantInfo
 {
-	MCNameRef name;
-	MCValueRef value;
+	OXTNameRef name;
+	OXTValueRef value;
 };
 
-class MCHandler
+class OXTHandler
 {
-	MCHandlerlist *hlist;
-	MCStatement *statements;
-	MCVariable **vars;
-	MCVariable **globals;
-	MCContainer **params;
-	MCHandlerVarInfo *vinfo;
-	MCHandlerParamInfo *pinfo;
-	MCHandlerConstantInfo *cinfo;
+	OXTHandlerlist *hlist;
+	OXTStatement *statements;
+	OXTVariable **vars;
+	OXTVariable **globals;
+	OXTContainer **params;
+	OXTHandlerVarInfo *vinfo;
+	OXTHandlerParamInfo *pinfo;
+	OXTHandlerConstantInfo *cinfo;
 	uindex_t nglobals;
 	uindex_t npassedparams;
 	uindex_t nparams;
@@ -66,7 +66,7 @@ class MCHandler
 	// MW-2011-06-22: [[ SERVER ]] This is the index of the file that this
 	//   handler came from, it was loaded in server-script mode.
 	uint2 fileindex;
-	MCNameRef name;
+	OXTNameRef name;
 	Boolean prop;
 	Boolean array;
 	Boolean is_private;
@@ -74,61 +74,61 @@ class MCHandler
 	
 	// MW-2013-11-08: [[ RefactorIt ]] The 'it' variable is now always defined
 	//   and this varref is used by things that want to set it.
-	MCVarref *m_it;
+	OXTVarref *m_it;
 	
 	static Boolean gotpass;
 public:
-	MCHandler(uint1 htype, bool p_is_private = false);
-	~MCHandler();
+	OXTHandler(uint1 htype, bool p_is_private = false);
+	~OXTHandler();
 
-	MCNameRef getname(void)
+	OXTNameRef getname(void)
 	{
 		return name;
 	}
 	
-	bool hasname(MCNameRef other_name)
+	bool hasname(OXTNameRef other_name)
 	{
-		return MCNameIsEqualToCaseless(name, other_name);
+		return OXTNameIsEqualToCaseless(name, other_name);
 	}
 
-	Parse_stat parse(MCScriptPoint &sp, Boolean isprop);
-    Exec_stat exec(MCExecContext &, MCParameter *);
+	Parse_stat parse(OXTScriptPoint &sp, Boolean isprop);
+    Exec_stat exec(OXTExecContext &, OXTParameter *);
 	
     // OXT-Beyond: defined here, so that it costs no call: the fast paths of
-    // the compile step (variable.h, MCfastpaths) reach a local of the
+    // the compile step (variable.h, OXTfastpaths) reach a local of the
     // handler's current call through it every time a statement runs.
-    MCVariable *getvar(uindex_t index, Boolean isparam)
+    OXTVariable *getvar(uindex_t index, Boolean isparam)
     {
         return isparam ? nullptr : vars[index];
     }
-    MCContainer *getcontainer(uindex_t index, Boolean isparam);
+    OXTContainer *getcontainer(uindex_t index, Boolean isparam);
     
 	integer_t getnparams(void);
-    MCValueRef getparam(uindex_t p_index);
-	Parse_stat findvar(MCNameRef name, MCVarref **);
-	Parse_stat newvar(MCNameRef name, MCValueRef init, MCVarref **);
-	Parse_stat findconstant(MCNameRef name, MCExpression **);
-	Parse_stat newconstant(MCNameRef name, MCValueRef value);
-	void newglobal(MCNameRef name);
+    OXTValueRef getparam(uindex_t p_index);
+	Parse_stat findvar(OXTNameRef name, OXTVarref **);
+	Parse_stat newvar(OXTNameRef name, OXTValueRef init, OXTVarref **);
+	Parse_stat findconstant(OXTNameRef name, OXTExpression **);
+	Parse_stat newconstant(OXTNameRef name, OXTValueRef value);
+	void newglobal(OXTNameRef name);
 	// OXT-Beyond: the counts of the variables, constants and globals the
 	// handler declares, and taking back those declared since they were
-	// got, with their variables while the handler runs (MCNewSyntaxRetry)
+	// got, with their variables while the handler runs (OXTNewSyntaxRetry)
 	void getdeclarations(uindex_t r_counts[3]);
 	void undeclare(const uindex_t p_counts[3]);
-	bool getparamnames(MCListRef& r_list);
-	bool getparamnames_as_properlist(MCProperListRef& r_list);
-	bool getvariablenames(MCListRef& r_list);
-    bool getvariablenames_as_properlist(MCProperListRef& r_list);
-    bool getglobalnames(MCListRef& r_list);
-    bool getglobalnames_as_properlist(MCProperListRef& r_list);
-    bool getvarnames(bool p_all, MCListRef& r_list);
-    bool getconstantnames_as_properlist(MCProperListRef& r_list);
-    //Exec_stat eval(MCExecPoint &);
+	bool getparamnames(OXTListRef& r_list);
+	bool getparamnames_as_properlist(OXTProperListRef& r_list);
+	bool getvariablenames(OXTListRef& r_list);
+    bool getvariablenames_as_properlist(OXTProperListRef& r_list);
+    bool getglobalnames(OXTListRef& r_list);
+    bool getglobalnames_as_properlist(OXTProperListRef& r_list);
+    bool getvarnames(bool p_all, OXTListRef& r_list);
+    bool getconstantnames_as_properlist(OXTProperListRef& r_list);
+    //Exec_stat eval(OXTExecPoint &);
     uint4 linecount();
 
 	// Used by the externals API, this method returns the current incarnation of
 	// the 'it' variable in this handler - if any.
-	MCVarref *getit(void);
+	OXTVarref *getit(void);
 
 	void clearpass()
 	{
@@ -163,19 +163,19 @@ public:
 		return is_private == True;
 	}
 
-	void getvarlist(MCVariable**& r_vars, uint32_t& r_var_count)
+	void getvarlist(OXTVariable**& r_vars, uint32_t& r_var_count)
 	{
 		r_vars = vars;
 		r_var_count = nvnames;
 	}
 	
-	void getgloballist(MCVariable**& r_vars, uint32_t& r_var_count)
+	void getgloballist(OXTVariable**& r_vars, uint32_t& r_var_count)
 	{
 		r_vars = globals;
 		r_var_count = nglobals;
 	}
 	
-	void sethlist(MCHandlerlist *p_list)
+	void sethlist(OXTHandlerlist *p_list)
 	{
 		hlist = p_list;
 	}
@@ -186,12 +186,12 @@ public:
 		return nglobals;
 	}
 
-	MCVariable *getglobal(uindex_t p_index) const
+	OXTVariable *getglobal(uindex_t p_index) const
 	{
 		return globals[p_index];
 	}
 
 private:
-	Parse_stat newparam(MCScriptPoint& sp);
+	Parse_stat newparam(OXTScriptPoint& sp);
 };
 #endif

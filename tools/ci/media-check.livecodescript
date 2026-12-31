@@ -152,7 +152,7 @@ command checkWidget pUrl
    -- has loaded. Until 0.2.8-dp.2 the handlers came only with a message
    -- the browser sent when the page started to load, which CEF 156 could
    -- deliver after the page's script had run, or to the page before it
-   -- (MCCefRenderApp::OnContextCreated, libbrowser_cefprocess.cpp)
+   -- (OXTCefRenderApp::OnContextCreated, libbrowser_cefprocess.cpp)
    if the platform is "Win32" or $OXT_BROWSER_BACKEND is "cef" then
       put empty into sEvents
       set the url of widget "Browser" of stack "MediaCheck" to pUrl & "?again"
@@ -306,7 +306,7 @@ end stillWaiting
 
 -- A browser can be closed while its page calls a handler. Up to
 -- 0.2.9-experimental.1 it was deleted on Windows while a thread of CEF's
--- still used it for the call (MCCefBrowserClient's m_owner,
+-- still used it for the call (OXTCefBrowserClient's m_owner,
 -- libbrowser_cef.cpp), and the engine ended with an access violation: with
 -- calls that take as long as these, within a few closings.
 command checkClosedInCall
@@ -466,7 +466,7 @@ end checkDesktopName
 -- the Dictionary's page double (bwmilby on the forum, Ubuntu 26.04). The
 -- helper was given the scale (GDK_SCALE) and GTK 3 then took the
 -- desktop's Xft/DPI, which has the scale in it already
--- (libbrowser_webkitprocess_lnx.cpp, MCUseUnscaledFontDpi). Checked on
+-- (libbrowser_webkitprocess_lnx.cpp, OXTUseUnscaledFontDpi). Checked on
 -- Linux; elsewhere the numbers are only written down.
 command checkWidgetScale
    local tLine, tSize, tWidth, tRatio, tScale

@@ -14,13 +14,13 @@
  You should have received a copy of the GNU General Public License
  along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_LIBBROWSER_CEF_WINDOW_LNX_H__
-#define __MC_LIBBROWSER_CEF_WINDOW_LNX_H__
+#ifndef __OXT_LIBBROWSER_CEF_WINDOW_LNX_H__
+#define __OXT_LIBBROWSER_CEF_WINDOW_LNX_H__
 
 // OXT-Beyond: The window that CEF creates its browser windows in, for the
 // browser widget (libbrowser_cef_lnx.cpp) and revBrowser
 // (revbrowser/src/cefbrowser_lnx.cpp), until each one is moved into its
-// stack's window: by the native layer (MCNativeLayerX11), or by revBrowser.
+// stack's window: by the native layer (OXTNativeLayerX11), or by revBrowser.
 //
 // It cannot be the stack's window. CEF's window takes its colormap from the
 // window around it, and the X server refuses that when the two have different
@@ -40,7 +40,7 @@
 
 #include <X11/Xlib.h>
 
-static inline Window MCCefLinuxGetHolderWindow(Display *p_display)
+static inline Window OXTCefLinuxGetHolderWindow(Display *p_display)
 {
 	static Window s_cef_holder_window = None;
 	

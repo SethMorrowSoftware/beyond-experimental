@@ -84,7 +84,7 @@ settings = {
 
 # The functions that Asyncify leaves alone (names as the C++ demangler
 # writes them, * for any characters). Only code that the engine can never
-# yield inside belongs here: the engine yields only in MCScreenDC::wait
+# yield inside belongs here: the engine yields only in OXTScreenDC::wait
 # (em-async.js), so a library belongs here when nothing it calls back
 # (a draw, a read, a comparison, a log function) runs script or waits. If
 # the engine did yield inside one of these, the stack would be restored
@@ -105,7 +105,7 @@ asyncify_remove = [
     # PCRE2 and the engine's regular expressions (regex.cpp), which set no
     # callouts and no memory functions of their own. Of its static functions,
     # the ones that call through a pointer and the ones that call those
-    'MCR_compile*', 'MCR_exec*', 'MCR_free*', 'MCR_clearcache*',
+    'OXTR_compile*', 'OXTR_exec*', 'OXTR_free*', 'OXTR_clearcache*',
     'pcre2_*', '_pcre2_*', 'match', 'do_callout', 'parse_regex', 'compile_regex',
     'compile_branch', 'compile_optimize_class', 'compile_class_*', 'compile_eclass_nested',
     # libpng, libjpeg and zlib: an image is decoded from data already read
@@ -212,7 +212,7 @@ exported_functions = [
     '_free',
     # runs an LCB handler for the function that stands for it
     # (libfoundation/src/foundation-handler.cpp)
-    '_MCHandlerEmscriptenInvoke',
+    '_OXTHandlerEmscriptenInvoke',
     ]
 
 # Get the build type and the compiler command

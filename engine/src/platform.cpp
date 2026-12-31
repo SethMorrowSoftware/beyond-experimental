@@ -28,14 +28,14 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // The rest of the engine, as what the system shows knows it (platform-host.h)
-static MCPlatformHost *s_platform_host = nil;
+static OXTPlatformHost *s_platform_host = nil;
 
-void MCPlatformSetHost(MCPlatformHost *p_host)
+void OXTPlatformSetHost(OXTPlatformHost *p_host)
 {
 	s_platform_host = p_host;
 }
 
-MCPlatformHost *MCPlatformGetHost(void)
+OXTPlatformHost *OXTPlatformGetHost(void)
 {
 	return s_platform_host;
 }
@@ -44,48 +44,48 @@ MCPlatformHost *MCPlatformGetHost(void)
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
 
-void MCPlatformCallbackSendApplicationStartup(int p_argc, MCStringRef *p_argv, MCStringRef *p_envp, int& r_error_code, MCStringRef & r_error_message)
+void OXTPlatformCallbackSendApplicationStartup(int p_argc, OXTStringRef *p_argv, OXTStringRef *p_envp, int& r_error_code, OXTStringRef & r_error_message)
 {
 	s_platform_host -> ApplicationStartup(p_argc, p_argv, p_envp, r_error_code, r_error_message);
 }
 
-void MCPlatformCallbackSendApplicationShutdown(int& r_exit_code)
+void OXTPlatformCallbackSendApplicationShutdown(int& r_exit_code)
 {
 	s_platform_host -> ApplicationShutdown(r_exit_code);
 }
 
-void MCPlatformCallbackSendApplicationShutdownRequest(bool& r_terminate)
+void OXTPlatformCallbackSendApplicationShutdownRequest(bool& r_terminate)
 {
 	s_platform_host -> ApplicationShutdownRequest(r_terminate);
 }
 
-void MCPlatformCallbackSendApplicationRun(bool& r_continue)
+void OXTPlatformCallbackSendApplicationRun(bool& r_continue)
 {
 	s_platform_host -> ApplicationRun(r_continue);
 }
 
-void MCPlatformCallbackSendApplicationSuspend(void)
+void OXTPlatformCallbackSendApplicationSuspend(void)
 {
-    //MCLog("Application -> Suspend()", 0);
+    //OXTLog("Application -> Suspend()", 0);
 	s_platform_host -> ApplicationSuspend();
 }
 
-void MCPlatformCallbackSendApplicationResume(void)
+void OXTPlatformCallbackSendApplicationResume(void)
 {
-    //MCLog("Application -> Resume()", 0);
+    //OXTLog("Application -> Resume()", 0);
 	s_platform_host -> ApplicationResume();
 }
 
-void MCPlatformCallbackSendApplicationOpenDocument(MCStringRef p_path)
+void OXTPlatformCallbackSendApplicationOpenDocument(OXTStringRef p_path)
 {
 	s_platform_host -> ApplicationOpenDocument(p_path);
 }
 
 //////////
 
-void MCPlatformCallbackSendScreenParametersChanged(void)
+void OXTPlatformCallbackSendScreenParametersChanged(void)
 {
-    //MCLog("Application -> ScreenParametersChanged()", 0);
+    //OXTLog("Application -> ScreenParametersChanged()", 0);
 	s_platform_host -> ScreenParametersChanged();
 }
 
@@ -93,7 +93,7 @@ void MCPlatformCallbackSendScreenParametersChanged(void)
 
 //////////
 
-void MCPlatformCallbackSendSystemAppearanceChanged(void)
+void OXTPlatformCallbackSendSystemAppearanceChanged(void)
 {
 	s_platform_host -> SystemAppearanceChanged();
 }
@@ -102,261 +102,261 @@ void MCPlatformCallbackSendSystemAppearanceChanged(void)
 
 #if defined(FEATURE_PLATFORM_WINDOW)
 
-void MCPlatformCallbackSendWindowCloseRequest(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowCloseRequest(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> CloseRequest()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> CloseRequest()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowCloseRequest(p_window);
 }
 
-void MCPlatformCallbackSendWindowClose(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowClose(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> Close()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> Close()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowClose(p_window);
 }
 
-void MCPlatformCallbackSendWindowCancel(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowCancel(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> Cancel()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> Cancel()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowCancel(p_window);
 }
 
-void MCPlatformCallbackSendWindowReshape(MCPlatformWindowRef p_window, MCRectangle p_new_content)
+void OXTPlatformCallbackSendWindowReshape(OXTPlatformWindowRef p_window, OXTRectangle p_new_content)
 {
-    //MCLog("Window(%p) -> WindowReshape([%d, %d, %d, %d])", p_window, p_new_content . x, p_new_content . y, p_new_content . width, p_new_content . height);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> WindowReshape([%d, %d, %d, %d])", p_window, p_new_content . x, p_new_content . y, p_new_content . width, p_new_content . height);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowReshape(p_window);
 }
 
-void MCPlatformCallbackSendWindowConstrain(MCPlatformWindowRef p_window, MCPoint p_proposed_size, MCPoint& r_wanted_size)
+void OXTPlatformCallbackSendWindowConstrain(OXTPlatformWindowRef p_window, OXTPoint p_proposed_size, OXTPoint& r_wanted_size)
 {
-	MCPlatformWindowDeathGrip(p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowConstrain(p_window, p_proposed_size, r_wanted_size);
 }
 
-void MCPlatformCallbackSendWindowRedraw(MCPlatformWindowRef p_window, MCPlatformSurfaceRef p_surface, MCGRegionRef p_dirty_rgn)
+void OXTPlatformCallbackSendWindowRedraw(OXTPlatformWindowRef p_window, OXTPlatformSurfaceRef p_surface, OXTGRegionRef p_dirty_rgn)
 {
-	//MCLog("Window(%p) -> WindowRedraw(%p, %p)", p_window, p_surface);
-	MCPlatformWindowDeathGrip(p_window);
+	//OXTLog("Window(%p) -> WindowRedraw(%p, %p)", p_window, p_surface);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowRedraw(p_window, p_surface, p_dirty_rgn);
 }
 
-void MCPlatformCallbackSendWindowIconify(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowIconify(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> WindowIconify()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> WindowIconify()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowIconify(p_window);
 }
 
-void MCPlatformCallbackSendWindowUniconify(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowUniconify(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> WindowUniconify()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> WindowUniconify()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowUniconify(p_window);
 }
 
-void MCPlatformCallbackSendWindowFocus(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowFocus(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> WindowFocus()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> WindowFocus()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowFocus(p_window);
 }
 
-void MCPlatformCallbackSendWindowUnfocus(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendWindowUnfocus(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> WindowUnfocus()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> WindowUnfocus()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> WindowUnfocus(p_window);
 }
 
 //////////
 
-void MCPlatformCallbackSendModifiersChanged(MCPlatformModifiers p_modifiers)
+void OXTPlatformCallbackSendModifiersChanged(OXTPlatformModifiers p_modifiers)
 {
-    //MCLog("ModifiersChanged()", 0);
+    //OXTLog("ModifiersChanged()", 0);
 	s_platform_host -> ModifiersChanged(p_modifiers);
 }
 
 //////////
 
-void MCPlatformCallbackSendMouseEnter(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendMouseEnter(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> MouseEnter()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseEnter()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseEnter(p_window);
 }
 
-void MCPlatformCallbackSendMouseLeave(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendMouseLeave(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> MouseLeave()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseLeave()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseLeave(p_window);
 }
 
-void MCPlatformCallbackSendMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
+void OXTPlatformCallbackSendMouseDown(OXTPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
 {
-    //MCLog("Window(%p) -> MouseDown(%d, %d)", p_window, p_button, p_count);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseDown(%d, %d)", p_window, p_button, p_count);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseDown(p_window, p_button, p_count);
 }
 
-void MCPlatformCallbackSendMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
+void OXTPlatformCallbackSendMouseUp(OXTPlatformWindowRef p_window, uint32_t p_button, uint32_t p_count)
 {
-    //MCLog("Window(%p) -> MouseUp(%d, %d)", p_window, p_button, p_count);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseUp(%d, %d)", p_window, p_button, p_count);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseUp(p_window, p_button, p_count);
 }
 
-void MCPlatformCallbackSendMouseDrag(MCPlatformWindowRef p_window, uint32_t p_button)
+void OXTPlatformCallbackSendMouseDrag(OXTPlatformWindowRef p_window, uint32_t p_button)
 {
-    //MCLog("Window(%p) -> MouseDrag(%d)", p_window, p_button);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseDrag(%d)", p_window, p_button);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseDrag(p_window, p_button);
 }
 									 
-void MCPlatformCallbackSendMouseRelease(MCPlatformWindowRef p_window, uint32_t p_button, bool p_was_menu)
+void OXTPlatformCallbackSendMouseRelease(OXTPlatformWindowRef p_window, uint32_t p_button, bool p_was_menu)
 {
-    //MCLog("Window(%p) -> MouseRelease(%d, %d)", p_window, p_button, p_was_menu);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseRelease(%d, %d)", p_window, p_button, p_was_menu);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseRelease(p_window, p_button, p_was_menu);
 }
 
-void MCPlatformCallbackSendMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
+void OXTPlatformCallbackSendMouseMove(OXTPlatformWindowRef p_window, OXTPoint p_location)
 {
-    //MCLog("Window(%p) -> MouseMove([%d, %d])", p_window, p_location . x, p_location . y);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseMove([%d, %d])", p_window, p_location . x, p_location . y);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseMove(p_window, p_location);
 }
 
-void MCPlatformCallbackSendMouseScroll(MCPlatformWindowRef p_window, int dx, int dy)
+void OXTPlatformCallbackSendMouseScroll(OXTPlatformWindowRef p_window, int dx, int dy)
 {
-    //MCLog("Window(%p) -> MouseScroll(%d, %d)", p_window, dx, dy);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> MouseScroll(%d, %d)", p_window, dx, dy);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> MouseScroll(p_window, dx, dy);
 }
 
 //////////
 
-void MCPlatformCallbackSendDragEnter(MCPlatformWindowRef p_window, MCRawClipboard* p_dragboard, MCPlatformDragOperation& r_operation)
+void OXTPlatformCallbackSendDragEnter(OXTPlatformWindowRef p_window, OXTRawClipboard* p_dragboard, OXTPlatformDragOperation& r_operation)
 {
-    //MCLog("Window(%p) -> DragEnter(%p)", p_window, p_dragboard);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> DragEnter(%p)", p_window, p_dragboard);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> DragEnter(p_window, p_dragboard, r_operation);
 }
 
-void MCPlatformCallbackSendDragLeave(MCPlatformWindowRef p_window)
+void OXTPlatformCallbackSendDragLeave(OXTPlatformWindowRef p_window)
 {
-    //MCLog("Window(%p) -> DragLeave()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> DragLeave()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> DragLeave(p_window);
 }
 
-void MCPlatformCallbackSendDragMove(MCPlatformWindowRef p_window, MCPoint p_location, MCPlatformDragOperation& r_operation)
+void OXTPlatformCallbackSendDragMove(OXTPlatformWindowRef p_window, OXTPoint p_location, OXTPlatformDragOperation& r_operation)
 {
-    //MCLog("Window(%p) -> DragMove([%d, %d])", p_window, p_location . x, p_location . y);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> DragMove([%d, %d])", p_window, p_location . x, p_location . y);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> DragMove(p_window, p_location, r_operation);
 }
 
-void MCPlatformCallbackSendDragDrop(MCPlatformWindowRef p_window, bool& r_accepted)
+void OXTPlatformCallbackSendDragDrop(OXTPlatformWindowRef p_window, bool& r_accepted)
 {
-    //MCLog("Window(%p) -> DragDrop()", p_window);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> DragDrop()", p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> DragDrop(p_window, r_accepted);
 }
 
 //////////
 
-void MCPlatformCallbackSendRawKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformCallbackSendRawKeyDown(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
-    //MCLog("Window(%p) -> RawKeyDown(%d)", p_window, p_key_code);
-    MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> RawKeyDown(%d)", p_window, p_key_code);
+    OXTPlatformWindowDeathGrip(p_window);
     s_platform_host -> RawKeyDown(p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
 }
 
-void MCPlatformCallbackSendKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformCallbackSendKeyDown(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
-    //MCLog("Window(%p) -> KeyDown(%04x, %06x, %06x)", p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> KeyDown(%04x, %06x, %06x)", p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> KeyDown(p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
 }
 
-void MCPlatformCallbackSendKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformCallbackSendKeyUp(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
-    //MCLog("Window(%p) -> KeyUp(%04x, %06x, %06x)", p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> KeyUp(%04x, %06x, %06x)", p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> KeyUp(p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
 }
 
-void MCPlatformCallbackSendModifierKey(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, bool p_is_down)
+void OXTPlatformCallbackSendModifierKey(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, bool p_is_down)
 {
-	MCPlatformWindowDeathGrip(p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> ModifierKey(p_window, p_key_code, p_is_down);
 }
 
 //////////
 
-void MCPlatformCallbackSendTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRange& r_marked_range, MCRange& r_selected_range)
+void OXTPlatformCallbackSendTextInputQueryTextRanges(OXTPlatformWindowRef p_window, OXTRange& r_marked_range, OXTRange& r_selected_range)
 {
 	s_platform_host -> TextInputQueryTextRanges(p_window, r_marked_range, r_selected_range);
-	MCPlatformWindowDeathGrip(p_window);
-    //MCLog("Window(%p) -> QueryTextRanges(-> [%u, %u], [%u, %u])", p_window, r_marked_range . offset, r_marked_range . length, r_selected_range . offset, r_selected_range . length);
+	OXTPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> QueryTextRanges(-> [%u, %u], [%u, %u])", p_window, r_marked_range . offset, r_marked_range . length, r_selected_range . offset, r_selected_range . length);
 }
  
-void MCPlatformCallbackSendTextInputQueryTextIndex(MCPlatformWindowRef p_window, MCPoint p_location, uindex_t& r_index)
+void OXTPlatformCallbackSendTextInputQueryTextIndex(OXTPlatformWindowRef p_window, OXTPoint p_location, uindex_t& r_index)
 {
 	s_platform_host -> TextInputQueryTextIndex(p_window, p_location, r_index);
-	MCPlatformWindowDeathGrip(p_window);
-    //MCLog("Window(%p) -> QueryTextIndex([%d, %d] -> %d)", p_window, p_location . x, p_location . y, r_index);
+	OXTPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> QueryTextIndex([%d, %d] -> %d)", p_window, p_location . x, p_location . y, r_index);
 }
 
-void MCPlatformCallbackSendTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRange p_range, MCRectangle& r_first_line_rect, MCRange& r_actual_range)
+void OXTPlatformCallbackSendTextInputQueryTextRect(OXTPlatformWindowRef p_window, OXTRange p_range, OXTRectangle& r_first_line_rect, OXTRange& r_actual_range)
 {
-	MCPlatformWindowDeathGrip(p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> TextInputQueryTextRect(p_window, p_range, r_first_line_rect, r_actual_range);
 }
 
-void MCPlatformCallbackSendTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range)
+void OXTPlatformCallbackSendTextInputQueryText(OXTPlatformWindowRef p_window, OXTRange p_range, unichar_t*& r_chars, uindex_t& r_char_count, OXTRange& r_actual_range)
 {
-	MCPlatformWindowDeathGrip(p_window);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> TextInputQueryText(p_window, p_range, r_chars, r_char_count, r_actual_range);
 }
 
-void MCPlatformCallbackSendTextInputInsertText(MCPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, MCRange p_replace_range, MCRange p_selection_range, bool p_mark)
+void OXTPlatformCallbackSendTextInputInsertText(OXTPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, OXTRange p_replace_range, OXTRange p_selection_range, bool p_mark)
 {
-    //MCLog("Window(%p) -> InsertText('', [%u, %u], [%u, %u], %d)", p_window, p_replace_range . offset, p_replace_range . length, p_selection_range . offset, p_selection_range . length, p_mark);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> InsertText('', [%u, %u], [%u, %u], %d)", p_window, p_replace_range . offset, p_replace_range . length, p_selection_range . offset, p_selection_range . length, p_mark);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> TextInputInsertText(p_window, p_chars, p_char_count, p_replace_range, p_selection_range, p_mark);
 }
 
-void MCPlatformCallbackSendTextInputAction(MCPlatformWindowRef p_window, MCPlatformTextInputAction p_action)
+void OXTPlatformCallbackSendTextInputAction(OXTPlatformWindowRef p_window, OXTPlatformTextInputAction p_action)
 {
-    //MCLog("Window(%p) -> Action(%d)", p_window, p_action);
-	MCPlatformWindowDeathGrip(p_window);
+    //OXTLog("Window(%p) -> Action(%d)", p_window, p_action);
+	OXTPlatformWindowDeathGrip(p_window);
 	s_platform_host -> TextInputAction(p_window, p_action);
 }
 
 //////////
 
-void MCPlatformCallbackSendMenuUpdate(MCPlatformMenuRef p_menu)
+void OXTPlatformCallbackSendMenuUpdate(OXTPlatformMenuRef p_menu)
 {
-    //MCLog("Menu(%p) -> Update()", p_menu);
+    //OXTLog("Menu(%p) -> Update()", p_menu);
 	s_platform_host -> MenuUpdate(p_menu);
 }
 
-void MCPlatformCallbackSendMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_index)
+void OXTPlatformCallbackSendMenuSelect(OXTPlatformMenuRef p_menu, uindex_t p_index)
 {
-    //MCLog("Menu(%p) -> Select(%d)", p_menu, p_index);
+    //OXTLog("Menu(%p) -> Select(%d)", p_menu, p_index);
 	s_platform_host -> MenuSelect(p_menu, p_index);
 }
 
 //////////
 
-void MCPlatformCallbackSendViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_view_id)
+void OXTPlatformCallbackSendViewFocusSwitched(OXTPlatformWindowRef p_window, uint32_t p_view_id)
 {
-    //MCLog("Window(%p) -> ViewFocusSwitched(%d)", p_window, p_view_id);
+    //OXTLog("Window(%p) -> ViewFocusSwitched(%d)", p_window, p_view_id);
 	s_platform_host -> ViewFocusSwitched(p_window, p_view_id);
 }
 

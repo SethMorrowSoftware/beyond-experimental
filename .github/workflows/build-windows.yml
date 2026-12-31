@@ -1865,7 +1865,7 @@ jobs:
   # Windows is switched to it while the engine runs; and the fields and
   # buttons of a stack made before the dark appearance (a light background
   # of their own, no text colour) keep the dark words LiveCode Community
-  # gave them, in both appearances (MCObject::getlegacywords). The build's
+  # gave them, in both appearances (OXTObject::getlegacywords). The build's
   # own job has no visual styles (its tour's screenshots are of the controls
   # the engine draws itself), so the Windows theme's buttons, which people
   # have, are only drawn here. Up to 0.2.7 they were light grey with white

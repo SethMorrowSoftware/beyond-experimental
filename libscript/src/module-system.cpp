@@ -26,8 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * System identification
  * ================================================================ */
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemExecGetOperatingSystem (MCStringRef & r_string)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemExecGetOperatingSystem (OXTStringRef & r_string)
 {
 	const char t_os[] =
 #if defined(__MAC__)
@@ -45,45 +45,45 @@ MCSystemExecGetOperatingSystem (MCStringRef & r_string)
 #endif
 		;
 
-	/* UNCHECKED */ MCStringCreateWithCString (t_os, r_string);
+	/* UNCHECKED */ OXTStringCreateWithCString (t_os, r_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemExecGetArchitecture(MCStringRef & r_string)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemExecGetArchitecture(OXTStringRef & r_string)
 {
-    /* UNCHECKED */ MCSInfoGetArchitecture(r_string);
+    /* UNCHECKED */ OXTSInfoGetArchitecture(r_string);
 }
 
 /* ================================================================
  * Command-line information
  * ================================================================ */
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemExecGetCommandName (MCStringRef & r_string)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemExecGetCommandName (OXTStringRef & r_string)
 {
-	/* UNCHECKED */ MCSCommandLineGetName (r_string);
+	/* UNCHECKED */ OXTSCommandLineGetName (r_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemExecGetCommandArguments (MCProperListRef & r_list)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemExecGetCommandArguments (OXTProperListRef & r_list)
 {
-	/* UNCHECKED */ MCSCommandLineGetArguments (r_list);
+	/* UNCHECKED */ OXTSCommandLineGetArguments (r_list);
 }
 
 /* ================================================================
  * System error information
  * ================================================================ */
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemEvalErrorCode (uint32_t & r_code)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemEvalErrorCode (uint32_t & r_code)
 {
-	r_code = MCSErrorGetCode ();
+	r_code = OXTSErrorGetCode ();
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCSystemEvalErrorDescription (MCStringRef & r_string)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTSystemEvalErrorDescription (OXTStringRef & r_string)
 {
-	/* UNCHECKED */ MCSErrorGetDescription (MCSErrorGetCode (), r_string);
+	/* UNCHECKED */ OXTSErrorGetDescription (OXTSErrorGetCode (), r_string);
 }
 
 ////////////////////////////////////////////////////////////////

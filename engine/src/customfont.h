@@ -18,43 +18,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_CUSTOMFONT_H__
-#define __MC_CUSTOMFONT_H__
+#ifndef __OXT_CUSTOMFONT_H__
+#define __OXT_CUSTOMFONT_H__
 
-typedef uint32_t MCCustomFontStyle;
+typedef uint32_t OXTCustomFontStyle;
 enum
 {
-	kMCCustomFontStyleRegular = 1 << 0,
-	kMCCustomFontStyleBold = 1 << 1,
-	kMCCustomFontStyleItalic = 1 << 2,
-	kMCCustomFontStyleBoldItalic = 1 << 3
+	kOXTCustomFontStyleRegular = 1 << 0,
+	kOXTCustomFontStyleBold = 1 << 1,
+	kOXTCustomFontStyleItalic = 1 << 2,
+	kOXTCustomFontStyleBoldItalic = 1 << 3
 };
 
-typedef bool (*MCCustomFontLoadTypefaceCallback(void *p_context, void *&r_typeface));
+typedef bool (*OXTCustomFontLoadTypefaceCallback(void *p_context, void *&r_typeface));
 
-struct MCCustomFont {
-	MCStringRef path;
-	MCStringRef name;
-	MCStringRef family;
-	MCCustomFontStyle style;
+struct OXTCustomFont {
+	OXTStringRef path;
+	OXTStringRef name;
+	OXTStringRef family;
+	OXTCustomFontStyle style;
 
-	MCCustomFont *next;
+	OXTCustomFont *next;
 };
 
-bool MCCustomFontListInitialize();
-void MCCustomFontListFinalize();
+bool OXTCustomFontListInitialize();
+void OXTCustomFontListFinalize();
 
-bool MCCustomFontCreate(MCStringRef p_path, MCStringRef p_name, MCStringRef p_family, MCCustomFontStyle p_style);
-void MCCustomFontDelete(MCCustomFont* p_custom_font);
+bool OXTCustomFontCreate(OXTStringRef p_path, OXTStringRef p_name, OXTStringRef p_family, OXTCustomFontStyle p_style);
+void OXTCustomFontDelete(OXTCustomFont* p_custom_font);
 
-void MCCustomFontListAddFont(MCCustomFont *p_font);
+void OXTCustomFontListAddFont(OXTCustomFont *p_font);
 /* OXT-Beyond: takes a font out of the list (customfont.cpp) */
-bool MCCustomFontListRemoveFont(MCCustomFont *p_font);
-bool MCCustomFontListLookupFontByName(MCStringRef p_name, MCCustomFont* &r_font);
-bool MCCustomFontListLookupFontByFamilyAndStyle(MCStringRef p_family, bool p_bold, bool p_italic, MCCustomFont* &r_font);
-bool MCCustomFontListLookupFont(MCStringRef p_name, bool p_bold, bool p_italic, MCCustomFont* &r_font);
+bool OXTCustomFontListRemoveFont(OXTCustomFont *p_font);
+bool OXTCustomFontListLookupFontByName(OXTStringRef p_name, OXTCustomFont* &r_font);
+bool OXTCustomFontListLookupFontByFamilyAndStyle(OXTStringRef p_family, bool p_bold, bool p_italic, OXTCustomFont* &r_font);
+bool OXTCustomFontListLookupFont(OXTStringRef p_name, bool p_bold, bool p_italic, OXTCustomFont* &r_font);
 
-bool MCCustomFontListGetNames(MCStringRef& r_names);
-MCCustomFontStyle MCCustomFontListGetStylesForName(MCStringRef p_name);
+bool OXTCustomFontListGetNames(OXTStringRef& r_names);
+OXTCustomFontStyle OXTCustomFontListGetStylesForName(OXTStringRef p_name);
 
-#endif // __MC_CUSTOMFONT_H__
+#endif // __OXT_CUSTOMFONT_H__

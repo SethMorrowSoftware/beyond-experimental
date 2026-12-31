@@ -37,21 +37,21 @@
 
 // IM-2014-01-30: [[ HiDPI ]] Enable / disable pixel scaling
 static bool s_res_use_pixel_scaling = true;
-static MCGFloat s_res_pixel_scale = 1.0;
+static OXTGFloat s_res_pixel_scale = 1.0;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGFloat MCResGetPixelScale(void)
+OXTGFloat OXTResGetPixelScale(void)
 {
 	return s_res_pixel_scale;
 }
 
-MCGFloat MCResGetUIScale(void)
+OXTGFloat OXTResGetUIScale(void)
 {
-	return MCResGetPixelScale() / MCResPlatformGetUIDeviceScale();
+	return OXTResGetPixelScale() / OXTResPlatformGetUIDeviceScale();
 }
 
-void MCResSetPixelScale(MCGFloat p_scale)
+void OXTResSetPixelScale(OXTGFloat p_scale)
 {
 	// IM-2014-01-30: [[ HiDPI ]] Return if pixel scaling is not in use
 	if (!s_res_use_pixel_scaling)
@@ -63,56 +63,56 @@ void MCResSetPixelScale(MCGFloat p_scale)
 	s_res_pixel_scale = p_scale;
 	
 	// IM-2014-01-30: [[ HiDPI ]] Use per-platform change handler
-	MCResPlatformHandleScaleChange();
+	OXTResPlatformHandleScaleChange();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResInitPixelScaling(void)
+void OXTResInitPixelScaling(void)
 {
 	// IM-2014-08-14: [[ Bug 12372 ]] Perform platform-specific setup.
-	MCResPlatformInitPixelScaling();
+	OXTResPlatformInitPixelScaling();
 
 	// If pixel scaling is available then use it by default
-	s_res_use_pixel_scaling = MCResPlatformSupportsPixelScaling();
+	s_res_use_pixel_scaling = OXTResPlatformSupportsPixelScaling();
 	
 	// IM-2014-01-30: [[ HiDPi ]] Initialise pixel scale to the default for this platform
 	if (s_res_use_pixel_scaling)
-		s_res_pixel_scale = MCResPlatformGetDefaultPixelScale();
+		s_res_pixel_scale = OXTResPlatformGetDefaultPixelScale();
 	else
 		s_res_pixel_scale = 1.0;
 }
 
-void MCResSetUsePixelScaling(bool p_use_scaling)
+void OXTResSetUsePixelScaling(bool p_use_scaling)
 {
-	if (p_use_scaling == s_res_use_pixel_scaling || !MCResPlatformCanChangePixelScaling())
+	if (p_use_scaling == s_res_use_pixel_scaling || !OXTResPlatformCanChangePixelScaling())
 		return;
 	
 	s_res_use_pixel_scaling = p_use_scaling;
 	
 	// IM-2014-01-30: [[ HiDPI ]] Reset pixel scale value
 	if (s_res_use_pixel_scaling)
-		s_res_pixel_scale = MCResPlatformGetDefaultPixelScale();
+		s_res_pixel_scale = OXTResPlatformGetDefaultPixelScale();
 	else
 		s_res_pixel_scale = 1.0;
 	
-	MCResPlatformHandleScaleChange();
+	OXTResPlatformHandleScaleChange();
 }
 
-bool MCResGetUsePixelScaling(void)
+bool OXTResGetUsePixelScaling(void)
 {
 	return s_res_use_pixel_scaling;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResListScreenPixelScales(bool p_plural, uindex_t& r_count, double *&r_list)
+void OXTResListScreenPixelScales(bool p_plural, uindex_t& r_count, double *&r_list)
 {
-	const MCDisplayList& t_displays = MCscreen->getdisplays();
+	const OXTDisplayList& t_displays = OXTscreen->getdisplays();
 	uindex_t t_limit;
 	t_limit = p_plural ? t_displays . get_count() : 1;
 	
-    MCAutoArray<double> t_list;
+    OXTAutoArray<double> t_list;
     if (t_list.New(t_limit))
         for (uindex_t i = 0; i < t_limit; i++)
         {

@@ -56,17 +56,17 @@
 #include <gtk/gtk.h>
 
 
-MCNativeLayerX11::MCNativeLayerX11(MCObject *p_object, x11::Window p_view) :
+OXTNativeLayerX11::OXTNativeLayerX11(OXTObject *p_object, x11::Window p_view) :
   m_child_window(NULL),
   m_input_shape(NULL),
   m_socket(NULL),
   m_widget_xid(p_view)
 {
 	m_object = p_object;
-	m_intersect_rect = MCRectangleMake(0,0,0,0);
+	m_intersect_rect = OXTRectangleMake(0,0,0,0);
 }
 
-MCNativeLayerX11::~MCNativeLayerX11()
+OXTNativeLayerX11::~OXTNativeLayerX11()
 {
     if (m_socket != NULL)
     {
@@ -87,13 +87,13 @@ MCNativeLayerX11::~MCNativeLayerX11()
     }
 }
 
-void MCNativeLayerX11::OnToolChanged(Tool p_new_tool)
+void OXTNativeLayerX11::OnToolChanged(Tool p_new_tool)
 {
     updateInputShape();
-	MCNativeLayer::OnToolChanged(p_new_tool);
+	OXTNativeLayer::OnToolChanged(p_new_tool);
 }
 
-void MCNativeLayerX11::updateInputShape()
+void OXTNativeLayerX11::updateInputShape()
 {
     if (!m_show_for_tool)
         // In edit mode. Mask out all input events
@@ -110,19 +110,19 @@ void MCNativeLayerX11::updateInputShape()
 // left out, so a native layer (the browser widget, the player) kept its size
 // and place at 1 when the stack's scaleFactor was not. With no scaleFactor or
 // fullscreenMode, at a backing scale of 1, the rect is returned untouched.
-static MCRectangle MCNativeLayerX11ScaleRect(MCObject *p_object, const MCRectangle &p_rect)
+static OXTRectangle OXTNativeLayerX11ScaleRect(OXTObject *p_object, const OXTRectangle &p_rect)
 {
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = p_object->getstack()->getdevicetransform();
-	if (MCGAffineTransformIsIdentity(t_transform))
+	if (OXTGAffineTransformIsIdentity(t_transform))
 		return p_rect;
 	// The floor and ceiling rect, as the window's own geometry is scaled
-	// (MCScreenDC::logicaltoscreenrect), so the layer keeps its pixel size
+	// (OXTScreenDC::logicaltoscreenrect), so the layer keeps its pixel size
 	// wherever it is
-	return MCRectangleGetTransformedFloorRect(p_rect, t_transform);
+	return OXTRectangleGetTransformedFloorRect(p_rect, t_transform);
 }
 
-void MCNativeLayerX11::doAttach()
+void OXTNativeLayerX11::doAttach()
 {
     if (m_socket == NULL)
     {
@@ -131,8 +131,8 @@ void MCNativeLayerX11::doAttach()
 		t_socket = GTK_SOCKET(gtk_socket_new());
         
         // Create a new GTK window to hold the socket
-        MCRectangle t_rect;
-        t_rect = MCNativeLayerX11ScaleRect(m_object, m_object->getrect());
+        OXTRectangle t_rect;
+        t_rect = OXTNativeLayerX11ScaleRect(m_object, m_object->getrect());
         m_child_window = GTK_WINDOW(gtk_window_new(GTK_WINDOW_POPUP));
 #ifndef _LINUX_GTK3
         // (GTK 2 makes a window's own window on the root whatever this says;
@@ -188,29 +188,29 @@ void MCNativeLayerX11::doAttach()
     doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayerX11::doDetach()
+void OXTNativeLayerX11::doDetach()
 {
     // We don't really detach; just stop showing the socket
     doSetVisible(false);
 }
 
 // We can't get a snapshot of X11 windows so override this to return false
-bool MCNativeLayerX11::GetCanRenderToContext()
+bool OXTNativeLayerX11::GetCanRenderToContext()
 {
 	return false;
 }
 
-bool MCNativeLayerX11::doPaint(MCGContextRef p_context)
+bool OXTNativeLayerX11::doPaint(OXTGContextRef p_context)
 {
     return false;
 }
 
-void MCNativeLayerX11::updateContainerGeometry()
+void OXTNativeLayerX11::updateContainerGeometry()
 {
-	m_intersect_rect = MCU_intersect_rect(m_viewport_rect, m_rect);
+	m_intersect_rect = OXTU_intersect_rect(m_viewport_rect, m_rect);
 
-	MCRectangle t_intersect_rect;
-	t_intersect_rect = MCNativeLayerX11ScaleRect(m_object, m_intersect_rect);
+	OXTRectangle t_intersect_rect;
+	t_intersect_rect = OXTNativeLayerX11ScaleRect(m_object, m_intersect_rect);
 
     // Clear any minimum size parameters for the GTK widgets
     gtk_widget_set_size_request(GTK_WIDGET(m_child_window), -1, -1);
@@ -224,7 +224,7 @@ void MCNativeLayerX11::updateContainerGeometry()
     gtk_widget_set_size_request(GTK_WIDGET(m_child_window), t_intersect_rect.width, t_intersect_rect.height);
 }
 
-void MCNativeLayerX11::doSetViewportGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerX11::doSetViewportGeometry(const OXTRectangle &p_rect)
 {
 	m_viewport_rect = p_rect;
 	updateContainerGeometry();
@@ -233,14 +233,14 @@ void MCNativeLayerX11::doSetViewportGeometry(const MCRectangle &p_rect)
 // IM-2016-01-21: [[ NativeLayer ]] Place the socket window relative to its
 //    container, so only the visible area (clipped by any containing groups)
 //    is displayed.
-void MCNativeLayerX11::doSetGeometry(const MCRectangle& p_rect)
+void OXTNativeLayerX11::doSetGeometry(const OXTRectangle& p_rect)
 {
 	m_rect = p_rect;
 	updateContainerGeometry();
 	
-	MCRectangle t_rect, t_intersect_rect;
-	t_rect = MCNativeLayerX11ScaleRect(m_object, m_rect);
-	t_intersect_rect = MCNativeLayerX11ScaleRect(m_object, m_intersect_rect);
+	OXTRectangle t_rect, t_intersect_rect;
+	t_rect = OXTNativeLayerX11ScaleRect(m_object, m_rect);
+	t_intersect_rect = OXTNativeLayerX11ScaleRect(m_object, m_intersect_rect);
 	t_rect.x -= t_intersect_rect.x;
 	t_rect.y -= t_intersect_rect.y;
 	
@@ -264,7 +264,7 @@ void MCNativeLayerX11::doSetGeometry(const MCRectangle& p_rect)
         gdk_window_move_resize(t_remote, t_rect.x, t_rect.y, t_rect.width, t_rect.height);
 }
 
-void MCNativeLayerX11::doSetVisible(bool p_visible)
+void OXTNativeLayerX11::doSetVisible(bool p_visible)
 {
     if (p_visible)
         gtk_widget_show(GTK_WIDGET(m_child_window));
@@ -276,7 +276,7 @@ void MCNativeLayerX11::doSetVisible(bool p_visible)
         // and no other stack could be typed into until it was clicked.
         GdkWindow *t_window = getStackGdkWindow();
         if (m_child_window != NULL && t_window != NULL)
-            MCLinuxTakeKeyboardFrom(gtk_widget_get_window(GTK_WIDGET(m_child_window)), t_window);
+            OXTLinuxTakeKeyboardFrom(gtk_widget_get_window(GTK_WIDGET(m_child_window)), t_window);
 
         gtk_widget_hide(GTK_WIDGET(m_child_window));
     }
@@ -287,24 +287,24 @@ void MCNativeLayerX11::doSetVisible(bool p_visible)
 	updateInputShape();
 }
 
-void MCNativeLayerX11::doRelayer()
+void OXTNativeLayerX11::doRelayer()
 {
     // Ensure that the input mask for the widget is up to date
     updateInputShape();
     
     // Find which native layer this should be inserted below
-    MCObject *t_before;
+    OXTObject *t_before;
     t_before = findNextLayerAbove(m_object);
     
     // Insert the widget in the correct place (but only if the card is current)
     if (isAttached() && m_object->getstack()->getcard() == m_object->getstack()->getcurcard())
     {
         // If t_before_window == NULL, this will put the widget on the bottom layer
-        MCNativeLayerX11 *t_before_layer;
+        OXTNativeLayerX11 *t_before_layer;
         GdkWindow* t_before_window;
         if (t_before != NULL)
         {
-            t_before_layer = reinterpret_cast<MCNativeLayerX11*>(t_before->getNativeLayer());
+            t_before_layer = reinterpret_cast<OXTNativeLayerX11*>(t_before->getNativeLayer());
             t_before_window = gtk_widget_get_window(GTK_WIDGET(t_before_layer->m_child_window));
         }
         else
@@ -318,7 +318,7 @@ void MCNativeLayerX11::doRelayer()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeLayerX11::GetNativeView(void *&r_view)
+bool OXTNativeLayerX11::GetNativeView(void *&r_view)
 {
     r_view = (void*)m_widget_xid;
     return true;
@@ -326,29 +326,29 @@ bool MCNativeLayerX11::GetNativeView(void *&r_view)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-x11::Window MCNativeLayerX11::getStackX11Window()
+x11::Window OXTNativeLayerX11::getStackX11Window()
 {
     return x11::gdk_x11_drawable_get_xid(getStackGdkWindow());
 }
 
-GdkWindow* MCNativeLayerX11::getStackGdkWindow()
+GdkWindow* OXTNativeLayerX11::getStackGdkWindow()
 {
     return m_object->getstack()->getwindow();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_native_view)
+OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_native_view)
 {
-    return new MCNativeLayerX11(p_object, (x11::Window)p_native_view);
+    return new OXTNativeLayerX11(p_object, (x11::Window)p_native_view);
 }
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_view)
 {
 	return false;
 }
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 }
 

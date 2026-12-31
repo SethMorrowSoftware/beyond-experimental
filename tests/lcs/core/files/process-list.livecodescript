@@ -141,7 +141,7 @@ on TestEndedProcessStaysByDefault
    TestAssert "the read ends with eof", tResult is "eof"
    if the platform is "Win32" then
       -- On Windows a process read to its end has always left the list by
-      -- itself: MCS_eof asks a pipe's position and size there too, and
+      -- itself: OXTS_eof asks a pipe's position and size there too, and
       -- Windows answers them as equal, so the closeEndedProcesses changes
       -- nothing there. Pinned as it is
       TestAssert "on Windows it has left the openProcesses", not _Listed(tProcess)

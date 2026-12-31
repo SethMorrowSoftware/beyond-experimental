@@ -432,7 +432,7 @@ template<BitwiseOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE
 		r = 0x00ffffff;
 	break;
     default:
-        MCUnreachableReturn(0);
+        OXTUnreachableReturn(0);
 	}
 
 	if (x_src_alpha && x_dst_alpha)
@@ -566,7 +566,7 @@ template<ArithmeticOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INL
 	}
 	break;
     default:
-        MCUnreachableReturn(0);
+        OXTUnreachableReturn(0);
 	}
 
 	if (x_src_alpha && x_dst_alpha)
@@ -680,7 +680,7 @@ template<BasicImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> I
 		r = packed_multiply_bounded(src, packed_inverse(dst)) + dst;
 	break;
     default:
-        MCUnreachableReturn(0);
+        OXTUnreachableReturn(0);
 	}
 
 	return r;
@@ -874,7 +874,7 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
 	break;
     default:
-        MCUnreachableReturn(0);
+        OXTUnreachableReturn(0);
 	}
 
 	// OXT-Beyond: A destination without an alpha of its own is opaque, and stays so: on Linux and in
@@ -924,7 +924,7 @@ template<int x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE uint32_t pix
     else if (x_combiner <= LAST_ADVANCED_IMAGING_OPERATION)
         return advanced_imaging_combiner<AdvancedImagingOperation(x_combiner), x_dst_alpha, x_src_alpha>(dst, src);
     else
-        MCUnreachable();
+        OXTUnreachable();
 }
 
 // OXT-Beyond: Whether a combiner gives something else for a source that is drawn with an
@@ -1042,7 +1042,7 @@ INLINE void surface_combine(void *p_dst, int32_t p_dst_stride, const void *p_src
     else if (x_combiner <= LAST_ADVANCED_IMAGING_OPERATION)
         return surface_combine<AdvancedImagingOperation, AdvancedImagingOperation(x_combiner), x_dst_alpha, x_src_alpha>(p_dst, p_dst_stride, p_src, p_src_stride, p_width, p_height, p_opacity);
     else
-        MCUnreachable();
+        OXTUnreachable();
 }
 
 // MW-2009-02-09: This is the most important combiner so we optimize it.

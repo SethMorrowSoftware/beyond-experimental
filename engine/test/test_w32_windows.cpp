@@ -35,13 +35,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-void expect_backdrop(const MCRectangle& p_workarea, bool p_over_taskbar, int p_x, int p_y, int p_width, int p_height)
+void expect_backdrop(const OXTRectangle& p_workarea, bool p_over_taskbar, int p_x, int p_y, int p_width, int p_height)
 {
-	MCDisplay t_main;
-	t_main . viewport = MCU_make_rect(0, 0, 1280, 720);
+	OXTDisplay t_main;
+	t_main . viewport = OXTU_make_rect(0, 0, 1280, 720);
 	t_main . workarea = p_workarea;
 
-	MCRectangle t_rect = MCWindowsGetRectOfBackdrop(t_main, p_over_taskbar);
+	OXTRectangle t_rect = OXTWindowsGetRectOfBackdrop(t_main, p_over_taskbar);
 	EXPECT_EQ(t_rect . x, p_x);
 	EXPECT_EQ(t_rect . y, p_y);
 	EXPECT_EQ(t_rect . width, p_width);
@@ -54,32 +54,32 @@ TEST(BackdropOnWindows, begins_where_the_taskbar_ends)
 {
 	{
 		SCOPED_TRACE("at the bottom");
-		expect_backdrop(MCU_make_rect(0, 0, 1280, 680), false, 0, 0, 1280, 680);
+		expect_backdrop(OXTU_make_rect(0, 0, 1280, 680), false, 0, 0, 1280, 680);
 	}
 	{
 		SCOPED_TRACE("at the top");
-		expect_backdrop(MCU_make_rect(0, 40, 1280, 680), false, 0, 40, 1280, 680);
+		expect_backdrop(OXTU_make_rect(0, 40, 1280, 680), false, 0, 40, 1280, 680);
 	}
 	{
 		// (as high as the screen, so two pixels stay free, see below)
 		SCOPED_TRACE("at the left");
-		expect_backdrop(MCU_make_rect(60, 0, 1220, 720), false, 60, 0, 1220, 718);
+		expect_backdrop(OXTU_make_rect(60, 0, 1220, 720), false, 60, 0, 1220, 718);
 	}
 	{
 		SCOPED_TRACE("at the right");
-		expect_backdrop(MCU_make_rect(0, 0, 1220, 720), false, 0, 0, 1220, 718);
+		expect_backdrop(OXTU_make_rect(0, 0, 1220, 720), false, 0, 0, 1220, 718);
 	}
 }
 
 // One that hides itself comes back when the mouse is at the edge of the screen
 TEST(BackdropOnWindows, leaves_an_edge_for_a_taskbar_that_hides_itself)
 {
-	expect_backdrop(MCU_make_rect(0, 0, 1280, 720), false, 0, 0, 1280, 718);
+	expect_backdrop(OXTU_make_rect(0, 0, 1280, 720), false, 0, 0, 1280, 718);
 }
 
 TEST(BackdropOnWindows, covers_the_taskbar_that_a_script_has_hidden)
 {
-	expect_backdrop(MCU_make_rect(0, 0, 1280, 680), true, 0, 0, 1280, 720);
+	expect_backdrop(OXTU_make_rect(0, 0, 1280, 680), true, 0, 0, 1280, 720);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -88,18 +88,18 @@ namespace
 {
 
 // One of 1920 by 1080 pixels at 150 percent, with a taskbar at its bottom
-class ScreenAt150Percent : public MCUIDC
+class ScreenAt150Percent : public OXTUIDC
 {
 public:
-	bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays) override
+	bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays) override
 	{
-		x_displays . add(MCU_make_rect(0, 0, 1280, 720), MCU_make_rect(0, 0, 1280, 680), 1.5, true);
+		x_displays . add(OXTU_make_rect(0, 0, 1280, 720), OXTU_make_rect(0, 0, 1280, 680), 1.5, true);
 		return true;
 	}
 
-	MCRectangle logicaltoscreenrect(const MCRectangle& p_rect) override
+	OXTRectangle logicaltoscreenrect(const OXTRectangle& p_rect) override
 	{
-		return MCU_make_rect(p_rect . x * 3 / 2, p_rect . y * 3 / 2, p_rect . width * 3 / 2, p_rect . height * 3 / 2);
+		return OXTU_make_rect(p_rect . x * 3 / 2, p_rect . y * 3 / 2, p_rect . width * 3 / 2, p_rect . height * 3 / 2);
 	}
 };
 
@@ -109,21 +109,21 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		delete MCscreen;
-		MCScreenReplace(new ScreenAt150Percent);
-		m_bounding_rect = MCInterfaceWindowSettings() . bounding_rect;
-		MCInterfaceChangeWindowBoundingRect(MCU_make_rect(0, 0, 1280, 720));
+		delete OXTscreen;
+		OXTScreenReplace(new ScreenAt150Percent);
+		m_bounding_rect = OXTInterfaceWindowSettings() . bounding_rect;
+		OXTInterfaceChangeWindowBoundingRect(OXTU_make_rect(0, 0, 1280, 720));
 	}
 
 	void TearDown() override
 	{
-		MCInterfaceChangeWindowBoundingRect(m_bounding_rect);
+		OXTInterfaceChangeWindowBoundingRect(m_bounding_rect);
 		EngineWithObjects::TearDown();
 	}
 
 	// How small and how large Windows may make the window of a stack, and how much of that is
 	// the frame
-	static MINMAXINFO sizes_of(MCStack *p_stack, POINT& r_frame)
+	static MINMAXINFO sizes_of(OXTStack *p_stack, POINT& r_frame)
 	{
 		uint32_t t_style, t_extended_style;
 		p_stack -> getstyle(t_style, t_extended_style);
@@ -138,7 +138,7 @@ protected:
 	}
 
 private:
-	MCRectangle m_bounding_rect;
+	OXTRectangle m_bounding_rect;
 };
 
 }  // namespace
@@ -146,8 +146,8 @@ private:
 // maxWidth, minWidth and so on are points, whatever the window is made larger or smaller by
 TEST_F(WindowsOfStacks, LimitsAreInPointsWhenMaximizedToo)
 {
-	MCStack *t_stack = make_stack();
-	MCExecContext ctxt(nil, nil, nil);
+	OXTStack *t_stack = make_stack();
+	OXTExecContext ctxt(nil, nil, nil);
 	t_stack -> SetMinWidth(ctxt, 200);
 	t_stack -> SetMinHeight(ctxt, 100);
 	t_stack -> SetMaxWidth(ctxt, 600);
@@ -167,7 +167,7 @@ TEST_F(WindowsOfStacks, LimitsAreInPointsWhenMaximizedToo)
 // One without a limit fills what the taskbar leaves
 TEST_F(WindowsOfStacks, WithoutALimitItFillsTheScreen)
 {
-	MCStack *t_stack = make_stack();
+	OXTStack *t_stack = make_stack();
 	POINT t_frame;
 	MINMAXINFO t_sizes = sizes_of(t_stack, t_frame);
 	EXPECT_EQ(1920, t_sizes . ptMaxSize . x);

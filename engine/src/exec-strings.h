@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_STRINGS__
-#define __MC_EXEC_STRINGS__
+#ifndef __OXT_EXEC_STRINGS__
+#define __OXT_EXEC_STRINGS__
 
 // Text, and its characters, words, items and lines.
 
@@ -32,140 +32,140 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The locale of the computer, which the functions below go by: from the engine's start,
 // once it can ask the system, to its end
-bool MCStringsInitialize(void);
-void MCStringsFinalize(void);
+bool OXTStringsInitialize(void);
+void OXTStringsFinalize(void);
 
-void MCStringsEvalToLower(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_lower);
-void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_lower);
+void OXTStringsEvalToLower(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_lower);
+void OXTStringsEvalToUpper(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_lower);
 
-void MCStringsEvalNumToChar(MCExecContext& ctxt, uinteger_t codepoint, MCValueRef& r_character);
-void MCStringsEvalNumToNativeChar(MCExecContext& ctxt, uinteger_t codepoint, MCStringRef& r_character);
-void MCStringsEvalNumToUnicodeChar(MCExecContext& ctxt, uinteger_t codepoint, MCStringRef& r_character);
-void MCStringsEvalCharToNum(MCExecContext& ctxt, MCValueRef character, MCValueRef& r_codepoint);
-void MCStringsEvalNativeCharToNum(MCExecContext& ctxt, MCStringRef character, uinteger_t& r_codepoint);
-void MCStringsEvalUnicodeCharToNum(MCExecContext& ctxt, MCStringRef character, uinteger_t& r_codepoint);
-void MCStringsEvalNumToByte(MCExecContext& ctxt, integer_t codepoint, MCDataRef& r_byte);
-void MCStringsEvalByteToNum(MCExecContext& ctxt, MCStringRef byte, integer_t& r_codepoint);
+void OXTStringsEvalNumToChar(OXTExecContext& ctxt, uinteger_t codepoint, OXTValueRef& r_character);
+void OXTStringsEvalNumToNativeChar(OXTExecContext& ctxt, uinteger_t codepoint, OXTStringRef& r_character);
+void OXTStringsEvalNumToUnicodeChar(OXTExecContext& ctxt, uinteger_t codepoint, OXTStringRef& r_character);
+void OXTStringsEvalCharToNum(OXTExecContext& ctxt, OXTValueRef character, OXTValueRef& r_codepoint);
+void OXTStringsEvalNativeCharToNum(OXTExecContext& ctxt, OXTStringRef character, uinteger_t& r_codepoint);
+void OXTStringsEvalUnicodeCharToNum(OXTExecContext& ctxt, OXTStringRef character, uinteger_t& r_codepoint);
+void OXTStringsEvalNumToByte(OXTExecContext& ctxt, integer_t codepoint, OXTDataRef& r_byte);
+void OXTStringsEvalByteToNum(OXTExecContext& ctxt, OXTStringRef byte, integer_t& r_codepoint);
 
-bool MCStringsEvalTextEncoding(MCStringRef encoding, MCStringEncoding& r_encoding);
+bool OXTStringsEvalTextEncoding(OXTStringRef encoding, OXTStringEncoding& r_encoding);
 
-void MCStringsEvalTextDecode(MCExecContext& ctxt, MCStringRef p_encoding, MCDataRef p_encoded_text, MCStringRef& r_decoded_text);
-void MCStringsEvalTextEncode(MCExecContext& ctxt, MCStringRef p_encoding, MCStringRef p_decoded_text, MCDataRef& r_encoded_text);
+void OXTStringsEvalTextDecode(OXTExecContext& ctxt, OXTStringRef p_encoding, OXTDataRef p_encoded_text, OXTStringRef& r_decoded_text);
+void OXTStringsEvalTextEncode(OXTExecContext& ctxt, OXTStringRef p_encoding, OXTStringRef p_decoded_text, OXTDataRef& r_encoded_text);
 
-void MCStringsEvalNormalizeText(MCExecContext& ctxt, MCStringRef p_text, MCStringRef p_form, MCStringRef& r_string);
+void OXTStringsEvalNormalizeText(OXTExecContext& ctxt, OXTStringRef p_text, OXTStringRef p_form, OXTStringRef& r_string);
 
-void MCStringsEvalCodepointProperty(MCExecContext& ctxt, MCStringRef p_text, MCStringRef p_form, MCValueRef& r_value);
+void OXTStringsEvalCodepointProperty(OXTExecContext& ctxt, OXTStringRef p_text, OXTStringRef p_form, OXTValueRef& r_value);
 
-void MCStringsEvalLength(MCExecContext& ctxt, MCStringRef p_string, integer_t& r_length);
+void OXTStringsEvalLength(OXTExecContext& ctxt, OXTStringRef p_string, integer_t& r_length);
 
-void MCStringsEvalMatchText(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef* r_results, uindex_t p_result_count, bool& r_match);
-void MCStringsEvalMatchChunk(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef* r_results, uindex_t p_result_count, bool& r_match);
-void MCStringsEvalReplaceText(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef p_replacement, MCStringRef& r_result);
+void OXTStringsEvalMatchText(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef* r_results, uindex_t p_result_count, bool& r_match);
+void OXTStringsEvalMatchChunk(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef* r_results, uindex_t p_result_count, bool& r_match);
+void OXTStringsEvalReplaceText(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef p_replacement, OXTStringRef& r_result);
 
-void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* p_params, uindex_t p_param_count, MCStringRef& r_result);
-void MCStringsEvalMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_string);
+void OXTStringsEvalFormat(OXTExecContext& ctxt, OXTStringRef p_format, OXTValueRef* p_params, uindex_t p_param_count, OXTStringRef& r_result);
+void OXTStringsEvalMerge(OXTExecContext& ctxt, OXTStringRef p_format, OXTStringRef& r_string);
 
-void MCStringsEvalConcatenate(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result);
-void MCStringsEvalConcatenate(MCExecContext& ctxt, MCDataRef p_left, MCDataRef p_right, MCDataRef& r_result);
-void MCStringsEvalConcatenateWithSpace(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result);
-void MCStringsEvalConcatenateWithComma(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result);
+void OXTStringsEvalConcatenate(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result);
+void OXTStringsEvalConcatenate(OXTExecContext& ctxt, OXTDataRef p_left, OXTDataRef p_right, OXTDataRef& r_result);
+void OXTStringsEvalConcatenateWithSpace(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result);
+void OXTStringsEvalConcatenateWithComma(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result);
 
-void MCStringsEvalContains(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result);
-void MCStringsEvalDoesNotContain(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result);
-void MCStringsEvalBeginsWith(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result);
-void MCStringsEvalEndsWith(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result);
+void OXTStringsEvalContains(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result);
+void OXTStringsEvalDoesNotContain(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result);
+void OXTStringsEvalBeginsWith(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result);
+void OXTStringsEvalEndsWith(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result);
 
-void MCStringsEvalIsAmongTheLinesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheLinesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheParagraphsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheParagraphsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheSentencesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheSentencesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheItemsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheItemsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheTrueWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheTrueWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheCodepointsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheCodepointsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheCodeunitsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheCodeunitsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result);
-void MCStringsEvalIsAmongTheBytesOf(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, bool& r_result);
-void MCStringsEvalIsNotAmongTheBytesOf(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheLinesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheLinesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheParagraphsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheParagraphsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheSentencesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheSentencesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheItemsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheItemsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheTrueWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheTrueWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheTokensOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheTokensOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheCodepointsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheCodepointsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheCodeunitsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheCodeunitsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result);
+void OXTStringsEvalIsAmongTheBytesOf(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAmongTheBytesOf(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, bool& r_result);
 
-void MCStringsEvalLineOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalParagraphOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalSentenceOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalItemOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalWordOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalTrueWordOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalTokenOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalCodepointOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalCodeunitOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalByteOffset(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, uindex_t p_start_offset, uindex_t& r_result);
-void MCStringsEvalOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalLineOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalParagraphOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalSentenceOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalItemOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalWordOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalTrueWordOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalTokenOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalCodepointOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalCodeunitOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalByteOffset(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, uindex_t p_start_offset, uindex_t& r_result);
+void OXTStringsEvalOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result);
 
-void MCStringsExecReplace(MCExecContext& ctxt, MCStringRef p_pattern, MCStringRef p_replacement, MCStringRef p_target);
+void OXTStringsExecReplace(OXTExecContext& ctxt, OXTStringRef p_pattern, OXTStringRef p_replacement, OXTStringRef p_target);
 
-void MCStringsExecFilterWildcard(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCStringRef &r_result);
-void MCStringsExecFilterRegex(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCStringRef &r_result);
-void MCStringsExecFilterExpression(MCExecContext& ctxt, MCStringRef p_source, MCExpression* p_expression, bool p_without, bool p_lines, MCStringRef &r_result);
+void OXTStringsExecFilterWildcard(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTStringRef &r_result);
+void OXTStringsExecFilterRegex(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTStringRef &r_result);
+void OXTStringsExecFilterExpression(OXTExecContext& ctxt, OXTStringRef p_source, OXTExpression* p_expression, bool p_without, bool p_lines, OXTStringRef &r_result);
 
-void MCStringsEvalIsAscii(MCExecContext& ctxt, MCValueRef p_string, bool& r_result);
-void MCStringsEvalIsNotAscii(MCExecContext& ctxt, MCValueRef p_string, bool& r_result);
+void OXTStringsEvalIsAscii(OXTExecContext& ctxt, OXTValueRef p_string, bool& r_result);
+void OXTStringsEvalIsNotAscii(OXTExecContext& ctxt, OXTValueRef p_string, bool& r_result);
 
-void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, MCStringRef *p_strings_array, uindex_t p_count, MCExpression *p_by, MCStringRef*& r_sorted_array, uindex_t& r_sorted_count);
+void OXTStringsExecSort(OXTExecContext& ctxt, Sort_type p_dir, Sort_type p_form, OXTStringRef *p_strings_array, uindex_t p_count, OXTExpression *p_by, OXTStringRef*& r_sorted_array, uindex_t& r_sorted_count);
 
 // The lines or items of a text in order. The first one says whether it could; the second one says
 // so in the script's error
-bool MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_type, Sort_type p_direction, int p_form, MCExpression *p_by, MCStringRef &r_output);
-void MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by);
+bool OXTStringsExecSortContainer(OXTExecContext &ctxt, OXTStringRef p_data, int p_type, Sort_type p_direction, int p_form, OXTExpression *p_by, OXTStringRef &r_output);
+void OXTStringsExecSortContainer(OXTExecContext &ctxt, OXTStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, OXTExpression *p_by);
 
-void MCStringsEvalBidiDirection(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_result);
+void OXTStringsEvalBidiDirection(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_result);
 
-void MCStringsCountChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, MCStringRef p_string, uinteger_t& r_count);
+void OXTStringsCountChunks(OXTExecContext& ctxt, Chunk_term p_chunk_type, OXTStringRef p_string, uinteger_t& r_count);
 ///////////
 
-void MCStringsEvalTextChunk(MCExecContext& ctxt, MCMarkedText p_source, MCStringRef& r_string);
-void MCStringsEvalByteChunk(MCExecContext& ctxt, MCMarkedText p_source, MCDataRef& r_bytes);
+void OXTStringsEvalTextChunk(OXTExecContext& ctxt, OXTMarkedText p_source, OXTStringRef& r_string);
+void OXTStringsEvalByteChunk(OXTExecContext& ctxt, OXTMarkedText p_source, OXTDataRef& r_bytes);
 
-void MCStringsMarkLinesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkLinesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkParagraphsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkParagraphsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkSentencesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkSentencesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkItemsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkItemsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkTrueWordsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkTrueWordsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkWordsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkWordsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkTokensOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkTokensOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCharsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCharsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCodepointsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCodepointsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCodeunitsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
-void MCStringsMarkCodeunitsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark);
+void OXTStringsMarkLinesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkLinesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkParagraphsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkParagraphsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkSentencesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkSentencesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkItemsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkItemsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkTrueWordsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkTrueWordsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkWordsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkWordsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkTokensOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkTokensOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCharsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCharsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCodepointsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCodepointsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCodeunitsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
+void OXTStringsMarkCodeunitsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark);
 
-void MCStringsMarkBytesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, MCMarkedText& x_mark);
-void MCStringsMarkTextOfChunkForBytes(MCExecContext& ctxt, MCMarkedText& x_mark);
-void MCStringsMarkBytesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, MCMarkedText& x_mark);
+void OXTStringsMarkBytesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, OXTMarkedText& x_mark);
+void OXTStringsMarkTextOfChunkForBytes(OXTExecContext& ctxt, OXTMarkedText& x_mark);
+void OXTStringsMarkBytesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, OXTMarkedText& x_mark);
 
-void MCStringsSkipWord(MCExecContext& ctxt, MCStringRef p_string, bool p_skip_spaces, uindex_t& x_offset);
+void OXTStringsSkipWord(OXTExecContext& ctxt, OXTStringRef p_string, bool p_skip_spaces, uindex_t& x_offset);
 
 // What libfoundation calls a chunk of text: a word, a line
-MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term);
+OXTChunkType OXTChunkTypeFromChunkTerm(Chunk_term p_chunk_term);
 
-MCTextChunkIterator *MCStringsTextChunkIteratorCreate(MCExecContext& ctxt, MCStringRef p_text, Chunk_term p_chunk_type);
-MCTextChunkIterator *MCStringsTextChunkIteratorCreateWithRange(MCExecContext& ctxt, MCStringRef p_text, MCRange p_range, Chunk_term p_chunk_type);
-bool MCStringsTextChunkIteratorNext(MCExecContext& ctxt, MCTextChunkIterator *tci);
+OXTTextChunkIterator *OXTStringsTextChunkIteratorCreate(OXTExecContext& ctxt, OXTStringRef p_text, Chunk_term p_chunk_type);
+OXTTextChunkIterator *OXTStringsTextChunkIteratorCreateWithRange(OXTExecContext& ctxt, OXTStringRef p_text, OXTRange p_range, Chunk_term p_chunk_type);
+bool OXTStringsTextChunkIteratorNext(OXTExecContext& ctxt, OXTTextChunkIterator *tci);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_STRINGS__
+#endif // __OXT_EXEC_STRINGS__

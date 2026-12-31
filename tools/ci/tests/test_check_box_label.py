@@ -49,12 +49,12 @@ class TheLabelIsLevelWithItsBox(unittest.TestCase):
         self.src = read('engine', 'src', 'buttondraw.cpp')
 
     def test_lift_is_two_pixels_except_beside_a_native_box(self):
-        helper = self.src[self.src.index('static coord_t MCButtonMacLabelLift('):]
+        helper = self.src[self.src.index('static coord_t OXTButtonMacLabelLift('):]
         helper = helper[:helper.index('\n}\n')]
         self.assertIn('return p_beside_native_box ? 0 : 2;', helper)
 
     def test_only_a_check_box_or_radio_button_with_its_box_is_level(self):
-        self.assertIn('MCButtonMacLabelLift(indicator && !(flags & F_SHOW_ICON) '
+        self.assertIn('OXTButtonMacLabelLift(indicator && !(flags & F_SHOW_ICON) '
                       '&& !(flags & F_AUTO_ARM) && IsMacLFAM())', self.src)
 
     def test_both_label_layouts_use_the_lift(self):
@@ -67,7 +67,7 @@ class TheLabelIsLevelWithItsBox(unittest.TestCase):
         self.assertIn('sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);', self.src)
 
     def test_the_lift_is_the_macs_alone(self):
-        start = self.src.index('static coord_t MCButtonMacLabelLift(')
+        start = self.src.index('static coord_t OXTButtonMacLabelLift(')
         self.assertEqual(self.src.rfind('#if defined(_MACOSX)', 0, start),
                          self.src.rfind('#if', 0, start))
 

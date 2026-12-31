@@ -34,14 +34,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-void set_text(MCAutoStringRef& r_text, const char *p_utf8)
+void set_text(OXTAutoStringRef& r_text, const char *p_utf8)
 {
-	ASSERT_TRUE(MCStringCreateWithBytes((const byte_t *)p_utf8, (uindex_t)strlen(p_utf8), kMCStringEncodingUTF8, false, &r_text));
+	ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_utf8, (uindex_t)strlen(p_utf8), kOXTStringEncodingUTF8, false, &r_text));
 }
 
-std::string text_of(MCStringRef p_text)
+std::string text_of(OXTStringRef p_text)
 {
-	MCAutoStringRefAsUTF8String t_utf8;
+	OXTAutoStringRefAsUTF8String t_utf8;
 	if (p_text == nil || !t_utf8.Lock(p_text))
 		return "(no text)";
 	return *t_utf8;
@@ -52,7 +52,7 @@ class dateformat : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 
 		static const char *kDays[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 		static const char *kMonths[] = { "January", "February", "March", "April", "May", "June", "July", "August",
@@ -63,32 +63,32 @@ protected:
 	}
 
 	// The abbreviated names are the first three characters
-	static void SetNames(MCDateTimeLocale& r_locale, const char * const p_days[7], const char * const p_months[12])
+	static void SetNames(OXTDateTimeLocale& r_locale, const char * const p_days[7], const char * const p_months[12])
 	{
 		for (int i = 0; i < 7; i++)
 		{
 			set_text(r_locale.weekday_names[i], p_days[i]);
-			ASSERT_TRUE(MCStringCopySubstring(*r_locale.weekday_names[i], MCRangeMake(0, 3), &r_locale.abbrev_weekday_names[i]));
+			ASSERT_TRUE(OXTStringCopySubstring(*r_locale.weekday_names[i], OXTRangeMake(0, 3), &r_locale.abbrev_weekday_names[i]));
 		}
 		for (int i = 0; i < 12; i++)
 		{
 			set_text(r_locale.month_names[i], p_months[i]);
-			ASSERT_TRUE(MCStringCopySubstring(*r_locale.month_names[i], MCRangeMake(0, 3), &r_locale.abbrev_month_names[i]));
+			ASSERT_TRUE(OXTStringCopySubstring(*r_locale.month_names[i], OXTRangeMake(0, 3), &r_locale.abbrev_month_names[i]));
 		}
 	}
 
 	// "year-month-day hour:minute:second bias", with "." for what was not read, and what is
 	// left of the text; or "-"
-	std::string Read(const char *p_format, const char *p_text, bool p_loose = true, const MCDateTimeLocale *p_locale = nullptr)
+	std::string Read(const char *p_format, const char *p_text, bool p_loose = true, const OXTDateTimeLocale *p_locale = nullptr)
 	{
-		MCAutoStringRef t_format, t_text;
+		OXTAutoStringRef t_format, t_text;
 		set_text(t_format, p_format);
 		set_text(t_text, p_text);
 
-		MCDateTime t_datetime = { -99, -99, -99, -99, -99, -99, -99 };
+		OXTDateTime t_datetime = { -99, -99, -99, -99, -99, -99, -99 };
 		uindex_t t_offset = 0;
 		int t_items = 0;
-		if (!MCDateTimeRead(p_locale == nullptr ? english : *p_locale, *t_format, 35, p_loose, *t_text, t_offset, t_datetime, t_items))
+		if (!OXTDateTimeRead(p_locale == nullptr ? english : *p_locale, *t_format, 35, p_loose, *t_text, t_offset, t_datetime, t_items))
 		{
 			EXPECT_EQ(t_offset, 0u);
 			EXPECT_EQ(t_items, 0);
@@ -105,37 +105,37 @@ protected:
 				t_part(DATETIME_ITEM_MINUTE, t_datetime.minute) + ":" + t_part(DATETIME_ITEM_SECOND, t_datetime.second);
 		if (t_datetime.bias != 0)
 			t_result += " " + std::to_string(t_datetime.bias);
-		if (t_offset < MCStringGetLength(*t_text))
+		if (t_offset < OXTStringGetLength(*t_text))
 		{
-			MCAutoStringRef t_rest;
-			EXPECT_TRUE(MCStringCopySubstring(*t_text, MCRangeMakeMinMax(t_offset, MCStringGetLength(*t_text)), &t_rest));
+			OXTAutoStringRef t_rest;
+			EXPECT_TRUE(OXTStringCopySubstring(*t_text, OXTRangeMakeMinMax(t_offset, OXTStringGetLength(*t_text)), &t_rest));
 			t_result += "|" + text_of(*t_rest);
 		}
 		return t_result;
 	}
 
-	std::string Write(const char *p_format, const MCDateTime& p_datetime, const MCDateTimeLocale *p_locale = nullptr)
+	std::string Write(const char *p_format, const OXTDateTime& p_datetime, const OXTDateTimeLocale *p_locale = nullptr)
 	{
-		MCAutoStringRef t_format, t_text;
+		OXTAutoStringRef t_format, t_text;
 		set_text(t_format, p_format);
-		EXPECT_TRUE(MCDateTimeWrite(p_locale == nullptr ? english : *p_locale, *t_format, p_datetime, &t_text));
+		EXPECT_TRUE(OXTDateTimeWrite(p_locale == nullptr ? english : *p_locale, *t_format, p_datetime, &t_text));
 		return text_of(*t_text);
 	}
 
-	std::string Pattern(MCDateTimePattern p_kind, const char *p_pattern, const char *p_exact = "")
+	std::string Pattern(OXTDateTimePattern p_kind, const char *p_pattern, const char *p_exact = "")
 	{
-		MCAutoStringRef t_pattern, t_format;
+		OXTAutoStringRef t_pattern, t_format;
 		set_text(t_pattern, p_pattern);
-		if (!MCDateTimeFormatFromPattern(p_kind, *t_pattern, p_exact, &t_format))
+		if (!OXTDateTimeFormatFromPattern(p_kind, *t_pattern, p_exact, &t_format))
 			return "-";
 		return text_of(*t_format);
 	}
 
-	std::string Date(const char *p_pattern) { return Pattern(MCDateTimePattern::kWindowsDate, p_pattern); }
-	std::string Time(const char *p_pattern) { return Pattern(MCDateTimePattern::kWindowsTime, p_pattern); }
-	std::string Unicode(const char *p_pattern) { return Pattern(MCDateTimePattern::kUnicode, p_pattern); }
+	std::string Date(const char *p_pattern) { return Pattern(OXTDateTimePattern::kWindowsDate, p_pattern); }
+	std::string Time(const char *p_pattern) { return Pattern(OXTDateTimePattern::kWindowsTime, p_pattern); }
+	std::string Unicode(const char *p_pattern) { return Pattern(OXTDateTimePattern::kUnicode, p_pattern); }
 
-	MCDateTimeLocale english;
+	OXTDateTimeLocale english;
 };
 
 const char *kItems = "!%#Y,%#m,%#d,%#H,%#M,%#S,%#w";
@@ -203,7 +203,7 @@ TEST_F(dateformat, numbers_that_an_int_does_not_hold)
 
 TEST_F(dateformat, writing)
 {
-	const MCDateTime kDate = { 2026, 3, 5, 14, 7, 9, 330 };
+	const OXTDateTime kDate = { 2026, 3, 5, 14, 7, 9, 330 };
 	EXPECT_EQ(Write(kItems, kDate), "2026,3,5,14,7,9,5");
 	EXPECT_EQ(Write(kInternet, kDate), "Thu, 5 Mar 2026 14:07:09 +0530");
 	EXPECT_EQ(Write(kShortDate, kDate), "3/5/26");
@@ -229,7 +229,7 @@ TEST_F(dateformat, other_languages)
 								   "Donnerstag", "s\xC3\xA1" "bado", "\xE5\x9C\x9F\xE6\x9B\x9C\xE6\x97\xA5" };
 	static const char *kMonths[] = { "J\xC3\xA4nner", "February", "M\xC3\xA4rz", "April", "Mai", "\xCE\x99\xCE\xBF\xCF\x8D\xCE\xBD\xCE\xB9\xCE\xBF\xCF\x82",
 									 "July", "ao\xC3\xBBt", "September", "October", "November", "d\xC3\xA9" "cembre" };
-	MCDateTimeLocale t_locale;
+	OXTDateTimeLocale t_locale;
 	SetNames(t_locale, kDays, kMonths);
 	// (Hindi)
 	set_text(t_locale.time_morning_suffix, "\xE0\xA4\xAA\xE0\xA5\x82\xE0\xA4\xB0\xE0\xA5\x8D\xE0\xA4\xB5\xE0\xA4\xBE\xE0\xA4\xB9\xE0\xA5\x8D\xE0\xA4\xA8");
@@ -254,22 +254,22 @@ TEST_F(dateformat, other_languages)
 TEST_F(dateformat, a_language_without_names)
 {
 	// (what the system could not say)
-	MCDateTimeLocale t_locale;
+	OXTDateTimeLocale t_locale;
 	EXPECT_EQ(Write("%A %a %B %b %p.", { 2026, 3, 5, 14, 7, 9, 0 }, &t_locale), "    .");
 	EXPECT_EQ(Read("%H:%M %p", "14:07", true, &t_locale), ".-.-. 14:7:.");
 	EXPECT_EQ(Read("%A %B", "Friday March", true, &t_locale), "-");
 	uindex_t t_offset = 0;
 	int t_items = 0;
-	MCDateTime t_datetime = {};
-	EXPECT_TRUE(MCDateTimeRead(t_locale, *t_locale.date_formats[0], 35, true, kMCEmptyString, t_offset, t_datetime, t_items));
+	OXTDateTime t_datetime = {};
+	EXPECT_TRUE(OXTDateTimeRead(t_locale, *t_locale.date_formats[0], 35, true, kOXTEmptyString, t_offset, t_datetime, t_items));
 	EXPECT_EQ(t_items, 0);
 }
 
 TEST_F(dateformat, days_that_follow_on)
 {
-	auto t_normal = [](MCDateTime p_datetime) {
-		MCDateTimeNormalize(p_datetime);
-		EXPECT_TRUE(MCDateTimeIsValid(p_datetime));
+	auto t_normal = [](OXTDateTime p_datetime) {
+		OXTDateTimeNormalize(p_datetime);
+		EXPECT_TRUE(OXTDateTimeIsValid(p_datetime));
 		return std::to_string(p_datetime.year) + "-" + std::to_string(p_datetime.month) + "-" + std::to_string(p_datetime.day) + " " +
 				std::to_string(p_datetime.hour) + ":" + std::to_string(p_datetime.minute) + ":" + std::to_string(p_datetime.second);
 	};
@@ -288,19 +288,19 @@ TEST_F(dateformat, days_that_follow_on)
 	EXPECT_EQ(t_normal({ -4, 3, 0, 0, 0, 0, 0 }), "-4-2-29 0:0:0");
 
 	// One day after the other, over 800 years
-	MCDateTime t_day = { 1599, 12, 31, 5, 6, 7, 0 };
+	OXTDateTime t_day = { 1599, 12, 31, 5, 6, 7, 0 };
 	for (int i = 0; i < 292194; i++)
 	{
-		MCDateTime t_next = t_day;
+		OXTDateTime t_next = t_day;
 		t_next.day++;
-		if (!MCDateTimeIsValid(t_next))
+		if (!OXTDateTimeIsValid(t_next))
 		{
 			t_next.day = 1;
 			if (++t_next.month > 12)
 				t_next.month = 1, t_next.year++;
 		}
 		t_day.day++;
-		MCDateTimeNormalize(t_day);
+		OXTDateTimeNormalize(t_day);
 		ASSERT_EQ(memcmp(&t_day, &t_next, sizeof(t_day)), 0) << t_next.year << "-" << t_next.month << "-" << t_next.day;
 
 		// (1 January 1600 was a Saturday)
@@ -318,10 +318,10 @@ TEST_F(dateformat, days_that_follow_on)
 
 TEST_F(dateformat, parts_that_no_date_has)
 {
-	for (MCDateTime t_datetime : { MCDateTime{ 2026, 0, 1, 0, 0, 0, 0 }, { 2026, 13, 1, 0, 0, 0, 0 }, { 2026, 1, 0, 0, 0, 0, 0 },
+	for (OXTDateTime t_datetime : { OXTDateTime{ 2026, 0, 1, 0, 0, 0, 0 }, { 2026, 13, 1, 0, 0, 0, 0 }, { 2026, 1, 0, 0, 0, 0, 0 },
 								   { 2026, 1, 32, 0, 0, 0, 0 }, { 2026, 2, 29, 0, 0, 0, 0 }, { 2026, 1, 1, -1, 0, 0, 0 },
 								   { 2026, 1, 1, 24, 0, 0, 0 }, { 2026, 1, 1, 0, 60, 0, 0 }, { 2026, 1, 1, 0, 0, 60, 0 } })
-		EXPECT_FALSE(MCDateTimeIsValid(t_datetime));
+		EXPECT_FALSE(OXTDateTimeIsValid(t_datetime));
 }
 
 TEST_F(dateformat, forms_of_windows)
@@ -360,7 +360,7 @@ TEST_F(dateformat, forms_of_windows)
 	EXPECT_EQ(Date("d 'de"), "%#d de");
 	EXPECT_EQ(Date("d'"), "%#d");
 	EXPECT_EQ(Date("d''M"), "%#d%#m");
-	EXPECT_EQ(Pattern(MCDateTimePattern::kWindowsDate, "M/d", "^"), "^%#m/%#d");
+	EXPECT_EQ(Pattern(OXTDateTimePattern::kWindowsDate, "M/d", "^"), "^%#m/%#d");
 }
 
 TEST_F(dateformat, forms_of_macos)

@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_W32_THEME_CLASSES__
-#define __MC_W32_THEME_CLASSES__
+#ifndef __OXT_W32_THEME_CLASSES__
+#define __OXT_W32_THEME_CLASSES__
 
 #include "mctheme.h"
 
@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // each kind of control, and in each class by parts and by the states that they can be in.
 
 // What is used of that library
-struct MCWin32ThemeLibrary
+struct OXTWin32ThemeLibrary
 {
 	decltype(&OpenThemeData) open_class;
 	decltype(&CloseThemeData) close_class;
@@ -38,52 +38,52 @@ struct MCWin32ThemeLibrary
 };
 
 // Loads it when it is first asked for. It is nil on a Windows that has none
-const MCWin32ThemeLibrary *MCWin32ThemeGetLibrary(void);
+const OXTWin32ThemeLibrary *OXTWin32ThemeGetLibrary(void);
 
 ////////////////////////////////////////
 
-enum MCWin32ThemeClass
+enum OXTWin32ThemeClass
 {
-	kMCWin32ThemeClassButton,
-	kMCWin32ThemeClassComboBox,
-	kMCWin32ThemeClassEdit,
-	kMCWin32ThemeClassProgress,
-	kMCWin32ThemeClassScrollbar,
-	kMCWin32ThemeClassSpin,
-	kMCWin32ThemeClassTab,
-	kMCWin32ThemeClassTooltip,
-	kMCWin32ThemeClassTrackbar,
+	kOXTWin32ThemeClassButton,
+	kOXTWin32ThemeClassComboBox,
+	kOXTWin32ThemeClassEdit,
+	kOXTWin32ThemeClassProgress,
+	kOXTWin32ThemeClassScrollbar,
+	kOXTWin32ThemeClassSpin,
+	kOXTWin32ThemeClassTab,
+	kOXTWin32ThemeClassTooltip,
+	kOXTWin32ThemeClassTrackbar,
 
-	kMCWin32ThemeClassCount,
+	kOXTWin32ThemeClassCount,
 
 	// What no class draws
-	kMCWin32ThemeClassNone = kMCWin32ThemeClassCount,
+	kOXTWin32ThemeClassNone = kOXTWin32ThemeClassCount,
 };
 
 // The class that draws a control, or a part of one
-MCWin32ThemeClass MCWin32ThemeGetClassOf(Widget_Type p_type);
+OXTWin32ThemeClass OXTWin32ThemeGetClassOf(Widget_Type p_type);
 
 // The classes of the style that Windows has now. Each is opened when it is first asked
 // for. When Windows changes its style all are closed, and then opened from the new one.
-class MCWin32ThemeClasses
+class OXTWin32ThemeClasses
 {
 public:
-	explicit MCWin32ThemeClasses(const MCWin32ThemeLibrary *p_library)
+	explicit OXTWin32ThemeClasses(const OXTWin32ThemeLibrary *p_library)
 		: m_library(p_library)
 	{
 	}
-	~MCWin32ThemeClasses(void) { Close(); }
+	~OXTWin32ThemeClasses(void) { Close(); }
 
-	MCWin32ThemeClasses(const MCWin32ThemeClasses&) = delete;
-	MCWin32ThemeClasses& operator = (const MCWin32ThemeClasses&) = delete;
+	OXTWin32ThemeClasses(const OXTWin32ThemeClasses&) = delete;
+	OXTWin32ThemeClasses& operator = (const OXTWin32ThemeClasses&) = delete;
 
 	// (NULL while the style has none, as with a high contrast theme of an old Windows)
-	HTHEME Get(MCWin32ThemeClass p_class);
+	HTHEME Get(OXTWin32ThemeClass p_class);
 	void Close(void);
 
 private:
-	const MCWin32ThemeLibrary *m_library;
-	HTHEME m_classes[kMCWin32ThemeClassCount] = {};
+	const OXTWin32ThemeLibrary *m_library;
+	HTHEME m_classes[kOXTWin32ThemeClassCount] = {};
 };
 
 ////////////////////////////////////////////////////////////////////////////////

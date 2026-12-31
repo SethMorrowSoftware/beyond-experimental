@@ -64,29 +64,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Helper Functions
  * ================================================================ */
 
-MCRectangle MCEmscriptenGetDisplayRect()
+OXTRectangle OXTEmscriptenGetDisplayRect()
 {
 	uint32_t t_left, t_top, t_right, t_bottom;
-	MCEmscriptenGetDisplayRect(&t_left, &t_top, &t_right, &t_bottom);
+	OXTEmscriptenGetDisplayRect(&t_left, &t_top, &t_right, &t_bottom);
 	
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	return OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 }
 
-static void MCEmscriptenFitFullscreenStacks();
+static void OXTEmscriptenFitFullscreenStacks();
 
 /* The browser's window changed size, or its pixels did (a zoom, or the
  * window moved to another screen): the screen is the part of the page
  * that the window shows, so the stacks hear desktopChanged, as the
  * desktop's do when the screens change */
-extern "C" MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleScreenChanged()
+extern "C" OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleScreenChanged()
 {
-	if (MCscreen == nil || MCDefaultStackGet() == nil)
+	if (OXTscreen == nil || OXTDefaultStackGet() == nil)
 		return false;
 
-	MCEmscriptenFitFullscreenStacks();
+	OXTEmscriptenFitFullscreenStacks();
 
-	MCscreen->delaymessage(MCDefaultStackGet()->getcurcard(), MCM_desktop_changed);
+	OXTscreen->delaymessage(OXTDefaultStackGet()->getcurcard(), OXTM_desktop_changed);
 	return true;
 }
 
@@ -94,7 +94,7 @@ MCEmscriptenHandleScreenChanged()
  * web the screen is the page's viewport, which changes with the browser's
  * window. The engine sized the window to the screen only when something
  * else made it look again: the page's canvas moving reshaped it
- * (MCStack::view_configure()), and a centred canvas moves when the page
+ * (OXTStack::view_configure()), and a centred canvas moves when the page
  * gets WIDER, but a canvas as wide as the page cannot move left as the
  * page narrows, so a fullscreen stack grew with the page and never shrank
  * back (issue 515, "exactFit" and every other fullscreenMode). Each open
@@ -103,14 +103,14 @@ MCEmscriptenHandleScreenChanged()
  * they were: the page resizing never resizes those. The stacks are
  * collected first, because a resize sends messages whose handlers can
  * open or close stacks. */
-static void MCEmscriptenFitFullscreenStacks()
+static void OXTEmscriptenFitFullscreenStacks()
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 		return;
 
-	for (const MCStackHandle &t_handle : MCOpenStacksGetAll())
+	for (const OXTStackHandle &t_handle : OXTOpenStacksGetAll())
 	{
-		if (t_handle.IsValid() && MCOpenStacksHas(t_handle) &&
+		if (t_handle.IsValid() && OXTOpenStacksHas(t_handle) &&
 		    t_handle->view_getfullscreen() &&
 		    t_handle->getwindowalways() != nil)
 			t_handle->view_update_transform();
@@ -122,13 +122,13 @@ static void MCEmscriptenFitFullscreenStacks()
  * when the browser's window is resized, or the user dragged it. A menu
  * that is open is a window of its own, fixed where it opened, so it
  * would be left behind: it closes, as the desktop engines close it when
- * the system cancels it (MCPlatformHandleWindowCancel()), and as a
+ * the system cancels it (OXTPlatformHandleWindowCancel()), and as a
  * browser closes a <select>'s list. A menu's own window moving (a
  * cascade opening beside it) or a tooltip's leaves it open. */
-extern "C" MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleWindowMoved(MCStack *p_stack)
+extern "C" OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleWindowMoved(OXTStack *p_stack)
 {
-	if (!MCStartupHasUI() || p_stack == nil || MCdispatcher->getmenu() == nil)
+	if (!OXTStartupHasUI() || p_stack == nil || OXTdispatcher->getmenu() == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -145,7 +145,7 @@ MCEmscriptenHandleWindowMoved(MCStack *p_stack)
 			return false;
 	}
 
-	MCdispatcher->closemenus();
+	OXTdispatcher->closemenus();
 	return true;
 }
 
@@ -154,16 +154,16 @@ MCEmscriptenHandleWindowMoved(MCStack *p_stack)
  * around the windows, on a window's frame or on a native layer, or in
  * another window. On the desktop a menu that is open takes every click
  * until it closes, and a click outside it cancels it
- * (MCPlatformHandleWindowCancel()); on the web such a click reached no
+ * (OXTPlatformHandleWindowCancel()); on the web such a click reached no
  * stack, so the menu stayed open until its button was clicked again. It
  * closes, with no menuPick, as a click outside it on a stack closes it. */
-extern "C" MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleMenuCancel()
+extern "C" OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleMenuCancel()
 {
-	if (!MCStartupHasUI() || MCdispatcher->getmenu() == nil)
+	if (!OXTStartupHasUI() || OXTdispatcher->getmenu() == nil)
 		return false;
 
-	MCdispatcher->closemenus();
+	OXTdispatcher->closemenus();
 	return true;
 }
 
@@ -171,56 +171,56 @@ MCEmscriptenHandleMenuCancel()
  * Initialization / Finalization
  * ================================================================ */
 
-extern "C" bool MCEmscriptenDCInitializeJS();
-bool MCEmscriptenDCInitialize()
+extern "C" bool OXTEmscriptenDCInitializeJS();
+bool OXTEmscriptenDCInitialize()
 {
-	return MCEmscriptenDCInitializeJS();
+	return OXTEmscriptenDCInitializeJS();
 }
 
-extern "C" void MCEmscriptenDCFinalizeJS();
-void MCEmscriptenDCFinalize()
+extern "C" void OXTEmscriptenDCFinalizeJS();
+void OXTEmscriptenDCFinalize()
 {
-	MCEmscriptenDCFinalizeJS();
+	OXTEmscriptenDCFinalizeJS();
 }
 
 /* ================================================================
  * Construction/Destruction
  * ================================================================ */
 
-MCUIDC *
-MCCreateScreenDC()
+OXTUIDC *
+OXTCreateScreenDC()
 {
-	return new MCScreenDC;
+	return new OXTScreenDC;
 }
 
-MC_DLLEXPORT_DEF MCStack *
-MCEmscriptenGetStackForWindow(Window p_window)
+OXT_DLLEXPORT_DEF OXTStack *
+OXTEmscriptenGetStackForWindow(Window p_window)
 {
-	if (!MCStartupHasUI()) return nil;
+	if (!OXTStartupHasUI()) return nil;
 	
-	MCStack *t_stack = MCdispatcher->findstackd(p_window);
+	OXTStack *t_stack = OXTdispatcher->findstackd(p_window);
 
 	return t_stack;
 }
 
 /* OXT-Beyond: whether a stack takes the user's mouse and keys. A modal
- * dialog disables the stacks under it (MCOpenStacksEnableForModal(),
+ * dialog disables the stacks under it (OXTOpenStacksEnableForModal(),
  * which openwindow() and closewindow() call, as the Linux engine's do),
  * and a disabled stack gets none of the page's mouse or key events, as a
  * disabled window gets none on the desktop. em-event.js asks before it
  * gives a stack the keyboard. */
-static bool MCEmscriptenStackTakesEvents(MCStack *p_stack)
+static bool OXTEmscriptenStackTakesEvents(OXTStack *p_stack)
 {
 	return p_stack == nil || !p_stack->getextendedstate(ECS_DISABLED_FOR_MODAL);
 }
 
-MC_DLLEXPORT_DEF bool
-MCEmscriptenStackIsEnabled(MCStack *p_stack)
+OXT_DLLEXPORT_DEF bool
+OXTEmscriptenStackIsEnabled(OXTStack *p_stack)
 {
-	if (!MCStartupHasUI() || p_stack == nil)
+	if (!OXTStartupHasUI() || p_stack == nil)
 		return false;
 
-	return MCEmscriptenStackTakesEvents(p_stack);
+	return OXTEmscriptenStackTakesEvents(p_stack);
 }
 
 /* OXT-Beyond: whether a stack is open as a menu (a pulldown, popup, option
@@ -231,10 +231,10 @@ MCEmscriptenStackIsEnabled(MCStack *p_stack)
  * was pressed lost it again as the press went on (its button's mdown()
  * unfocuses its menu), and that closed the cascade of the item under the
  * pointer: an item with a submenu could not be tapped open. */
-MC_DLLEXPORT_DEF bool
-MCEmscriptenStackIsMenu(MCStack *p_stack)
+OXT_DLLEXPORT_DEF bool
+OXTEmscriptenStackIsMenu(OXTStack *p_stack)
 {
-	if (!MCStartupHasUI() || p_stack == nil)
+	if (!OXTStartupHasUI() || p_stack == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -253,7 +253,7 @@ MCEmscriptenStackIsMenu(MCStack *p_stack)
 /* OXT-Beyond: whether the system would make a stack's window the active
  * one, which has the keyboard, when it opens: a toplevel stack's, a
  * dialog's or a sheet's, not a palette's, a menu's or a tooltip's */
-static bool MCEmscriptenStackTakesKeyboard(MCStack *p_stack)
+static bool OXTEmscriptenStackTakesKeyboard(OXTStack *p_stack)
 {
 	switch (p_stack->getmode())
 	{
@@ -268,121 +268,121 @@ static bool MCEmscriptenStackTakesKeyboard(MCStack *p_stack)
 	}
 }
 
-MC_DLLEXPORT_DEF
-bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, MCMousePressState p_state, int32_t p_button)
+OXT_DLLEXPORT_DEF
+bool OXTEmscriptenHandleMousePress(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, OXTMousePressState p_state, int32_t p_button)
 {
-	if (!MCStartupHasUI()) return false;
+	if (!OXTStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
-	if (!MCEmscriptenStackTakesEvents(p_stack))
+	if (!OXTEmscriptenStackTakesEvents(p_stack))
 		return true;
 
-	MCScreenDC *t_dc = static_cast<MCScreenDC *>(MCscreen);
+	OXTScreenDC *t_dc = static_cast<OXTScreenDC *>(OXTscreen);
 	t_dc->update_mouse_press_state(p_state, p_button);
 
 	/* OXT-Beyond: the button going up drops what a drag carries */
 	if (t_dc->drag_mouse_press(p_state))
 		return true;
 
-	MCEventQueuePostMousePress(p_stack, p_time, p_modifiers, p_state, p_button);
+	OXTEventQueuePostMousePress(p_stack, p_time, p_modifiers, p_state, p_button);
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEmscriptenHandleMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
+OXT_DLLEXPORT_DEF
+bool OXTEmscriptenHandleMouseWheel(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
 {
-	if (!MCStartupHasUI()) return false;
+	if (!OXTStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
-	if (!MCEmscriptenStackTakesEvents(p_stack))
+	if (!OXTEmscriptenStackTakesEvents(p_stack))
 		return true;
 
-	return MCEventQueuePostMouseWheel(p_stack, p_time, p_modifiers, p_dh, p_dv);
+	return OXTEventQueuePostMouseWheel(p_stack, p_time, p_modifiers, p_dh, p_dv);
 }
 
-static inline MCPoint MCEmscriptenWindowToGlobalLoc(MCStack *p_stack, const MCPoint &p_loc)
+static inline OXTPoint OXTEmscriptenWindowToGlobalLoc(OXTStack *p_stack, const OXTPoint &p_loc)
 {
-	MCRectangle t_window_rect = p_stack->view_getrect();
-	return MCPointOffset(p_loc, t_window_rect.x, t_window_rect.y);
+	OXTRectangle t_window_rect = p_stack->view_getrect();
+	return OXTPointOffset(p_loc, t_window_rect.x, t_window_rect.y);
 }
 
-MC_DLLEXPORT_DEF
-bool MCEmscriptenHandleMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
+OXT_DLLEXPORT_DEF
+bool OXTEmscriptenHandleMousePosition(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
 {
-	if (!MCStartupHasUI()) return false;
+	if (!OXTStartupHasUI()) return false;
 
 	/* OXT-Beyond: not over a stack under a modal dialog */
-	if (!MCEmscriptenStackTakesEvents(p_stack))
+	if (!OXTEmscriptenStackTakesEvents(p_stack))
 		return true;
 
-	MCScreenDC *t_dc = static_cast<MCScreenDC *>(MCscreen);
+	OXTScreenDC *t_dc = static_cast<OXTScreenDC *>(OXTscreen);
 	
-	MCPoint t_position = MCPointMake(p_x, p_y);
+	OXTPoint t_position = OXTPointMake(p_x, p_y);
 	if (p_stack)
-		t_position = MCEmscriptenWindowToGlobalLoc(p_stack, t_position);
+		t_position = OXTEmscriptenWindowToGlobalLoc(p_stack, t_position);
 	if (t_dc->update_mouse_position(t_position, p_stack))
-		MCEventQueuePostMousePosition(p_stack, p_time, p_modifiers, p_x, p_y);
+		OXTEventQueuePostMousePosition(p_stack, p_time, p_modifiers, p_x, p_y);
 
 	return true;
 }
 
 /* The beep's defaults, as the Windows engine's */
-#define kMCEmscriptenBeepPitch 440
-#define kMCEmscriptenBeepDuration 100
-#define kMCEmscriptenBeepLoudness 100
+#define kOXTEmscriptenBeepPitch 440
+#define kOXTEmscriptenBeepDuration 100
+#define kOXTEmscriptenBeepLoudness 100
 
-MCScreenDC::MCScreenDC()
+OXTScreenDC::OXTScreenDC()
 	: m_main_window(nil), m_mouse_button_state(0),
-	  m_drag_state(kMCEmscriptenDragStateNone),
-	  m_beep_pitch(kMCEmscriptenBeepPitch),
-	  m_beep_duration(kMCEmscriptenBeepDuration),
-	  m_beep_loudness(kMCEmscriptenBeepLoudness)
+	  m_drag_state(kOXTEmscriptenDragStateNone),
+	  m_beep_pitch(kOXTEmscriptenBeepPitch),
+	  m_beep_duration(kOXTEmscriptenBeepDuration),
+	  m_beep_loudness(kOXTEmscriptenBeepLoudness)
 {
-	m_mouse_position = MCPointMake(-1,-1);
+	m_mouse_position = OXTPointMake(-1,-1);
 	m_mouse_stack = nil;
 }
 
-MCScreenDC::~MCScreenDC()
+OXTScreenDC::~OXTScreenDC()
 {
 }
 
 Boolean
-MCScreenDC::open()
+OXTScreenDC::open()
 {
 	/* OXT-Beyond: the colours of Windows 10's light theme, as the Windows
-	 * engine sets them when it starts (MCWin32UpdateSystemColors, and the
+	 * engine sets them when it starts (OXTWin32UpdateSystemColors, and the
 	 * hilite colour that it reads from the registry) and as the web theme
 	 * gives them to controls (em-theme.cpp): the background of a stack
 	 * with none of its own, and the hiliteColor and accent colour, which
 	 * data grids and selected text show. They were the engine's own
 	 * defaults: mid grey (#C0C0C0) and navy. */
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xF0F0;
-	MCSystemColorSettings t_colors;
-	t_colors = MCInterfaceSystemColorSettings();
+	OXTSystemColorSettings t_colors;
+	t_colors = OXTInterfaceSystemColorSettings();
 	t_colors . hilite_color . red = 0x0000;
 	t_colors . hilite_color . green = 0x7878;
 	t_colors . hilite_color . blue = 0xD7D7;
 	t_colors . accent_color = t_colors . hilite_color;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 
 	return
-		MCEmscriptenJSInitialize() &&
-		MCEmscriptenEventInitialize() &&
-		MCEmscriptenViewInitialize() &&
-        MCEmscriptenLibUrlInitialize() &&
-        MCEmscriptenDCInitialize();
+		OXTEmscriptenJSInitialize() &&
+		OXTEmscriptenEventInitialize() &&
+		OXTEmscriptenViewInitialize() &&
+        OXTEmscriptenLibUrlInitialize() &&
+        OXTEmscriptenDCInitialize();
 }
 
 
 Boolean
-MCScreenDC::close(Boolean force)
+OXTScreenDC::close(Boolean force)
 {
-	MCEmscriptenDCFinalize();
-	MCEmscriptenViewFinalize();
-	MCEmscriptenEventFinalize();
-    MCEmscriptenLibUrlFinalize();
-    MCEmscriptenJSFinalize();
+	OXTEmscriptenDCFinalize();
+	OXTEmscriptenViewFinalize();
+	OXTEmscriptenEventFinalize();
+    OXTEmscriptenLibUrlFinalize();
+    OXTEmscriptenJSFinalize();
 
 	return true;
 }
@@ -392,29 +392,29 @@ MCScreenDC::close(Boolean force)
  * ================================================================ */
 
 void
-MCScreenDC::openwindow(Window p_window,
+OXTScreenDC::openwindow(Window p_window,
                        Boolean override)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(p_window);
 	/* OXT-Beyond: the engine opens a window that is already on the screen
 	 * too (setting a shown stack's visible, its decorations, ...) */
-	bool t_was_visible = MCEmscriptenGetWindowVisible(t_window);
-	MCLog("set window visible");
-	MCEmscriptenSetWindowVisible(t_window, true);
+	bool t_was_visible = OXTEmscriptenGetWindowVisible(t_window);
+	OXTLog("set window visible");
+	OXTEmscriptenSetWindowVisible(t_window, true);
 
-	MCLog("find stack");
-	MCStack *t_stack = MCdispatcher->findstackd(p_window);
+	OXTLog("find stack");
+	OXTStack *t_stack = OXTdispatcher->findstackd(p_window);
 
 	/* Enable drawing */
-	MCLog("activate tilecache");
+	OXTLog("activate tilecache");
 	t_stack->view_activatetilecache();
 
 	t_stack->setextendedstate(false, ECS_DONTDRAW);
 
 	/* Set up view to match window, as far as possible. The window's rect
 	 * is in points (CSS pixels); its canvas has as many pixels as the
-	 * device has there (MCStack::view_device_updatewindow()). */
-	MCEmscriptenSetWindowRect(t_window, t_stack->view_getrect());
+	 * device has there (OXTStack::view_device_updatewindow()). */
+	OXTEmscriptenSetWindowRect(t_window, t_stack->view_getrect());
 
 	t_stack->view_configure(true);
 	t_stack->dirtyall();
@@ -426,106 +426,106 @@ MCScreenDC::openwindow(Window p_window,
 	 * not activate it on the desktop, so the palette or window the user
 	 * clicked keeps the keyboard (the IDE's Script Editor reopens its
 	 * window while the user types in the Message Box). */
-	MCOpenStacksEnableForModal(p_window, false);
-	if (!t_was_visible && MCEmscriptenStackTakesKeyboard(t_stack))
-		MCEmscriptenPassKeyboard(0, t_window);
+	OXTOpenStacksEnableForModal(p_window, false);
+	if (!t_was_visible && OXTEmscriptenStackTakesKeyboard(t_stack))
+		OXTEmscriptenPassKeyboard(0, t_window);
 }
 
 void
-MCScreenDC::closewindow(Window p_window)
+OXTScreenDC::closewindow(Window p_window)
 {
-	MCAssert(p_window);
+	OXTAssert(p_window);
 
 	/* OXT-Beyond: the stacks that a modal dialog disabled are enabled
 	 * again (the closing stack has left the list), and when the closing
 	 * window has the keyboard, the window that the system would make the
 	 * active one now takes it */
-	MCOpenStacksEnableForModal(p_window, true);
+	OXTOpenStacksEnableForModal(p_window, true);
 	uint32_t t_next = 0;
-	for (uindex_t i = 0; i < MCOpenStacksGetCount() && t_next == 0; i++)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount() && t_next == 0; i++)
 	{
-		MCStack *t_stack = MCOpenStacksGet(i);
+		OXTStack *t_stack = OXTOpenStacksGet(i);
 		if (t_stack->getw() != nil && t_stack->getw() != p_window &&
-		    t_stack->isvisible() && MCEmscriptenStackTakesKeyboard(t_stack) &&
-		    MCEmscriptenStackTakesEvents(t_stack))
+		    t_stack->isvisible() && OXTEmscriptenStackTakesKeyboard(t_stack) &&
+		    OXTEmscriptenStackTakesEvents(t_stack))
 			t_next = reinterpret_cast<uint32_t>(t_stack->getw());
 	}
 
 	uint32_t t_window = reinterpret_cast<uint32_t>(p_window);
-	MCEmscriptenPassKeyboard(t_window, t_next);
-	MCEmscriptenSetWindowVisible(t_window, false);
+	OXTEmscriptenPassKeyboard(t_window, t_next);
+	OXTEmscriptenSetWindowVisible(t_window, false);
 }
 
 void
-MCScreenDC::destroywindow(Window & x_window)
+OXTScreenDC::destroywindow(Window & x_window)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(x_window);
-	MCEmscriptenDestroyWindow(t_window);
+	OXTEmscriptenDestroyWindow(t_window);
 	
 	x_window = nil;
 }
 
 void
-MCScreenDC::raisewindow(Window p_window)
+OXTScreenDC::raisewindow(Window p_window)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(p_window);
-	MCEmscriptenRaiseWindow(t_window);
+	OXTEmscriptenRaiseWindow(t_window);
 }
 
 /* OXT-Beyond: a stack's title (or name) is in its window's title bar, as
  * on the desktop. The main stack's window is the page's canvas, which has
  * none: the page's own title is the stack's when it is built. */
 void
-MCScreenDC::setname(Window p_window, MCStringRef p_name)
+OXTScreenDC::setname(Window p_window, OXTStringRef p_name)
 {
-	MCAutoStringRefAsUTF16String t_name;
+	OXTAutoStringRefAsUTF16String t_name;
 	if (p_window == nil || !t_name.Lock(p_name))
 		return;
 
-	MCEmscriptenSetWindowTitle(reinterpret_cast<uint32_t>(p_window), t_name.Ptr(), t_name.Size());
+	OXTEmscriptenSetWindowTitle(reinterpret_cast<uint32_t>(p_window), t_name.Ptr(), t_name.Size());
 }
 
 /* OXT-Beyond: "start using font file": the font of a file in the engine's
  * file system is used by name, as on the desktop. A page has no fonts but
  * its own, so "globally" makes no difference here. */
 bool
-MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
+OXTScreenDC::loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
-	return MCEmscriptenCustomFontLoadFile(p_path, r_loaded_font_handle);
+	return OXTEmscriptenCustomFontLoadFile(p_path, r_loaded_font_handle);
 }
 
 /* OXT-Beyond: "stop using font file" */
 bool
-MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *p_loaded_font_handle)
+OXTScreenDC::unloadfont(OXTStringRef p_path, bool p_globally, void *p_loaded_font_handle)
 {
-	return MCEmscriptenCustomFontUnloadFile(p_loaded_font_handle);
+	return OXTEmscriptenCustomFontUnloadFile(p_loaded_font_handle);
 }
 
 uintptr_t
-MCScreenDC::dtouint(Drawable p_window)
+OXTScreenDC::dtouint(Drawable p_window)
 {
 	return reinterpret_cast<uint32_t>(p_window);
 }
 
 Boolean
-MCScreenDC::uinttowindow(uintptr_t p_uint, Window &r_window)
+OXTScreenDC::uinttowindow(uintptr_t p_uint, Window &r_window)
 {
 	r_window = reinterpret_cast<Window>(p_uint);
 	return True;
 }
 
-void *MCScreenDC::GetNativeWindowHandle(Window p_window)
+void *OXTScreenDC::GetNativeWindowHandle(Window p_window)
 {
     return (void*)dtouint(p_window);
 }
 
 bool
-MCScreenDC::platform_getwindowgeometry(Window p_window,
-                                       MCRectangle & r_rect)
+OXTScreenDC::platform_getwindowgeometry(Window p_window,
+                                       OXTRectangle & r_rect)
 {
 	/* In points (CSS pixels), whatever the device's pixel scale */
 	uint32_t t_window = reinterpret_cast<uint32_t>(p_window);
-	r_rect = MCEmscriptenGetWindowRect(t_window);
+	r_rect = OXTEmscriptenGetWindowRect(t_window);
 	return true;
 }
 
@@ -533,9 +533,9 @@ MCScreenDC::platform_getwindowgeometry(Window p_window,
  * Display management
  * ================================================================ */
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+bool OXTScreenDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
-	MCRectangle t_rect = MCEmscriptenGetDisplayRect();
+	OXTRectangle t_rect = OXTEmscriptenGetDisplayRect();
 	x_displays . add(t_rect, t_rect, emscripten_get_device_pixel_ratio());
 	return true;
 }
@@ -545,15 +545,15 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
  * ================================================================ */
 
 /* OXT-Beyond: when the browser last had a turn, the time a yield to it
- * came back (every yield of the engine is in MCScreenDC::wait), and how
+ * came back (every yield of the engine is in OXTScreenDC::wait), and how
  * long a wait may go on running the engine after it before it gives the
  * browser one: a frame at 60 frames a second. */
 static real64_t s_browser_turn_time = 0.0;
-static const real64_t kMCEmscriptenFrameInterval = 1.0 / 60.0;
+static const real64_t kOXTEmscriptenFrameInterval = 1.0 / 60.0;
 
 /* Returns true if quit is requested, or if the engine cannot yield. */
 Boolean
-MCScreenDC::wait(real64_t p_duration,
+OXTScreenDC::wait(real64_t p_duration,
                  Boolean p_allow_dispatch,
                  Boolean p_accept_any_event)
 {
@@ -563,18 +563,18 @@ MCScreenDC::wait(real64_t p_duration,
 	 * that the page calls, or a resume hook); a wait there returns at
 	 * once, as aborted, as every inner wait did in LiveCode's HTML5
 	 * engine (the Emterpreter could only yield from the main loop). */
-	if (!MCEmscriptenAsyncCanYield())
+	if (!OXTEmscriptenAsyncCanYield())
 	{
 		return true;
 	}
 
-	p_duration = MCMax(p_duration, 0.0);
+	p_duration = OXTMax(p_duration, 0.0);
 
 	/* We allow p_duration to be infinite, but only if
 	 * p_accept_any_event is set. */
-	MCAssert(isfinite(p_duration) || p_accept_any_event);
+	OXTAssert(isfinite(p_duration) || p_accept_any_event);
 
-	MCDeletedObjectsEnterWait(p_allow_dispatch);
+	OXTDeletedObjectsEnterWait(p_allow_dispatch);
 	++m_wait_depth;
 
 	real64_t t_current_time = clocktime();
@@ -585,7 +585,7 @@ MCScreenDC::wait(real64_t p_duration,
 	bool t_done = false;
 	bool t_yielded = false;
 
-	while (!t_done && !MCEngineIsQuitting())
+	while (!t_done && !OXTEngineIsQuitting())
 	{
 		/* If more than one iteration through the wait loop is needed
 		 * (i.e. doing the work that was already queued didn't take
@@ -595,7 +595,7 @@ MCScreenDC::wait(real64_t p_duration,
 			/* Update estimate of time remaining */
 			t_current_time = clocktime();
 
-			real64_t t_sleep_time = MCMin(t_event_time - t_current_time,
+			real64_t t_sleep_time = OXTMin(t_event_time - t_current_time,
 			                              t_exit_time - t_current_time);
 
 			/* Check if the requested wait duration has already
@@ -623,7 +623,7 @@ MCScreenDC::wait(real64_t p_duration,
 			 * wait (OpenXTalkPaul, openxtalk.org p=26041). At most one
 			 * turn a frame, so a loop of such waits slows little. */
 			if (t_done && !t_yielded &&
-			    t_current_time - s_browser_turn_time >= kMCEmscriptenFrameInterval)
+			    t_current_time - s_browser_turn_time >= kOXTEmscriptenFrameInterval)
 			{
 				t_done = false;
 				t_sleep_time = 0.0;
@@ -636,11 +636,11 @@ MCScreenDC::wait(real64_t p_duration,
 			if (!t_done)
 			{
 				t_yielded = true;
-				if (MCEmscriptenAsyncYield(MCMax(t_sleep_time, 0.0)))
+				if (OXTEmscriptenAsyncYield(OXTMax(t_sleep_time, 0.0)))
 				{
 					t_done = p_accept_any_event;
 				}
-				MCEmscriptenAsyncYielded();
+				OXTEmscriptenAsyncYielded();
 				s_browser_turn_time = clocktime();
 			}
 
@@ -654,13 +654,13 @@ MCScreenDC::wait(real64_t p_duration,
 
 			/* OXT-Beyond: the property listeners' propertyChanged and
 			 * mainStacksChanged, as each desktop engine's wait sends
-			 * them before its pending messages (MCModeQueueEvents;
+			 * them before its pending messages (OXTModeQueueEvents;
 			 * nothing in a standalone). The web IDE's engine never sent
 			 * them, so the IDE never heard that a property had changed:
 			 * the Inspector went on showing a colour that Reset to
 			 * default had taken away, until its window was closed
 			 * (LittleNemo, openxtalk.org p=25968 and p=25970) */
-			MCModeQueueEvents();
+			OXTModeQueueEvents();
 		}
 
 		/* Dispatch pending engine messages */
@@ -674,21 +674,21 @@ MCScreenDC::wait(real64_t p_duration,
 
 		/* Dispatch queued incoming system events */
 		if (!t_done &&
-		    p_allow_dispatch && MCEventQueueDispatch())
+		    p_allow_dispatch && OXTEventQueueDispatch())
 		{
 			t_done = p_accept_any_event;
 		}
 
 		/* Redraw the screen */
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 
 		t_first = false;
 	}
 
 	--m_wait_depth;
-	MCDeletedObjectsLeaveWait(p_allow_dispatch);
+	OXTDeletedObjectsLeaveWait(p_allow_dispatch);
 
-	return MCEngineIsQuitting();
+	return OXTEngineIsQuitting();
 }
 
 /* ================================================================
@@ -696,22 +696,22 @@ MCScreenDC::wait(real64_t p_duration,
  * ================================================================ */
 
 // These functions are implemented in javascript (em-dialog.js)
-extern "C" int32_t MCEmscriptenDialogShowAlert(const unichar_t* p_message, size_t p_message_length);
-extern "C" bool MCEmscriptenDialogShowConfirm(const unichar_t* p_message, size_t p_message_length);
-extern "C" int32_t MCEmscriptenDialogShowPrompt(const unichar_t* p_message, size_t p_message_length, const unichar_t* p_default, size_t p_default_length, unichar_t** r_result, size_t* r_result_length);
+extern "C" int32_t OXTEmscriptenDialogShowAlert(const unichar_t* p_message, size_t p_message_length);
+extern "C" bool OXTEmscriptenDialogShowConfirm(const unichar_t* p_message, size_t p_message_length);
+extern "C" int32_t OXTEmscriptenDialogShowPrompt(const unichar_t* p_message, size_t p_message_length, const unichar_t* p_default, size_t p_default_length, unichar_t** r_result, size_t* r_result_length);
 
 int32_t
-MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, MCStringRef p_title, MCStringRef p_message, bool p_blocking)
+OXTScreenDC::popupanswerdialog(OXTStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, bool p_blocking)
 {
     /* A dialog of the page, with its title, icon and buttons, when the
      * engine can wait for it. The answer command passes the type
-     * kMCAnswerDialogTypePlain for no icon. */
+     * kOXTAnswerDialogTypePlain for no icon. */
     uint32_t t_icon = 0;
-    if (p_type <= kMCAnswerDialogTypeError)
+    if (p_type <= kOXTAnswerDialogTypeError)
         t_icon = p_type + 1;
 
-    MCStringRef t_ok = MCSTR("OK");
-    MCStringRef *t_buttons = p_buttons;
+    OXTStringRef t_ok = OXTSTR("OK");
+    OXTStringRef *t_buttons = p_buttons;
     uint32_t t_button_count = p_button_count;
     if (t_button_count == 0)
     {
@@ -720,7 +720,7 @@ MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, u
     }
 
     int32_t t_button;
-    if (MCEmscriptenShowDialog(kMCEmscriptenDialogKindAnswer, t_icon, p_title, p_message, t_buttons, t_button_count, kMCEmptyString, t_button, nil))
+    if (OXTEmscriptenShowDialog(kOXTEmscriptenDialogKindAnswer, t_icon, p_title, p_message, t_buttons, t_button_count, kOXTEmptyString, t_button, nil))
     {
         if (t_button >= int32_t(p_button_count))
             return p_button_count == 0 ? 0 : -1;
@@ -735,7 +735,7 @@ MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, u
     
     // We need to have a UTF-16 string pointer for the message string. The other
     // parameters are not supported by the JavaScript built-in dialogues.
-    MCAutoStringRefAsUTF16String t_message_u16;
+    OXTAutoStringRefAsUTF16String t_message_u16;
     t_message_u16.Lock(p_message);
     
     switch (p_button_count)
@@ -744,7 +744,7 @@ MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, u
 			// If no buttons specified, assume that an "OK" button is fine
         case 1:
             // Only one button - treat it as an "OK" button
-            t_result = MCEmscriptenDialogShowAlert(t_message_u16.Ptr(), t_message_u16.Size());
+            t_result = OXTEmscriptenDialogShowAlert(t_message_u16.Ptr(), t_message_u16.Size());
             break;
             
         case 2:
@@ -752,14 +752,14 @@ MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, u
             {
                 int32_t t_ok_button = 0, t_cancel_button = 1;
                 // check order of ok/cancel
-                if (MCStringIsEqualToCString(p_buttons[1], "ok", kMCStringOptionCompareCaseless) ||
-                    MCStringIsEqualToCString(p_buttons[0], "cancel", kMCStringOptionCompareCaseless))
+                if (OXTStringIsEqualToCString(p_buttons[1], "ok", kOXTStringOptionCompareCaseless) ||
+                    OXTStringIsEqualToCString(p_buttons[0], "cancel", kOXTStringOptionCompareCaseless))
                 {
                     t_ok_button = 1;
                     t_cancel_button = 0;
                 }
                 
-                if (MCEmscriptenDialogShowConfirm(t_message_u16.Ptr(), t_message_u16.Size()))
+                if (OXTEmscriptenDialogShowConfirm(t_message_u16.Ptr(), t_message_u16.Size()))
                     t_result = t_ok_button;
                 else
                     t_result = t_cancel_button;
@@ -775,47 +775,47 @@ MCScreenDC::popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, u
 }
 
 bool
-MCScreenDC::popupaskdialog(uint32_t p_type, MCStringRef p_title, MCStringRef p_message, MCStringRef p_initial, bool p_hint, MCStringRef& r_result)
+OXTScreenDC::popupaskdialog(uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_initial, bool p_hint, OXTStringRef& r_result)
 {
     /* A dialog of the page, when the engine can wait for it; ask
      * password's field shows dots for what is typed. */
-    MCStringRef t_buttons[2] = { MCSTR("Cancel"), MCSTR("OK") };
+    OXTStringRef t_buttons[2] = { OXTSTR("Cancel"), OXTSTR("OK") };
     int32_t t_button;
-    MCAutoStringRef t_text;
-    if (MCEmscriptenShowDialog(p_type == AT_PASSWORD ? kMCEmscriptenDialogKindPassword : kMCEmscriptenDialogKindAsk,
+    OXTAutoStringRef t_text;
+    if (OXTEmscriptenShowDialog(p_type == AT_PASSWORD ? kOXTEmscriptenDialogKindPassword : kOXTEmscriptenDialogKindAsk,
                                p_hint ? 1 : 0, p_title, p_message, t_buttons, 2,
                                p_initial, t_button, &(&t_text)))
     {
         if (t_button != 1)
             return false;
-        r_result = MCValueRetain(*t_text);
+        r_result = OXTValueRetain(*t_text);
         return true;
     }
 
     /* Otherwise the browser's own prompt() */
-    MCAutoStringRefAsUTF16String t_message_u16;
-    MCAutoStringRefAsUTF16String t_default_u16;
+    OXTAutoStringRefAsUTF16String t_message_u16;
+    OXTAutoStringRefAsUTF16String t_default_u16;
     t_message_u16.Lock(p_message);
-    t_default_u16.Lock(p_initial != nil ? p_initial : kMCEmptyString);
+    t_default_u16.Lock(p_initial != nil ? p_initial : kOXTEmptyString);
     
     unichar_t* t_result;
     size_t t_result_length;
-    if (!MCEmscriptenDialogShowPrompt(t_message_u16.Ptr(), t_message_u16.Size(), t_default_u16.Ptr(), t_default_u16.Size(), &t_result, &t_result_length))
+    if (!OXTEmscriptenDialogShowPrompt(t_message_u16.Ptr(), t_message_u16.Size(), t_default_u16.Ptr(), t_default_u16.Size(), &t_result, &t_result_length))
     {
         return false;
     }
     
-    MCStringCreateWithBytesAndRelease((byte_t*)t_result, t_result_length, kMCStringEncodingUTF16, false, r_result);
+    OXTStringCreateWithBytesAndRelease((byte_t*)t_result, t_result_length, kOXTStringEncodingUTF16, false, r_result);
     return true;
 }
 
 bool
-MCScreenDC::hasfeature(MCPlatformFeature p_feature)
+OXTScreenDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	switch (p_feature)
 	{
 	/* answer file, answer folder, ask file and answer color use the
-	 * page's dialogs and the browser's file picker (MCA_file ... in
+	 * page's dialogs and the browser's file picker (OXTA_file ... in
 	 * em-osspec-misc.cpp) */
 	case PLATFORM_FEATURE_OS_FILE_DIALOGS:
 	case PLATFORM_FEATURE_OS_COLOR_DIALOGS:
@@ -830,19 +830,19 @@ MCScreenDC::hasfeature(MCPlatformFeature p_feature)
 }
 
 /* OXT-Beyond: the browser prints the pages (em-printer.cpp) */
-MCPrinter *
-MCScreenDC::createprinter(void)
+OXTPrinter *
+OXTScreenDC::createprinter(void)
 {
-	return MCEmscriptenPrinterCreate();
+	return OXTEmscriptenPrinterCreate();
 }
 
 /* OXT-Beyond: an unlocked field has the keyboard focus (or lost it), as
  * on a phone, where its keyboard then comes up (or goes away): a touch
  * screen's keyboard comes up when the touch that focused it ends */
 void
-MCScreenDC::activateIME(Boolean p_activate)
+OXTScreenDC::activateIME(Boolean p_activate)
 {
-	MCEmscriptenSetTextInput(p_activate);
+	OXTEmscriptenSetTextInput(p_activate);
 }
 
 /* ================================================================
@@ -850,24 +850,24 @@ MCScreenDC::activateIME(Boolean p_activate)
  * ================================================================ */
 
 // Implemented in em-dc.js
-extern "C" uint32_t MCEmscriptenCreateStandardCursor(uint32_t p_index);
-extern "C" uint32_t MCEmscriptenCreateCustomCursor(const void *p_pixels, uint32_t p_width, uint32_t p_height, uint32_t p_stride, int32_t p_xhot, int32_t p_yhot);
-extern "C" void MCEmscriptenFreeCursor(uint32_t p_cursor);
-extern "C" void MCEmscriptenSetWindowCursor(uint32_t p_window, uint32_t p_cursor);
+extern "C" uint32_t OXTEmscriptenCreateStandardCursor(uint32_t p_index);
+extern "C" uint32_t OXTEmscriptenCreateCustomCursor(const void *p_pixels, uint32_t p_width, uint32_t p_height, uint32_t p_stride, int32_t p_xhot, int32_t p_yhot);
+extern "C" void OXTEmscriptenFreeCursor(uint32_t p_cursor);
+extern "C" void OXTEmscriptenSetWindowCursor(uint32_t p_window, uint32_t p_cursor);
 
 /* A cursor is a CSS cursor that em-dc.js keeps */
-struct MCCursor
+struct OXTCursor
 {
 	uint32_t id;
 };
 
-static MCCursorRef
-MCEmscriptenNewCursor(uint32_t p_id)
+static OXTCursorRef
+OXTEmscriptenNewCursor(uint32_t p_id)
 {
-	MCCursorRef t_cursor = new (nothrow) MCCursor;
+	OXTCursorRef t_cursor = new (nothrow) OXTCursor;
 	if (t_cursor == nil)
 	{
-		MCEmscriptenFreeCursor(p_id);
+		OXTEmscriptenFreeCursor(p_id);
 		return nil;
 	}
 	t_cursor->id = p_id;
@@ -875,63 +875,63 @@ MCEmscriptenNewCursor(uint32_t p_id)
 }
 
 void
-MCScreenDC::resetcursors()
+OXTScreenDC::resetcursors()
 {
 	// Make sure no stacks reference one of the standard cursors
-	MCdispatcher -> clearcursors();
+	OXTdispatcher -> clearcursors();
 
 	/* Browsers show colour cursors with alpha, up to 128 pixels square */
-	MCCursorSupport t_support;
+	OXTCursorSupport t_support;
 	t_support . largest = 128;
 	t_support . alpha = t_support . color = true;
 	t_support . black_and_white = false;
-	MCCursorsSetSupport(t_support);
+	OXTCursorsSetSupport(t_support);
 
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		MCCursorsSetStandard(i, nil);
+		OXTCursorsSetStandard(i, nil);
 
 		/* The stacks' cursor images (ids 1 to 28), if any, as on the
 		 * desktop; else the browser's cursors */
-		MCImage *t_image = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i);
-		MCCursorRef t_cursor = nil;
+		OXTImage *t_image = (OXTImage *)OXTdispatcher->getobjid(CT_IMAGE, i);
+		OXTCursorRef t_cursor = nil;
 		if (t_image != nil)
 			t_cursor = t_image->createcursor();
 		if (t_cursor == nil)
-			t_cursor = MCEmscriptenNewCursor(MCEmscriptenCreateStandardCursor(i));
-		MCCursorsSetStandard(i, t_cursor);
+			t_cursor = OXTEmscriptenNewCursor(OXTEmscriptenCreateStandardCursor(i));
+		OXTCursorsSetStandard(i, t_cursor);
 	}
 }
 
 void
-MCScreenDC::setcursor(Window w, MCCursorRef c)
+OXTScreenDC::setcursor(Window w, OXTCursorRef c)
 {
 	// Disable cursor setting when we are a drag-target
-	if (MCDragDropIsTarget())
+	if (OXTDragDropIsTarget())
 		return;
 
 	if (c == nil)
-		c = MCCursorsGetStandard(PI_ARROW);
+		c = OXTCursorsGetStandard(PI_ARROW);
 
-	MCEmscriptenSetWindowCursor(reinterpret_cast<uint32_t>(w), c != nil ? c->id : 0);
+	OXTEmscriptenSetWindowCursor(reinterpret_cast<uint32_t>(w), c != nil ? c->id : 0);
 }
 
-MCCursorRef
-MCScreenDC::createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
+OXTCursorRef
+OXTScreenDC::createcursor(OXTImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
 {
 	if (p_image == nil)
 		return nil;
 
-	return MCEmscriptenNewCursor(MCEmscriptenCreateCustomCursor(p_image->data, p_image->width, p_image->height, p_image->stride, p_xhot, p_yhot));
+	return OXTEmscriptenNewCursor(OXTEmscriptenCreateCustomCursor(p_image->data, p_image->width, p_image->height, p_image->stride, p_xhot, p_yhot));
 }
 
 void
-MCScreenDC::freecursor(MCCursorRef c)
+OXTScreenDC::freecursor(OXTCursorRef c)
 {
 	if (c == nil)
 		return;
 
-	MCEmscriptenFreeCursor(c->id);
+	OXTEmscriptenFreeCursor(c->id);
 	delete c;
 }
 
@@ -940,16 +940,16 @@ MCScreenDC::freecursor(MCCursorRef c)
  * ================================================================ */
 
 // Implemented in em-dc.js
-extern "C" void MCEmscriptenBeep(int32_t p_pitch, int32_t p_duration, int32_t p_loudness);
+extern "C" void OXTEmscriptenBeep(int32_t p_pitch, int32_t p_duration, int32_t p_loudness);
 
 void
-MCScreenDC::beep()
+OXTScreenDC::beep()
 {
-	MCEmscriptenBeep(m_beep_pitch, m_beep_duration, m_beep_loudness);
+	OXTEmscriptenBeep(m_beep_pitch, m_beep_duration, m_beep_loudness);
 }
 
 void
-MCScreenDC::getbeep(uint4 p_property, int4& r_value)
+OXTScreenDC::getbeep(uint4 p_property, int4& r_value)
 {
 	switch (p_property)
 	{
@@ -970,18 +970,18 @@ MCScreenDC::getbeep(uint4 p_property, int4& r_value)
 
 /* -1 restores the default, as on the desktop */
 void
-MCScreenDC::setbeep(uint4 p_property, int4 p_value)
+OXTScreenDC::setbeep(uint4 p_property, int4 p_value)
 {
 	switch (p_property)
 	{
 	case P_BEEP_LOUDNESS:
-		m_beep_loudness = p_value < 0 ? kMCEmscriptenBeepLoudness : MCMin(p_value, 100);
+		m_beep_loudness = p_value < 0 ? kOXTEmscriptenBeepLoudness : OXTMin(p_value, 100);
 		break;
 	case P_BEEP_PITCH:
-		m_beep_pitch = p_value < 0 ? kMCEmscriptenBeepPitch : p_value;
+		m_beep_pitch = p_value < 0 ? kOXTEmscriptenBeepPitch : p_value;
 		break;
 	case P_BEEP_DURATION:
-		m_beep_duration = p_value < 0 ? kMCEmscriptenBeepDuration : p_value;
+		m_beep_duration = p_value < 0 ? kOXTEmscriptenBeepDuration : p_value;
 		break;
 	}
 }
@@ -992,7 +992,7 @@ MCScreenDC::setbeep(uint4 p_property, int4 p_value)
 
 /* The page's canvas holds 32 bits a pixel (em-dc.h) */
 uint2
-MCScreenDC::getdepth()
+OXTScreenDC::getdepth()
 {
 	return 32;
 }
@@ -1002,20 +1002,20 @@ MCScreenDC::getdepth()
  * ================================================================ */
 
 // Implemented in em-event.js
-extern "C" uint32_t MCEmscriptenGetModifierKeys(void);
-extern "C" uint32_t MCEmscriptenGetKeysDown(uint32_t *r_codes, uint32_t p_max);
+extern "C" uint32_t OXTEmscriptenGetModifierKeys(void);
+extern "C" uint32_t OXTEmscriptenGetKeysDown(uint32_t *r_codes, uint32_t p_max);
 
 /* As on the desktop, the keys that are down now: the page's latest key,
  * mouse or wheel event says, and the browser tells a page nothing more */
 uint2
-MCScreenDC::querymods()
+OXTScreenDC::querymods()
 {
 	if (lockmods)
 	{
-		return MCInputGetModifiers();
+		return OXTInputGetModifiers();
 	}
 
-	uint32_t t_keys = MCEmscriptenGetModifierKeys();
+	uint32_t t_keys = OXTEmscriptenGetModifierKeys();
 	uint2 t_state = 0;
 	if ((t_keys & 1) != 0)
 		t_state |= MS_SHIFT;
@@ -1032,49 +1032,49 @@ MCScreenDC::querymods()
 }
 
 bool
-MCScreenDC::getkeysdown(MCListRef& r_list)
+OXTScreenDC::getkeysdown(OXTListRef& r_list)
 {
 	uint32_t t_codes[32];
-	uint32_t t_count = MCEmscriptenGetKeysDown(t_codes, 32);
+	uint32_t t_count = OXTEmscriptenGetKeysDown(t_codes, 32);
 
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(',', &t_list))
 	{
 		return false;
 	}
 
 	for (uint32_t i = 0; i < t_count && i < 32; i++)
 	{
-		if (!MCListAppendUnsignedInteger(*t_list, t_codes[i]))
+		if (!OXTListAppendUnsignedInteger(*t_list, t_codes[i]))
 		{
 			return false;
 		}
 	}
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
 void
-MCScreenDC::update_mouse_press_state(MCMousePressState p_state, int32_t p_button)
+OXTScreenDC::update_mouse_press_state(OXTMousePressState p_state, int32_t p_button)
 {
 	// track mouse button pressed state
 	/* NOTE - assumes there are no more than 32 mouse buttons */
 	if (p_button < 32)
 	{
-		if (p_state == kMCMousePressStateDown)
+		if (p_state == kOXTMousePressStateDown)
 			m_mouse_button_state |= 1UL << p_button;
-		else if (p_state == kMCMousePressStateUp)
+		else if (p_state == kOXTMousePressStateUp)
 			m_mouse_button_state &= ~(1UL << p_button);
 	}
 }
 
 bool
-MCScreenDC::update_mouse_position(const MCPoint &p_position, MCStack *p_stack)
+OXTScreenDC::update_mouse_position(const OXTPoint &p_position, OXTStack *p_stack)
 {
 	/* OXT-Beyond: the same position in another stack is news to that
 	 * stack: the mouse went from one stack's window to another's, and the
 	 * events that say so are at one point (mouseleave, then mouseenter) */
-	bool t_changed = !MCPointIsEqual(m_mouse_position, p_position) ||
+	bool t_changed = !OXTPointIsEqual(m_mouse_position, p_position) ||
 		p_stack != m_mouse_stack;
 	
 	m_mouse_position = p_position;
@@ -1101,22 +1101,22 @@ MCScreenDC::update_mouse_position(const MCPoint &p_position, MCStack *p_stack)
  * the button go up, and the page stopped answering. A handler that the
  * page calls cannot wait, and gets what the engine knows. */
 static bool
-MCEmscriptenWaitForMouse(real64_t &x_last_time)
+OXTEmscriptenWaitForMouse(real64_t &x_last_time)
 {
 	real64_t t_interval = 9.0 / 1000.0;
-	real64_t t_time = MCscreen->clocktime();
+	real64_t t_time = OXTscreen->clocktime();
 	bool t_quit = false;
-	if (t_time - x_last_time < t_interval && MCEmscriptenAsyncCanYield())
-		t_quit = MCscreen->wait(t_interval, False, False);
+	if (t_time - x_last_time < t_interval && OXTEmscriptenAsyncCanYield())
+		t_quit = OXTscreen->wait(t_interval, False, False);
 	x_last_time = t_time;
 	return t_quit;
 }
 
 Boolean
-MCScreenDC::getmouse(uint2 p_button, Boolean& r_abort)
+OXTScreenDC::getmouse(uint2 p_button, Boolean& r_abort)
 {
 	static real64_t s_last_time = 0.0;
-	r_abort = MCEmscriptenWaitForMouse(s_last_time);
+	r_abort = OXTEmscriptenWaitForMouse(s_last_time);
 	if (r_abort)
 		return False;
 
@@ -1133,18 +1133,18 @@ MCScreenDC::getmouse(uint2 p_button, Boolean& r_abort)
  * the mouseClick was always false on the web, so "wait until the
  * mouseClick" never ended. */
 Boolean
-MCScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
+OXTScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
 {
 	static real64_t s_last_time = 0.0;
-	r_abort = MCEmscriptenWaitForMouse(s_last_time);
+	r_abort = OXTEmscriptenWaitForMouse(s_last_time);
 	if (r_abort)
 		return False;
 
-	return MCEventQueueGetMouseClick(p_button);
+	return OXTEventQueueGetMouseClick(p_button);
 }
 
 void
-MCScreenDC::platform_querymouse(int16_t& r_x, int16_t& r_y)
+OXTScreenDC::platform_querymouse(int16_t& r_x, int16_t& r_y)
 {
     // There is no asynchronous mouse position in Emscripten; just whatever the
     // browser has told us about.
@@ -1172,37 +1172,37 @@ MCScreenDC::platform_querymouse(int16_t& r_x, int16_t& r_y)
 /* Why a drag was cancelled (LiveCodeEvents.kDragCancel*, em-event.js) */
 enum
 {
-	kMCEmscriptenDragCancelNone,
-	kMCEmscriptenDragCancelEscape,
-	kMCEmscriptenDragCancelLost,
+	kOXTEmscriptenDragCancelNone,
+	kOXTEmscriptenDragCancelEscape,
+	kOXTEmscriptenDragCancelLost,
 };
 
 // Implemented in em-event.js
-extern "C" void MCEmscriptenDragBegin(const void *p_pixels, uint32_t p_width, uint32_t p_height, uint32_t p_stride, int32_t p_xoffset, int32_t p_yoffset);
-extern "C" uint32_t MCEmscriptenDragGetTarget(int32_t *r_x, int32_t *r_y);
-extern "C" uint32_t MCEmscriptenDragGetCancel(void);
-extern "C" void MCEmscriptenDragSetAction(uint32_t p_action);
-extern "C" void MCEmscriptenDragEnd(void);
+extern "C" void OXTEmscriptenDragBegin(const void *p_pixels, uint32_t p_width, uint32_t p_height, uint32_t p_stride, int32_t p_xoffset, int32_t p_yoffset);
+extern "C" uint32_t OXTEmscriptenDragGetTarget(int32_t *r_x, int32_t *r_y);
+extern "C" uint32_t OXTEmscriptenDragGetCancel(void);
+extern "C" void OXTEmscriptenDragSetAction(uint32_t p_action);
+extern "C" void OXTEmscriptenDragEnd(void);
 
 /* The window that the pointer is over, if it is a stack's, and where in
  * it the pointer is */
 static Window
-MCEmscriptenDragTarget(MCPoint &r_location)
+OXTEmscriptenDragTarget(OXTPoint &r_location)
 {
 	int32_t t_x = 0, t_y = 0;
-	Window t_window = reinterpret_cast<Window>(MCEmscriptenDragGetTarget(&t_x, &t_y));
-	if (t_window != nil && MCdispatcher->findstackd(t_window) == nil)
+	Window t_window = reinterpret_cast<Window>(OXTEmscriptenDragGetTarget(&t_x, &t_y));
+	if (t_window != nil && OXTdispatcher->findstackd(t_window) == nil)
 		t_window = nil;
 
-	r_location = MCPointMake(t_x, t_y);
+	r_location = OXTPointMake(t_x, t_y);
 	return t_window;
 }
 
 /* What a drop does: the stack's choice, made one that the source allows,
  * as on Windows (CDropTarget::DragOver(), w32dnd.cpp): a move or a link
  * that it does not allow is a copy */
-static MCDragAction
-MCEmscriptenDragAllowedAction(MCDragAction p_action, MCDragActionSet p_allowed_actions)
+static OXTDragAction
+OXTEmscriptenDragAllowedAction(OXTDragAction p_action, OXTDragActionSet p_allowed_actions)
 {
 	if ((p_action == DRAG_ACTION_MOVE || p_action == DRAG_ACTION_LINK) &&
 	    (p_allowed_actions & p_action) == 0)
@@ -1210,17 +1210,17 @@ MCEmscriptenDragAllowedAction(MCDragAction p_action, MCDragActionSet p_allowed_a
 	return p_action;
 }
 
-MCDragAction
-MCScreenDC::dodragdrop(Window w,
-                       MCDragActionSet p_allowed_actions,
-                       MCImage *p_image,
-                       const MCPoint *p_image_offset)
+OXTDragAction
+OXTScreenDC::dodragdrop(Window w,
+                       OXTDragActionSet p_allowed_actions,
+                       OXTImage *p_image,
+                       const OXTPoint *p_image_offset)
 {
 	/* The drag waits for the page's events, which the engine cannot do in
 	 * a handler that the page called (wait()). The button that started it
 	 * is still down, unless it went up while dragStart ran. */
-	if (!MCEmscriptenAsyncCanYield() ||
-	    m_drag_state != kMCEmscriptenDragStateNone ||
+	if (!OXTEmscriptenAsyncCanYield() ||
+	    m_drag_state != kOXTEmscriptenDragStateNone ||
 	    m_mouse_button_state == 0)
 	{
 		return DRAG_ACTION_NONE;
@@ -1228,10 +1228,10 @@ MCScreenDC::dodragdrop(Window w,
 
 	/* The drag's image follows the pointer, which is dragImageOffset from
 	 * its top left */
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	if (p_image != nil && !p_image->lockbitmap(t_bitmap, true))
 		t_bitmap = nil;
-	MCEmscriptenDragBegin(t_bitmap != nil ? t_bitmap->data : nil,
+	OXTEmscriptenDragBegin(t_bitmap != nil ? t_bitmap->data : nil,
 	                      t_bitmap != nil ? t_bitmap->width : 0,
 	                      t_bitmap != nil ? t_bitmap->height : 0,
 	                      t_bitmap != nil ? t_bitmap->stride : 0,
@@ -1241,33 +1241,33 @@ MCScreenDC::dodragdrop(Window w,
 		p_image->unlockbitmap(t_bitmap);
 
 	/* The drag has the mouse now: the press that started it is over for
-	 * the stacks, as on a Mac (MCMacPlatformSyncMouseBeforeDragging(),
+	 * the stacks, as on a Mac (OXTMacPlatformSyncMouseBeforeDragging(),
 	 * mac-mouse.mm), and its button going up drops what the drag carries */
-	MCInputSetButtons(0);
-	m_drag_state = kMCEmscriptenDragStateDragging;
+	OXTInputSetButtons(0);
+	m_drag_state = kOXTEmscriptenDragStateDragging;
 
-	uint16_t t_old_modifiers = MCInputGetModifiers();
+	uint16_t t_old_modifiers = OXTInputGetModifiers();
 
 	Window t_over = nil;
-	MCDragAction t_action = DRAG_ACTION_NONE;
+	OXTDragAction t_action = DRAG_ACTION_NONE;
 	for (;;)
 	{
 		/* Escape cancels the drag, as on the desktop, and so does the page
 		 * losing the mouse (when it may not hear the button go up) */
-		uint32_t t_cancel = MCEmscriptenDragGetCancel();
-		if (t_cancel != kMCEmscriptenDragCancelNone)
+		uint32_t t_cancel = OXTEmscriptenDragGetCancel();
+		if (t_cancel != kOXTEmscriptenDragCancelNone)
 		{
-			if (m_drag_state == kMCEmscriptenDragStateDragging &&
-			    t_cancel == kMCEmscriptenDragCancelEscape)
-				m_drag_state = kMCEmscriptenDragStateCancelled;
-			else if (m_drag_state == kMCEmscriptenDragStateDragging ||
-			         m_drag_state == kMCEmscriptenDragStateDropped)
-				m_drag_state = kMCEmscriptenDragStateAborted;
+			if (m_drag_state == kOXTEmscriptenDragStateDragging &&
+			    t_cancel == kOXTEmscriptenDragCancelEscape)
+				m_drag_state = kOXTEmscriptenDragStateCancelled;
+			else if (m_drag_state == kOXTEmscriptenDragStateDragging ||
+			         m_drag_state == kOXTEmscriptenDragStateDropped)
+				m_drag_state = kOXTEmscriptenDragStateAborted;
 		}
 
-		if (MCEngineIsQuitting() ||
-		    m_drag_state == kMCEmscriptenDragStateCancelled ||
-		    m_drag_state == kMCEmscriptenDragStateAborted)
+		if (OXTEngineIsQuitting() ||
+		    m_drag_state == kOXTEmscriptenDragStateCancelled ||
+		    m_drag_state == kOXTEmscriptenDragStateAborted)
 		{
 			break;
 		}
@@ -1276,27 +1276,27 @@ MCScreenDC::dodragdrop(Window w,
 		 * the pointer now, which says what a drop there would do (as the
 		 * modifier keys can change it, they are the keys down now, as in
 		 * a desktop's drag loop) */
-		MCInputSetModifiers(querymods());
+		OXTInputSetModifiers(querymods());
 
-		MCPoint t_location;
-		Window t_window = MCEmscriptenDragTarget(t_location);
+		OXTPoint t_location;
+		Window t_window = OXTEmscriptenDragTarget(t_location);
 		if (t_window != t_over)
 		{
 			if (t_over != nil)
-				MCdispatcher->wmdragleave(t_over);
+				OXTdispatcher->wmdragleave(t_over);
 			t_over = t_window;
 			if (t_over != nil)
-				MCdispatcher->wmdragenter(t_over);
+				OXTdispatcher->wmdragenter(t_over);
 		}
 
 		t_action = DRAG_ACTION_NONE;
 		if (t_over != nil)
-			t_action = MCEmscriptenDragAllowedAction(MCdispatcher->wmdragmove(t_over, t_location.x, t_location.y),
+			t_action = OXTEmscriptenDragAllowedAction(OXTdispatcher->wmdragmove(t_over, t_location.x, t_location.y),
 			                                         p_allowed_actions);
-		MCEmscriptenDragSetAction(t_action);
+		OXTEmscriptenDragSetAction(t_action);
 
 		/* The button went up where the pointer is now */
-		if (m_drag_state != kMCEmscriptenDragStateDragging)
+		if (m_drag_state != kOXTEmscriptenDragStateDragging)
 			break;
 
 		/* Wait for the mouse to move or its button to go up. Only the
@@ -1308,34 +1308,34 @@ MCScreenDC::dodragdrop(Window w,
 
 	/* The stack under the pointer takes the drop, if it takes one at all;
 	 * otherwise the drag leaves it */
-	MCDragAction t_result = DRAG_ACTION_NONE;
+	OXTDragAction t_result = DRAG_ACTION_NONE;
 	if (t_over != nil)
 	{
-		if (m_drag_state == kMCEmscriptenDragStateDropped &&
+		if (m_drag_state == kOXTEmscriptenDragStateDropped &&
 		    t_action != DRAG_ACTION_NONE)
-			t_result = MCEmscriptenDragAllowedAction(MCdispatcher->wmdragdrop(t_over),
+			t_result = OXTEmscriptenDragAllowedAction(OXTdispatcher->wmdragdrop(t_over),
 			                                         p_allowed_actions);
 		else
-			MCdispatcher->wmdragleave(t_over);
+			OXTdispatcher->wmdragleave(t_over);
 	}
 
-	MCEmscriptenDragEnd();
-	MCInputSetModifiers(t_old_modifiers);
+	OXTEmscriptenDragEnd();
+	OXTInputSetModifiers(t_old_modifiers);
 
 	/* After Escape, the drag has the mouse until its button goes up
 	 * (drag_mouse_press()) */
-	if (m_drag_state != kMCEmscriptenDragStateCancelled)
-		m_drag_state = kMCEmscriptenDragStateNone;
+	if (m_drag_state != kOXTEmscriptenDragStateCancelled)
+		m_drag_state = kOXTEmscriptenDragStateNone;
 
 	/* The mouse's events are the stacks' again, from the stack where the
 	 * drag ended, as on the desktop when a drag is over */
-	MCPoint t_location;
-	Window t_window = MCEmscriptenDragTarget(t_location);
+	OXTPoint t_location;
+	Window t_window = OXTEmscriptenDragTarget(t_location);
 	if (t_window != nil)
 	{
-		MCStack *t_stack = MCdispatcher->findstackd(t_window);
-		MCEventQueuePostMouseFocus(t_stack, MCInputGetEventTime(), true);
-		MCEventQueuePostMousePosition(t_stack, MCInputGetEventTime(), MCInputGetModifiers(),
+		OXTStack *t_stack = OXTdispatcher->findstackd(t_window);
+		OXTEventQueuePostMouseFocus(t_stack, OXTInputGetEventTime(), true);
+		OXTEventQueuePostMousePosition(t_stack, OXTInputGetEventTime(), OXTInputGetModifiers(),
 		                              t_location.x, t_location.y);
 	}
 
@@ -1343,32 +1343,32 @@ MCScreenDC::dodragdrop(Window w,
 }
 
 bool
-MCScreenDC::drag_mouse_position(void)
+OXTScreenDC::drag_mouse_position(void)
 {
-	return m_drag_state == kMCEmscriptenDragStateDragging ||
-		m_drag_state == kMCEmscriptenDragStateCancelled;
+	return m_drag_state == kOXTEmscriptenDragStateDragging ||
+		m_drag_state == kOXTEmscriptenDragStateCancelled;
 }
 
 bool
-MCScreenDC::drag_mouse_press(MCMousePressState p_state)
+OXTScreenDC::drag_mouse_press(OXTMousePressState p_state)
 {
 	switch (m_drag_state)
 	{
-	case kMCEmscriptenDragStateDragging:
+	case kOXTEmscriptenDragStateDragging:
 		/* The button went up, or the browser cancelled the touch that was
 		 * the mouse */
-		if (p_state == kMCMousePressStateUp)
-			m_drag_state = kMCEmscriptenDragStateDropped;
-		else if (p_state == kMCMousePressStateRelease)
-			m_drag_state = kMCEmscriptenDragStateAborted;
+		if (p_state == kOXTMousePressStateUp)
+			m_drag_state = kOXTEmscriptenDragStateDropped;
+		else if (p_state == kOXTMousePressStateRelease)
+			m_drag_state = kOXTEmscriptenDragStateAborted;
 		return true;
 
-	case kMCEmscriptenDragStateCancelled:
+	case kOXTEmscriptenDragStateCancelled:
 		/* The drag that Escape cancelled is over when the button goes up;
 		 * a press that comes first (the button went up away from the
 		 * page) is the stacks' */
-		m_drag_state = kMCEmscriptenDragStateNone;
-		return p_state != kMCMousePressStateDown;
+		m_drag_state = kOXTEmscriptenDragStateNone;
+		return p_state != kOXTMousePressStateDown;
 
 	default:
 		return false;
@@ -1389,29 +1389,29 @@ MCScreenDC::drag_mouse_press(MCMousePressState p_state)
  * the user picks are, and the dragData["files"] has their copies' paths. */
 
 // Implemented in em-event.js
-extern "C" bool MCEmscriptenDropIsPending(uint32_t p_drop);
-extern "C" bool MCEmscriptenDropGetFiles(uint32_t p_drop, unichar_t **r_paths, size_t *r_length);
-extern "C" void MCEmscriptenDropRelease(uint32_t p_drop);
+extern "C" bool OXTEmscriptenDropIsPending(uint32_t p_drop);
+extern "C" bool OXTEmscriptenDropGetFiles(uint32_t p_drop, unichar_t **r_paths, size_t *r_length);
+extern "C" void OXTEmscriptenDropRelease(uint32_t p_drop);
 
 /* Puts <p_string> (if any) on the dragboard, as the representation
  * <p_type>: returns true if it did */
 static bool
-MCEmscriptenDropAdd(MCEmscriptenRawClipboard *p_board, MCRawClipboardKnownType p_type, MCStringRef p_string)
+OXTEmscriptenDropAdd(OXTEmscriptenRawClipboard *p_board, OXTRawClipboardKnownType p_type, OXTStringRef p_string)
 {
-	MCAutoDataRef t_data;
-	return p_string != nil && !MCStringIsEmpty(p_string) &&
-		MCStringEncode(p_string, kMCStringEncodingUTF8, false, &t_data) &&
+	OXTAutoDataRef t_data;
+	return p_string != nil && !OXTStringIsEmpty(p_string) &&
+		OXTStringEncode(p_string, kOXTStringEncodingUTF8, false, &t_data) &&
 		p_board->AddExternalData(p_type, *t_data);
 }
 
-class MCEmscriptenDropEvent: public MCCustomEvent
+class OXTEmscriptenDropEvent: public OXTCustomEvent
 {
 public:
 	/* Takes <p_text> and <p_html>, which may be nil. <p_drop> is the
 	 * page's drop whose files and folders are being copied, or 0. */
-	MCEmscriptenDropEvent(Window p_window, uint32_t p_time, uint32_t p_modifiers,
+	OXTEmscriptenDropEvent(Window p_window, uint32_t p_time, uint32_t p_modifiers,
 	                      int32_t p_x, int32_t p_y,
-	                      MCStringRef p_text, MCStringRef p_html, uint32_t p_drop)
+	                      OXTStringRef p_text, OXTStringRef p_html, uint32_t p_drop)
 		: m_window(p_window), m_time(p_time), m_modifiers(p_modifiers),
 		  m_x(p_x), m_y(p_y), m_text(p_text), m_html(p_html), m_drop(p_drop)
 	{
@@ -1419,10 +1419,10 @@ public:
 
 	virtual void Destroy(void)
 	{
-		MCValueRelease(m_text);
-		MCValueRelease(m_html);
+		OXTValueRelease(m_text);
+		OXTValueRelease(m_html);
 		if (m_drop != 0)
-			MCEmscriptenDropRelease(m_drop);
+			OXTEmscriptenDropRelease(m_drop);
 		delete this;
 	}
 
@@ -1430,80 +1430,80 @@ public:
 	{
 		/* The files are copied first. The stacks' other events wait
 		 * meanwhile, as they do in a drag. */
-		while (m_drop != 0 && !MCEngineIsQuitting() && MCEmscriptenDropIsPending(m_drop))
+		while (m_drop != 0 && !OXTEngineIsQuitting() && OXTEmscriptenDropIsPending(m_drop))
 		{
-			if (MCscreen->wait(60.0, False, True))
+			if (OXTscreen->wait(60.0, False, True))
 				break;
 		}
 
-		MCAutoStringRef t_files;
+		OXTAutoStringRef t_files;
 		if (m_drop != 0)
 		{
 			unichar_t *t_paths = nil;
 			size_t t_length = 0;
-			if (!MCEmscriptenDropIsPending(m_drop) &&
-			    MCEmscriptenDropGetFiles(m_drop, &t_paths, &t_length) &&
-			    !MCStringCreateWithCharsAndRelease(t_paths, t_length, &t_files))
+			if (!OXTEmscriptenDropIsPending(m_drop) &&
+			    OXTEmscriptenDropGetFiles(m_drop, &t_paths, &t_length) &&
+			    !OXTStringCreateWithCharsAndRelease(t_paths, t_length, &t_files))
 			{
 				free(t_paths);
 			}
-			MCEmscriptenDropRelease(m_drop);
+			OXTEmscriptenDropRelease(m_drop);
 			m_drop = 0;
 		}
 
 		/* The drop is over a stack's window, not one under a modal dialog,
 		 * and no drag is going on */
-		MCStack *t_stack = MCdispatcher->findstackd(m_window);
-		if (MCEngineIsQuitting() || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
-		    MCDragDropIsSource() || MCDragDropIsTarget())
+		OXTStack *t_stack = OXTdispatcher->findstackd(m_window);
+		if (OXTEngineIsQuitting() || t_stack == nil || !OXTEmscriptenStackTakesEvents(t_stack) ||
+		    OXTDragDropIsSource() || OXTDragDropIsTarget())
 			return;
 
 		/* The dragboard has what was dropped, as a drag from another
 		 * application has */
-		MCClipboard::GetSystemDragboard()->Clear();
-		MCEmscriptenRawClipboard *t_board =
-			static_cast<MCEmscriptenRawClipboard *>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
+		OXTClipboard::GetSystemDragboard()->Clear();
+		OXTEmscriptenRawClipboard *t_board =
+			static_cast<OXTEmscriptenRawClipboard *>(OXTClipboard::GetSystemDragboard()->GetRawClipboard());
 		t_board->BeginExternalData();
 		bool t_carries = false;
-		if (MCEmscriptenDropAdd(t_board, kMCRawClipboardKnownTypeUTF8, m_text))
+		if (OXTEmscriptenDropAdd(t_board, kOXTRawClipboardKnownTypeUTF8, m_text))
 			t_carries = true;
-		if (MCEmscriptenDropAdd(t_board, kMCRawClipboardKnownTypeHTML, m_html))
+		if (OXTEmscriptenDropAdd(t_board, kOXTRawClipboardKnownTypeHTML, m_html))
 			t_carries = true;
-		if (MCEmscriptenDropAdd(t_board, kMCRawClipboardKnownTypeFileURLList, *t_files))
+		if (OXTEmscriptenDropAdd(t_board, kOXTRawClipboardKnownTypeFileURLList, *t_files))
 			t_carries = true;
 		if (!t_carries)
 		{
-			MCClipboard::GetSystemDragboard()->Clear();
+			OXTClipboard::GetSystemDragboard()->Clear();
 			return;
 		}
 
-		uint16_t t_old_modifiers = MCInputGetModifiers();
-		MCInputSetModifiers(m_modifiers);
+		uint16_t t_old_modifiers = OXTInputGetModifiers();
+		OXTInputSetModifiers(m_modifiers);
 
 		/* The pointer comes from outside the window, so the stack works
 		 * out what is under it afresh (wmdragmove() does only when the
 		 * mouse has moved) */
-		if (MCInputGetMouseStack() != nil)
-			MCInputGetMouseStack()->munfocus();
-		MCInputSetMouseLoc(-MAXINT2, -MAXINT2);
+		if (OXTInputGetMouseStack() != nil)
+			OXTInputGetMouseStack()->munfocus();
+		OXTInputSetMouseLoc(-MAXINT2, -MAXINT2);
 
-		MCdispatcher->wmdragenter(m_window);
-		if (MCdispatcher->wmdragmove(m_window, m_x, m_y) != DRAG_ACTION_NONE)
-			MCdispatcher->wmdragdrop(m_window);
+		OXTdispatcher->wmdragenter(m_window);
+		if (OXTdispatcher->wmdragmove(m_window, m_x, m_y) != DRAG_ACTION_NONE)
+			OXTdispatcher->wmdragdrop(m_window);
 		else
-			MCdispatcher->wmdragleave(m_window);
+			OXTdispatcher->wmdragleave(m_window);
 
-		MCInputSetModifiers(t_old_modifiers);
+		OXTInputSetModifiers(t_old_modifiers);
 
 		/* The mouse's events are the stack's again, from where the drop
 		 * was, as when a drag is over (dodragdrop()) */
-		t_stack = MCdispatcher->findstackd(m_window);
+		t_stack = OXTdispatcher->findstackd(m_window);
 		if (t_stack != nil)
 		{
-			MCScreenDC *t_dc = static_cast<MCScreenDC *>(MCscreen);
-			t_dc->update_mouse_position(MCEmscriptenWindowToGlobalLoc(t_stack, MCPointMake(m_x, m_y)), t_stack);
-			MCEventQueuePostMouseFocus(t_stack, m_time, true);
-			MCEventQueuePostMousePosition(t_stack, m_time, m_modifiers, m_x, m_y);
+			OXTScreenDC *t_dc = static_cast<OXTScreenDC *>(OXTscreen);
+			t_dc->update_mouse_position(OXTEmscriptenWindowToGlobalLoc(t_stack, OXTPointMake(m_x, m_y)), t_stack);
+			OXTEventQueuePostMouseFocus(t_stack, m_time, true);
+			OXTEventQueuePostMousePosition(t_stack, m_time, m_modifiers, m_x, m_y);
 		}
 	}
 
@@ -1512,8 +1512,8 @@ private:
 	uint32_t m_time;
 	uint32_t m_modifiers;
 	int32_t m_x, m_y;
-	MCStringRef m_text;
-	MCStringRef m_html;
+	OXTStringRef m_text;
+	OXTStringRef m_html;
 	uint32_t m_drop;
 };
 
@@ -1522,26 +1522,26 @@ private:
  * clipboard) and the drop <p_drop> whose files and folders are being
  * copied into /uploads (0 if none). Takes <p_text> and <p_html>, which
  * may be nil. */
-MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers,
+OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers,
                        int32_t p_x, int32_t p_y,
-                       MCStringRef p_text, MCStringRef p_html, uint32_t p_drop)
+                       OXTStringRef p_text, OXTStringRef p_html, uint32_t p_drop)
 {
-	MCEmscriptenDropEvent *t_event = nil;
-	if (MCStartupHasUI())
-		t_event = new (nothrow) MCEmscriptenDropEvent(reinterpret_cast<Window>(p_window),
+	OXTEmscriptenDropEvent *t_event = nil;
+	if (OXTStartupHasUI())
+		t_event = new (nothrow) OXTEmscriptenDropEvent(reinterpret_cast<Window>(p_window),
 		                                              p_time, p_modifiers, p_x, p_y,
 		                                              p_text, p_html, p_drop);
 	if (t_event == nil)
 	{
-		MCValueRelease(p_text);
-		MCValueRelease(p_html);
+		OXTValueRelease(p_text);
+		OXTValueRelease(p_html);
 		if (p_drop != 0)
-			MCEmscriptenDropRelease(p_drop);
+			OXTEmscriptenDropRelease(p_drop);
 		return false;
 	}
 
-	if (!MCEventQueuePostCustom(t_event))
+	if (!OXTEventQueuePostCustom(t_event))
 	{
 		t_event->Destroy();
 		return false;
@@ -1556,10 +1556,10 @@ MCEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers,
 /* OXT-Beyond: the user clicked the close box in the title bar of a stack's
  * window (em-dc.js): the stack hears closeStackRequest and closes unless
  * it handles it, as when the user closes a window on the desktop */
-class MCEmscriptenWindowCloseEvent: public MCCustomEvent
+class OXTEmscriptenWindowCloseEvent: public OXTCustomEvent
 {
 public:
-	MCEmscriptenWindowCloseEvent(Window p_window)
+	OXTEmscriptenWindowCloseEvent(Window p_window)
 		: m_window(p_window)
 	{
 	}
@@ -1573,27 +1573,27 @@ public:
 	{
 		/* Not after the stack's window went, nor while a drag is going
 		 * on: the stack might be its source or its target */
-		if (MCEngineIsQuitting() || MCdispatcher->findstackd(m_window) == nil ||
-		    MCDragDropIsSource() || MCDragDropIsTarget())
+		if (OXTEngineIsQuitting() || OXTdispatcher->findstackd(m_window) == nil ||
+		    OXTDragDropIsSource() || OXTDragDropIsTarget())
 			return;
 
-		MCdispatcher->wclose(m_window);
+		OXTdispatcher->wclose(m_window);
 	}
 
 private:
 	Window m_window;
 };
 
-MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleWindowClose(uint32_t p_window)
+OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleWindowClose(uint32_t p_window)
 {
-	MCEmscriptenWindowCloseEvent *t_event = nil;
-	if (MCStartupHasUI())
-		t_event = new (nothrow) MCEmscriptenWindowCloseEvent(reinterpret_cast<Window>(p_window));
+	OXTEmscriptenWindowCloseEvent *t_event = nil;
+	if (OXTStartupHasUI())
+		t_event = new (nothrow) OXTEmscriptenWindowCloseEvent(reinterpret_cast<Window>(p_window));
 	if (t_event == nil)
 		return false;
 
-	if (!MCEventQueuePostCustom(t_event))
+	if (!OXTEventQueuePostCustom(t_event))
 	{
 		t_event->Destroy();
 		return false;
@@ -1616,24 +1616,24 @@ MCEmscriptenHandleWindowClose(uint32_t p_window)
  * that a stack made for the light colours looks as it did. The colours of
  * each appearance are em-theme.cpp's. */
 
-extern "C" int32_t MCEmscriptenGetSystemAppearanceIsDark(void);
+extern "C" int32_t OXTEmscriptenGetSystemAppearanceIsDark(void);
 
 /* True while a page is printed: it is drawn in the light appearance, as the
- * desktop engines draw theirs (MCPrinter::DoPrint). The colours are read
+ * desktop engines draw theirs (OXTPrinter::DoPrint). The colours are read
  * from the appearance as they are drawn (em-theme.cpp), so this is all */
 static bool s_light_appearance_forced = false;
 
 void
-MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
+OXTScreenDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
-	if (!s_light_appearance_forced && MCEmscriptenGetSystemAppearanceIsDark() != 0)
-		r_appearance = kMCSystemAppearanceDark;
+	if (!s_light_appearance_forced && OXTEmscriptenGetSystemAppearanceIsDark() != 0)
+		r_appearance = kOXTSystemAppearanceDark;
 	else
-		r_appearance = kMCSystemAppearanceLight;
+		r_appearance = kOXTSystemAppearanceLight;
 }
 
 bool
-MCScreenDC::forcelightappearance(bool p_force)
+OXTScreenDC::forcelightappearance(bool p_force)
 {
 	bool t_was_forced = s_light_appearance_forced;
 	s_light_appearance_forced = p_force;
@@ -1642,8 +1642,8 @@ MCScreenDC::forcelightappearance(bool p_force)
 
 /* Every stack is drawn again in the colours of the new appearance (they are
  * read as the stacks draw), and the current card gets the message, as on
- * the desktop (MCPlatformHandleSystemAppearanceChanged in desktop.cpp) */
-class MCEmscriptenSystemAppearanceChangedEvent: public MCCustomEvent
+ * the desktop (OXTPlatformHandleSystemAppearanceChanged in desktop.cpp) */
+class OXTEmscriptenSystemAppearanceChangedEvent: public OXTCustomEvent
 {
 public:
 	virtual void Destroy(void)
@@ -1653,29 +1653,29 @@ public:
 
 	virtual void Dispatch(void)
 	{
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
 			return;
 
-		MCRedrawDirtyScreen();
+		OXTRedrawDirtyScreen();
 
 		/* Sent while the event is handled, as the window close event
 		 * sends closeStackRequest, rather than left pending for the wait
 		 * loop, which had already read when its next message falls due */
-		if (MCDefaultStackGet() != nil && MCDefaultStackGet()->getcurcard() != nil)
-			MCDefaultStackGet()->getcurcard()->message(MCM_system_appearance_changed);
+		if (OXTDefaultStackGet() != nil && OXTDefaultStackGet()->getcurcard() != nil)
+			OXTDefaultStackGet()->getcurcard()->message(OXTM_system_appearance_changed);
 	}
 };
 
-extern "C" MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleSystemAppearanceChanged(void)
+extern "C" OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleSystemAppearanceChanged(void)
 {
-	MCEmscriptenSystemAppearanceChangedEvent *t_event = nil;
-	if (MCStartupHasUI())
-		t_event = new (nothrow) MCEmscriptenSystemAppearanceChangedEvent;
+	OXTEmscriptenSystemAppearanceChangedEvent *t_event = nil;
+	if (OXTStartupHasUI())
+		t_event = new (nothrow) OXTEmscriptenSystemAppearanceChangedEvent;
 	if (t_event == nil)
 		return false;
 
-	if (!MCEventQueuePostCustom(t_event))
+	if (!OXTEventQueuePostCustom(t_event))
 	{
 		t_event->Destroy();
 		return false;
@@ -1688,10 +1688,10 @@ MCEmscriptenHandleSystemAppearanceChanged(void)
  * ================================================================ */
 
 /* OXT-Beyond: the page's side of snapshots (em-dc.js) */
-extern "C" bool MCEmscriptenSnapshot(int32_t p_left, int32_t p_top, int32_t p_width, int32_t p_height,
+extern "C" bool OXTEmscriptenSnapshot(int32_t p_left, int32_t p_top, int32_t p_width, int32_t p_height,
                                      int32_t p_out_width, int32_t p_out_height, void *r_pixels);
-extern "C" void MCEmscriptenSnapshotSelectBegin(void);
-extern "C" int32_t MCEmscriptenSnapshotSelectState(int32_t *r_rect, bool p_cancel);
+extern "C" void OXTEmscriptenSnapshotSelectBegin(void);
+extern "C" int32_t OXTEmscriptenSnapshotSelectState(int32_t *r_rect, bool p_cancel);
 
 /* OXT-Beyond: a snapshot of the screen, which is the browser's viewport,
  * as the desktop engines take one (import snapshot, export snapshot, the
@@ -1705,46 +1705,46 @@ extern "C" int32_t MCEmscriptenSnapshotSelectState(int32_t *r_rect, bool p_cance
  * Escape cancels. A window's empty rect is the whole window. Nil if there
  * is nothing to take, the user cancelled, or the engine cannot wait for
  * the user (in a handler that the page called). */
-MCImageBitmap *
-MCScreenDC::snapshot(MCRectangle &r, uint4 p_window, MCStringRef p_display, MCPoint *p_size)
+OXTImageBitmap *
+OXTScreenDC::snapshot(OXTRectangle &r, uint4 p_window, OXTStringRef p_display, OXTPoint *p_size)
 {
 	/* The page is the only display */
-	if (p_display != nil && !MCStringIsEmpty(p_display))
+	if (p_display != nil && !OXTStringIsEmpty(p_display))
 		return nil;
 
 	if (p_window == 0 && r.x == -32768)
 	{
-		if (!MCEmscriptenAsyncCanYield())
+		if (!OXTEmscriptenAsyncCanYield())
 			return nil;
 
-		MCEmscriptenSnapshotSelectBegin();
+		OXTEmscriptenSnapshotSelectBegin();
 		int32_t t_selected[4] = {0, 0, 0, 0};
 		int32_t t_state;
-		while ((t_state = MCEmscriptenSnapshotSelectState(t_selected, false)) == 0)
+		while ((t_state = OXTEmscriptenSnapshotSelectState(t_selected, false)) == 0)
 		{
-			if (MCEngineIsQuitting() || MCscreen->wait(60.0, False, True))
+			if (OXTEngineIsQuitting() || OXTscreen->wait(60.0, False, True))
 			{
-				t_state = MCEmscriptenSnapshotSelectState(t_selected, true);
+				t_state = OXTEmscriptenSnapshotSelectState(t_selected, true);
 				break;
 			}
 		}
 		if (t_state != 1)
 			return nil;
 
-		r = MCU_make_rect(t_selected[0], t_selected[1],
+		r = OXTU_make_rect(t_selected[0], t_selected[1],
 		                  t_selected[2] - t_selected[0], t_selected[3] - t_selected[1]);
 	}
 
-	MCRectangle t_rect = r;
+	OXTRectangle t_rect = r;
 	if (p_window != 0)
 	{
 		Window t_window = reinterpret_cast<Window>(p_window);
-		if (MCdispatcher->findstackd(t_window) == nil)
+		if (OXTdispatcher->findstackd(t_window) == nil)
 			return nil;
 
-		MCRectangle t_window_rect = MCEmscriptenGetWindowRect(p_window);
+		OXTRectangle t_window_rect = OXTEmscriptenGetWindowRect(p_window);
 		if (t_rect.width == 0 || t_rect.height == 0)
-			t_rect = MCU_make_rect(0, 0, t_window_rect.width, t_window_rect.height);
+			t_rect = OXTU_make_rect(0, 0, t_window_rect.width, t_window_rect.height);
 		t_rect.x += t_window_rect.x;
 		t_rect.y += t_window_rect.y;
 	}
@@ -1756,20 +1756,20 @@ MCScreenDC::snapshot(MCRectangle &r, uint4 p_window, MCStringRef p_display, MCPo
 	uindex_t t_height = t_rect.height;
 	if (p_size != nil)
 	{
-		t_width = MCMax(p_size->x, 1);
-		t_height = MCMax(p_size->y, 1);
+		t_width = OXTMax(p_size->x, 1);
+		t_height = OXTMax(p_size->y, 1);
 	}
 
-	MCImageBitmap *t_bitmap = nil;
-	if (!MCImageBitmapCreate(t_width, t_height, t_bitmap))
+	OXTImageBitmap *t_bitmap = nil;
+	if (!OXTImageBitmapCreate(t_width, t_height, t_bitmap))
 		return nil;
 
 	/* Its rows are 4 bytes a pixel, as the page writes them */
 	if (t_bitmap->stride != t_width * 4 ||
-	    !MCEmscriptenSnapshot(t_rect.x, t_rect.y, t_rect.width, t_rect.height,
+	    !OXTEmscriptenSnapshot(t_rect.x, t_rect.y, t_rect.width, t_rect.height,
 	                          t_width, t_height, t_bitmap->data))
 	{
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 		return nil;
 	}
 

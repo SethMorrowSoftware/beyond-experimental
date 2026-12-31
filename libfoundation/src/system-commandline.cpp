@@ -31,13 +31,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 /* ---------------------------------------------------------------- */
 
 /* The current command-line arguments. */
-MCProperListRef s_arguments = NULL;
+OXTProperListRef s_arguments = NULL;
 
 /* The current command name. */
-MCStringRef s_name = NULL;
+OXTStringRef s_name = NULL;
 
 /* The current command filename. */
-MCStringRef s_filename = NULL;
+OXTStringRef s_filename = NULL;
 
 /* ================================================================
  * File-local declarations
@@ -47,8 +47,8 @@ MCStringRef s_filename = NULL;
 
 /* Windows-specific functions for getting the command line arguments
  * encoded as UTF-16 rather than using the system codepage. */
-static bool __MCSWindowsCommandLineGet (uindex_t &, unichar_t **&);
-static void __MCSWindowsCommandLineFree (uindex_t &, unichar_t **& );
+static bool __OXTSWindowsCommandLineGet (uindex_t &, unichar_t **&);
+static void __OXTSWindowsCommandLineFree (uindex_t &, unichar_t **& );
 
 #endif /* __WINDOWS__ */
 
@@ -56,60 +56,60 @@ static void __MCSWindowsCommandLineFree (uindex_t &, unichar_t **& );
  * Setters and getters
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineGetArguments (MCProperListRef & r_arg_list)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineGetArguments (OXTProperListRef & r_arg_list)
 {
 	if (NULL != s_arguments)
-		return MCProperListCopy (s_arguments, r_arg_list);
+		return OXTProperListCopy (s_arguments, r_arg_list);
 
-	r_arg_list = MCValueRetain (kMCEmptyProperList);
+	r_arg_list = OXTValueRetain (kOXTEmptyProperList);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineSetArguments (MCProperListRef p_arg_list)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineSetArguments (OXTProperListRef p_arg_list)
 {
-	MCAssert (NULL != p_arg_list);
-	MCValueRelease (s_arguments);
-	s_arguments = MCValueRetain (p_arg_list);
+	OXTAssert (NULL != p_arg_list);
+	OXTValueRelease (s_arguments);
+	s_arguments = OXTValueRetain (p_arg_list);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineGetName (MCStringRef & r_name)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineGetName (OXTStringRef & r_name)
 {
 	if (NULL != s_name)
-		return MCStringCopy (s_name, r_name);
+		return OXTStringCopy (s_name, r_name);
 
-	r_name = MCValueRetain (kMCEmptyString);
+	r_name = OXTValueRetain (kOXTEmptyString);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineSetName (MCStringRef p_name)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineSetName (OXTStringRef p_name)
 {
-	MCAssert (NULL != p_name);
-	MCValueRelease (s_name);
-	s_name = MCValueRetain (p_name);
+	OXTAssert (NULL != p_name);
+	OXTValueRelease (s_name);
+	s_name = OXTValueRetain (p_name);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineGetFilename (MCStringRef & r_filename)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineGetFilename (OXTStringRef & r_filename)
 {
 	if (NULL != s_filename)
-		return MCStringCopy (s_filename, r_filename);
+		return OXTStringCopy (s_filename, r_filename);
 
-	r_filename = MCValueRetain (kMCEmptyString);
+	r_filename = OXTValueRetain (kOXTEmptyString);
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineSetFilename (MCStringRef p_filename)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineSetFilename (OXTStringRef p_filename)
 {
-	MCAssert (NULL != p_filename);
-	MCValueRelease (s_filename);
-	s_filename = MCValueRetain (p_filename);
+	OXTAssert (NULL != p_filename);
+	OXTValueRelease (s_filename);
+	s_filename = OXTValueRetain (p_filename);
 	return true;
 }
 
@@ -117,7 +117,7 @@ MCSCommandLineSetFilename (MCStringRef p_filename)
  * Set up initial values by capturing command line
  * ================================================================ */
 
-/* These __MCSCommandLineStringCreate() functions are used to decode
+/* These __OXTSCommandLineStringCreate() functions are used to decode
  * the command line arguments into LiveCode native strings correctly
  * for the platform.  The assumptions are:
  *
@@ -126,20 +126,20 @@ MCSCommandLineSetFilename (MCStringRef p_filename)
  * - All other platforms: UTF-8
  */
 static inline bool
-__MCSCommandLineStringCreate(const char *in, MCStringRef &out)
+__OXTSCommandLineStringCreate(const char *in, OXTStringRef &out)
 {
 #if defined(__LINUX__)
-	return MCStringCreateWithSysString (in, out);
+	return OXTStringCreateWithSysString (in, out);
 #else
-	return MCStringCreateWithBytes ((const byte_t *)in, strlen(in), kMCStringEncodingUTF8,
+	return OXTStringCreateWithBytes ((const byte_t *)in, strlen(in), kOXTStringEncodingUTF8,
 	                                false, out);
 #endif
 }
 
 static inline bool
-__MCSCommandLineStringCreate(const unichar_t *in, MCStringRef &out)
+__OXTSCommandLineStringCreate(const unichar_t *in, OXTStringRef &out)
 {
-	return MCStringCreateWithWString (in, out);
+	return OXTStringCreateWithWString (in, out);
 }
 
 /* The bulk of the command-line capture code is identical for all
@@ -149,38 +149,38 @@ __MCSCommandLineStringCreate(const unichar_t *in, MCStringRef &out)
  * platforms. */
 template<typename T>
 static bool
-__MCSCommandLineCaptureNameAndArguments (uindex_t p_arg_count,
+__OXTSCommandLineCaptureNameAndArguments (uindex_t p_arg_count,
                                          const T p_args[])
 {
 	/* ---------- Command name */
-	MCAutoStringRef t_name;
+	OXTAutoStringRef t_name;
 	if (0 < p_arg_count)
 	{
-		if (!__MCSCommandLineStringCreate (p_args[0], &t_name))
+		if (!__OXTSCommandLineStringCreate (p_args[0], &t_name))
 			return false;
 	}
 	else
 	{
-		t_name = kMCEmptyString;
+		t_name = kOXTEmptyString;
 	}
 
-	if (!MCSCommandLineSetName (*t_name))
+	if (!OXTSCommandLineSetName (*t_name))
 		return false;
 
 	/* ---------- Command arguments */
-	MCAutoProperListRef t_arg_list;
+	OXTAutoProperListRef t_arg_list;
 	if (1 < p_arg_count)
 	{
 		const T *t_args_nonname = p_args + 1;
 		uindex_t t_arg_count_nonname = p_arg_count - 1;
 
-		MCAutoStringRefArray t_arg_strings;
+		OXTAutoStringRefArray t_arg_strings;
 		if (!t_arg_strings.New (t_arg_count_nonname))
 			return false;
 
 		for (uindex_t i = 0; i < t_arg_count_nonname; ++i)
 		{
-			if (!__MCSCommandLineStringCreate (t_args_nonname[i],
+			if (!__OXTSCommandLineStringCreate (t_args_nonname[i],
 			                                   t_arg_strings[i]))
 				return false;
 		}
@@ -190,10 +190,10 @@ __MCSCommandLineCaptureNameAndArguments (uindex_t p_arg_count,
 	}
 	else
 	{
-		t_arg_list = kMCEmptyProperList;
+		t_arg_list = kOXTEmptyProperList;
 	}
 
-	if (!MCSCommandLineSetArguments (*t_arg_list))
+	if (!OXTSCommandLineSetArguments (*t_arg_list))
 		return false;
 
 	return true;
@@ -203,11 +203,11 @@ __MCSCommandLineCaptureNameAndArguments (uindex_t p_arg_count,
  * Capture command information using C argument array
  * ---------------------------------------------------------------- */
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineCapture (uindex_t p_arg_count, const char *p_arg_array[])
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineCapture (uindex_t p_arg_count, const char *p_arg_array[])
 {
 	return
-		__MCSCommandLineCaptureNameAndArguments<>(p_arg_count, p_arg_array);
+		__OXTSCommandLineCaptureNameAndArguments<>(p_arg_count, p_arg_array);
 }
 
 /* ================================================================
@@ -215,7 +215,7 @@ MCSCommandLineCapture (uindex_t p_arg_count, const char *p_arg_array[])
  * ================================================================ */
 
 bool
-__MCSCommandLineInitialize (void)
+__OXTSCommandLineInitialize (void)
 {
 	s_arguments = NULL;
 	s_name = NULL;
@@ -224,21 +224,21 @@ __MCSCommandLineInitialize (void)
 }
 
 void
-__MCSCommandLineFinalize (void)
+__OXTSCommandLineFinalize (void)
 {
 	if (NULL != s_arguments)
 	{
-		MCValueRelease (s_arguments);
+		OXTValueRelease (s_arguments);
 		s_arguments = NULL;
 	}
 	if (NULL != s_name)
 	{
-		MCValueRelease (s_name);
+		OXTValueRelease (s_name);
 		s_name = NULL;
 	}
 	if (NULL != s_filename)
 	{
-		MCValueRelease (s_filename);
+		OXTValueRelease (s_filename);
 		s_filename = NULL;
 	}
 }
@@ -251,8 +251,8 @@ __MCSCommandLineFinalize (void)
 /* This is needed for CommandLineToArgvW */
 #pragma comment(lib, "shell32.lib")
 
-MC_DLLEXPORT_DEF bool
-MCSCommandLineCaptureWindows (void)
+OXT_DLLEXPORT_DEF bool
+OXTSCommandLineCaptureWindows (void)
 {
 	bool t_success = true;
 	unichar_t **t_arg_array_w32 = NULL;
@@ -260,14 +260,14 @@ MCSCommandLineCaptureWindows (void)
 
 	/* ---------- Get command name and arguments */
 	if (t_success)
-		t_success = __MCSWindowsCommandLineGet (t_arg_count_w32,
+		t_success = __OXTSWindowsCommandLineGet (t_arg_count_w32,
 		                                        t_arg_array_w32);
 
 	if (t_success)
-		t_success = __MCSCommandLineCaptureNameAndArguments<>(t_arg_count_w32,
+		t_success = __OXTSCommandLineCaptureNameAndArguments<>(t_arg_count_w32,
 		                                                      t_arg_array_w32);
 
-	__MCSWindowsCommandLineFree (t_arg_count_w32, t_arg_array_w32);
+	__OXTSWindowsCommandLineFree (t_arg_count_w32, t_arg_array_w32);
 
 	return t_success;
 }
@@ -277,7 +277,7 @@ MCSCommandLineCaptureWindows (void)
  * ---------------------------------------------------------------- */
 
 static bool
-__MCSWindowsCommandLineGet (uindex_t & r_argc,
+__OXTSWindowsCommandLineGet (uindex_t & r_argc,
                             unichar_t **& r_argv)
 {
 	LPCWSTR t_args_w32;
@@ -295,7 +295,7 @@ __MCSWindowsCommandLineGet (uindex_t & r_argc,
 }
 
 static void
-__MCSWindowsCommandLineFree (uindex_t& p_argc,
+__OXTSWindowsCommandLineFree (uindex_t& p_argc,
                              unichar_t **&p_argv)
 {
 	if (p_argv != NULL)

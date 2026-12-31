@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include "foundation-private.h"
 
@@ -23,70 +27,70 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 void
-__MCCustomDefaultDestroy (MCValueRef value)
+__OXTCustomDefaultDestroy (OXTValueRef value)
 {
 }
 
 bool
-__MCCustomDefaultCopy (MCValueRef self,
+__OXTCustomDefaultCopy (OXTValueRef self,
                        bool p_release,
-                       MCValueRef & r_value)
+                       OXTValueRef & r_value)
 {
 	/* This implementation doesn't handle mutable custom values. */
-	if (MCValueIsMutable (self)) return false;
+	if (OXTValueIsMutable (self)) return false;
 
-	r_value = MCValueRetain (self);
+	r_value = OXTValueRetain (self);
 	if (p_release)
-		MCValueRelease (self);
+		OXTValueRelease (self);
 	return true;
 }
 
 bool
-__MCCustomDefaultEqual (MCValueRef self,
-                        MCValueRef p_other)
+__OXTCustomDefaultEqual (OXTValueRef self,
+                        OXTValueRef p_other)
 {
 	return (self == p_other);
 }
 
 hash_t
-__MCCustomDefaultHash (MCValueRef self)
+__OXTCustomDefaultHash (OXTValueRef self)
 {
-	return MCHashPointer (self);
+	return OXTHashPointer (self);
 }
 
 bool
-__MCCustomDefaultDescribe (MCValueRef self,
-                           MCStringRef & r_desc)
+__OXTCustomDefaultDescribe (OXTValueRef self,
+                           OXTStringRef & r_desc)
 {
-	return MCStringFormat(r_desc, "<custom: %p>", self);
+	return OXTStringFormat(r_desc, "<custom: %p>", self);
 }
 
 bool
-__MCCustomDefaultIsMutable (MCValueRef self)
+__OXTCustomDefaultIsMutable (OXTValueRef self)
 {
 	return false;
 }
 
 bool
-__MCCustomDefaultMutableCopy (MCValueRef self,
+__OXTCustomDefaultMutableCopy (OXTValueRef self,
                               bool release,
-                              MCValueRef & r_value)
+                              OXTValueRef & r_value)
 {
 	return false;
 }
 
 bool
-__MCCustomCopyDescription (MCValueRef self,
-                           MCStringRef & r_desc)
+__OXTCustomCopyDescription (OXTValueRef self,
+                           OXTStringRef & r_desc)
 {
-	MCTypeInfoRef t_typeinfo;
-	t_typeinfo = __MCCustomValueResolveTypeInfo((__MCValue *) self);
+	OXTTypeInfoRef t_typeinfo;
+	t_typeinfo = __OXTCustomValueResolveTypeInfo((__OXTValue *) self);
 
-	bool (*t_describe_func)(MCValueRef, MCStringRef &);
+	bool (*t_describe_func)(OXTValueRef, OXTStringRef &);
 	t_describe_func = t_typeinfo -> custom . callbacks . describe;
 
 	if (NULL == t_describe_func)
-		t_describe_func = __MCCustomDefaultDescribe;
+		t_describe_func = __OXTCustomDefaultDescribe;
 
 	return t_describe_func (self, r_desc);
 }

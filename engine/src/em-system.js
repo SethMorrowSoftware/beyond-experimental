@@ -48,7 +48,7 @@ mergeInto(LibraryManager.library, {
 		//////////
 		
 		evaluateJavaScriptWithArguments: function(pScriptRef, pArgsRef, rResultRef) {
-			var script = LiveCodeUtil.stringFromMCStringRef(pScriptRef);
+			var script = LiveCodeUtil.stringFromOXTStringRef(pScriptRef);
 			var args = [];
 			if (pArgsRef)
 				args = LiveCodeUtil.properListToJSArray(pArgsRef);
@@ -68,7 +68,7 @@ mergeInto(LibraryManager.library, {
 			catch (e)
 			{
 				// return the exception message on failure
-				result = LiveCodeUtil.stringToMCStringRef(e.message);
+				result = LiveCodeUtil.stringToOXTStringRef(e.message);
 				success = false;
 			}
 			
@@ -80,12 +80,12 @@ mergeInto(LibraryManager.library, {
 		
 		_callStackHandler: function(stack, handler, paramList)
 		{
-			return Module.ccall('MCEmscriptenSystemCallStackHandler', 'number', ['number', 'number', 'number'], [stack, handler, paramList]);
+			return Module.ccall('OXTEmscriptenSystemCallStackHandler', 'number', ['number', 'number', 'number'], [stack, handler, paramList]);
 		},
 		
 		_getStackHandlerList: function(stack)
 		{
-			return Module.ccall('MCEmscriptenSystemGetJavascriptHandlersOfStack', 'number', ['number'], [stack]);
+			return Module.ccall('OXTEmscriptenSystemGetJavascriptHandlersOfStack', 'number', ['number'], [stack]);
 		},
 		
 		_makeHandlerProxy: function(stack, handler)
@@ -95,7 +95,7 @@ mergeInto(LibraryManager.library, {
 				var tParams = Array.prototype.slice.call(arguments);
 				var tJSResult;
 				LiveCodeAsync.resume(function() {
-					var tHandlerName = LiveCodeUtil.stringToMCStringRef(handler);
+					var tHandlerName = LiveCodeUtil.stringToOXTStringRef(handler);
 					var tConvertedParams = LiveCodeUtil.properListFromJSArray(tParams);
 					var tResult = LiveCodeSystem._callStackHandler(stack, tHandlerName, tConvertedParams);
 					LiveCodeUtil.valueRelease(tHandlerName);
@@ -120,7 +120,7 @@ mergeInto(LibraryManager.library, {
 			for (var i = 0; i < count; i++)
 			{
 				var stringref = LiveCodeUtil.properListFetchElementAtIndex(handlerList, i);
-				var handler_name = LiveCodeUtil.stringFromMCStringRef(stringref);
+				var handler_name = LiveCodeUtil.stringFromOXTStringRef(stringref);
 				stackHandle[handler_name] = LiveCodeSystem._makeHandlerProxy(stack, handler_name);
 			}
 			
@@ -131,8 +131,8 @@ mergeInto(LibraryManager.library, {
 		
 		_resolveStack: function(stack_name)
 		{
-			var stringref = LiveCodeUtil.stringToMCStringRef(stack_name);
-			var stack = Module.ccall('MCEmscriptenResolveStack', 'number', ['number'], [stringref]);
+			var stringref = LiveCodeUtil.stringToOXTStringRef(stack_name);
+			var stack = Module.ccall('OXTEmscriptenResolveStack', 'number', ['number'], [stringref]);
 			LiveCodeUtil.valueRelease(stringref);
 			
 			return stack
@@ -153,7 +153,7 @@ mergeInto(LibraryManager.library, {
 		//////////
 		
 		callHandlerWithParamList: function(handler, paramList) {
-			return Module.ccall('MCEmscriptenSystemCallHandler', 'number', ['number', 'number'], [handler, paramList]);
+			return Module.ccall('OXTEmscriptenSystemCallHandler', 'number', ['number', 'number'], [handler, paramList]);
 		},
 		
 		wrapHandlerRef: function(handlerref) {
@@ -181,24 +181,24 @@ mergeInto(LibraryManager.library, {
 		},
     },
     
-    MCEmscriptenSystemEvaluateJavaScriptWithArguments__deps: ['$LiveCodeSystem'],
-    MCEmscriptenSystemEvaluateJavaScriptWithArguments: function(pScriptRef, pArgsRef, rResultRef) {
+    OXTEmscriptenSystemEvaluateJavaScriptWithArguments__deps: ['$LiveCodeSystem'],
+    OXTEmscriptenSystemEvaluateJavaScriptWithArguments: function(pScriptRef, pArgsRef, rResultRef) {
 		return LiveCodeSystem.evaluateJavaScriptWithArguments(pScriptRef, pArgsRef, rResultRef);
     },
     
-    MCEmscriptenSystemWrapHandler__deps: ['$LiveCodeSystem'],
-    MCEmscriptenSystemWrapHandler: function(pHandlerRef) {
+    OXTEmscriptenSystemWrapHandler__deps: ['$LiveCodeSystem'],
+    OXTEmscriptenSystemWrapHandler: function(pHandlerRef) {
 		return LiveCodeSystem.wrapHandlerRef(pHandlerRef);
 	},
 	
-	MCEmscriptenSystemInitializeJS__deps: ['$LiveCodeSystem'],
-	MCEmscriptenSystemInitializeJS: function() {
+	OXTEmscriptenSystemInitializeJS__deps: ['$LiveCodeSystem'],
+	OXTEmscriptenSystemInitializeJS: function() {
 		LiveCodeSystem.initialize();
 		return true;
 	},
 
-	MCEmscriptenSystemFinalizeJS__deps: ['$LiveCodeSystem'],
-	MCEmscriptenSystemFinalizeJS: function() {
+	OXTEmscriptenSystemFinalizeJS__deps: ['$LiveCodeSystem'],
+	OXTEmscriptenSystemFinalizeJS: function() {
 		LiveCodeSystem.finalize();
 	},
 
@@ -208,8 +208,8 @@ mergeInto(LibraryManager.library, {
 	// or a javascript:, data: or vbscript: URL, which would run in or
 	// stand for the page), 1 if it opened, and 2 if the page asks the
 	// user first (em-dialog.js).
-	MCEmscriptenSystemLaunchUrl__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-	MCEmscriptenSystemLaunchUrl: function(url, url_length) {
+	OXTEmscriptenSystemLaunchUrl__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+	OXTEmscriptenSystemLaunchUrl: function(url, url_length) {
 		var text = LiveCodeUtil.stringFromUTF16(url, url_length);
 		var target;
 		try {
@@ -252,8 +252,8 @@ mergeInto(LibraryManager.library, {
 
 	// The name of the machine the page comes from (its host), as UTF-16
 	// that the engine frees
-	MCEmscriptenSystemGetHostName__deps: ['$LiveCodeUtil'],
-	MCEmscriptenSystemGetHostName: function(r_chars, r_length) {
+	OXTEmscriptenSystemGetHostName__deps: ['$LiveCodeUtil'],
+	OXTEmscriptenSystemGetHostName: function(r_chars, r_length) {
 		var host = (typeof location != 'undefined' && location.hostname) || 'localhost';
 		var chars = LiveCodeUtil.stringToUTF16(host);
 		{{{ makeSetValue('r_chars', '0', 'chars', 'i32') }}};
@@ -923,21 +923,21 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 
-	MCEmscriptenStorageChanged__deps: ['$LiveCodeStorage'],
-	MCEmscriptenStorageChanged: function() {
+	OXTEmscriptenStorageChanged__deps: ['$LiveCodeStorage'],
+	OXTEmscriptenStorageChanged: function() {
 		LiveCodeStorage.changed();
 	},
 
 	// SQLite's fdatasync() (thirdparty/libsqlite/libsqlite.gyp). A
 	// database in the home folder is written back to the browser's
-	// storage soon, as every other file is (MCEmscriptenStorageChanged),
+	// storage soon, as every other file is (OXTEmscriptenStorageChanged),
 	// instead of SQLite waiting for it. Emscripten's own fsync() waits
 	// for the browser's storage by suspending the engine, which needed
 	// all of SQLite instrumented by Asyncify; its largest functions
 	// instrumented made Safari's WebAssembly compiler use gigabytes,
 	// and Safari reload the page.
-	MCEmscriptenStorageSync__deps: ['$LiveCodeStorage', '$FS'],
-	MCEmscriptenStorageSync: function(fd) {
+	OXTEmscriptenStorageSync__deps: ['$LiveCodeStorage', '$FS'],
+	OXTEmscriptenStorageSync: function(fd) {
 		var stream = FS.getStream(fd);
 		if (!stream) {
 			return -1;

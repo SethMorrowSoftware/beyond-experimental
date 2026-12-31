@@ -241,7 +241,7 @@ def engine_analysis(root, links=None, links_commit=''):
                     stack.append(y)
         reach[h] = sum(1 for y in seen if not y.endswith('.h'))
     sources = [f for f in files if not f.endswith('.h')]
-    tokens = {f: set(re.findall(r'\bMC\w+', texts[f])) for f in files}
+    tokens = {f: set(re.findall(r'\bOXT\w+', texts[f])) for f in files}
     # subsystem graph by includes (a source's subsystem -> the header's)
     sub_edges = collections.Counter()
     sub_files = collections.Counter()
@@ -255,15 +255,15 @@ def engine_analysis(root, links=None, links_commit=''):
             if hs != s:
                 sub_edges[(s, hs)] += 1
     # globals declared extern in globals.h and how many sources use each
-    gdecl = re.findall(r'^extern\s+[^;()]*?\b(MC\w+)\s*(?:\[[^\]]*\])?\s*;', texts.get('globals.h', ''), re.M)
+    gdecl = re.findall(r'^extern\s+[^;()]*?\b(OXT\w+)\s*(?:\[[^\]]*\])?\s*;', texts.get('globals.h', ''), re.M)
     gl = []
     for g in sorted(set(gdecl)):
         users = [f for f in sources if g in tokens[f]]
         gl.append(dict(name=g, files=len(users),
                        subsystems=sorted(set(engine_subsys(u) for u in users))))
     gl.sort(key=lambda x: (-x['files'], x['name']))
-    # engine messages (MCM_*) and which sources send each
-    msgs = re.findall(r'\{\s*"([^"]+)"\s*,\s*&(MCM_\w+)\s*\}', texts.get('mcstring.cpp', ''))
+    # engine messages (OXTM_*) and which sources send each
+    msgs = re.findall(r'\{\s*"([^"]+)"\s*,\s*&(OXTM_\w+)\s*\}', texts.get('mcstring.cpp', ''))
     messages = []
     for text, sym in msgs:
         users = [f for f in sources if f != 'mcstring.cpp' and sym in tokens[f]]
@@ -736,9 +736,9 @@ def main():
     # ---- duplicate public handlers among message-path libraries
     # Search order of the message path after the user's stack, from the engine:
     # frontscripts first (before the target), then libraries newest first
-    # (MCDispatch::handle walks MCusing from the end; start using appends),
+    # (OXTDispatch::handle walks OXTusing from the end; start using appends),
     # then backscripts newest first (insert script puts the new one at the head,
-    # MCDLlist::insertto). Lower rank is searched earlier.
+    # OXTDLlist::insertto). Lower rank is searched earlier.
     load_idx = {n.lower(): i for i, n in enumerate(boot['load'])}
     back_seq = [n.lower() for n in boot['first_back'] + boot['back']]
 

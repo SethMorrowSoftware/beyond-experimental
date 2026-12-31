@@ -39,18 +39,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
+extern bool OXTGImageToCGImage(OXTGImageRef p_src, const OXTGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-CGAffineTransform MCGAffineTransformToCGAffineTransform(const MCGAffineTransform &p_transform)
+CGAffineTransform OXTGAffineTransformToCGAffineTransform(const OXTGAffineTransform &p_transform)
 {
 	return CGAffineTransformMake(p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 }
 
-MCGAffineTransform MCGAffineTransformFromCGAffineTransform(const CGAffineTransform &p_transform)
+OXTGAffineTransform OXTGAffineTransformFromCGAffineTransform(const CGAffineTransform &p_transform)
 {
-	return MCGAffineTransformMake(p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	return OXTGAffineTransformMake(p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -74,10 +74,10 @@ static OSStatus OSX_PMSessionGetCGGraphicsContext(PMPrintSession p_session, CGCo
 static void OSX_CGContextAddRoundedRect(CGContextRef p_context, CGRect p_rect, float p_radius)
 {
 	CGFloat hr;
-	hr = MCU_fmin(p_radius / 2.0, p_rect . size . width / 2.0);
+	hr = OXTU_fmin(p_radius / 2.0, p_rect . size . width / 2.0);
 	
 	CGFloat vr;
-	vr = MCU_fmin(p_radius / 2.0, p_rect . size . height / 2.0);
+	vr = OXTU_fmin(p_radius / 2.0, p_rect . size . height / 2.0);
 	
 	CGFloat l;
 	l = p_rect . origin . x + hr;
@@ -168,7 +168,7 @@ static void OSX_CGContextAddArc(CGContextRef p_context, CGRect p_rect, float p_s
 	
 	while(p_angle > 0.0f)
 	{
-		t_delta = MCU_fmin(90.0f - fmod(p_start, 90.0f), p_angle);
+		t_delta = OXTU_fmin(90.0f - fmod(p_start, 90.0f), p_angle);
 		p_angle -= t_delta;
 		
 		OSX_CGContextAddArcSection(p_context, cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
@@ -204,7 +204,7 @@ static void OSX_CGContextAddSegment(CGContextRef p_context, CGRect p_rect, float
 	
 	while(p_angle > 0.0f)
 	{
-		t_delta = MCU_fmin(90.0f - fmod(p_start, 90.0f), p_angle);
+		t_delta = OXTU_fmin(90.0f - fmod(p_start, 90.0f), p_angle);
 		p_angle -= t_delta;
 		
 		OSX_CGContextAddArcSection(p_context, cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
@@ -219,7 +219,7 @@ static void OSX_CGContextAddSegment(CGContextRef p_context, CGRect p_rect, float
 
 // OXT-Beyond: adds what a path has. (Its points are in 256ths of the units that everything
 //   else is in.)
-static void OSX_CGContextAddPath(CGContextRef p_context, const MCMarkPath& p_path)
+static void OSX_CGContextAddPath(CGContextRef p_context, const OXTMarkPath& p_path)
 {
 	const int4 *t_next;
 	t_next = p_path . ordinates;
@@ -268,9 +268,9 @@ static void OSX_CGContextAddPath(CGContextRef p_context, const MCMarkPath& p_pat
 
 // MW-2013-10-01: [[ ImprovedPrint ]] Create a CGImageRef from encoded image data. If
 //   the image data type isn't supported false is returned.
-static bool MCImageDataToCGImage(MCImageDataType p_type, void *p_data_bits, uint32_t p_data_size, CGImageRef& r_image)
+static bool OXTImageDataToCGImage(OXTImageDataType p_type, void *p_data_bits, uint32_t p_data_size, CGImageRef& r_image)
 {
-	if (p_type == kMCImageDataGIF)
+	if (p_type == kOXTImageDataGIF)
 		return false;
 	
 	CGDataProviderRef t_source;
@@ -279,7 +279,7 @@ static bool MCImageDataToCGImage(MCImageDataType p_type, void *p_data_bits, uint
 		return false;
 	
 	CGImageRef t_image;
-	if (p_type == kMCImageDataPNG)
+	if (p_type == kOXTImageDataPNG)
 		t_image = CGImageCreateWithPNGDataProvider(t_source, nil, true, kCGRenderingIntentDefault);
 	else
 		t_image = CGImageCreateWithJPEGDataProvider(t_source, nil, true, kCGRenderingIntentDefault);
@@ -297,8 +297,8 @@ static bool MCImageDataToCGImage(MCImageDataType p_type, void *p_data_bits, uint
 
 //
 
-MCQuartzMetaContext::MCQuartzMetaContext(const MCRectangle& p_rect, int p_page_width, int p_page_height)
-	: MCMetaContext(p_rect)
+OXTQuartzMetaContext::OXTQuartzMetaContext(const OXTRectangle& p_rect, int p_page_width, int p_page_height)
+	: OXTMetaContext(p_rect)
 {
 	m_color = true;
 	m_page_height = p_page_height;
@@ -306,22 +306,22 @@ MCQuartzMetaContext::MCQuartzMetaContext(const MCRectangle& p_rect, int p_page_w
 	m_context = NULL;
 }
 
-MCQuartzMetaContext::~MCQuartzMetaContext(void)
+OXTQuartzMetaContext::~OXTQuartzMetaContext(void)
 {
 }
 
-void MCQuartzMetaContext::render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color)
+void OXTQuartzMetaContext::render(PMPrintSession p_session, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, bool p_color)
 {
 	CGContextRef t_context;
 	if (OSX_PMSessionGetCGGraphicsContext(p_session, &t_context) == noErr)
 		render(t_context, p_src_rect, p_dst_rect, p_color);
 }
 
-void MCQuartzMetaContext::render(CGContextRef p_context, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color)
+void OXTQuartzMetaContext::render(CGContextRef p_context, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, bool p_color)
 {
 	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
 	//   is. (There is no scale for that.)
-	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+	if (OXTPrinterRectangleIsEmpty(p_src_rect) || OXTPrinterRectangleIsEmpty(p_dst_rect))
 		return;
 
 	m_color = p_color;
@@ -344,7 +344,7 @@ void MCQuartzMetaContext::render(CGContextRef p_context, const MCPrinterRectangl
 
 // MW-2013-10-01: [[ ImprovedPrint ]] As Quartz supports printing transparency, only refuse
 //   to render blended or effect laden groups.
-bool MCQuartzMetaContext::candomark(MCMark *p_mark)
+bool OXTQuartzMetaContext::candomark(OXTMark *p_mark)
 {
 	// We can definitely render all non-group marks.
 	// OXT-Beyond: but for a shape with a gradient, of which there would be the plain colour
@@ -369,7 +369,7 @@ bool MCQuartzMetaContext::candomark(MCMark *p_mark)
 	return true;
 }
 
-void MCQuartzMetaContext::domark(MCMark *p_mark)
+void OXTQuartzMetaContext::domark(OXTMark *p_mark)
 {
 	CGContextSaveGState(m_context);
 	
@@ -448,22 +448,22 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 			CGAffineTransform t_cg_transform;
 			t_cg_transform = CGContextGetCTM(m_context);
 			
-			MCGImageRef t_image;
+			OXTGImageRef t_image;
 			t_image = nil;
-			MCGAffineTransform t_pattern_transform;
+			OXTGAffineTransform t_pattern_transform;
 			
 			// IM-2014-05-14: [[ HiResPatterns ]] Update pattern access to use lock function
-			/* UNCHECKED */ MCPatternLockForContextTransform(p_mark->fill->pattern, MCGAffineTransformFromCGAffineTransform(t_cg_transform), t_image, t_pattern_transform);
+			/* UNCHECKED */ OXTPatternLockForContextTransform(p_mark->fill->pattern, OXTGAffineTransformFromCGAffineTransform(t_cg_transform), t_image, t_pattern_transform);
 			
 			// OXT-Beyond: in the colour space of all other pictures. (In another one, a pattern had
 			//   other colours than on the screen.)
 			CGImageRef t_tile_image;
-			/* UNCHECKED */ MCGImageToCGImage(t_image, MCGIntegerRectangleMake(0, 0, MCGImageGetWidth(t_image), MCGImageGetHeight(t_image)), true, t_tile_image);
+			/* UNCHECKED */ OXTGImageToCGImage(t_image, OXTGIntegerRectangleMake(0, 0, OXTGImageGetWidth(t_image), OXTGImageGetHeight(t_image)), true, t_tile_image);
 			
 			// IM-2013-08-14: [[ ResIndependence ]] Append pattern image scale to pattern transform
 			
 			t_cg_transform = CGAffineTransformConcat(CGAffineTransformMakeTranslation(p_mark -> fill -> origin . x, p_mark -> fill -> origin . y), t_cg_transform);
-			t_cg_transform = CGAffineTransformConcat(MCGAffineTransformToCGAffineTransform(t_pattern_transform), t_cg_transform);
+			t_cg_transform = CGAffineTransformConcat(OXTGAffineTransformToCGAffineTransform(t_pattern_transform), t_cg_transform);
 			
 			CGPatternRef t_pattern;
 			t_pattern = CGPatternCreate(
@@ -475,7 +475,7 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 				true,
 				&s_pattern_callbacks);
 			
-			MCPatternUnlock(p_mark->fill->pattern, t_image);
+			OXTPatternUnlock(p_mark->fill->pattern, t_image);
 			
 			CGColorSpaceRef t_pattern_space;
 			t_pattern_space = CGColorSpaceCreatePattern(NULL);
@@ -560,17 +560,17 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 			CGFloat y;
 			y = p_mark -> text . position . y;
 		
-			MCFontStruct *f;
-			f = MCFontGetFontStruct(p_mark -> text . font);
+			OXTFontStruct *f;
+			f = OXTFontGetFontStruct(p_mark -> text . font);
 			
             bool t_is_unicode;
 			t_is_unicode = p_mark -> text . unicode_override;
             
-            MCAutoStringRef t_text;
+            OXTAutoStringRef t_text;
             if (p_mark -> text . unicode_override)
-                /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_text);
+                /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_text);
             else
-                /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_text);
+                /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_text);
 			
 			if (p_mark -> text . background != NULL)
 			{
@@ -588,10 +588,10 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 							p_mark -> text . background -> colour . blue / 65535.0f),
 						1.0f);
 
-				// MM-2014-04-16: [[ Bug 11964 ]] Prototype for MCFontMeasureText now takes transform param. Pass through identity.
+				// MM-2014-04-16: [[ Bug 11964 ]] Prototype for OXTFontMeasureText now takes transform param. Pass through identity.
 				CGContextFillRect(m_context,
 					CGRectMake(x, y - f -> m_ascent - f -> m_leading,
-                               MCFontMeasureText(p_mark -> text . font, *t_text, MCGAffineTransformMakeIdentity()), f -> m_ascent + f -> m_descent + f -> m_leading));
+                               OXTFontMeasureText(p_mark -> text . font, *t_text, OXTGAffineTransformMakeIdentity()), f -> m_ascent + f -> m_descent + f -> m_leading));
 				CGContextRestoreGState(m_context);
 			}
 			
@@ -602,7 +602,7 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
             CTFontRef t_font = nil;
             if (t_success)
             {
-                extern CTFontRef ctfont_from_fontstruct(MCFontStruct *p_font_struct);
+                extern CTFontRef ctfont_from_fontstruct(OXTFontStruct *p_font_struct);
                 t_font = ctfont_from_fontstruct(f);
                 if (t_font == nil)
                     t_success = false;
@@ -613,7 +613,7 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
             if (t_success)
             {
                 CFStringRef t_string;
-                /* UNCHECKED */ MCStringConvertToCFStringRef(*t_text, t_string);
+                /* UNCHECKED */ OXTStringConvertToCFStringRef(*t_text, t_string);
 				
 				// Attributed strings, by default, assume a black text color (if no color
 				// attribute is present) and this overrides the current foreground color
@@ -633,7 +633,7 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 					(void *)kCFBooleanTrue, /* kCTForegroundColorFromContextAttributeName */
 				};
 				
-				MCStaticAssert(sizeof(t_attr_names) / sizeof(t_attr_names[0]) ==
+				OXTStaticAssert(sizeof(t_attr_names) / sizeof(t_attr_names[0]) ==
 							   sizeof(t_attr_values) / sizeof(t_attr_values[0]));
 				
                 CFDictionaryRef t_attributes;
@@ -742,23 +742,23 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 			t_dst_y = p_mark->image.dy - p_mark->image.sy;
 			
 			// MW-2013-11-11: [[ Bug ]] Make sure we get the correct size of the image.
-			t_dst_width = MCGImageGetWidth(p_mark -> image . descriptor . image);
-			t_dst_height = MCGImageGetHeight(p_mark -> image . descriptor . image);
+			t_dst_width = OXTGImageGetWidth(p_mark -> image . descriptor . image);
+			t_dst_height = OXTGImageGetHeight(p_mark -> image . descriptor . image);
 
 			// MW-2013-10-01: [[ ImprovedPrint ]] First attempt to create a CGImage with the input data (PNG etc.)
 			CGImageRef t_image = nil;
-			if (p_mark -> image . descriptor . data_type != kMCImageDataNone)
-				/* UNCHECKED */ MCImageDataToCGImage(p_mark -> image . descriptor . data_type, p_mark -> image . descriptor . data_bits, p_mark -> image . descriptor . data_size, t_image);
+			if (p_mark -> image . descriptor . data_type != kOXTImageDataNone)
+				/* UNCHECKED */ OXTImageDataToCGImage(p_mark -> image . descriptor . data_type, p_mark -> image . descriptor . data_bits, p_mark -> image . descriptor . data_size, t_image);
 			
 			// MW-2013-10-01: [[ ImprovedPrint ]] If we didn't manage to use the input data, use the bitmap instead.
 			if (t_image == nil)
-				/* UNCHECKED */ MCGImageToCGImage(p_mark->image.descriptor.image, MCGIntegerRectangleMake(0, 0, t_dst_width, t_dst_height), false, t_image);
+				/* UNCHECKED */ OXTGImageToCGImage(p_mark->image.descriptor.image, OXTGIntegerRectangleMake(0, 0, t_dst_width, t_dst_height), false, t_image);
 
 			CGContextClipToRect(m_context, CGRectMake(p_mark -> image . dx, p_mark -> image . dy, p_mark -> image . sw, p_mark -> image . sh));
 			
 			if (p_mark->image.descriptor.has_transform)
 			{
-				CGAffineTransform t_transform = MCGAffineTransformToCGAffineTransform(p_mark->image.descriptor.transform);
+				CGAffineTransform t_transform = OXTGAffineTransformToCGAffineTransform(p_mark->image.descriptor.transform);
 				CGContextTranslateCTM(m_context, t_dst_x, t_dst_y);
 				CGContextConcatCTM(m_context, t_transform);
 				CGContextTranslateCTM(m_context, -t_dst_x, -t_dst_y);
@@ -810,24 +810,24 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 
 #define SCALE 4
 
-bool MCQuartzMetaContext::begincomposite(const MCRectangle &p_region, MCGContextRef &r_context)
+bool OXTQuartzMetaContext::begincomposite(const OXTRectangle &p_region, OXTGContextRef &r_context)
 {
 	bool t_success = true;
 	
 	uint4 t_scale = SCALE;
 	
-	MCGContextRef t_context = nil;
+	OXTGContextRef t_context = nil;
 	
 	uint32_t t_width = p_region.width * t_scale;
 	uint32_t t_height = p_region.height * t_scale;
 	
 	if (t_success)
-		t_success = MCGContextCreate(t_width, t_height, true, t_context);
+		t_success = OXTGContextCreate(t_width, t_height, true, t_context);
 	
 	if (t_success)
 	{
-		MCGContextScaleCTM(t_context, t_scale, t_scale);
-		MCGContextTranslateCTM(t_context, -(MCGFloat)p_region.x, -(MCGFloat)p_region.y);
+		OXTGContextScaleCTM(t_context, t_scale, t_scale);
+		OXTGContextTranslateCTM(t_context, -(OXTGFloat)p_region.x, -(OXTGFloat)p_region.y);
 		
 		m_composite_context = t_context;
 		m_composite_rect = p_region;
@@ -836,32 +836,32 @@ bool MCQuartzMetaContext::begincomposite(const MCRectangle &p_region, MCGContext
 	}
 	else
 	{
-		MCGContextRelease(t_context);
+		OXTGContextRelease(t_context);
 	}
 	
 	return t_success;
 }
 
 
-bool MCQuartzMetaContext::cancompositeclear(void)
+bool OXTQuartzMetaContext::cancompositeclear(void)
 {
 	return true;
 }
 
-void MCQuartzMetaContext::endcomposite(void)
+void OXTQuartzMetaContext::endcomposite(void)
 {
-	MCGImageRef t_image;
+	OXTGImageRef t_image;
 	t_image = nil;
 	
-	/* UNCHECKED */ MCGContextCopyImage(m_composite_context, t_image);
-	MCGContextRelease(m_composite_context);
+	/* UNCHECKED */ OXTGContextCopyImage(m_composite_context, t_image);
+	OXTGContextRelease(m_composite_context);
 	m_composite_context = nil;
 	
 	CGImageRef t_cgimage = nil;
-	/* UNCHECKED */ MCGImageToCGImage(t_image, MCGIntegerRectangleMake(0, 0, MCGImageGetWidth(t_image), MCGImageGetHeight(t_image)), true, t_cgimage);
+	/* UNCHECKED */ OXTGImageToCGImage(t_image, OXTGIntegerRectangleMake(0, 0, OXTGImageGetWidth(t_image), OXTGImageGetHeight(t_image)), true, t_cgimage);
 	
 	CGContextDrawImage(m_context, CGRectMake(m_composite_rect . x, m_composite_rect . y, m_composite_rect . width, m_composite_rect . height), t_cgimage);
 	CGImageRelease(t_cgimage);
 	
-	MCGImageRelease(t_image);
+	OXTGImageRelease(t_image);
 }

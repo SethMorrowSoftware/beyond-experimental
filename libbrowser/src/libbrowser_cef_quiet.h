@@ -60,7 +60,7 @@
 #include <string>
 
 // For CefApp::OnBeforeCommandLineProcessing
-inline void MCCefAppendQuietSwitches(CefRefPtr<CefCommandLine> p_command_line)
+inline void OXTCefAppendQuietSwitches(CefRefPtr<CefCommandLine> p_command_line)
 {
 	// The components, and the list of AI models. Chromium asks for that one
 	// with the updates off too, but not when it is given a list, and none is
@@ -88,13 +88,13 @@ inline void MCCefAppendQuietSwitches(CefRefPtr<CefCommandLine> p_command_line)
 // is given (root_cache_path, or cache_path where that is alone) before
 // CefInitialize: it reads them as it makes its profile, and asks for the
 // spelling dictionary in the same go, so that later is too late.
-inline bool MCCefWriteQuietPreferences(const CefString &p_folder)
+inline bool OXTCefWriteQuietPreferences(const CefString &p_folder)
 {
 	static const char kPreferences[] =
 		"{"
 		// what may be wrong with a connection
 		"\"alternate_error_pages\":{\"enabled\":false},"
-		// the spelling dictionary, until MCCefCheckSpelling
+		// the spelling dictionary, until OXTCefCheckSpelling
 		"\"browser\":{\"enable_spellchecking\":false},"
 		// passwords
 		"\"profile\":{\"password_manager_leak_detection\":false},"
@@ -130,7 +130,7 @@ inline bool MCCefWriteQuietPreferences(const CefString &p_folder)
 // Someone writes into a page: the red marks under misspelled words come from
 // now on, as they did with CEF 74, which asked for its dictionary then too.
 // For CEF's handlers, which are all called on one thread.
-inline void MCCefCheckSpelling(CefRefPtr<CefBrowser> p_browser)
+inline void OXTCefCheckSpelling(CefRefPtr<CefBrowser> p_browser)
 {
 	static bool s_checks_spelling = false;
 	if (s_checks_spelling)

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "region.h"
@@ -23,146 +27,146 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCRegionCreate(MCRegionRef &r_region)
+bool OXTRegionCreate(OXTRegionRef &r_region)
 {
-	return MCGRegionCreate((MCGRegionRef&)r_region);
+	return OXTGRegionCreate((OXTGRegionRef&)r_region);
 }
 
-void MCRegionDestroy(MCRegionRef p_region)
+void OXTRegionDestroy(OXTRegionRef p_region)
 {
-	MCGRegionDestroy((MCGRegionRef)p_region);
-}
-
-//////////
-
-MCRectangle MCRegionGetBoundingBox(MCRegionRef p_region)
-{
-	return MCRectangleFromMCGIntegerRectangle(MCGRegionGetBounds((MCGRegionRef)p_region));
+	OXTGRegionDestroy((OXTGRegionRef)p_region);
 }
 
 //////////
 
-bool MCRegionIsEmpty(MCRegionRef p_region)
+OXTRectangle OXTRegionGetBoundingBox(OXTRegionRef p_region)
 {
-	return MCGRegionIsEmpty((MCGRegionRef)p_region);
+	return OXTRectangleFromOXTGIntegerRectangle(OXTGRegionGetBounds((OXTGRegionRef)p_region));
 }
 
 //////////
 
-bool MCRegionSetEmpty(MCRegionRef p_region)
+bool OXTRegionIsEmpty(OXTRegionRef p_region)
 {
-	return MCGRegionSetEmpty((MCGRegionRef)p_region);
-}
-
-bool MCRegionSetRect(MCRegionRef p_region, const MCRectangle &p_rect)
-{
-	return MCGRegionSetRect((MCGRegionRef)p_region, MCRectangleToMCGIntegerRectangle(p_rect));
+	return OXTGRegionIsEmpty((OXTGRegionRef)p_region);
 }
 
 //////////
 
-bool MCRegionIncludeRect(MCRegionRef p_region, const MCRectangle &p_rect)
+bool OXTRegionSetEmpty(OXTRegionRef p_region)
 {
-	return MCGRegionAddRect((MCGRegionRef)p_region, MCRectangleToMCGIntegerRectangle(p_rect));
+	return OXTGRegionSetEmpty((OXTGRegionRef)p_region);
 }
 
-bool MCRegionAddRegion(MCRegionRef p_region, MCRegionRef p_other)
+bool OXTRegionSetRect(OXTRegionRef p_region, const OXTRectangle &p_rect)
 {
-	return MCGRegionAddRegion((MCGRegionRef)p_region, (MCGRegionRef)p_other);
+	return OXTGRegionSetRect((OXTGRegionRef)p_region, OXTRectangleToOXTGIntegerRectangle(p_rect));
+}
+
+//////////
+
+bool OXTRegionIncludeRect(OXTRegionRef p_region, const OXTRectangle &p_rect)
+{
+	return OXTGRegionAddRect((OXTGRegionRef)p_region, OXTRectangleToOXTGIntegerRectangle(p_rect));
+}
+
+bool OXTRegionAddRegion(OXTRegionRef p_region, OXTRegionRef p_other)
+{
+	return OXTGRegionAddRegion((OXTGRegionRef)p_region, (OXTGRegionRef)p_other);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCRegionTransformContext
+struct OXTRegionTransformContext
 {
-	MCRegionRef region;
-	MCGAffineTransform transform;
+	OXTRegionRef region;
+	OXTGAffineTransform transform;
 };
 
-bool MCRegionTransformCallback(void *p_context, const MCRectangle &p_rect)
+bool OXTRegionTransformCallback(void *p_context, const OXTRectangle &p_rect)
 {
-	MCRegionTransformContext *t_context;
-	t_context = static_cast<MCRegionTransformContext*>(p_context);
+	OXTRegionTransformContext *t_context;
+	t_context = static_cast<OXTRegionTransformContext*>(p_context);
 	
-	MCRectangle t_transformed_rect;
-	t_transformed_rect = MCRectangleGetTransformedBounds(p_rect, t_context->transform);
+	OXTRectangle t_transformed_rect;
+	t_transformed_rect = OXTRectangleGetTransformedBounds(p_rect, t_context->transform);
 	
-	return MCRegionIncludeRect(t_context->region, t_transformed_rect);
+	return OXTRegionIncludeRect(t_context->region, t_transformed_rect);
 }
 
-bool MCRegionTransform(MCRegionRef p_region, const MCGAffineTransform &p_transform, MCRegionRef &r_transformed_region)
+bool OXTRegionTransform(OXTRegionRef p_region, const OXTGAffineTransform &p_transform, OXTRegionRef &r_transformed_region)
 {
-	return MCGRegionCopyWithTransform((MCGRegionRef)p_region, p_transform, (MCGRegionRef&)r_transformed_region);
+	return OXTGRegionCopyWithTransform((OXTGRegionRef)p_region, p_transform, (OXTGRegionRef&)r_transformed_region);
 /*	bool t_success;
 	t_success = true;
 	
-	MCRegionRef t_new_region;
+	OXTRegionRef t_new_region;
 	t_new_region = nil;
 	
-	t_success = MCRegionCreate(t_new_region);
+	t_success = OXTRegionCreate(t_new_region);
 	
 	if (t_success)
 	{
-		MCRegionTransformContext t_context;
+		OXTRegionTransformContext t_context;
 		t_context.region = t_new_region;
 		t_context.transform = p_transform;
 		
-		t_success = MCRegionForEachRect(p_region, MCRegionTransformCallback, &t_context);
+		t_success = OXTRegionForEachRect(p_region, OXTRegionTransformCallback, &t_context);
 	}
 	
 	if (t_success)
 		r_transformed_region = t_new_region;
 	else
-		MCRegionDestroy(t_new_region);
+		OXTRegionDestroy(t_new_region);
 	
 	return t_success;*/
 }
 
 //////////
 
-struct MCRegionForEachRectContext
+struct OXTRegionForEachRectContext
 {
-	MCRegionForEachRectCallback callback;
+	OXTRegionForEachRectCallback callback;
 	void *context;
 };
 
-bool MCRegionForEachRectIterator(void *p_context, const MCGIntegerRectangle &p_rect)
+bool OXTRegionForEachRectIterator(void *p_context, const OXTGIntegerRectangle &p_rect)
 {
-	MCRegionForEachRectContext *t_context = static_cast<MCRegionForEachRectContext*>(p_context);
+	OXTRegionForEachRectContext *t_context = static_cast<OXTRegionForEachRectContext*>(p_context);
 	
-	return t_context->callback(t_context->context, MCRectangleFromMCGIntegerRectangle(p_rect));
+	return t_context->callback(t_context->context, OXTRectangleFromOXTGIntegerRectangle(p_rect));
 }
 
-bool MCRegionForEachRect(MCRegionRef p_region, MCRegionForEachRectCallback p_callback, void *p_context)
+bool OXTRegionForEachRect(OXTRegionRef p_region, OXTRegionForEachRectCallback p_callback, void *p_context)
 {
-	MCRegionForEachRectContext t_context;
+	OXTRegionForEachRectContext t_context;
 	t_context.callback = p_callback;
 	t_context.context = p_context;
 	
-	return MCGRegionIterate((MCGRegionRef)p_region, MCRegionForEachRectIterator, &t_context);
+	return OXTGRegionIterate((OXTGRegionRef)p_region, OXTRegionForEachRectIterator, &t_context);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Legacy functions
 
-bool MCRegionUnion(MCRegionRef p_dest, MCRegionRef p_a, MCRegionRef p_b)
+bool OXTRegionUnion(OXTRegionRef p_dest, OXTRegionRef p_a, OXTRegionRef p_b)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCGRegionRef t_region;
+	OXTGRegionRef t_region;
 	t_region = nil;
 	
 	if (t_success)
-		t_success = MCGRegionCopy((MCGRegionRef)p_a, t_region);
+		t_success = OXTGRegionCopy((OXTGRegionRef)p_a, t_region);
 	
 	if (t_success)
-		t_success = MCGRegionAddRegion(t_region, (MCGRegionRef)p_b);
+		t_success = OXTGRegionAddRegion(t_region, (OXTGRegionRef)p_b);
 	
 	if (t_success)
-		t_success = MCGRegionSetRegion((MCGRegionRef)p_dest, t_region);
+		t_success = OXTGRegionSetRegion((OXTGRegionRef)p_dest, t_region);
 	
-	MCGRegionDestroy(t_region);
+	OXTGRegionDestroy(t_region);
 	
 	return t_success;
 }

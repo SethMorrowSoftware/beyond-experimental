@@ -31,26 +31,26 @@
 #include <CoreText/CoreText.h>
 #endif
 
-struct MCTextLayoutFont
+struct OXTTextLayoutFont
 {
-	MCTextLayoutFont *next;
+	OXTTextLayoutFont *next;
 	NSString *name;
 	CGFloat size;
 	CTFontRef handle;
 };
 
-static MCTextLayoutFont *s_fonts = nil;
+static OXTTextLayoutFont *s_fonts = nil;
 
-bool MCTextLayoutInitialize(void)
+bool OXTTextLayoutInitialize(void)
 {
 	return true;
 }
 
-void MCTextLayoutFinalize(void)
+void OXTTextLayoutFinalize(void)
 {
 	while(s_fonts != nil)
 	{
-		MCTextLayoutFont *t_font;
+		OXTTextLayoutFont *t_font;
 		t_font = s_fonts;
 		s_fonts = s_fonts -> next;
 		
@@ -60,7 +60,7 @@ void MCTextLayoutFinalize(void)
 	}
 }
 
-CTFontRef ctfont_from_fontstruct(MCFontStruct *p_font_struct)
+CTFontRef ctfont_from_fontstruct(OXTFontStruct *p_font_struct)
 {
     // MM-2014-06-04: [[ CoreText ]] Fonts are now already coretext font refs. No extra work needed here anymore.
     return (CTFontRef)CFRetain((CTFontRef) p_font_struct -> fid);
@@ -75,7 +75,7 @@ static CTFontRef ctfont_from_ctfont(CTFontRef p_ct_font)
 	
 	CTFontRef t_handle;
 	t_handle = nil;
-	for(MCTextLayoutFont *t_font = s_fonts; t_font != nil && t_handle == nil; t_font = t_font -> next)
+	for(OXTTextLayoutFont *t_font = s_fonts; t_font != nil && t_handle == nil; t_font = t_font -> next)
 	{
 		NSString *t_font_name;
 		float t_font_size;
@@ -88,8 +88,8 @@ static CTFontRef ctfont_from_ctfont(CTFontRef p_ct_font)
 	
 	if (t_handle == nil)
 	{
-		MCTextLayoutFont *t_font;
-		t_font = new MCTextLayoutFont;
+		OXTTextLayoutFont *t_font;
+		t_font = new OXTTextLayoutFont;
 		t_font -> next = s_fonts;
 		t_font -> name = [t_ct_font_name retain];
 		t_font -> size = t_ct_font_size;
@@ -105,7 +105,7 @@ static CTFontRef ctfont_from_ctfont(CTFontRef p_ct_font)
 	return t_handle;
 }
 
-bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct *p_font_struct, bool p_right_to_left, MCTextLayoutCallback p_callback, void *p_context)
+bool OXTTextLayout(const unichar_t *p_chars, uint32_t p_char_count, OXTFontStruct *p_font_struct, bool p_right_to_left, OXTTextLayoutCallback p_callback, void *p_context)
 {
 	bool t_success;
 	t_success = true;
@@ -202,17 +202,17 @@ bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct 
 			CFIndex t_max_char_range = 0;
 			for(CFIndex i = 0; i < t_glyph_count; i++)
 			{
-				t_min_char_range = MCMin(t_min_char_range, t_indices[i]);
-				t_max_char_range = MCMax(t_max_char_range, t_indices[i] + 1);
+				t_min_char_range = OXTMin(t_min_char_range, t_indices[i]);
+				t_max_char_range = OXTMax(t_max_char_range, t_indices[i] + 1);
 			}
 			while(t_max_char_range < (CFIndex)p_char_count && !t_has_glyph[t_max_char_range])
 				t_max_char_range++;
 			CFRange t_char_range = CFRangeMake(t_min_char_range,
 											   t_max_char_range - t_min_char_range);
 
-			MCTextLayoutGlyph *t_layout_glyphs;
+			OXTTextLayoutGlyph *t_layout_glyphs;
 			uint16_t *t_clusters;
-			t_layout_glyphs = new MCTextLayoutGlyph[t_glyph_count];
+			t_layout_glyphs = new OXTTextLayoutGlyph[t_glyph_count];
 			t_clusters = new uint16_t[t_char_range . length];
 			for(uint32_t i = 0; i < t_glyph_count; i++)
 			{
@@ -232,7 +232,7 @@ bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct 
 			for(CFIndex i = 0; i < t_glyph_count; i++)
 			{
 				uint16_t& t_cluster = t_clusters[t_indices[i] - t_char_range . location];
-				t_cluster = (uint16_t)MCMin(i, (CFIndex)t_cluster);
+				t_cluster = (uint16_t)OXTMin(i, (CFIndex)t_cluster);
 			}
 			
 			for(uint32_t i = 1; i < t_char_range . length; i++)
@@ -251,15 +251,15 @@ bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct 
 			if ((CTRunGetStatus(t_run) & kCTRunStatusRightToLeft) == 0)
 			{
 				for(CFIndex i = t_char_range . length - 1; i > 0; i--)
-					t_clusters[i - 1] = MCMin(t_clusters[i - 1], t_clusters[i]);
+					t_clusters[i - 1] = OXTMin(t_clusters[i - 1], t_clusters[i]);
 			}
 			else
 			{
 				for(CFIndex i = 1; i < t_char_range . length; i++)
-					t_clusters[i] = MCMin(t_clusters[i], t_clusters[i - 1]);
+					t_clusters[i] = OXTMin(t_clusters[i], t_clusters[i - 1]);
 			}
 			
-			MCTextLayoutSpan t_span;
+			OXTTextLayoutSpan t_span;
 			t_span . chars = p_chars + t_char_range . location;
 			t_span . clusters = t_clusters;
 			t_span . char_count = (uint32_t)t_char_range . length;

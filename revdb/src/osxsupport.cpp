@@ -14,12 +14,16 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ///////////////////////////////////////////////////////////////////////////////
 // MAC OS X Support function implementations
 
 #include "osxsupport.h"
 
-void MCU_path2std(char *p_path)
+void OXTU_path2std(char *p_path)
 {
   if (p_path == NULL || !*p_path)
     return;
@@ -38,14 +42,14 @@ void MCU_path2std(char *p_path)
   } while (*++p_path);
 }
 
-void MCU_path2native(char *dptr)
+void OXTU_path2native(char *dptr)
 {
   if (dptr == NULL || !*dptr)
     return;
 }
 
 
-void MCU_fix_path(char *cstr)
+void OXTU_fix_path(char *cstr)
 {
   char *fptr = cstr;
   while (*fptr) 
@@ -83,20 +87,20 @@ void MCU_fix_path(char *cstr)
 
 #define strclone strdup
 
-char *MCS_getcurdir()
+char *OXTS_getcurdir()
 {
 	char *t_path = new (nothrow) char[PATH_MAX + 2];
 	getcwd(t_path, PATH_MAX);
 	return t_path;
 }
 
-char *MCS_resolvepath(const char *p_path)
+char *OXTS_resolvepath(const char *p_path)
 {
   char *cstr;
 
   if (p_path == NULL) 
   {
-    char *tpath = MCS_getcurdir();
+    char *tpath = OXTS_getcurdir();
     return tpath;
   }
 
@@ -129,7 +133,7 @@ char *MCS_resolvepath(const char *p_path)
   else
     tildepath = strclone(p_path);
   if (p_path[0] != '/') {
-    cstr = MCS_getcurdir();
+    cstr = OXTS_getcurdir();
     if (strlen(cstr) + strlen(tildepath) + 2 < PATH_MAX) {
       strcat(cstr, "/");
       strcat(cstr, p_path);
@@ -159,7 +163,7 @@ char *MCS_resolvepath(const char *p_path)
       sptr++;
     strcpy(sptr, newname);
     delete[] newname;
-    newname = MCS_resolvepath(fullpath);
+    newname = OXTS_resolvepath(fullpath);
     delete[] fullpath;
   }
   return newname;

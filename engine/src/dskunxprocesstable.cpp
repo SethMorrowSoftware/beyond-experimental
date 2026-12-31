@@ -34,14 +34,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUnixCheckProcesses(void)
+void OXTUnixCheckProcesses(void)
 {
-	if (MCprocesses.PutOffCheck())
+	if (OXTprocesses.PutOffCheck())
 		return;
 
-	for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+	for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
 	{
-		Streamnode& t_process = MCprocesses[i];
+		Streamnode& t_process = OXTprocesses[i];
 		if (t_process.pid <= 0)
 			continue;
 
@@ -59,14 +59,14 @@ void MCUnixCheckProcesses(void)
 	}
 }
 
-void MCUnixCloseProcess(uindex_t p_index)
+void OXTUnixCloseProcess(uindex_t p_index)
 {
-	Streamnode& t_process = MCprocesses[p_index];
+	Streamnode& t_process = OXTprocesses[p_index];
 	if (t_process.ihandle != nullptr)
-		MCS_close(t_process.ihandle);
+		OXTS_close(t_process.ihandle);
 	t_process.ihandle = nullptr;
 	if (t_process.ohandle != nullptr)
-		MCS_close(t_process.ohandle);
+		OXTS_close(t_process.ohandle);
 	t_process.ohandle = nullptr;
 	t_process.mode = OM_NEITHER;
 }
@@ -96,22 +96,22 @@ static void __ForgetEnds(void)
 	sigaction(SIGCHLD, &t_action, nullptr);
 }
 
-void MCUnixKillAllProcesses(void)
+void OXTUnixKillAllProcesses(void)
 {
 	__ForgetEnds();
-	while (MCprocesses.GetCount() > 0)
+	while (OXTprocesses.GetCount() > 0)
 	{
-		uindex_t t_last = MCprocesses.GetCount() - 1;
-		__EndProcess(MCprocesses[t_last]);
-		MCprocesses.Remove(t_last);
+		uindex_t t_last = OXTprocesses.GetCount() - 1;
+		__EndProcess(OXTprocesses[t_last]);
+		OXTprocesses.Remove(t_last);
 	}
 }
 
-void MCUnixKillProcessesAfterCrash(void)
+void OXTUnixKillProcessesAfterCrash(void)
 {
 	__ForgetEnds();
-	for (uindex_t i = MCprocesses.GetCount(); i > 0; i--)
-		__EndProcess(MCprocesses[i - 1]);
+	for (uindex_t i = OXTprocesses.GetCount(); i > 0; i--)
+		__EndProcess(OXTprocesses[i - 1]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

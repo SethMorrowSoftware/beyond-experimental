@@ -25,66 +25,66 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 struct PSPrinterSettings
 {
 	// OXT-Beyond: nil until a printer is chosen or its name is asked for
-	MCStringRef printername ;
+	OXTStringRef printername ;
 	
 	uint4 copies ;
 	bool collate ;
 	
-	MCPrinterOrientation orientation ;
+	OXTPrinterOrientation orientation ;
 	
-	MCPrinterDuplexMode duplex_mode ;
+	OXTPrinterDuplexMode duplex_mode ;
 	
 	uint4 paper_size_width ;
 	uint4 paper_size_height ;
 	
-	MCPrinterOutputType printertype ;
+	OXTPrinterOutputType printertype ;
 	// OXT-Beyond: the file's path, or nil when the pages go to a printer
-	MCStringRef outputfilename ;
-	MCInterval * page_ranges ;
+	OXTStringRef outputfilename ;
+	OXTInterval * page_ranges ;
 	int4	page_range_count ;
 	
 	// OXT-Beyond: what else the user has chosen in the printer dialog, as lp
 	// takes it, or nil
-	MCStringRef options ;
+	OXTStringRef options ;
 };
 
-class MCPSPrinter : public MCPrinter
+class OXTPSPrinter : public OXTPrinter
 {
 public:
-	~MCPSPrinter(void);
+	~OXTPSPrinter(void);
     
 protected:
 	void DoInitialize(void);
 	void DoFinalize(void);
 
-    bool DoReset(MCStringRef p_name);
-	bool DoResetSettings(MCDataRef p_settings);
+    bool DoReset(OXTStringRef p_name);
+	bool DoResetSettings(OXTDataRef p_settings);
 
 	void DoFetchSettings(void*& r_buffer, uint4& r_length);
-	bool DoFetchName(MCStringRef& r_name);
+	bool DoFetchName(OXTStringRef& r_name);
 
 	void DoResync(void);
 
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
+	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner);
 
-	MCPrinterResult DoBeginPrint(MCStringRef p_document_name, MCPrinterDevice*& r_device);
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device);
+	OXTPrinterResult DoBeginPrint(OXTStringRef p_document_name, OXTPrinterDevice*& r_device);
+	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device);
 	
 private:
 	PSPrinterSettings m_printersettings;
-    MCCustomPrinter *m_pdf_printer;
+    OXTCustomPrinter *m_pdf_printer;
     
 	// OXT-Beyond: the pages for the printer are written to a file of their own
 	// (its path), which goes to the printer under the print job's title
 	bool m_to_printer = false;
-	MCStringRef m_print_file = nil;
-	MCStringRef m_print_title = nil;
+	OXTStringRef m_print_file = nil;
+	OXTStringRef m_print_title = nil;
 	
-	MCStringRef PrinterName(void);
+	OXTStringRef PrinterName(void);
 	bool CreatePrintFile(void);
 	void RemovePrintFile(void);
-	bool FormatPrintCommand(MCStringRef& r_command);
+	bool FormatPrintCommand(OXTStringRef& r_command);
 	bool SendPrintFile(void);
 	void SetDefaults(void);
 	
@@ -94,12 +94,12 @@ private:
 };
 
 // OXT-Beyond: the names of the printers of this computer, one on each line
-bool MCLinuxListPrinters(MCStringRef& r_names);
+bool OXTLinuxListPrinters(OXTStringRef& r_names);
 
 // OXT-Beyond: adds a word to a command for the shell, and an option for lp to some others
 // (lnxprintcommand.cpp)
-bool MCLinuxPrintAppendWord(MCStringRef x_command, MCStringRef p_word);
-bool MCLinuxPrintAppendOption(MCStringRef x_options, const char *p_name, const char *p_value);
+bool OXTLinuxPrintAppendWord(OXTStringRef x_command, OXTStringRef p_word);
+bool OXTLinuxPrintAppendOption(OXTStringRef x_options, const char *p_name, const char *p_value);
 
 
 #endif

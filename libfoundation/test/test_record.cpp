@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-// Records: values with names and types (MCRecordRef), which is what an array is
+// Records: values with names and types (OXTRecordRef), which is what an array is
 // made into for an extension that takes a record.
 
 #include "gtest/gtest.h"
@@ -27,159 +27,159 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 class RecordTest: public ::testing::Test
 {
 protected:
-    MCAutoTypeInfoRef m_type;
-    MCAutoStringRef m_text;
-    MCAutoNumberRef m_number;
+    OXTAutoTypeInfoRef m_type;
+    OXTAutoStringRef m_text;
+    OXTAutoNumberRef m_number;
 
     void SetUp(void) override
     {
-        MCRecordTypeFieldInfo t_fields[] =
+        OXTRecordTypeFieldInfo t_fields[] =
         {
-            {MCNAME("one"), kMCStringTypeInfo},
-            {MCNAME("two"), kMCNumberTypeInfo},
-            {MCNAME("three"), kMCAnyTypeInfo},
+            {OXTNAME("one"), kOXTStringTypeInfo},
+            {OXTNAME("two"), kOXTNumberTypeInfo},
+            {OXTNAME("three"), kOXTAnyTypeInfo},
         };
-        MCAutoTypeInfoRef t_type;
-        ASSERT_TRUE(MCRecordTypeInfoCreate(t_fields, 3, &t_type));
-        ASSERT_TRUE(MCNamedTypeInfoCreate(MCNAME("org.example.test.record"), &m_type));
-        ASSERT_TRUE(MCNamedTypeInfoBind(*m_type, *t_type));
-        ASSERT_TRUE(MCStringFormat(&m_text, "text %d", 1));
-        ASSERT_TRUE(MCNumberCreateWithInteger(2, &m_number));
+        OXTAutoTypeInfoRef t_type;
+        ASSERT_TRUE(OXTRecordTypeInfoCreate(t_fields, 3, &t_type));
+        ASSERT_TRUE(OXTNamedTypeInfoCreate(OXTNAME("org.example.test.record"), &m_type));
+        ASSERT_TRUE(OXTNamedTypeInfoBind(*m_type, *t_type));
+        ASSERT_TRUE(OXTStringFormat(&m_text, "text %d", 1));
+        ASSERT_TRUE(OXTNumberCreateWithInteger(2, &m_number));
     }
 
     void TearDown(void) override
     {
-        MCErrorReset();
-        EXPECT_TRUE(MCNamedTypeInfoUnbind(*m_type));
+        OXTErrorReset();
+        EXPECT_TRUE(OXTNamedTypeInfoUnbind(*m_type));
     }
 
-    bool Create(MCRecordRef& r_record)
+    bool Create(OXTRecordRef& r_record)
     {
-        MCValueRef t_values[] = {*m_text, *m_number, kMCTrue};
-        return MCRecordCreate(*m_type, t_values, 3, r_record);
+        OXTValueRef t_values[] = {*m_text, *m_number, kOXTTrue};
+        return OXTRecordCreate(*m_type, t_values, 3, r_record);
     }
 
-    static MCValueRef Fetch(MCRecordRef p_record, MCNameRef p_field)
+    static OXTValueRef Fetch(OXTRecordRef p_record, OXTNameRef p_field)
     {
-        MCValueRef t_value;
-        return MCRecordFetchValue(p_record, p_field, t_value) ? t_value : nullptr;
+        OXTValueRef t_value;
+        return OXTRecordFetchValue(p_record, p_field, t_value) ? t_value : nullptr;
     }
 };
 
 TEST_F(RecordTest, has_the_values_it_is_made_with)
 {
-    MCAutoValueRefBase<MCRecordRef> t_record;
+    OXTAutoValueRefBase<OXTRecordRef> t_record;
     ASSERT_TRUE(Create(&t_record));
-    EXPECT_FALSE(MCRecordIsMutable(*t_record));
-    EXPECT_EQ(*m_text, Fetch(*t_record, MCNAME("one")));
-    EXPECT_EQ(*m_number, Fetch(*t_record, MCNAME("TWO")));
-    EXPECT_EQ(kMCTrue, Fetch(*t_record, MCNAME("three")));
-    EXPECT_EQ(nullptr, Fetch(*t_record, MCNAME("four")));
+    EXPECT_FALSE(OXTRecordIsMutable(*t_record));
+    EXPECT_EQ(*m_text, Fetch(*t_record, OXTNAME("one")));
+    EXPECT_EQ(*m_number, Fetch(*t_record, OXTNAME("TWO")));
+    EXPECT_EQ(kOXTTrue, Fetch(*t_record, OXTNAME("three")));
+    EXPECT_EQ(nullptr, Fetch(*t_record, OXTNAME("four")));
 
     uintptr_t t_iterator = 0;
-    MCNameRef t_field;
-    MCValueRef t_value;
-    ASSERT_TRUE(MCRecordIterate(*t_record, t_iterator, t_field, t_value));
-    EXPECT_TRUE(MCNameIsEqualToCaseless(t_field, MCNAME("one")));
+    OXTNameRef t_field;
+    OXTValueRef t_value;
+    ASSERT_TRUE(OXTRecordIterate(*t_record, t_iterator, t_field, t_value));
+    EXPECT_TRUE(OXTNameIsEqualToCaseless(t_field, OXTNAME("one")));
     EXPECT_EQ(*m_text, t_value);
-    ASSERT_TRUE(MCRecordIterate(*t_record, t_iterator, t_field, t_value));
-    ASSERT_TRUE(MCRecordIterate(*t_record, t_iterator, t_field, t_value));
-    EXPECT_EQ(kMCTrue, t_value);
-    EXPECT_FALSE(MCRecordIterate(*t_record, t_iterator, t_field, t_value));
+    ASSERT_TRUE(OXTRecordIterate(*t_record, t_iterator, t_field, t_value));
+    ASSERT_TRUE(OXTRecordIterate(*t_record, t_iterator, t_field, t_value));
+    EXPECT_EQ(kOXTTrue, t_value);
+    EXPECT_FALSE(OXTRecordIterate(*t_record, t_iterator, t_field, t_value));
 }
 
 TEST_F(RecordTest, refuses_values_of_other_types)
 {
-    MCAutoValueRefBase<MCRecordRef> t_record;
-    MCValueRef t_values[] = {*m_number, *m_number, kMCTrue};
-    EXPECT_FALSE(MCRecordCreate(*m_type, t_values, 3, &t_record));
-    EXPECT_TRUE(MCErrorIsPending());
-    MCErrorReset();
+    OXTAutoValueRefBase<OXTRecordRef> t_record;
+    OXTValueRef t_values[] = {*m_number, *m_number, kOXTTrue};
+    EXPECT_FALSE(OXTRecordCreate(*m_type, t_values, 3, &t_record));
+    EXPECT_TRUE(OXTErrorIsPending());
+    OXTErrorReset();
 
     // and too few of them
     t_values[0] = *m_text;
-    EXPECT_FALSE(MCRecordCreate(*m_type, t_values, 2, &t_record));
-    EXPECT_TRUE(MCErrorIsPending());
-    MCErrorReset();
+    EXPECT_FALSE(OXTRecordCreate(*m_type, t_values, 2, &t_record));
+    EXPECT_TRUE(OXTErrorIsPending());
+    OXTErrorReset();
 
-    ASSERT_TRUE(MCRecordCreateMutable(*m_type, &t_record));
-    EXPECT_FALSE(MCRecordStoreValue(*t_record, MCNAME("two"), *m_text));
-    MCErrorReset();
-    EXPECT_FALSE(MCRecordStoreValue(*t_record, MCNAME("four"), *m_text));
-    EXPECT_EQ(kMCNull, Fetch(*t_record, MCNAME("two")));
+    ASSERT_TRUE(OXTRecordCreateMutable(*m_type, &t_record));
+    EXPECT_FALSE(OXTRecordStoreValue(*t_record, OXTNAME("two"), *m_text));
+    OXTErrorReset();
+    EXPECT_FALSE(OXTRecordStoreValue(*t_record, OXTNAME("four"), *m_text));
+    EXPECT_EQ(kOXTNull, Fetch(*t_record, OXTNAME("two")));
 }
 
 TEST_F(RecordTest, copies)
 {
-    MCAutoValueRefBase<MCRecordRef> t_mutable;
-    ASSERT_TRUE(MCRecordCreateMutable(*m_type, &t_mutable));
-    ASSERT_TRUE(MCRecordStoreValue(*t_mutable, MCNAME("one"), *m_text));
+    OXTAutoValueRefBase<OXTRecordRef> t_mutable;
+    ASSERT_TRUE(OXTRecordCreateMutable(*m_type, &t_mutable));
+    ASSERT_TRUE(OXTRecordStoreValue(*t_mutable, OXTNAME("one"), *m_text));
 
     // The two others are still null, which their types don't allow
-    MCAutoValueRefBase<MCRecordRef> t_copy, t_mutable_copy, t_same;
-    ASSERT_TRUE(MCRecordCopy(*t_mutable, &t_copy));
-    ASSERT_TRUE(MCRecordMutableCopy(*t_mutable, &t_mutable_copy));
-    EXPECT_FALSE(MCRecordIsMutable(*t_copy));
-    EXPECT_TRUE(MCRecordIsMutable(*t_mutable_copy));
-    EXPECT_TRUE(MCValueIsEqualTo(*t_mutable, *t_copy));
-    EXPECT_TRUE(MCValueIsEqualTo(*t_mutable, *t_mutable_copy));
-    EXPECT_EQ(MCValueHash(*t_mutable), MCValueHash(*t_copy));
+    OXTAutoValueRefBase<OXTRecordRef> t_copy, t_mutable_copy, t_same;
+    ASSERT_TRUE(OXTRecordCopy(*t_mutable, &t_copy));
+    ASSERT_TRUE(OXTRecordMutableCopy(*t_mutable, &t_mutable_copy));
+    EXPECT_FALSE(OXTRecordIsMutable(*t_copy));
+    EXPECT_TRUE(OXTRecordIsMutable(*t_mutable_copy));
+    EXPECT_TRUE(OXTValueIsEqualTo(*t_mutable, *t_copy));
+    EXPECT_TRUE(OXTValueIsEqualTo(*t_mutable, *t_mutable_copy));
+    EXPECT_EQ(OXTValueHash(*t_mutable), OXTValueHash(*t_copy));
 
-    ASSERT_TRUE(MCRecordStoreValue(*t_mutable, MCNAME("two"), *m_number));
-    EXPECT_EQ(kMCNull, Fetch(*t_copy, MCNAME("two")));
-    EXPECT_EQ(kMCNull, Fetch(*t_mutable_copy, MCNAME("two")));
-    EXPECT_FALSE(MCValueIsEqualTo(*t_mutable, *t_copy));
+    ASSERT_TRUE(OXTRecordStoreValue(*t_mutable, OXTNAME("two"), *m_number));
+    EXPECT_EQ(kOXTNull, Fetch(*t_copy, OXTNAME("two")));
+    EXPECT_EQ(kOXTNull, Fetch(*t_mutable_copy, OXTNAME("two")));
+    EXPECT_FALSE(OXTValueIsEqualTo(*t_mutable, *t_copy));
 
-    ASSERT_TRUE(MCRecordCopy(*t_copy, &t_same));
+    ASSERT_TRUE(OXTRecordCopy(*t_copy, &t_same));
     EXPECT_EQ(*t_copy, *t_same);
 
     // One that something else holds stays as it is
-    MCValueRetain(*t_mutable);
-    MCAutoValueRefBase<MCRecordRef> t_released;
-    ASSERT_TRUE(MCRecordCopyAndRelease(*t_mutable, &t_released));
+    OXTValueRetain(*t_mutable);
+    OXTAutoValueRefBase<OXTRecordRef> t_released;
+    ASSERT_TRUE(OXTRecordCopyAndRelease(*t_mutable, &t_released));
     EXPECT_NE(*t_mutable, *t_released);
-    EXPECT_TRUE(MCRecordIsMutable(*t_mutable));
-    EXPECT_EQ(1u, MCValueGetRetainCount(*t_mutable));
-    EXPECT_TRUE(MCValueIsEqualTo(*t_mutable, *t_released));
+    EXPECT_TRUE(OXTRecordIsMutable(*t_mutable));
+    EXPECT_EQ(1u, OXTValueGetRetainCount(*t_mutable));
+    EXPECT_TRUE(OXTValueIsEqualTo(*t_mutable, *t_released));
 }
 
 TEST_F(RecordTest, lets_go_of_the_value_that_was_there)
 {
-    uindex_t t_count = MCValueGetRetainCount(*m_text);
+    uindex_t t_count = OXTValueGetRetainCount(*m_text);
     {
-        MCAutoValueRefBase<MCRecordRef> t_record;
-        ASSERT_TRUE(MCRecordCreateMutable(*m_type, &t_record));
-        ASSERT_TRUE(MCRecordStoreValue(*t_record, MCNAME("one"), *m_text));
-        EXPECT_EQ(t_count + 1, MCValueGetRetainCount(*m_text));
+        OXTAutoValueRefBase<OXTRecordRef> t_record;
+        ASSERT_TRUE(OXTRecordCreateMutable(*m_type, &t_record));
+        ASSERT_TRUE(OXTRecordStoreValue(*t_record, OXTNAME("one"), *m_text));
+        EXPECT_EQ(t_count + 1, OXTValueGetRetainCount(*m_text));
         // (also when it is the same)
-        ASSERT_TRUE(MCRecordStoreValue(*t_record, MCNAME("one"), *m_text));
-        EXPECT_EQ(t_count + 1, MCValueGetRetainCount(*m_text));
-        ASSERT_TRUE(MCRecordStoreValue(*t_record, MCNAME("one"), kMCEmptyString));
-        EXPECT_EQ(t_count, MCValueGetRetainCount(*m_text));
-        ASSERT_TRUE(MCRecordStoreValue(*t_record, MCNAME("three"), *m_text));
+        ASSERT_TRUE(OXTRecordStoreValue(*t_record, OXTNAME("one"), *m_text));
+        EXPECT_EQ(t_count + 1, OXTValueGetRetainCount(*m_text));
+        ASSERT_TRUE(OXTRecordStoreValue(*t_record, OXTNAME("one"), kOXTEmptyString));
+        EXPECT_EQ(t_count, OXTValueGetRetainCount(*m_text));
+        ASSERT_TRUE(OXTRecordStoreValue(*t_record, OXTNAME("three"), *m_text));
     }
-    EXPECT_EQ(t_count, MCValueGetRetainCount(*m_text));
+    EXPECT_EQ(t_count, OXTValueGetRetainCount(*m_text));
 }
 
 TEST_F(RecordTest, becomes_an_array_and_an_array_becomes_one)
 {
-    MCAutoValueRefBase<MCRecordRef> t_record, t_again;
+    OXTAutoValueRefBase<OXTRecordRef> t_record, t_again;
     ASSERT_TRUE(Create(&t_record));
-    MCAutoArrayRef t_array;
-    ASSERT_TRUE(MCRecordEncodeAsArray(*t_record, &t_array));
-    EXPECT_EQ(3u, MCArrayGetCount(*t_array));
-    MCValueRef t_value;
-    ASSERT_TRUE(MCArrayFetchValue(*t_array, false, MCNAME("two"), t_value));
+    OXTAutoArrayRef t_array;
+    ASSERT_TRUE(OXTRecordEncodeAsArray(*t_record, &t_array));
+    EXPECT_EQ(3u, OXTArrayGetCount(*t_array));
+    OXTValueRef t_value;
+    ASSERT_TRUE(OXTArrayFetchValue(*t_array, false, OXTNAME("two"), t_value));
     EXPECT_EQ(*m_number, t_value);
 
-    ASSERT_TRUE(MCRecordDecodeFromArray(*t_array, *m_type, &t_again));
-    EXPECT_FALSE(MCRecordIsMutable(*t_again));
-    EXPECT_TRUE(MCValueIsEqualTo(*t_record, *t_again));
+    ASSERT_TRUE(OXTRecordDecodeFromArray(*t_array, *m_type, &t_again));
+    EXPECT_FALSE(OXTRecordIsMutable(*t_again));
+    EXPECT_TRUE(OXTValueIsEqualTo(*t_record, *t_again));
 
     // Not without a value for each field
-    MCAutoArrayRef t_less;
-    ASSERT_TRUE(MCArrayMutableCopy(*t_array, &t_less));
-    ASSERT_TRUE(MCArrayRemoveValue(*t_less, false, MCNAME("one")));
-    MCAutoValueRefBase<MCRecordRef> t_none;
-    EXPECT_FALSE(MCRecordDecodeFromArray(*t_less, *m_type, &t_none));
+    OXTAutoArrayRef t_less;
+    ASSERT_TRUE(OXTArrayMutableCopy(*t_array, &t_less));
+    ASSERT_TRUE(OXTArrayRemoveValue(*t_less, false, OXTNAME("one")));
+    OXTAutoValueRefBase<OXTRecordRef> t_none;
+    EXPECT_FALSE(OXTRecordDecodeFromArray(*t_less, *m_type, &t_none));
 }

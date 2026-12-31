@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -24,11 +28,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 
-bool MCFileSystemPathToNative(const char *p_path, void*& r_native_path)
+bool OXTFileSystemPathToNative(const char *p_path, void*& r_native_path)
 {
 	unichar_t *t_w_path;
 	t_w_path = nil;
-	if (!MCCStringToUnicode(p_path, t_w_path))
+	if (!OXTCStringToUnicode(p_path, t_w_path))
 		return false;
 
 	for(uint32_t i = 0; t_w_path[i] != 0; i++)
@@ -40,11 +44,11 @@ bool MCFileSystemPathToNative(const char *p_path, void*& r_native_path)
 	return true;
 }
 
-bool MCFileSystemPathFromNative(const void *p_native_path, char*& r_path)
+bool OXTFileSystemPathFromNative(const void *p_native_path, char*& r_path)
 {
 	char *t_path;
 	t_path = nil;
-	if (!MCCStringFromUnicode((const unichar_t *)p_native_path, t_path))
+	if (!OXTCStringFromUnicode((const unichar_t *)p_native_path, t_path))
 		return false;
 
 	for(uint32_t i = 0; t_path[i] != 0; i++)
@@ -56,7 +60,7 @@ bool MCFileSystemPathFromNative(const void *p_native_path, char*& r_path)
 	return true;
 }
 
-bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSystemListCallback p_callback, void *p_context)
+bool OXTFileSystemListEntries(const char *p_folder, uint32_t p_options, OXTFileSystemListCallback p_callback, void *p_context)
 {
 	bool t_success;
 	t_success = true;
@@ -64,12 +68,12 @@ bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSys
 	char *t_pattern;
 	t_pattern = nil;
 	if (t_success)
-		t_success = MCCStringFormat(t_pattern, "%s%s", p_folder, MCCStringEndsWith(p_folder, "/") ? "*" : "/*");
+		t_success = OXTCStringFormat(t_pattern, "%s%s", p_folder, OXTCStringEndsWith(p_folder, "/") ? "*" : "/*");
 
 	void *t_native_pattern;
 	t_native_pattern = nil;
 	if (t_success)
-		t_success = MCFileSystemPathToNative(t_pattern, t_native_pattern);
+		t_success = OXTFileSystemPathToNative(t_pattern, t_native_pattern);
 
 	HANDLE t_find_handle;
 	WIN32_FIND_DATAW t_find_data;
@@ -85,19 +89,19 @@ bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSys
 	{
 		char *t_entry_filename;
 		if (t_success)
-			t_success = MCFileSystemPathFromNative(t_find_data . cFileName, t_entry_filename);
+			t_success = OXTFileSystemPathFromNative(t_find_data . cFileName, t_entry_filename);
 
-		MCFileSystemEntry t_entry;
+		OXTFileSystemEntry t_entry;
 		if (t_success)
 		{
-			t_entry . type = (t_find_data . dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ? kMCFileSystemEntryFolder : kMCFileSystemEntryFile;
-			MCStringCreateWithCString(t_entry_filename, t_entry.filename);
+			t_entry . type = (t_find_data . dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ? kOXTFileSystemEntryFolder : kOXTFileSystemEntryFile;
+			OXTStringCreateWithCString(t_entry_filename, t_entry.filename);
 			//t_entry . filename = t_entry_filename;
 
 			t_success = p_callback(p_context, t_entry);
 		}
 
-		MCCStringFree(t_entry_filename);
+		OXTCStringFree(t_entry_filename);
 
 		////
 
@@ -113,18 +117,18 @@ bool MCFileSystemListEntries(const char *p_folder, uint32_t p_options, MCFileSys
 	if (t_find_handle != INVALID_HANDLE_VALUE)
 		FindClose(t_find_handle);
 
-	MCMemoryDeallocate(t_native_pattern);
-	MCCStringFree(t_pattern);
+	OXTMemoryDeallocate(t_native_pattern);
+	OXTCStringFree(t_pattern);
 
 	return t_success;
 }
 
-bool MCFileSystemPathResolve(const char *p_path, char*& r_resolved_path)
+bool OXTFileSystemPathResolve(const char *p_path, char*& r_resolved_path)
 {
-	return MCCStringClone(p_path, r_resolved_path);
+	return OXTCStringClone(p_path, r_resolved_path);
 }
 
-bool MCFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
+bool OXTFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
 {
 	bool t_success;
 	t_success = true;
@@ -132,7 +136,7 @@ bool MCFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
 	void *t_native_path;
 	t_native_path = nil;
 	if (t_success)
-		t_success = MCFileSystemPathToNative(p_path, t_native_path);
+		t_success = OXTFileSystemPathToNative(p_path, t_native_path);
 
 	if (t_success)
 	{
@@ -153,7 +157,7 @@ bool MCFileSystemPathExists(const char *p_path, bool p_folder, bool& r_exists)
 		}
 	}
 
-	MCMemoryDeleteArray(t_native_path);
+	OXTMemoryDeleteArray(t_native_path);
 
 	return t_success;
 }

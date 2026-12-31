@@ -14,68 +14,72 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include "foundation-auto.h"
 #include "foundation-filters.h"
 
-void MCEncodingEvalEncodedOfValue(MCValueRef p_target, MCDataRef& r_output)
+void OXTEncodingEvalEncodedOfValue(OXTValueRef p_target, OXTDataRef& r_output)
 {
     
 }
 
-void MCEncodingEvalDecodedOfValue(MCDataRef p_target, MCValueRef& r_output)
+void OXTEncodingEvalDecodedOfValue(OXTDataRef p_target, OXTValueRef& r_output)
 {
     
 }
 
-void MCEncodingExecCompress(MCDataRef& x_target)
+void OXTEncodingExecCompress(OXTDataRef& x_target)
 {
-    MCAutoDataRef t_compressed;
-    if (MCFiltersCompress(x_target, &t_compressed))
+    OXTAutoDataRef t_compressed;
+    if (OXTFiltersCompress(x_target, &t_compressed))
     {
-        MCValueAssign(x_target, *t_compressed);
+        OXTValueAssign(x_target, *t_compressed);
         return;
     }
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecompress(MCDataRef& x_target)
+void OXTEncodingExecDecompress(OXTDataRef& x_target)
 {
-    MCAutoDataRef t_decompressed;
-    if (MCFiltersDecompress(x_target, &t_decompressed))
+    OXTAutoDataRef t_decompressed;
+    if (OXTFiltersDecompress(x_target, &t_decompressed))
     {
-        MCValueAssign(x_target, *t_decompressed);
+        OXTValueAssign(x_target, *t_decompressed);
         return;
     }
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecEncodeUsingBase64(MCDataRef p_target, MCStringRef& r_output)
+void OXTEncodingExecEncodeUsingBase64(OXTDataRef p_target, OXTStringRef& r_output)
 {
-    if (MCFiltersBase64Encode(p_target, r_output))
+    if (OXTFiltersBase64Encode(p_target, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingBase64(MCStringRef p_target, MCDataRef& r_output)
+void OXTEncodingExecDecodeUsingBase64(OXTStringRef p_target, OXTDataRef& r_output)
 {
-    if (MCFiltersBase64Decode(p_target, r_output))
+    if (OXTFiltersBase64Decode(p_target, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecEncodeUsingBinary(MCStringRef p_target, MCStringRef p_format, MCDataRef& r_output)
+void OXTEncodingExecEncodeUsingBinary(OXTStringRef p_target, OXTStringRef p_format, OXTDataRef& r_output)
 {
     //  TODO: Move binary encode/decode to foundation
     //  Does this take a list?
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingBinary(MCDataRef p_target, MCStringRef p_format, MCStringRef& r_output)
+void OXTEncodingExecDecodeUsingBinary(OXTDataRef p_target, OXTStringRef p_format, OXTStringRef& r_output)
 {
     //  TODO: Move binary encode/decode to foundation
     //  Does this take a list?
@@ -84,81 +88,81 @@ void MCEncodingExecDecodeUsingBinary(MCDataRef p_target, MCStringRef p_format, M
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void MCEncodingExecEncodeUsingUTF8(MCStringRef p_target, MCDataRef& r_output)
+void OXTEncodingExecEncodeUsingUTF8(OXTStringRef p_target, OXTDataRef& r_output)
 {
-    if (MCStringEncode(p_target, kMCStringEncodingUTF8, false, r_output))
+    if (OXTStringEncode(p_target, kOXTStringEncodingUTF8, false, r_output))
         return;
     
 //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingUTF8(MCDataRef p_target, MCStringRef& r_output)
+void OXTEncodingExecDecodeUsingUTF8(OXTDataRef p_target, OXTStringRef& r_output)
 {
-    if (MCStringDecode(p_target, kMCStringEncodingUTF8, false, r_output))
+    if (OXTStringDecode(p_target, kOXTStringEncodingUTF8, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecEncodeUsingUTF16(MCStringRef p_target, MCDataRef& r_output)
+void OXTEncodingExecEncodeUsingUTF16(OXTStringRef p_target, OXTDataRef& r_output)
 {
-    if (MCStringEncode(p_target, kMCStringEncodingUTF16, false, r_output))
+    if (OXTStringEncode(p_target, kOXTStringEncodingUTF16, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingUTF16(MCDataRef p_target, MCStringRef& r_output)
+void OXTEncodingExecDecodeUsingUTF16(OXTDataRef p_target, OXTStringRef& r_output)
 {
-    if (MCStringDecode(p_target, kMCStringEncodingUTF16, false, r_output))
+    if (OXTStringDecode(p_target, kOXTStringEncodingUTF16, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecEncodeUsingUTF32(MCStringRef p_target, MCDataRef& r_output)
+void OXTEncodingExecEncodeUsingUTF32(OXTStringRef p_target, OXTDataRef& r_output)
 {
-    if (MCStringEncode(p_target, kMCStringEncodingUTF32, false, r_output))
+    if (OXTStringEncode(p_target, kOXTStringEncodingUTF32, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingUTF32(MCDataRef p_target, MCStringRef& r_output)
+void OXTEncodingExecDecodeUsingUTF32(OXTDataRef p_target, OXTStringRef& r_output)
 {
-    if (MCStringDecode(p_target, kMCStringEncodingUTF32, false, r_output))
+    if (OXTStringDecode(p_target, kOXTStringEncodingUTF32, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecEncodeUsingASCII(MCStringRef p_target, MCDataRef& r_output)
+void OXTEncodingExecEncodeUsingASCII(OXTStringRef p_target, OXTDataRef& r_output)
 {
-    if (MCStringEncode(p_target, kMCStringEncodingASCII, false, r_output))
+    if (OXTStringEncode(p_target, kOXTStringEncodingASCII, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingExecDecodeUsingASCII(MCDataRef p_target, MCStringRef& r_output)
+void OXTEncodingExecDecodeUsingASCII(OXTDataRef p_target, OXTStringRef& r_output)
 {
-    if (MCStringDecode(p_target, kMCStringEncodingASCII, false, r_output))
+    if (OXTStringDecode(p_target, kOXTStringEncodingASCII, false, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingEvalURLEncoded(MCStringRef p_target, MCStringRef& r_output)
+void OXTEncodingEvalURLEncoded(OXTStringRef p_target, OXTStringRef& r_output)
 {
-    if (MCFiltersUrlEncode(p_target, r_output))
+    if (OXTFiltersUrlEncode(p_target, r_output))
         return;
     
     //    ctxt . Throw();
 }
 
-void MCEncodingEvalURLDecoded(MCStringRef p_target, MCStringRef& r_output)
+void OXTEncodingEvalURLDecoded(OXTStringRef p_target, OXTStringRef& r_output)
 {
-    if (MCFiltersUrlDecode(p_target, r_output))
+    if (OXTFiltersUrlDecode(p_target, r_output))
         return;
     
     //    ctxt . Throw();
@@ -169,84 +173,84 @@ void MCEncodingEvalURLDecoded(MCStringRef p_target, MCStringRef& r_output)
 #ifdef _TEST
 extern void log(const char *module, const char *test, bool result);
 #define log_result(test, result) log("ENCODING MODULE", test, result)
-void MCEncodingRunTests()
+void OXTEncodingRunTests()
 {
 /*
- void MCEncodingEvalEncodedOfValue(MCValueRef p_target, MCDataRef& r_output)
- void MCEncodingEvalDecodedOfValue(MCDataRef p_target, MCValueRef& r_output)
- void MCEncodingExecEncodeUsingBase64(MCDataRef p_target, MCStringRef& r_output)
- void MCEncodingExecDecodeUsingBase64(MCStringRef p_target, MCDataRef& r_output)
- void MCEncodingExecEncodeUsingBinary(MCStringRef p_target, MCStringRef p_format, MCDataRef& r_output)
- void MCEncodingExecDecodeUsingBinary(MCDataRef p_target, MCStringRef p_format, MCStringRef& r_output)
- void MCEncodingExecEncodeUsingUTF8(MCStringRef p_target, MCDataRef& r_output)
- void MCEncodingExecDecodeUsingUTF8(MCDataRef p_target, MCStringRef& r_output)
- void MCEncodingExecEncodeUsingUTF16(MCStringRef p_target, MCDataRef& r_output)
- void MCEncodingExecDecodeUsingUTF16(MCDataRef p_target, MCStringRef& r_output)
- void MCEncodingExecEncodeUsingUTF32(MCStringRef p_target, MCDataRef& r_output)
- void MCEncodingExecDecodeUsingUTF32(MCDataRef p_target, MCStringRef& r_output)
- void MCEncodingExecEncodeUsingASCII(MCStringRef p_target, MCDataRef& r_output)
- void MCEncodingExecDecodeUsingASCII(MCDataRef p_target, MCStringRef& r_output)
+ void OXTEncodingEvalEncodedOfValue(OXTValueRef p_target, OXTDataRef& r_output)
+ void OXTEncodingEvalDecodedOfValue(OXTDataRef p_target, OXTValueRef& r_output)
+ void OXTEncodingExecEncodeUsingBase64(OXTDataRef p_target, OXTStringRef& r_output)
+ void OXTEncodingExecDecodeUsingBase64(OXTStringRef p_target, OXTDataRef& r_output)
+ void OXTEncodingExecEncodeUsingBinary(OXTStringRef p_target, OXTStringRef p_format, OXTDataRef& r_output)
+ void OXTEncodingExecDecodeUsingBinary(OXTDataRef p_target, OXTStringRef p_format, OXTStringRef& r_output)
+ void OXTEncodingExecEncodeUsingUTF8(OXTStringRef p_target, OXTDataRef& r_output)
+ void OXTEncodingExecDecodeUsingUTF8(OXTDataRef p_target, OXTStringRef& r_output)
+ void OXTEncodingExecEncodeUsingUTF16(OXTStringRef p_target, OXTDataRef& r_output)
+ void OXTEncodingExecDecodeUsingUTF16(OXTDataRef p_target, OXTStringRef& r_output)
+ void OXTEncodingExecEncodeUsingUTF32(OXTStringRef p_target, OXTDataRef& r_output)
+ void OXTEncodingExecDecodeUsingUTF32(OXTDataRef p_target, OXTStringRef& r_output)
+ void OXTEncodingExecEncodeUsingASCII(OXTStringRef p_target, OXTDataRef& r_output)
+ void OXTEncodingExecDecodeUsingASCII(OXTDataRef p_target, OXTStringRef& r_output)
  */
  
 /*
-void MCEncodingExecCompress(MCDataRef& x_target)
-void MCEncodingExecDecompress(MCDataRef& x_target)
+void OXTEncodingExecCompress(OXTDataRef& x_target)
+void OXTEncodingExecDecompress(OXTDataRef& x_target)
 */
-    MCAutoDataRef t_data;
-    MCDataCreateWithBytes((const byte_t *)"hello world", 11, &t_data);
+    OXTAutoDataRef t_data;
+    OXTDataCreateWithBytes((const byte_t *)"hello world", 11, &t_data);
     
-    MCDataRef t_to_compress;
-    MCDataMutableCopy(*t_data, t_to_compress);
-    MCEncodingExecCompress(t_to_compress);
+    OXTDataRef t_to_compress;
+    OXTDataMutableCopy(*t_data, t_to_compress);
+    OXTEncodingExecCompress(t_to_compress);
 
-    log_result("compress changes data", !MCDataIsEqualTo(*t_data, t_to_compress));
+    log_result("compress changes data", !OXTDataIsEqualTo(*t_data, t_to_compress));
     
-    MCEncodingExecDecompress(t_to_compress);
+    OXTEncodingExecDecompress(t_to_compress);
     
-    log_result("compress/decompress round trip", MCDataIsEqualTo(*t_data, t_to_compress));
+    log_result("compress/decompress round trip", OXTDataIsEqualTo(*t_data, t_to_compress));
     
-    MCValueRelease(t_to_compress);
+    OXTValueRelease(t_to_compress);
     
-    MCDataRef t_empty;
-    MCDataMutableCopy(kMCEmptyData, t_empty);
+    OXTDataRef t_empty;
+    OXTDataMutableCopy(kOXTEmptyData, t_empty);
     
-    MCEncodingExecCompress(t_empty);
-    MCEncodingExecDecompress(t_empty);
+    OXTEncodingExecCompress(t_empty);
+    OXTEncodingExecDecompress(t_empty);
     
-    log_result("compress/decompress empty", MCDataIsEqualTo(t_empty, kMCEmptyData));
+    log_result("compress/decompress empty", OXTDataIsEqualTo(t_empty, kOXTEmptyData));
     
-    MCValueRelease(t_empty);
+    OXTValueRelease(t_empty);
  /*
-    void MCEncodingEvalURLEncoded(MCStringRef p_target, MCStringRef& r_output)
-    void MCEncodingEvalURLDecoded(MCStringRef p_target, MCStringRef& r_output)
+    void OXTEncodingEvalURLEncoded(OXTStringRef p_target, OXTStringRef& r_output)
+    void OXTEncodingEvalURLDecoded(OXTStringRef p_target, OXTStringRef& r_output)
 */
-    MCStringRef t_test_a, t_test_b;
-    MCStringRef t_test_c, t_test_d;
+    OXTStringRef t_test_a, t_test_b;
+    OXTStringRef t_test_c, t_test_d;
     
-    t_test_a = MCSTR(" ");
-    t_test_b = MCSTR("+");
+    t_test_a = OXTSTR(" ");
+    t_test_b = OXTSTR("+");
     
-    t_test_c = MCSTR("?");
-    t_test_d = MCSTR("%3F");
+    t_test_c = OXTSTR("?");
+    t_test_d = OXTSTR("%3F");
     
-    MCAutoStringRef t_encoded, t_decoded;
-    MCAutoStringRef t_encoded2, t_decoded2;
+    OXTAutoStringRef t_encoded, t_decoded;
+    OXTAutoStringRef t_encoded2, t_decoded2;
     
-    MCEncodingEvalURLEncoded(t_test_a, &t_encoded);
+    OXTEncodingEvalURLEncoded(t_test_a, &t_encoded);
     
-    log_result("url encode space", MCStringIsEqualTo(*t_encoded, t_test_b, kMCStringOptionCompareCaseless));
+    log_result("url encode space", OXTStringIsEqualTo(*t_encoded, t_test_b, kOXTStringOptionCompareCaseless));
     
-    MCEncodingEvalURLEncoded(t_test_c, &t_encoded2);
+    OXTEncodingEvalURLEncoded(t_test_c, &t_encoded2);
     
-    log_result("url encode ?", MCStringIsEqualTo(*t_encoded2, t_test_d, kMCStringOptionCompareCaseless));
+    log_result("url encode ?", OXTStringIsEqualTo(*t_encoded2, t_test_d, kOXTStringOptionCompareCaseless));
     
-    MCEncodingEvalURLDecoded(t_test_b, &t_decoded);
+    OXTEncodingEvalURLDecoded(t_test_b, &t_decoded);
     
-    log_result("url decode +", MCStringIsEqualTo(*t_decoded, t_test_a, kMCStringOptionCompareCaseless));
+    log_result("url decode +", OXTStringIsEqualTo(*t_decoded, t_test_a, kOXTStringOptionCompareCaseless));
     
-    MCEncodingEvalURLDecoded(t_test_d, &t_decoded2);
+    OXTEncodingEvalURLDecoded(t_test_d, &t_decoded2);
     
-    log_result("url decode %3F", MCStringIsEqualTo(*t_decoded2, t_test_c, kMCStringOptionCompareCaseless));
+    log_result("url decode %3F", OXTStringIsEqualTo(*t_decoded2, t_test_c, kOXTStringOptionCompareCaseless));
     
 }
 #endif

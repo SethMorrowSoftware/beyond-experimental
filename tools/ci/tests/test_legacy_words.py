@@ -15,7 +15,7 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """The words of an older stack's fields and buttons in the dark appearance
-(engine/src/object.cpp, MCObject::getlegacywords and getwordsbackcolor).
+(engine/src/object.cpp, OXTObject::getlegacywords and getwordsbackcolor).
 
 A stack made before there was a dark appearance sets the backgroundColor of
 a field, a button, a group or a card to a light colour and leaves its words
@@ -68,7 +68,7 @@ def c_expression(text):
     binds tighter than && and || in C as it does than and/or in Python; a
     bit test meeting == or != without brackets would read differently, and
     the expressions read here have none."""
-    text = re.sub(r'\s+', ' ', text).strip().replace('MCThemeGetLook()', 'look')
+    text = re.sub(r'\s+', ' ', text).strip().replace('OXTThemeGetLook()', 'look')
     text = text.replace('&&', ' and ').replace('||', ' or ')
     text = re.sub(r'!(?!=)', ' not ', text)
     return compile(text, '<c>', 'eval')
@@ -107,7 +107,7 @@ def every_state():
 
 def luminance(rgb):
     """The WCAG's relative luminance of an 8-bit colour, as
-    MCObjectColorLuminance reckons it from the engine's 16-bit one."""
+    OXTObjectColorLuminance reckons it from the engine's 16-bit one."""
     out = []
     for c in rgb:
         v = c * 257 / 65535.0
@@ -121,7 +121,7 @@ def contrast(a, b):
 
 
 def is_light(rgb):
-    """MCObjectColorIsLight."""
+    """OXTObjectColorIsLight."""
     return luminance(rgb) > 0.179129
 
 
@@ -130,7 +130,7 @@ def words(appearance, theme_words, back, own_back=True, line_back=None):
     are drawn in, on `back` (None: what they are drawn on cannot be told);
     own_back, whether anything from the control up to its stack has a
     background colour or pattern of its own; line_back, the colour of a
-    line or a text run of their own that they are on (MCField::getwordsback),
+    line or a text run of their own that they are on (OXTField::getwordsback),
     which is then what they are on, whatever own_back says."""
     if appearance != 'dark' or not is_light(theme_words):
         return theme_words
@@ -149,7 +149,7 @@ GREY = (128, 128, 128)
 
 
 def mac_face(appearance, behind, disabled=False, bevelled=False):
-    """MCButton::getmacface: what a Mac draws under the name of a push
+    """OXTButton::getmacface: what a Mac draws under the name of a push
     button, an option menu or a pulldown, on a stack (or a panel) filled
     `behind`; None where that cannot be told and shows through."""
     if appearance != 'dark' and (not disabled or bevelled):
@@ -290,24 +290,24 @@ class ANameOnAMacsFace(unittest.TestCase):
 class TheEngine(unittest.TestCase):
     def setUp(self):
         self.source = read('engine', 'src', 'object.cpp')
-        self.legacy = c_function(self.source, 'MCObject::getlegacywords')
-        self.back = c_function(self.source, 'MCObject::getwordsbackcolor')
-        self.behind = c_function(self.source, 'MCObject::getbehindcolor')
-        self.inside = c_function(self.source, 'MCObjectGetInside')
-        self.fore = c_function(self.source, 'MCObject::getforecolor')
+        self.legacy = c_function(self.source, 'OXTObject::getlegacywords')
+        self.back = c_function(self.source, 'OXTObject::getwordsbackcolor')
+        self.behind = c_function(self.source, 'OXTObject::getbehindcolor')
+        self.inside = c_function(self.source, 'OXTObjectGetInside')
+        self.fore = c_function(self.source, 'OXTObject::getforecolor')
 
     def test_declared_on_the_object(self):
         header = read('engine', 'src', 'object.h')
-        self.assertIn('void getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words);', header)
-        self.assertIn('bool getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner = nil, '
+        self.assertIn('void getlegacywords(uint2 p_di, OXTContextType p_type, OXTColor &x_words);', header)
+        self.assertIn('bool getwordsbackcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner = nil, '
                       'bool p_others = false);', header)
-        self.assertIn('bool getbehindcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner = nil, '
+        self.assertIn('bool getbehindcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner = nil, '
                       'bool p_others = false);', header)
 
     def test_light_by_the_wcag_contrast(self):
-        light = c_function(self.source, 'MCObjectColorIsLight')
-        self.assertIn('return MCObjectColorLuminance(p_color) > 0.179129;', light)
-        self.assertTrue(light.startswith('static bool MCObjectColorIsLight(const MCColor &p_color)'))
+        light = c_function(self.source, 'OXTObjectColorIsLight')
+        self.assertIn('return OXTObjectColorLuminance(p_color) > 0.179129;', light)
+        self.assertTrue(light.startswith('static bool OXTObjectColorIsLight(const OXTColor &p_color)'))
 
     def test_only_the_words_of_a_field_or_a_button(self):
         self.assertIn('if (p_di != DI_FORE && p_di != DI_PSEUDO_TEXT_COLOR && p_di != DI_PSEUDO_BUTTON_TEXT)\n'
@@ -336,23 +336,23 @@ class TheEngine(unittest.TestCase):
         # changes only where the white can hardly be read; a disabled one is
         # grey, and a combo box's name is in its field
         self.assertIn('\t\tif ((flags & F_DISABLED) || (t_menu && t_button -> getmenumode() == WM_COMBO) ||\n'
-                      '\t\t    MCObjectColorContrast(x_words, t_back) >= 3.0)\n\t\t\treturn;\n'
+                      '\t\t    OXTObjectColorContrast(x_words, t_back) >= 3.0)\n\t\t\treturn;\n'
                       '\t}\n\telse if (t_menu)\n\t\treturn;\n\telse\n\t{\n', body[asked:])
-        self.assertLess(asked, body.index('if (!MCObjectColorIsLight(t_back))'))
+        self.assertLess(asked, body.index('if (!OXTObjectColorIsLight(t_back))'))
         # off a Mac a push button has no such face, and is judged as before
-        face = c_function(read('engine', 'src', 'facecolors.cpp'), 'MCButton::getmacface')
+        face = c_function(read('engine', 'src', 'facecolors.cpp'), 'OXTButton::getmacface')
         self.assertTrue(face.endswith('\n#else\n\treturn false;\n#endif\n}'), face[-60:])
 
     def test_black_only_for_light_words_on_a_light_colour_in_the_dark_appearance(self):
         body = self.legacy
-        light_words = body.index('if (!MCObjectColorIsLight(x_words))\n\t\treturn;')
+        light_words = body.index('if (!OXTObjectColorIsLight(x_words))\n\t\treturn;')
         told = body.index('if (!getwordsbackcolor(p_type, t_back, nil, t_others))\n\t\t\treturn;')
-        back = body.index('\tif (!MCObjectColorIsLight(t_back))\n\t\treturn;')
-        dark = body.index('if (t_appearance != kMCSystemAppearanceDark)\n\t\treturn;')
-        black = body.index('x_words = MCscreen -> getblack();')
+        back = body.index('\tif (!OXTObjectColorIsLight(t_back))\n\t\treturn;')
+        dark = body.index('if (t_appearance != kOXTSystemAppearanceDark)\n\t\treturn;')
+        black = body.index('x_words = OXTscreen -> getblack();')
         self.assertLess(told, back)
         self.assertLess(max(light_words, back, dark), black)
-        self.assertIn('MCscreen -> getsystemappearance(t_appearance);', body)
+        self.assertIn('OXTscreen -> getsystemappearance(t_appearance);', body)
         # nothing else is written, but on a Mac in a window that takes a
         # colour from the stack that owns its own (test_inherited_stack_colours)
         self.assertEqual(body.count('x_words ='), 2)
@@ -365,7 +365,7 @@ class TheEngine(unittest.TestCase):
         # the appearance is asked, the way a stack with no colours is drawn
         # whatever its theme's backgrounds are
         body = self.legacy
-        walk = body.index('for (MCObject *t_object = this; t_object != nil && t_object != MCdispatcher; '
+        walk = body.index('for (OXTObject *t_object = this; t_object != nil && t_object != OXTdispatcher; '
                           't_object = t_object -> getparent())')
         own = body.index('if (t_object -> getcindex(DI_BACK, t_index) || t_object -> getpindex(DI_BACK, t_index))')
         early = body.index('if (!t_own_back)\n\t\t\treturn;')
@@ -377,7 +377,7 @@ class TheEngine(unittest.TestCase):
         # the walk is the chain getforecolor inherits along, which stops
         # at the dispatcher too (the Mac's stops at the stack: the walk
         # then asks more often, never less)
-        self.assertIn('if (parent && parent != MCdispatcher)\n', self.fore)
+        self.assertIn('if (parent && parent != OXTdispatcher)\n', self.fore)
 
     def test_words_on_a_line_or_a_run_are_judged_on_its_colour(self):
         # while a line or a run with a backgroundColor of its own is drawn,
@@ -386,26 +386,26 @@ class TheEngine(unittest.TestCase):
         # else, and only without it looks at the control and what is under
         # it (the stack with no colours among them)
         body = self.legacy
-        override = body.index('t_words_back = static_cast<MCField *>(this) -> getwordsback();')
+        override = body.index('t_words_back = static_cast<OXTField *>(this) -> getwordsback();')
         taken = body.index('if (t_words_back != nil)\n\t\tt_back = *t_words_back;\n\telse if (')
         self.assertLess(override, taken)
         self.assertLess(taken, body.index('bool t_own_back = false;'))
         self.assertLess(taken, body.index('getwordsbackcolor(p_type, t_back, nil, t_others)'))
         header = read('engine', 'src', 'field.h')
-        self.assertIn('const MCColor *m_words_back;', header)
-        self.assertIn('const MCColor *getwordsback(void) const\n\t{\n\t\treturn m_words_back;\n\t}', header)
-        self.assertIn('const MCColor *t_old = m_words_back;\n\t\tm_words_back = p_back;\n\t\treturn t_old;', header)
+        self.assertIn('const OXTColor *m_words_back;', header)
+        self.assertIn('const OXTColor *getwordsback(void) const\n\t{\n\t\treturn m_words_back;\n\t}', header)
+        self.assertIn('const OXTColor *t_old = m_words_back;\n\t\tm_words_back = p_back;\n\t\treturn t_old;', header)
         # nil in both of the field's constructors
         field = read('engine', 'src', 'field.cpp')
-        for name in ('MCField::MCField()', 'MCField::MCField(const MCField &fref) : MCControl(fref)'):
+        for name in ('OXTField::OXTField()', 'OXTField::OXTField(const OXTField &fref) : OXTControl(fref)'):
             start = field.index(name)
             self.assertIn('m_words_back = nil;', field[start:field.index('\n}\n', start)], name)
 
     def test_a_line_and_a_run_say_what_their_words_are_on(self):
-        # MCParagraph::draw, after it fills its own colour and until its
-        # lines are drawn; MCBlock::draw, from its own colour until it is
+        # OXTParagraph::draw, after it fills its own colour and until its
+        # lines are drawn; OXTBlock::draw, from its own colour until it is
         # drawn; each puts back what was there, and nothing returns between
-        paragraph = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'MCParagraph::draw')
+        paragraph = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'OXTParagraph::draw')
         fill = paragraph.index('dc -> fillrect(t_inner_border_rect);')
         set_ = paragraph.index('t_old_words_back = parent -> setwordsback(&t_words_back);')
         lines = paragraph.index('lptr->draw(dc, t_current_x,')
@@ -415,10 +415,10 @@ class TheEngine(unittest.TestCase):
         self.assertLess(set_, lines)
         self.assertLess(loop_end, put_back)
         self.assertNotIn('return', paragraph[set_:put_back])
-        block = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'MCBlock::draw')
+        block = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'OXTBlock::draw')
         set_ = block.index('t_old_words_back = f -> setwordsback(atts -> backcolor);')
         normal = block.index('setcolorfornormaltext(dc, t_foreground_color);')
-        put_back = block.index('f -> setwordsback(t_old_words_back);\n\t\tdc->setbackground(MCscreen->zero_pixel);')
+        put_back = block.index('f -> setwordsback(t_old_words_back);\n\t\tdc->setbackground(OXTscreen->zero_pixel);')
         self.assertLess(set_, normal)
         self.assertLess(normal, put_back)
         self.assertNotIn('return', block[set_:put_back])
@@ -427,14 +427,14 @@ class TheEngine(unittest.TestCase):
 
     def test_a_chunks_effective_foregroundColor_is_its_words_colour(self):
         source = read('engine', 'src', 'exec-interface-field-chunk.cpp')
-        chunk = c_function(source, 'MCField::GetEffectiveForeColorOfCharChunk')
-        self.assertIn('&MCBlock::GetEffectiveForeColor, true, t_default_color, r_mixed, r_color);', chunk)
-        self.assertNotIn('&MCBlock::GetForeColor,', chunk)
-        run = c_function(source, 'MCBlock::GetEffectiveForeColor')
+        chunk = c_function(source, 'OXTField::GetEffectiveForeColorOfCharChunk')
+        self.assertIn('&OXTBlock::GetEffectiveForeColor, true, t_default_color, r_mixed, r_color);', chunk)
+        self.assertNotIn('&OXTBlock::GetForeColor,', chunk)
+        run = c_function(source, 'OXTBlock::GetEffectiveForeColor')
         own = run.index('if (getcolor(t_color_ptr))')
         its_back = run.index('if (!getbackcolor(t_back_ptr))')
         line_back = run.index('if (!parent -> getownbackcolor(t_back))')
-        unset = run.index('r_color . name = MCValueRetain(kMCEmptyString);')
+        unset = run.index('r_color . name = OXTValueRetain(kOXTEmptyString);')
         set_ = run.index('t_field -> setwordsback(t_back_ptr);')
         asked = run.index('t_field -> GetEffectiveForeColor(ctxt, r_color);')
         put_back = run.index('t_field -> setwordsback(t_old_words_back);')
@@ -444,13 +444,13 @@ class TheEngine(unittest.TestCase):
         self.assertLess(unset, set_)
         self.assertLess(set_, asked)
         self.assertLess(asked, put_back)
-        # the line's colour as MCParagraph::draw fills it
+        # the line's colour as OXTParagraph::draw fills it
         painting = read('engine', 'src', 'fieldtext-painting.cpp')
         self.assertIn('if (attrs == nil || (attrs -> flags & PA_HAS_BACKGROUND_COLOR) == 0)\n\t\treturn false;\n'
-                      '\tMCColorSetPixel(r_color, attrs -> background_color);',
-                      c_function(painting, 'MCParagraph::getownbackcolor'))
-        self.assertIn('MCColorSetPixel(t_color, attrs -> background_color);',
-                      c_function(painting, 'MCParagraph::draw'))
+                      '\tOXTColorSetPixel(r_color, attrs -> background_color);',
+                      c_function(painting, 'OXTParagraph::getownbackcolor'))
+        self.assertIn('OXTColorSetPixel(t_color, attrs -> background_color);',
+                      c_function(painting, 'OXTParagraph::draw'))
 
     def test_getforecolor_asks_after_every_colour_of_the_users_own(self):
         # its own colour or pattern, the disabled grey, and every colour or
@@ -465,13 +465,13 @@ class TheEngine(unittest.TestCase):
         self.assertLess(theme, end)
         self.assertEqual(self.fore.count('getlegacywords('), 2)
         # the theme's colour, as it is returned
-        self.assertIn('if (MCPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
+        self.assertIn('if (OXTPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
                       't_theme_prop, c))\n        {\n            // OXT-Beyond', self.fore)
 
     def test_the_effective_foregroundColor_is_the_colour_drawn(self):
         source = read('engine', 'src', 'exec-interface-object.cpp')
-        get = c_function(source, 'MCObject::GetColor')
-        self.assertIn('if (MCPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
+        get = c_function(source, 'OXTObject::GetColor')
+        self.assertIn('if (OXTPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
                       't_control_prop, t_color))\n                {', get)
         call = 'if (which == P_FORE_COLOR)\n                        getlegacywords(DI_FORE, CONTEXT_TYPE_SCREEN, t_color);'
         self.assertIn(call, get)
@@ -482,9 +482,9 @@ class TheEngine(unittest.TestCase):
 
     def test_a_fields_fill_as_the_field_draws_it(self):
         painting = read('engine', 'src', 'fieldtext-painting.cpp')
-        draw = c_function(painting, 'MCField::drawrect')
+        draw = c_function(painting, 'OXTField::drawrect')
         self.assertRegex(draw, r'\n\t+setfillforeground\(dc\);\n\t+dc->fillrect\(t_fill_rect\);')
-        colour = c_function(painting, 'MCField::setfillforeground')
+        colour = c_function(painting, 'OXTField::setfillforeground')
         fill = c_expression(re.search(r'setforeground\(dc, DI_BACK, False, ([^;]*)\);', colour).group(1))
         mine = c_expression(the_expression(self.back, 'Boolean t_hilite'))
         for env in every_state():
@@ -493,11 +493,11 @@ class TheEngine(unittest.TestCase):
                       '&& t_pattern == nil;', self.back)
 
     def test_a_buttons_fill_as_the_button_draws_it(self):
-        # MCButton::draw's t_fill_rev and t_fill_hilite, and the loff,
+        # OXTButton::draw's t_fill_rev and t_fill_hilite, and the loff,
         # white and indicator they are made of, against getwordsbackcolor's,
         # for every state of a button that is not a menu (so macoption, a
         # Mac option menu, is false)
-        draw = c_function(read('engine', 'src', 'buttondraw.cpp'), 'MCButton::draw')
+        draw = c_function(read('engine', 'src', 'buttondraw.cpp'), 'OXTButton::draw')
         at = draw.index('loff = 1;')
         draw_loff = c_expression(draw[draw.rindex('if (', 0, at) + 2:at])
         draw_indicator = c_expression(the_expression(draw, 'Boolean indicator').replace('getstyleint(flags)', 'style'))
@@ -549,15 +549,15 @@ class TheEngine(unittest.TestCase):
         # a fill reversed to the hilite colour
         self.assertIn('if (t_fill_rev)\n\t\t\t\treturn false;', self.back)
         # the web theme's face, as the draw takes it
-        self.assertIn('if (!t_fill_hilite && static_cast<MCButton *>(this) -> getwebthemeface(p_type, r_back))\n'
+        self.assertIn('if (!t_fill_hilite && static_cast<OXTButton *>(this) -> getwebthemeface(p_type, r_back))\n'
                       '\t\t\t\treturn true;', self.back)
         self.assertIn('return getforecolor(DI_BACK, False, t_fill_hilite, r_back, t_pattern, t_x, t_y, p_type, this) '
                       '&& t_pattern == nil;', self.back)
         # a pattern cannot be told, wherever it is
         self.assertEqual(self.back.count('&& t_pattern == nil;'), 2)
-        self.assertIn(' || t_pattern != nil)\n\t\treturn kMCObjectUnderlayOther;\n\treturn kMCObjectUnderlayColor;\n}',
+        self.assertIn(' || t_pattern != nil)\n\t\treturn kOXTObjectUnderlayOther;\n\treturn kOXTObjectUnderlayColor;\n}',
                       self.inside)
-        self.assertIn('if (t_underlay != kMCObjectUnderlayNone)\n\t\t\treturn t_underlay == kMCObjectUnderlayColor;',
+        self.assertIn('if (t_underlay != kOXTObjectUnderlayNone)\n\t\t\treturn t_underlay == kOXTObjectUnderlayColor;',
                       self.behind)
 
     def test_a_transparent_control_is_on_its_group_or_card(self):
@@ -565,24 +565,24 @@ class TheEngine(unittest.TestCase):
         self.assertTrue(self.back.endswith('\t\treturn false;\n\t}\n\n'
                                            '\treturn getbehindcolor(p_type, r_back, r_from_owner, p_others);\n}'))
         # from the first above it up, until one says what it is
-        loop = self.behind[self.behind.index('for (MCObject *t_parent = parent; t_parent != nil; '
+        loop = self.behind[self.behind.index('for (OXTObject *t_parent = parent; t_parent != nil; '
                                              't_parent = t_parent -> getparent())'):]
-        self.assertIn('if (t_underlay == kMCObjectUnderlayNone)\n'
-                      '\t\t\tt_underlay = MCObjectGetInside(t_parent, p_type, r_back, r_from_owner);', loop)
+        self.assertIn('if (t_underlay == kOXTObjectUnderlayNone)\n'
+                      '\t\t\tt_underlay = OXTObjectGetInside(t_parent, p_type, r_back, r_from_owner);', loop)
         # a menu bar's group is the theme's
         self.assertIn('p_object -> hasname(p_object -> getstack() -> getmenubar()))\n'
-                      '\t\t\treturn kMCObjectUnderlayOther;', self.inside)
+                      '\t\t\treturn kOXTObjectUnderlayOther;', self.inside)
         # a group that fills nothing is passed over, and so is one whose
-        # frame the theme draws (MCGroup::draw)
-        self.assertIn('if (!(t_flags & F_OPAQUE))\n\t\t\treturn kMCObjectUnderlayNone;', self.inside)
-        self.assertIn('MCThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))\n'
-                      '\t\t\treturn kMCObjectUnderlayNone;', self.inside)
-        group = c_function(read('engine', 'src', 'group.cpp'), 'MCGroup::draw')
-        self.assertIn('MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )', group)
-        # the card as it fills its background (MCCard::drawbackground)
-        card = c_function(read('engine', 'src', 'card.cpp'), 'MCCard::drawbackground')
-        self.assertIn('t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);', card)
-        self.assertIn('t_hilite = MCThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);', self.inside)
+        # frame the theme draws (OXTGroup::draw)
+        self.assertIn('if (!(t_flags & F_OPAQUE))\n\t\t\treturn kOXTObjectUnderlayNone;', self.inside)
+        self.assertIn('OXTThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))\n'
+                      '\t\t\treturn kOXTObjectUnderlayNone;', self.inside)
+        group = c_function(read('engine', 'src', 'group.cpp'), 'OXTGroup::draw')
+        self.assertIn('OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )', group)
+        # the card as it fills its background (OXTCard::drawbackground)
+        card = c_function(read('engine', 'src', 'card.cpp'), 'OXTCard::drawbackground')
+        self.assertIn('t_hilite = OXTThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);', card)
+        self.assertIn('t_hilite = OXTThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);', self.inside)
         # anything else (not on a card) cannot be told
         self.assertIn('if (t_parent -> gettype() != CT_GROUP && t_parent -> gettype() != CT_CARD)\n'
                       '\t\t\treturn false;', loop)
@@ -595,11 +595,11 @@ class TheEngine(unittest.TestCase):
                       '#if defined(_MACOSX) && !defined(_SERVER)\n'
                       '\t\tgetstack() -> getcolorsource(DI_BACK, t_others);\n'
                       '#endif\n', self.legacy)
-        looks = self.behind.index('t_underlay = MCObjectGetUnderlays(')
+        looks = self.behind.index('t_underlay = OXTObjectGetUnderlays(')
         asked = self.behind.index('if (p_others)\n\t\t{\n')
         self.assertLess(asked, looks)
         self.assertLess(looks, self.behind.index('\n\t\t}\n', asked))
-        self.assertEqual(self.source.count('MCObjectGetUnderlays('), 4)
+        self.assertEqual(self.source.count('OXTObjectGetUnderlays('), 4)
 
 
 class TheCheck(unittest.TestCase):

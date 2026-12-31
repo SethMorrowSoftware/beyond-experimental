@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_UNCAUGHT_ERROR__
-#define __MC_UNCAUGHT_ERROR__
+#ifndef __OXT_UNCAUGHT_ERROR__
+#define __OXT_UNCAUGHT_ERROR__
 
 #include "objecthandle.h"
 
@@ -23,8 +23,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What becomes of an error that no script caught.
 //
-// The engine writes down what is wrong in two lists: MCeerror, what failed while
-// a script ran, and MCperror, what does not compile (mcerror.h). MCErrorsGetObject
+// The engine writes down what is wrong in two lists: OXTeerror, what failed while
+// a script ran, and OXTperror, what does not compile (mcerror.h). OXTErrorsGetObject
 // is the object that has the script. When a message is over, and its error is still
 // there, somebody is told of it:
 //
@@ -40,32 +40,32 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What was told, or is told to nobody, is no part of the next error.
 
 // The error of a message that the engine sent to p_object. p_sender_tells: the
-// sender does more with it (MCUncaughtErrorOfPendingMessage).
-void MCUncaughtErrorOfMessage(MCObject *p_object, bool p_sender_tells);
+// sender does more with it (OXTUncaughtErrorOfPendingMessage).
+void OXTUncaughtErrorOfMessage(OXTObject *p_object, bool p_sender_tells);
 
 // The error of a message to p_object whose time has come: one that a script sent
 // "in 1 second", say.
-void MCUncaughtErrorOfPendingMessage(MCObject *p_object, MCNameRef p_message);
+void OXTUncaughtErrorOfPendingMessage(OXTObject *p_object, OXTNameRef p_message);
 
 // The error of a message that comes again and again until it fails: idle,
-// mouseWithin, mouseStillDown. With windows MCUncaughtErrorOfMessage has told of
+// mouseWithin, mouseStillDown. With windows OXTUncaughtErrorOfMessage has told of
 // it by then.
-void MCUncaughtErrorOfRepeatedMessage(MCObject *p_object);
+void OXTUncaughtErrorOfRepeatedMessage(OXTObject *p_object);
 
 // The script of p_object does not compile, at p_line and p_column, and no script
 // has handled its scriptParsingError.
-void MCUncaughtErrorOfScript(MCObject *p_object, uint2 p_line, uint2 p_column);
+void OXTUncaughtErrorOfScript(OXTObject *p_object, uint2 p_line, uint2 p_column);
 
 // Sends errorDialog, to the object that has the script (p_object if that is not
 // known) or to the one that locked the error dialogs, and forgets the error.
-void MCUncaughtErrorSendDialog(MCObject *p_object);
+void OXTUncaughtErrorSendDialog(OXTObject *p_object);
 
 // Forgets it
-void MCUncaughtErrorForget(void);
+void OXTUncaughtErrorForget(void);
 
 // The error leaves p_object, because no handler there has caught it. The first object
-// that it leaves is the one that has the script (MCErrorsGetObject)
-void MCUncaughtErrorLeaves(MCObject *p_object);
+// that it leaves is the one that has the script (OXTErrorsGetObject)
+void OXTUncaughtErrorLeaves(OXTObject *p_object);
 
 ////////////////////////////////////////////////////////////////////////////////
 

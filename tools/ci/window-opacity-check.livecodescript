@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- invisible at a blendLevel of 99, closes it and sets the blendLevel to
 -- 0 twice; the second set lost the first, and the window the stack kept
 -- stayed at the opacity it was made with (engine/src/exec-interface-
--- stack.cpp, MCStack::SetBlendLevel).
+-- stack.cpp, OXTStack::SetBlendLevel).
 --
 -- It runs as the development engine's home stack on a Mac (copied to
 -- <folder>/Startup.rev with REV_TOOLS_PATH set to <folder>) and as the

@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecSetTypeElementInfo _kMCOrientationOrientationsElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTOrientationOrientationsElementInfo[] =
 {
 	{ "unknown", ORIENTATION_UNKNOWN_BIT },
 	{ "portrait", ORIENTATION_PORTRAIT_BIT },
@@ -46,16 +46,16 @@ static MCExecSetTypeElementInfo _kMCOrientationOrientationsElementInfo[] =
 	{ "face down", ORIENTATION_FACE_DOWN_BIT },
 };
 
-static MCExecSetTypeInfo _kMCOrientationOrientationsTypeInfo =
+static OXTExecSetTypeInfo _kOXTOrientationOrientationsTypeInfo =
 {
 	"Orientation.Orientations",
-	sizeof(_kMCOrientationOrientationsElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCOrientationOrientationsElementInfo
+	sizeof(_kOXTOrientationOrientationsElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTOrientationOrientationsElementInfo
 };
 
 //////////
 // AL-2014-09-22: [[ Bug 13426 ]] Don't use bit-shifted values for orientation state enum
-static MCExecEnumTypeElementInfo _kMCOrientationOrientationElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTOrientationOrientationElementInfo[] =
 {
 	{ "unknown", ORIENTATION_UNKNOWN_BIT, false },
 	{ "portrait", ORIENTATION_PORTRAIT_BIT, false },
@@ -66,72 +66,72 @@ static MCExecEnumTypeElementInfo _kMCOrientationOrientationElementInfo[] =
 	{ "face down", ORIENTATION_FACE_DOWN_BIT, false },
 };
 
-static MCExecEnumTypeInfo _kMCOrientationOrientationTypeInfo =
+static OXTExecEnumTypeInfo _kOXTOrientationOrientationTypeInfo =
 {
 	"Orientation.Orientation",
-	sizeof(_kMCOrientationOrientationElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCOrientationOrientationElementInfo
+	sizeof(_kOXTOrientationOrientationElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTOrientationOrientationElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecSetTypeInfo *kMCOrientationOrientationsTypeInfo = &_kMCOrientationOrientationsTypeInfo;
-MCExecEnumTypeInfo *kMCOrientationOrientationTypeInfo = &_kMCOrientationOrientationTypeInfo;
+OXTExecSetTypeInfo *kOXTOrientationOrientationsTypeInfo = &_kOXTOrientationOrientationsTypeInfo;
+OXTExecEnumTypeInfo *kOXTOrientationOrientationTypeInfo = &_kOXTOrientationOrientationTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-std::map<intenum_t,MCRectangle> s_fullscreen_orientation_rects;
+std::map<intenum_t,OXTRectangle> s_fullscreen_orientation_rects;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCOrientationGetDeviceOrientation(MCExecContext& ctxt, intenum_t& r_orientation)
+void OXTOrientationGetDeviceOrientation(OXTExecContext& ctxt, intenum_t& r_orientation)
 {
-	MCOrientation t_orientation;
-	MCSystemGetDeviceOrientation(t_orientation);
+	OXTOrientation t_orientation;
+	OXTSystemGetDeviceOrientation(t_orientation);
 	r_orientation = (intenum_t)t_orientation;
 }
 
-void MCOrientationGetOrientation(MCExecContext& ctxt, intenum_t& r_orientation)
+void OXTOrientationGetOrientation(OXTExecContext& ctxt, intenum_t& r_orientation)
 {
-	MCOrientation t_orientation;
-	MCSystemGetOrientation(t_orientation);
+	OXTOrientation t_orientation;
+	OXTSystemGetOrientation(t_orientation);
 	r_orientation = (intenum_t)t_orientation;
 }
 
-void MCOrientationGetAllowedOrientations(MCExecContext& ctxt, intset_t& r_orientations)
+void OXTOrientationGetAllowedOrientations(OXTExecContext& ctxt, intset_t& r_orientations)
 {
 	uint32_t t_orientations;
-	MCSystemGetAllowedOrientations(t_orientations);
+	OXTSystemGetAllowedOrientations(t_orientations);
 	r_orientations = (intset_t)t_orientations;
 }
 
-void MCOrientationSetAllowedOrientations(MCExecContext& ctxt, intset_t p_orientations)
+void OXTOrientationSetAllowedOrientations(OXTExecContext& ctxt, intset_t p_orientations)
 {	
 	uint32_t t_orientations;
 	t_orientations = (uint32_t)p_orientations;
-	MCSystemSetAllowedOrientations(t_orientations);
+	OXTSystemSetAllowedOrientations(t_orientations);
 }
 
-void MCOrientationGetOrientationLocked(MCExecContext& ctxt, bool& r_locked)
+void OXTOrientationGetOrientationLocked(OXTExecContext& ctxt, bool& r_locked)
 {
-	MCSystemGetOrientationLocked(r_locked);
+	OXTSystemGetOrientationLocked(r_locked);
 }
 
-void MCOrientationExecLockOrientation(MCExecContext& ctxt)
+void OXTOrientationExecLockOrientation(OXTExecContext& ctxt)
 {
-	MCSystemLockOrientation();
+	OXTSystemLockOrientation();
 }
 
-void MCOrientationExecUnlockOrientation(MCExecContext& ctxt)
+void OXTOrientationExecUnlockOrientation(OXTExecContext& ctxt)
 {
-	MCSystemUnlockOrientation();
+	OXTSystemUnlockOrientation();
 }
 
-void MCOrientationSetRectForOrientations(MCExecContext& ctxt, intset_t p_orientations, MCRectangle *p_rect)
+void OXTOrientationSetRectForOrientations(OXTExecContext& ctxt, intset_t p_orientations, OXTRectangle *p_rect)
 {
-    for (uindex_t i = 0; i < kMCOrientationOrientationTypeInfo -> count ; i++)
+    for (uindex_t i = 0; i < kOXTOrientationOrientationTypeInfo -> count ; i++)
     {
-        intenum_t t_orientation_bit = kMCOrientationOrientationTypeInfo -> elements[i].value;
+        intenum_t t_orientation_bit = kOXTOrientationOrientationTypeInfo -> elements[i].value;
         if ((p_orientations & (1 << t_orientation_bit)) != 0)
         {
             if (p_rect != nullptr)
@@ -146,7 +146,7 @@ void MCOrientationSetRectForOrientations(MCExecContext& ctxt, intset_t p_orienta
     }
 }
 
-bool MCOrientationGetRectForOrientation(intenum_t p_orientation, MCRectangle& r_rect)
+bool OXTOrientationGetRectForOrientation(intenum_t p_orientation, OXTRectangle& r_rect)
 {
     if (s_fullscreen_orientation_rects.find(p_orientation) == s_fullscreen_orientation_rects.end())
     {

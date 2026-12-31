@@ -116,10 +116,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #define ConvertCStringFromNativeToUTF8 EXTERNAL_STATIC_NAME(ConvertCStringFromNativeToUTF8)
 #define ConvertCStringToNativeFromUTF8 EXTERNAL_STATIC_NAME(ConvertCStringToNativeFromUTF8)
 /* The engine defines these for itself (engine/src/util.cpp) */
-#define MCSupportLibraryLoad EXTERNAL_STATIC_NAME(MCSupportLibraryLoad)
-#define MCSupportLibraryUnload EXTERNAL_STATIC_NAME(MCSupportLibraryUnload)
-#define MCSupportLibraryLookupSymbol EXTERNAL_STATIC_NAME(MCSupportLibraryLookupSymbol)
-#define MCSupportLibraryCopyNativePath EXTERNAL_STATIC_NAME(MCSupportLibraryCopyNativePath)
+#define OXTSupportLibraryLoad EXTERNAL_STATIC_NAME(OXTSupportLibraryLoad)
+#define OXTSupportLibraryUnload EXTERNAL_STATIC_NAME(OXTSupportLibraryUnload)
+#define OXTSupportLibraryLookupSymbol EXTERNAL_STATIC_NAME(OXTSupportLibraryLookupSymbol)
+#define OXTSupportLibraryCopyNativePath EXTERNAL_STATIC_NAME(OXTSupportLibraryCopyNativePath)
 
 /* The support functions (revolution/support.h, unxsupport.cpp) */
 #define string_from_utf16 EXTERNAL_STATIC_NAME(string_from_utf16)

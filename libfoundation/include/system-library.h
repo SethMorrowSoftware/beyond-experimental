@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Loadable library handling
  * ================================================================ */
 
-/* The MCSLibrary library provides an API for handling loadable libraries in a
+/* The OXTSLibrary library provides an API for handling loadable libraries in a
  * standardized fashion. */
 
 /* ================================================================
@@ -35,17 +35,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 /* An opaque custom value ref type representing a loaded library. */
-typedef struct __MCSLibrary *MCSLibraryRef;
+typedef struct __OXTSLibrary *OXTSLibraryRef;
 
-/* The binding to the internal MCTypeInfoRef for the MCSLibraryRef type */
-MC_DLLEXPORT MCTypeInfoRef
-MCSLibraryTypeInfo(void) ATTRIBUTE_PURE;
+/* The binding to the internal OXTTypeInfoRef for the OXTSLibraryRef type */
+OXT_DLLEXPORT OXTTypeInfoRef
+OXTSLibraryTypeInfo(void) ATTRIBUTE_PURE;
 
 /* ================================================================
  * Construction and querying
  * ================================================================ */
 
-/* Create an MCSLibraryRef object by loading the library from the specified
+/* Create an OXTSLibraryRef object by loading the library from the specified
  * path.
  *
  * If the path is absolute, then only an attempt to load that specific library
@@ -71,52 +71,52 @@ MCSLibraryTypeInfo(void) ATTRIBUTE_PURE;
  * On iOS, only statically linked and registered objects are supported. The
  * name is matched exactly with the name specified in the static registration
  * record. */
-MC_DLLEXPORT bool
-MCSLibraryCreateWithPath(MCStringRef p_path,
-                         MCSLibraryRef& r_library);
+OXT_DLLEXPORT bool
+OXTSLibraryCreateWithPath(OXTStringRef p_path,
+                         OXTSLibraryRef& r_library);
 
-/* Create an MCSLibraryRef object by referencing the library currently loaded
+/* Create an OXTSLibraryRef object by referencing the library currently loaded
  * at the specified address. */
-MC_DLLEXPORT bool
-MCSLibraryCreateWithAddress(void *p_address,
-                            MCSLibraryRef& r_library);
+OXT_DLLEXPORT bool
+OXTSLibraryCreateWithAddress(void *p_address,
+                            OXTSLibraryRef& r_library);
 
 /* Copy the full native path to the specified library. If the library is of
  * static type, this returns the path of the loadable object which the library
  * is linked into. */
-MC_DLLEXPORT bool
-MCSLibraryCopyNativePath(MCSLibraryRef p_library,
-                         MCStringRef& r_path);
+OXT_DLLEXPORT bool
+OXTSLibraryCopyNativePath(OXTSLibraryRef p_library,
+                         OXTStringRef& r_path);
 
 /* Copy the full (non-native) path to the specified library. If the library is of
  * static type, this returns the path of the loadable object which the library
  * is linked into. */
-MC_DLLEXPORT bool
-MCSLibraryCopyPath(MCSLibraryRef p_library,
-                   MCStringRef& r_path);
+OXT_DLLEXPORT bool
+OXTSLibraryCopyPath(OXTSLibraryRef p_library,
+                   OXTStringRef& r_path);
 
 /* Lookup the symbol in the specified library. */
-MC_DLLEXPORT void *
-MCSLibraryLookupSymbol(MCSLibraryRef p_library,
-                       MCStringRef p_symbol);
+OXT_DLLEXPORT void *
+OXTSLibraryLookupSymbol(OXTSLibraryRef p_library,
+                       OXTStringRef p_symbol);
 
 #if defined(__ANDROID__)
 /* Sets the path to use as the base path for the paths of libraries.
- * This must be called after MCSInitialize, with the value of the
+ * This must be called after OXTSInitialize, with the value of the
  * Android application's context's nativeLibPath member. */
-MC_DLLEXPORT void
-MCSLibraryAndroidSetNativeLibPath(MCStringRef p_path);
+OXT_DLLEXPORT void
+OXTSLibraryAndroidSetNativeLibPath(OXTStringRef p_path);
 #endif
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
 bool
-__MCSLibraryThrowCreateWithNativePathFailed(MCStringRef p_native_path,
-                                            MCStringRef p_reason);
+__OXTSLibraryThrowCreateWithNativePathFailed(OXTStringRef p_native_path,
+                                            OXTStringRef p_reason);
 bool
-__MCSLibraryThrowCreateWithAddressFailed(void *p_address);
+__OXTSLibraryThrowCreateWithAddressFailed(void *p_address);
 bool
-__MCSLibraryThrowResolvePathFailed(void);
+__OXTSLibraryThrowResolvePathFailed(void);
 
 #endif
 
@@ -138,33 +138,33 @@ __MCSLibraryThrowResolvePathFailed(void);
 
 #ifdef __EMSCRIPTEN__
 
-struct MCSLibraryStaticExport
+struct OXTSLibraryStaticExport
 {
     const char *symbol;
     void *address;
 };
 
-struct MCSLibraryStaticInfo
+struct OXTSLibraryStaticInfo
 {
-    /* The next registered library (set by MCSLibraryRegisterStatic) */
-    MCSLibraryStaticInfo *__next;
+    /* The next registered library (set by OXTSLibraryRegisterStatic) */
+    OXTSLibraryStaticInfo *__next;
     const char *name;
     /* The symbols, ended by an entry whose symbol is nullptr */
-    const MCSLibraryStaticExport *exports;
+    const OXTSLibraryStaticExport *exports;
 };
 
 /* Register the given statically linked library and its symbols. The record
  * passed as p_info must exist until the foundation library is shut down. */
-MC_DLLEXPORT void
-MCSLibraryRegisterStatic(MCSLibraryStaticInfo& p_info);
+OXT_DLLEXPORT void
+OXTSLibraryRegisterStatic(OXTSLibraryStaticInfo& p_info);
 
 /* Register symbols of the engine itself: those that LCB code binds to with
  * "<builtin>" or with no library ("c:>name"), which a desktop engine finds
  * in its own executable and a browser's cannot look up by name. The library
  * that a handle made with an address stands for (the engine) has them. The
  * record's name is not used. */
-MC_DLLEXPORT void
-MCSLibraryRegisterStaticMain(MCSLibraryStaticInfo& p_info);
+OXT_DLLEXPORT void
+OXTSLibraryRegisterStaticMain(OXTSLibraryStaticInfo& p_info);
 
 #endif
 
@@ -172,11 +172,11 @@ MCSLibraryRegisterStaticMain(MCSLibraryStaticInfo& p_info);
  * Library API initialization
  * ================================================================ */
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 bool
-__MCSLibraryInitialize(void);
+__OXTSLibraryInitialize(void);
 void
-__MCSLibraryFinalize(void);
+__OXTSLibraryFinalize(void);
 #endif
 
 /* ================================================================
@@ -185,6 +185,6 @@ __MCSLibraryFinalize(void);
 
 #ifdef __cplusplus
 
-typedef MCAutoValueRefBase<MCSLibraryRef> MCSAutoLibraryRef;
+typedef OXTAutoValueRefBase<OXTSLibraryRef> OXTSAutoLibraryRef;
 
 #endif

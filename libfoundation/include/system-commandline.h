@@ -15,7 +15,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -23,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Command-line handling
  * ================================================================ */
 
-/* The MCSCommandLine library provides an API for handling
+/* The OXTSCommandLine library provides an API for handling
  * command-line arguments and executable location information in a
  * standardised fashion.
  *
@@ -43,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  *    program being run, and should normally set to the canonical
  *    filename of the LiveCode program (in LiveCode filename format).
  *
- * Calling MCSCommandLineCapture() will attempt to initialize each of
+ * Calling OXTSCommandLineCapture() will attempt to initialize each of
  * the three values.  There are getters and setters to modify each to
  * suit the exact runtime situation.  For example:
  *
@@ -86,15 +90,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ---------------------------------------------------------------- */
 
 /* Capture a C-style argument list. */
-MC_DLLEXPORT bool MCSCommandLineCapture (uindex_t p_arg_count, const char* p_arg_array[]);
+OXT_DLLEXPORT bool OXTSCommandLineCapture (uindex_t p_arg_count, const char* p_arg_array[]);
 
 #if defined(__WINDOWS__)
 /* Capture an argument list using the Windows API.  You should use
- * this instead of MCSCommandLineCapture() on Windows because the
+ * this instead of OXTSCommandLineCapture() on Windows because the
  * command line is passed to the C main() function using the system
  * codepage, which means that Unicode characters may be converted to
  * '?' by Windows. */
-MC_DLLEXPORT bool MCSCommandLineCaptureWindows (void);
+OXT_DLLEXPORT bool OXTSCommandLineCaptureWindows (void);
 #endif /* __WINDOWS__ */
 
 /* ----------------------------------------------------------------
@@ -102,36 +106,36 @@ MC_DLLEXPORT bool MCSCommandLineCaptureWindows (void);
  * ---------------------------------------------------------------- */
 
 /* Set the argument list directly */
-MC_DLLEXPORT bool MCSCommandLineSetArguments (MCProperListRef p_arg_list);
+OXT_DLLEXPORT bool OXTSCommandLineSetArguments (OXTProperListRef p_arg_list);
 
 /* Get the argument list */
-MC_DLLEXPORT bool MCSCommandLineGetArguments (MCProperListRef & r_arg_list);
+OXT_DLLEXPORT bool OXTSCommandLineGetArguments (OXTProperListRef & r_arg_list);
 
 /* ----------------------------------------------------------------
  * Name
  * ---------------------------------------------------------------- */
 
 /* Set the command name directly */
-MC_DLLEXPORT bool MCSCommandLineSetName (MCStringRef p_name);
+OXT_DLLEXPORT bool OXTSCommandLineSetName (OXTStringRef p_name);
 
 /* Get the command name */
-MC_DLLEXPORT bool MCSCommandLineGetName (MCStringRef & r_name);
+OXT_DLLEXPORT bool OXTSCommandLineGetName (OXTStringRef & r_name);
 
 /* ----------------------------------------------------------------
  * Filename
  * ---------------------------------------------------------------- */
 
 /* Set the command filename directly */
-MC_DLLEXPORT bool MCSCommandLineSetFilename (MCStringRef p_filename);
+OXT_DLLEXPORT bool OXTSCommandLineSetFilename (OXTStringRef p_filename);
 
 /* Get the command filename */
-MC_DLLEXPORT bool MCSCommandLineGetFilename (MCStringRef & r_filename);
+OXT_DLLEXPORT bool OXTSCommandLineGetFilename (OXTStringRef & r_filename);
 
 /* ----------------------------------------------------------------
  * Initialization
  * ---------------------------------------------------------------- */
 
-#ifdef __MCS_INTERNAL_API__
-bool __MCSCommandLineInitialize (void);
-void __MCSCommandLineFinalize (void);
+#ifdef __OXTS_INTERNAL_API__
+bool __OXTSCommandLineInitialize (void);
+void __OXTSCommandLineFinalize (void);
 #endif

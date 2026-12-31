@@ -67,23 +67,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The objects that a command is about, a list of chunks: "delete button 1 and field 2"
 
-static void deletetargets(MCChunk **targets)
+static void deletetargets(OXTChunk **targets)
 {
-	MCChunk *t1ptr = *targets;
+	OXTChunk *t1ptr = *targets;
 	*targets = NULL;
 	while (t1ptr != NULL)
 	{
-		MCChunk *t2ptr = t1ptr;
+		OXTChunk *t2ptr = t1ptr;
 		t1ptr = t1ptr->next;
 		delete t2ptr;
 	}
 }
 
-static Parse_stat gettargets(MCScriptPoint &sp, MCChunk **targets,
+static Parse_stat gettargets(OXTScriptPoint &sp, OXTChunk **targets,
                              Boolean forset)
 {
 	Boolean needchunk = False;
-	MCChunk *pptr = NULL;
+	OXTChunk *pptr = NULL;
 	while (True)
 	{
 		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
@@ -111,7 +111,7 @@ static Parse_stat gettargets(MCScriptPoint &sp, MCChunk **targets,
 			sp.backup();
 			return PS_NORMAL;
 		}
-		MCChunk *newptr = new (nothrow) MCChunk(forset);
+		OXTChunk *newptr = new (nothrow) OXTChunk(forset);
 		if (newptr->parse(sp, False) != PS_NORMAL)
 		{
 			delete newptr;
@@ -149,13 +149,13 @@ static Parse_stat gettargets(MCScriptPoint &sp, MCChunk **targets,
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCClone::~MCClone()
+OXTClone::~OXTClone()
 {
 	delete source;
 	delete newname;
 }
 
-Parse_stat MCClone::parse(MCScriptPoint &sp)
+Parse_stat OXTClone::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 
@@ -163,7 +163,7 @@ Parse_stat MCClone::parse(MCScriptPoint &sp)
 	if (sp.skip_token(SP_FACTOR, TT_PROPERTY, P_INVISIBLE) == PS_NORMAL)
 		visible = False;
 
-	source = new (nothrow) MCChunk(False);
+	source = new (nothrow) OXTChunk(False);
 	if (source->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_CLONE_BADCHUNK);
@@ -187,9 +187,9 @@ Parse_stat MCClone::parse(MCScriptPoint &sp)
 //     if target is not this stack then only if keyed and target valid
 //   clone an object of a stack - only if not locked
 // where a target is valid only if it is not locked and not protected
-void MCClone::exec_ctxt(MCExecContext& ctxt)
+void OXTClone::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCObject *optr = NULL;
+    OXTObject *optr = NULL;
     uint4 parid;
 
     if (!source->getobj(ctxt, optr, parid, True))
@@ -198,29 +198,29 @@ void MCClone::exec_ctxt(MCExecContext& ctxt)
         return;
     }
     
-    MCAutoStringRef t_new_name;    
-    MCObjectHandle t_there(optr);
+    OXTAutoStringRef t_new_name;    
+    OXTObjectHandle t_there(optr);
     if (!ctxt . EvalOptionalExprAsNullableStringRef(newname, EE_CLONE_BADNAME, &t_new_name) ||
         !ctxt . EnsureObjectIsThere(t_there, EE_CLONE_NOTARGET))
         return;
 
-	MCInterfaceExecClone(ctxt, optr, *t_new_name, visible == False);
+	OXTInterfaceExecClone(ctxt, optr, *t_new_name, visible == False);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCClipboardCmd::~MCClipboardCmd(void)
+OXTClipboardCmd::~OXTClipboardCmd(void)
 {
 	deletetargets(&targets);
 	delete dest;
 }
 
-Parse_stat MCClipboardCmd::parse(MCScriptPoint& sp)
+Parse_stat OXTClipboardCmd::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
-	MCScriptPoint oldsp(sp);
+	OXTScriptPoint oldsp(sp);
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (gettargets(sp, &targets, False) != PS_NORMAL)
 		{
 			deletetargets(&targets);
@@ -229,7 +229,7 @@ Parse_stat MCClipboardCmd::parse(MCScriptPoint& sp)
 	}
 	if (sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
 	{
-		dest = new (nothrow) MCChunk(False);
+		dest = new (nothrow) OXTChunk(False);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_COPY_BADDEST);
@@ -239,15 +239,15 @@ Parse_stat MCClipboardCmd::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
+void OXTClipboardCmd::exec_ctxt(OXTExecContext& ctxt)
 {
     if (targets == NULL)
 	{
 		// Implicit form - use current context
 		if (iscut())
-			MCPasteboardExecCut(ctxt);
+			OXTPasteboardExecCut(ctxt);
 		else
-			MCPasteboardExecCopy(ctxt);
+			OXTPasteboardExecCopy(ctxt);
 	}
 	else
 	{
@@ -255,7 +255,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
         // chunk or not - otherwise things like 'cut tVar' where
         // tVar contains 'line x of field y' do not go through the
         // correct code path.
-        MCObjectPtr t_first_object;
+        OXTObjectPtr t_first_object;
         if (!targets -> getobj(ctxt, t_first_object, True))
             return;
         
@@ -268,7 +268,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
                 return;
             }
             
-            MCObjectChunkPtr t_obj_chunk;
+            OXTObjectChunkPtr t_obj_chunk;
 
             if (!targets -> evalobjectchunk(ctxt, true, false, t_obj_chunk))
             {
@@ -283,20 +283,20 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
             }
             
             if (iscut())
-                MCPasteboardExecCutTextToClipboard(ctxt, t_obj_chunk);
+                OXTPasteboardExecCutTextToClipboard(ctxt, t_obj_chunk);
             else
-                MCPasteboardExecCopyTextToClipboard(ctxt, t_obj_chunk);
+                OXTPasteboardExecCopyTextToClipboard(ctxt, t_obj_chunk);
 
-            MCValueRelease(t_obj_chunk . mark . text);
+            OXTValueRelease(t_obj_chunk . mark . text);
         }
         else
         {
             // Explicit form (2)/(3) - object chunks
             
-            MCChunk *chunkptr = targets;
-            MCObjectPtr t_object;
-            MCAutoArray<MCObjectPtr> t_objects;
-            std::vector<MCObjectHandle> t_there;
+            OXTChunk *chunkptr = targets;
+            OXTObjectPtr t_object;
+            OXTAutoArray<OXTObjectPtr> t_objects;
+            std::vector<OXTObjectHandle> t_there;
             
             while (chunkptr != NULL)
             {
@@ -323,7 +323,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
             }
             
             // Calculate destination object (if applicable)
-            MCObjectPtr t_dst_object;
+            OXTObjectPtr t_dst_object;
             if (dest != NULL)
             {
                 if (!dest -> getobj(ctxt, t_dst_object, True))
@@ -342,23 +342,23 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
                 if (dest != NULL)
                 {
                     // OXT-Beyond: the list first, as in
-                    // MCChunk::getsetcustomprop, so that this function keeps
+                    // OXTChunk::getsetcustomprop, so that this function keeps
                     // no copy of the destination on the stack
-                    MCObjectPtr *t_list;
+                    OXTObjectPtr *t_list;
                     t_list = t_objects . Ptr();
                     uindex_t t_count;
                     t_count = t_objects . Size();
                     if (iscut())
-                        MCInterfaceExecCutObjectsToContainer(ctxt, t_list, t_count, t_dst_object);
+                        OXTInterfaceExecCutObjectsToContainer(ctxt, t_list, t_count, t_dst_object);
                     else
-                        MCInterfaceExecCopyObjectsToContainer(ctxt, t_list, t_count, t_dst_object);
+                        OXTInterfaceExecCopyObjectsToContainer(ctxt, t_list, t_count, t_dst_object);
                 }
                 else
                 {
                     if (iscut())
-                        MCPasteboardExecCutObjectsToClipboard(ctxt, t_objects . Ptr(), t_objects . Size());
+                        OXTPasteboardExecCutObjectsToClipboard(ctxt, t_objects . Ptr(), t_objects . Size());
                     else
-                        MCPasteboardExecCopyObjectsToClipboard(ctxt, t_objects . Ptr(), t_objects . Size());
+                        OXTPasteboardExecCopyObjectsToClipboard(ctxt, t_objects . Ptr(), t_objects . Size());
                 }
             }
         }
@@ -380,9 +380,9 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 //  Semantics:
 //    Copies the current selection to the clipboard. The current selection is
 //    determined by the current active object. The currently active object is
-//      a) MCField::getactive() (the field with insertion point) if not NULL
-//      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
+//      a) OXTField::getactive() (the field with insertion point) if not NULL
+//      b) OXTImage::getactive() (the image being edited) if not NULL
+//      c) OXTSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>
@@ -448,12 +448,12 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 //    It has the following syntactic forms:
 //
 
-bool MCCopyCmd::iscut(void) const
+bool OXTCopyCmd::iscut(void) const
 {
 	return false;
 }
 
-MCCreate::~MCCreate()
+OXTCreate::~OXTCreate()
 {
     delete kind;
     delete newname;
@@ -461,7 +461,7 @@ MCCreate::~MCCreate()
 	delete container;
 }
 
-Parse_stat MCCreate::parse(MCScriptPoint &sp)
+Parse_stat OXTCreate::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -523,7 +523,7 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
 	
 	bool t_is_named;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_is_named = sp.parseexp(False, True, &newname) == PS_NORMAL;
 	}
 	if (!t_is_named)
@@ -573,7 +573,7 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
         {
             if (!script_only_stack)
             {
-                container = new (nothrow) MCChunk(False);
+                container = new (nothrow) OXTChunk(False);
                 if (container->parse(sp, False) != PS_NORMAL)
                 {
                     sp.adderror(PE_CREATE_BADBGORCARD);
@@ -590,42 +590,42 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCCreate::exec_ctxt(MCExecContext& ctxt)
+void OXTCreate::exec_ctxt(OXTExecContext& ctxt)
 {
     if (directory)
 	{
-        MCAutoStringRef t_filename;
+        OXTAutoStringRef t_filename;
         if (!ctxt . EvalExprAsStringRef(newname, EE_CREATE_BADEXP, &t_filename))
             return;
-		MCFilesExecCreateFolder(ctxt, *t_filename);
+		OXTFilesExecCreateFolder(ctxt, *t_filename);
 	}
 	else if (alias)
 	{
-        MCAutoStringRef t_alias_name;
+        OXTAutoStringRef t_alias_name;
         if (!ctxt . EvalExprAsStringRef(newname, EE_CREATE_BADFILEEXP, &t_alias_name))
             return;
 		
-		MCAutoStringRef t_target_filename;
+		OXTAutoStringRef t_target_filename;
         if (!ctxt . EvalExprAsStringRef(file, EE_CREATE_BADEXP, &t_target_filename))
             return;
         
-		MCFilesExecCreateAlias(ctxt, *t_target_filename, *t_alias_name);
+		OXTFilesExecCreateAlias(ctxt, *t_target_filename, *t_alias_name);
 	}
     else
 	{
-		MCAutoStringRef t_new_name;
+		OXTAutoStringRef t_new_name;
         if (!ctxt . EvalOptionalExprAsNullableStringRef(newname, EE_CREATE_BADEXP, &t_new_name))
             return;
 
         if (script_only_stack)
-            MCInterfaceExecCreateScriptOnlyStack(ctxt, *t_new_name);
+            OXTInterfaceExecCreateScriptOnlyStack(ctxt, *t_new_name);
         else
         {
             switch (otype)
             {
             case CT_STACK:
             {
-                MCObject *tptr = nil;
+                OXTObject *tptr = nil;
                 if (container != nil)
                 {
                     uint4 parid;
@@ -638,14 +638,14 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
                     }
                 }
                 if (tptr != nil && tptr->gettype() == CT_GROUP)
-                    MCInterfaceExecCreateStackWithGroup(ctxt, (MCGroup *)tptr, *t_new_name, visible == False);
+                    OXTInterfaceExecCreateStackWithGroup(ctxt, (OXTGroup *)tptr, *t_new_name, visible == False);
                 else
-                    MCInterfaceExecCreateStack(ctxt, (MCStack *)tptr, *t_new_name, visible == False);
+                    OXTInterfaceExecCreateStack(ctxt, (OXTStack *)tptr, *t_new_name, visible == False);
             }
                 break;
             case CT_CARD:
             {
-                MCObject *parent = nil;
+                OXTObject *parent = nil;
                 if (container != nil)
                 {
                     uint32_t parid;
@@ -656,14 +656,14 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
                         return;
                     }
                 }
-                MCInterfaceExecCreateCard(ctxt, *t_new_name, static_cast<MCStack *>(parent), visible==False);
+                OXTInterfaceExecCreateCard(ctxt, *t_new_name, static_cast<OXTStack *>(parent), visible==False);
             }
                 break;
             case CT_WIDGET:
             {
-                MCNewAutoNameRef t_kind;
-                MCObject *parent = nil;
-                kind->eval_typed(ctxt, kMCExecValueTypeNameRef, &(&t_kind));
+                OXTNewAutoNameRef t_kind;
+                OXTObject *parent = nil;
+                kind->eval_typed(ctxt, kOXTExecValueTypeNameRef, &(&t_kind));
                 if (ctxt.HasError())
                 {
                     ctxt . LegacyThrow(EE_CREATE_BADEXP);
@@ -680,12 +680,12 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
                         return;
                     }
                 }
-                MCInterfaceExecCreateWidget(ctxt, *t_new_name, *t_kind, parent, visible == False);
+                OXTInterfaceExecCreateWidget(ctxt, *t_new_name, *t_kind, parent, visible == False);
                 break;
             }
             default:
             {
-                MCObject *parent = nil;
+                OXTObject *parent = nil;
                 if (container != nil)
                 {
                     uint4 parid;
@@ -697,7 +697,7 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
                         return;
                     }
                 }
-                MCInterfaceExecCreateControl(ctxt, *t_new_name, otype, parent, visible == False);
+                OXTInterfaceExecCreateControl(ctxt, *t_new_name, otype, parent, visible == False);
             }
                 break;
             }
@@ -705,13 +705,13 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
 	}
 }
 
-MCCustomProp::~MCCustomProp()
+OXTCustomProp::~OXTCustomProp()
 {
 	delete prop;
 	delete target;
 }
 
-Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
+Parse_stat OXTCustomProp::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	Symbol_type type;
@@ -722,7 +722,7 @@ Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_FACTOR, TT_OF);
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_DEFINE_BADOBJECT);
@@ -731,7 +731,7 @@ Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
+void OXTCustomProp::exec_ctxt(OXTExecContext &ctxt)
 {
 }
 
@@ -750,9 +750,9 @@ void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
 //  Semantics:
 //    Cuts the current selection to the clipboard. The current selection is
 //    determined by the current active object. The currently active object is
-//      a) MCField::getactive() (the field with insertion point) if not NULL
-//      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
+//      a) OXTField::getactive() (the field with insertion point) if not NULL
+//      b) OXTImage::getactive() (the image being edited) if not NULL
+//      c) OXTSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>
@@ -784,19 +784,19 @@ void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
 //    EE_CHUNK_BADCONTAINER if one of the chunks is not of an allowed type
 //
 
-bool MCCutCmd::iscut(void) const
+bool OXTCutCmd::iscut(void) const
 {
 	return true;
 }
 
-MCDelete::~MCDelete()
+OXTDelete::~OXTDelete()
 {
 	delete file;
 	deletetargets(&targets);
 	delete var;
 }
 
-Parse_stat MCDelete::parse(MCScriptPoint &sp)
+Parse_stat OXTDelete::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	Boolean needfile = False;
@@ -841,8 +841,8 @@ Parse_stat MCDelete::parse(MCScriptPoint &sp)
 		}
 		else
 		{
-			MCScriptPoint oldsp(sp);
-			MCErrorsLocked t_locked;
+			OXTScriptPoint oldsp(sp);
+			OXTErrorsLocked t_locked;
 			if (gettargets(sp, &targets, True) != PS_NORMAL)
 			{
 				deletetargets(&targets);
@@ -853,28 +853,28 @@ Parse_stat MCDelete::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-bool MCServerDeleteSession();
-void MCDelete::exec_ctxt(MCExecContext& ctxt)
+bool OXTServerDeleteSession();
+void OXTDelete::exec_ctxt(OXTExecContext& ctxt)
 {
     if (var != NULL)
-		MCEngineExecDeleteVariable(ctxt, var);
+		OXTEngineExecDeleteVariable(ctxt, var);
 	else if (file != NULL)
 	{
-        MCAutoStringRef t_target;
+        OXTAutoStringRef t_target;
         if (!ctxt . EvalExprAsStringRef(file, EE_DELETE_BADFILEEXP, &t_target))
             return;
         
 		if (url)
-			MCNetworkExecDeleteUrl(ctxt, *t_target);
+			OXTNetworkExecDeleteUrl(ctxt, *t_target);
 		else
-			MCFilesExecDeleteFile(ctxt, *t_target);
+			OXTFilesExecDeleteFile(ctxt, *t_target);
 	}
     else if (targets != NULL && targets -> issubstringchunk())
 	{
-		MCAutoArray<MCVariableChunkPtr> t_chunks;
+		OXTAutoArray<OXTVariableChunkPtr> t_chunks;
         bool t_return;
         t_return = false;
-        for(MCChunk *t_chunk = targets; t_chunk != nil && !t_return; t_chunk = t_chunk -> next)
+        for(OXTChunk *t_chunk = targets; t_chunk != nil && !t_return; t_chunk = t_chunk -> next)
 		{
 			if (!t_chunk -> issubstringchunk())
 			{
@@ -883,7 +883,7 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                 break;
 			}
             
-			MCVariableChunkPtr t_var_chunk;
+			OXTVariableChunkPtr t_var_chunk;
 
             if (!t_chunk -> evalvarchunk(ctxt, true, false, t_var_chunk))
             {
@@ -894,18 +894,18 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
 			if (!t_chunks . Push(t_var_chunk))
 			{
                 ctxt . LegacyThrow(EE_NO_MEMORY);
-                MCValueRelease(t_var_chunk . mark . text);
+                OXTValueRelease(t_var_chunk . mark . text);
 				break;
 			}
 		}
         
         if (!t_return)
-            MCEngineExecDeleteVariableChunks(ctxt, t_chunks . Ptr(), t_chunks . Size());
+            OXTEngineExecDeleteVariableChunks(ctxt, t_chunks . Ptr(), t_chunks . Size());
 
         // Release the text stored from evalvarchunk
         for (uindex_t i = 0; i < t_chunks . Size(); ++i)
         {
-            MCValueRelease(t_chunks[i] . mark . text);
+            OXTValueRelease(t_chunks[i] . mark . text);
         }
 	}
     else if (targets != nil)
@@ -914,17 +914,17 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
         // chunk or not - otherwise things like 'delete tVar' where
         // tVar contains 'line x of field y' do not go through the
         // correct code path.
-        MCObjectPtr t_first_object;
+        OXTObjectPtr t_first_object;
         if (!targets -> getobj(ctxt, t_first_object, True))
             return;
         
         if (targets -> istextchunk())
         {
-            MCAutoArray<MCObjectChunkPtr> t_chunks;
-            std::vector<MCObjectHandle> t_there;
+            OXTAutoArray<OXTObjectChunkPtr> t_chunks;
+            std::vector<OXTObjectHandle> t_there;
             bool t_return;
             t_return = false;
-            for(MCChunk *t_chunk = targets; t_chunk != nil && !t_return; t_chunk = t_chunk -> next)
+            for(OXTChunk *t_chunk = targets; t_chunk != nil && !t_return; t_chunk = t_chunk -> next)
             {
                 if (!t_chunk -> istextchunk())
                 {
@@ -933,7 +933,7 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                     break;
                 }
                 
-                MCObjectChunkPtr t_obj_chunk;
+                OXTObjectChunkPtr t_obj_chunk;
                 if (!t_chunk -> evalobjectchunk(ctxt, true, false, t_obj_chunk))
                 {
                     t_return = true;
@@ -944,25 +944,25 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                 if (!t_chunks . Push(t_obj_chunk))
                 {
                     ctxt . LegacyThrow(EE_NO_MEMORY);
-                    MCValueRelease(t_obj_chunk . mark . text);
+                    OXTValueRelease(t_obj_chunk . mark . text);
                     break;
                 }
             }
             
             // OXT-Beyond: (finding one can delete the object of another)
             if (!t_return && ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
-                MCInterfaceExecDeleteObjectChunks(ctxt, t_chunks . Ptr(), t_chunks . Size());
+                OXTInterfaceExecDeleteObjectChunks(ctxt, t_chunks . Ptr(), t_chunks . Size());
             
             for (uindex_t i = 0; i < t_chunks . Size(); ++i)
-                MCValueRelease(t_chunks[i] . mark . text);
+                OXTValueRelease(t_chunks[i] . mark . text);
         }
         else
         {
-            MCAutoArray<MCObjectPtr> t_objects;
-            std::vector<MCObjectHandle> t_there;
-            for(MCChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
+            OXTAutoArray<OXTObjectPtr> t_objects;
+            std::vector<OXTObjectHandle> t_there;
+            for(OXTChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
             {
-                MCObjectPtr t_object;
+                OXTObjectPtr t_object;
                 if (!t_chunk -> getobj(ctxt, t_object, True))
                     return;
                 
@@ -977,28 +977,28 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
             if (!ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
                 return;
             
-            MCInterfaceExecDeleteObjects(ctxt, t_objects . Ptr(), t_objects . Size());
+            OXTInterfaceExecDeleteObjects(ctxt, t_objects . Ptr(), t_objects . Size());
         }
     }
     else if (session)
 	{
 #ifdef _SERVER
-		MCServerExecDeleteSession(ctxt);
+		OXTServerExecDeleteSession(ctxt);
 #else
         ctxt . LegacyThrow(EE_SESSION_BADCONTEXT);
 		return;
 #endif
 	}
 	else
-		MCInterfaceExecDelete(ctxt);
+		OXTInterfaceExecDelete(ctxt);
 }
 
-MCChangeProp::~MCChangeProp()
+OXTChangeProp::~OXTChangeProp()
 {
 	deletetargets(&targets);
 }
 
-Parse_stat MCChangeProp::parse(MCScriptPoint &sp)
+Parse_stat OXTChangeProp::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (gettargets(sp, &targets, False) != PS_NORMAL || targets == NULL)
@@ -1009,13 +1009,13 @@ Parse_stat MCChangeProp::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCChangeProp::exec_ctxt(MCExecContext &ctxt)
+void OXTChangeProp::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (targets != NULL)
 	{
 		if (targets -> istextchunk())
 		{
-			MCObjectChunkPtr t_obj_chunk;
+			OXTObjectChunkPtr t_obj_chunk;
             if (!targets -> evalobjectchunk(ctxt, false, true, t_obj_chunk))
 			{
                 ctxt . LegacyThrow(EE_DISABLE_NOOBJ);
@@ -1025,31 +1025,31 @@ void MCChangeProp::exec_ctxt(MCExecContext &ctxt)
 			if (t_obj_chunk . object -> gettype() != CT_BUTTON)
 			{
                 ctxt . LegacyThrow(EE_DISABLE_NOOBJ);
-                MCValueRelease(t_obj_chunk . mark . text);
+                OXTValueRelease(t_obj_chunk . mark . text);
                 return;
 			}
 				
 			switch (prop) {
 			case P_DISABLED:
 				if (value)
-					MCInterfaceExecDisableChunkOfButton(ctxt, t_obj_chunk);
+					OXTInterfaceExecDisableChunkOfButton(ctxt, t_obj_chunk);
 				else
-					MCInterfaceExecEnableChunkOfButton(ctxt, t_obj_chunk);
+					OXTInterfaceExecEnableChunkOfButton(ctxt, t_obj_chunk);
 				break;
 			case P_HILITE:
 				if (value)
-					MCInterfaceExecHiliteChunkOfButton(ctxt, t_obj_chunk);
+					OXTInterfaceExecHiliteChunkOfButton(ctxt, t_obj_chunk);
 				else
-					MCInterfaceExecUnhiliteChunkOfButton(ctxt, t_obj_chunk);
+					OXTInterfaceExecUnhiliteChunkOfButton(ctxt, t_obj_chunk);
 				break;
 			default:
 				break;
 			}
-            MCValueRelease(t_obj_chunk . mark . text);
+            OXTValueRelease(t_obj_chunk . mark . text);
 		}
 		else
 		{
-			MCObjectPtr t_obj;
+			OXTObjectPtr t_obj;
             if (!targets -> getobj(ctxt, t_obj, True))
 			{
                 ctxt . LegacyThrow(EE_DISABLE_NOOBJ);
@@ -1059,15 +1059,15 @@ void MCChangeProp::exec_ctxt(MCExecContext &ctxt)
 			switch (prop) {
 			case P_DISABLED:
 				if (value)
-					MCInterfaceExecDisableObject(ctxt, t_obj);
+					OXTInterfaceExecDisableObject(ctxt, t_obj);
 				else
-					MCInterfaceExecEnableObject(ctxt, t_obj);
+					OXTInterfaceExecEnableObject(ctxt, t_obj);
 				break;
 			case P_HILITE:
 				if (value)
-					MCInterfaceExecHiliteObject(ctxt, t_obj);
+					OXTInterfaceExecHiliteObject(ctxt, t_obj);
 				else
-					MCInterfaceExecUnhiliteObject(ctxt, t_obj);
+					OXTInterfaceExecUnhiliteObject(ctxt, t_obj);
 				break;
 			default:
 				break;
@@ -1076,12 +1076,12 @@ void MCChangeProp::exec_ctxt(MCExecContext &ctxt)
     }
 }
 
-MCFlip::~MCFlip()
+OXTFlip::~OXTFlip()
 {
 	delete image;
 }
 
-Parse_stat MCFlip::parse(MCScriptPoint &sp)
+Parse_stat OXTFlip::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1099,8 +1099,8 @@ Parse_stat MCFlip::parse(MCScriptPoint &sp)
 	
 	// PM-2015-08-07: [[ Bug 1751 ]] Allow more flexible parsing: 'flip the selobj ..', 'flip last img..' etc
 	
-	// Parse an arbitrary chunk. If it does not resolve as an image, a runtime error will occur in MCFlip::exec
-	image = new (nothrow) MCChunk(False);
+	// Parse an arbitrary chunk. If it does not resolve as an image, a runtime error will occur in OXTFlip::exec
+	image = new (nothrow) OXTChunk(False);
 	if (image->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_FLIP_BADIMAGE);
@@ -1119,11 +1119,11 @@ Parse_stat MCFlip::parse(MCScriptPoint &sp)
 
 // MW-2007-09-22: [[ Bug 5083 ]] Ensure if we flip a targetted image, we restore
 //   back to current tool.
-void MCFlip::exec_ctxt(MCExecContext& ctxt)
+void OXTFlip::exec_ctxt(OXTExecContext& ctxt)
 {
     if (image != NULL)
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
 
         if (!image->getobj(ctxt, optr, parid, True))
@@ -1137,20 +1137,20 @@ void MCFlip::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_FLIP_NOTIMAGE);
 			return;
 		}
-		MCImage *iptr = (MCImage *)optr;
-        MCGraphicsExecFlipImage(ctxt, iptr, direction == FL_HORIZONTAL);
+		OXTImage *iptr = (OXTImage *)optr;
+        OXTGraphicsExecFlipImage(ctxt, iptr, direction == FL_HORIZONTAL);
     }
 
-    if (MCImage::getactive() != nil)
-        MCGraphicsExecFlipSelection(ctxt, direction == FL_HORIZONTAL);
+    if (OXTImage::getactive() != nil)
+        OXTGraphicsExecFlipSelection(ctxt, direction == FL_HORIZONTAL);
 }
 
-MCGrab::~MCGrab()
+OXTGrab::~OXTGrab()
 {
 	delete control;
 }
 
-Parse_stat MCGrab::parse(MCScriptPoint &sp)
+Parse_stat OXTGrab::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (gettargets(sp, &control, False) != PS_NORMAL || control == NULL)
@@ -1161,9 +1161,9 @@ Parse_stat MCGrab::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCGrab::exec_ctxt(MCExecContext& ctxt)
+void OXTGrab::exec_ctxt(OXTExecContext& ctxt)
 {
-	MCObject *optr;
+	OXTObject *optr;
 	uint4 parid;
 
     if (!control->getobj(ctxt, optr, parid, True)
@@ -1172,10 +1172,10 @@ void MCGrab::exec_ctxt(MCExecContext& ctxt)
         ctxt . LegacyThrow(EE_GRAB_NOOBJ);
 		return;
 	}
-	MCInterfaceExecGrab(ctxt, static_cast<MCControl *>(optr));
+	OXTInterfaceExecGrab(ctxt, static_cast<OXTControl *>(optr));
 }
 
-MCLaunch::~MCLaunch()
+OXTLaunch::~OXTLaunch()
 {
 	delete doc;
 	delete app;
@@ -1192,7 +1192,7 @@ MCLaunch::~MCLaunch()
 //   launch url <url>
 //     launch the given url
 //
-Parse_stat MCLaunch::parse(MCScriptPoint &sp)
+Parse_stat OXTLaunch::parse(OXTScriptPoint &sp)
 {
 	bool t_is_document;
 	bool t_is_url;
@@ -1231,7 +1231,7 @@ Parse_stat MCLaunch::parse(MCScriptPoint &sp)
 
 	if (t_is_url && sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL)
 	{
-		widget = new (nothrow) MCChunk(False);
+		widget = new (nothrow) OXTChunk(False);
 		if (widget->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_LAUNCH_BADWIDGETEXP);
@@ -1241,27 +1241,27 @@ Parse_stat MCLaunch::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCLaunch::exec_ctxt(MCExecContext& ctxt)
+void OXTLaunch::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCNewAutoNameRef t_app;
+    OXTNewAutoNameRef t_app;
 		
     if (!ctxt. EvalOptionalExprAsNullableNameRef(app, EE_LAUNCH_BADAPPEXP, &t_app))
         return;
 	
-    MCAutoStringRef t_document;
+    OXTAutoStringRef t_document;
 	
     if (!ctxt . EvalOptionalExprAsNullableStringRef(doc, EE_LAUNCH_BADAPPEXP, &t_document))
         return;
     
 	if (app != NULL)
-		MCFilesExecLaunchApp(ctxt, *t_app, *t_document);
+		OXTFilesExecLaunchApp(ctxt, *t_app, *t_document);
 	else if (doc != NULL)
 	{
 		if (as_url)
 		{
 			if (widget != nil)
 			{
-				MCObject *t_object;
+				OXTObject *t_object;
 				uint32_t t_parid;
 				
 				if (!widget->getobj(ctxt, t_object, t_parid, True) || t_object->gettype() != CT_WIDGET)
@@ -1270,23 +1270,23 @@ void MCLaunch::exec_ctxt(MCExecContext& ctxt)
 					return;
 				}
 				
-				MCInterfaceExecLaunchUrlInWidget(ctxt, *t_document, (MCWidget*)t_object);
+				OXTInterfaceExecLaunchUrlInWidget(ctxt, *t_document, (OXTWidget*)t_object);
 			}
 			else
-				MCFilesExecLaunchUrl(ctxt, *t_document);
+				OXTFilesExecLaunchUrl(ctxt, *t_document);
 		}
 		else
-			MCFilesExecLaunchDocument(ctxt, *t_document);
+			OXTFilesExecLaunchDocument(ctxt, *t_document);
 	}
 }
 
-MCLoad::~MCLoad()
+OXTLoad::~OXTLoad()
 {
 	delete url;
 	delete message;
 }
 
-Parse_stat MCLoad::parse(MCScriptPoint &sp)
+Parse_stat OXTLoad::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
     
@@ -1364,56 +1364,56 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCLoad::exec_ctxt(MCExecContext& ctxt)
+void OXTLoad::exec_ctxt(OXTExecContext& ctxt)
 {
     
 	if (is_extension)
 	{
-		MCAutoStringRef t_resource_path;
+		OXTAutoStringRef t_resource_path;
         if (has_resource_path && !ctxt . EvalExprAsStringRef(message, EE_LOAD_BADRESOURCEPATH, &t_resource_path))
             return;
         
         // AL-2015-11-06: [[ Load Extension From Var ]] Allow loading an extension from data in a variable
         if (from_data)
         {
-            MCAutoDataRef t_data;
+            OXTAutoDataRef t_data;
             
             if (!ctxt . EvalExprAsDataRef(url, EE_LOAD_BADEXTENSION, &t_data))
                 return;
 		
-            MCEngineLoadExtensionFromData(ctxt, *t_data, *t_resource_path);
+            OXTEngineLoadExtensionFromData(ctxt, *t_data, *t_resource_path);
         }
         else
         {
-            MCAutoStringRef t_filename;
+            OXTAutoStringRef t_filename;
             
             if (!ctxt . EvalExprAsStringRef(url, EE_LOAD_BADEXTENSION, &t_filename))
                 return; 
 		
-            MCEngineExecLoadExtension(ctxt, *t_filename, *t_resource_path);
+            OXTEngineExecLoadExtension(ctxt, *t_filename, *t_resource_path);
         }
 	}
 	else
     {
-        MCNewAutoNameRef t_message;
+        OXTNewAutoNameRef t_message;
         
-        if (!ctxt . EvalOptionalExprAsNameRef(message, kMCEmptyName, EE_LOAD_BADMESSAGEEXP, &t_message))
+        if (!ctxt . EvalOptionalExprAsNameRef(message, kOXTEmptyName, EE_LOAD_BADMESSAGEEXP, &t_message))
                 return;
         
-        MCAutoStringRef t_url;
+        OXTAutoStringRef t_url;
         if (!ctxt . EvalExprAsStringRef(url, EE_LOAD_BADURLEXP, &t_url))
             return;    
         
-        MCNetworkExecLoadUrl(ctxt, *t_url, *t_message);
+        OXTNetworkExecLoadUrl(ctxt, *t_url, *t_message);
     }
 }
 
-MCUnload::~MCUnload()
+OXTUnload::~OXTUnload()
 {
 	delete url;
 }
 
-Parse_stat MCUnload::parse(MCScriptPoint &sp)
+Parse_stat OXTUnload::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
     
@@ -1430,26 +1430,26 @@ Parse_stat MCUnload::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCUnload::exec_ctxt(MCExecContext &ctxt)
+void OXTUnload::exec_ctxt(OXTExecContext &ctxt)
 {
     
-    MCAutoStringRef t_url;
+    OXTAutoStringRef t_url;
     if (!ctxt . EvalExprAsStringRef(url, EE_LOAD_BADURLEXP, &t_url))
         return;
     
 	if (is_extension)
-		MCEngineExecUnloadExtension(ctxt, *t_url);
+		OXTEngineExecUnloadExtension(ctxt, *t_url);
 	else
-		MCNetworkExecUnloadUrl(ctxt, *t_url);
+		OXTNetworkExecUnloadUrl(ctxt, *t_url);
 }
 
-MCPost::~MCPost()
+OXTPost::~OXTPost()
 {
 	delete source;
 	delete dest;
 }
 
-Parse_stat MCPost::parse(MCScriptPoint &sp)
+Parse_stat OXTPost::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -1471,30 +1471,30 @@ Parse_stat MCPost::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCPost::exec_ctxt(MCExecContext &ctxt)
+void OXTPost::exec_ctxt(OXTExecContext &ctxt)
 {
 \
-    MCAutoValueRef t_data;
+    OXTAutoValueRef t_data;
     if (!ctxt . EvalExprAsValueRef(source, EE_POST_BADSOURCEEXP, &t_data))
         return;
     
-    MCAutoStringRef t_url;
+    OXTAutoStringRef t_url;
     if (!ctxt . EvalExprAsStringRef(dest, EE_POST_BADDESTEXP, &t_url))
         return;
 
-    MCNetworkExecPostToUrl(ctxt, *t_data, *t_url);
+    OXTNetworkExecPostToUrl(ctxt, *t_data, *t_url);
 }
 
-MCMakeGroup::~MCMakeGroup()
+OXTMakeGroup::~OXTMakeGroup()
 {
 	deletetargets(&targets);
 }
 
-Parse_stat MCMakeGroup::parse(MCScriptPoint &sp)
+Parse_stat OXTMakeGroup::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	MCScriptPoint oldsp(sp);
-	MCErrorsLocked t_locked;
+	OXTScriptPoint oldsp(sp);
+	OXTErrorsLocked t_locked;
 	if (gettargets(sp, &targets, False) != PS_NORMAL)
 	{
 		deletetargets(&targets);
@@ -1503,17 +1503,17 @@ Parse_stat MCMakeGroup::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCMakeGroup::exec_ctxt(MCExecContext& ctxt)
+void OXTMakeGroup::exec_ctxt(OXTExecContext& ctxt)
 {
     if (targets != NULL)
 	{
-		MCAutoArray<MCObjectPtr> t_objects;
-		std::vector<MCObjectHandle> t_there;
-		for(MCChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
+		OXTAutoArray<OXTObjectPtr> t_objects;
+		std::vector<OXTObjectHandle> t_there;
+		for(OXTChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
 		{
-			MCObjectPtr t_object;
+			OXTObjectPtr t_object;
 			if (!t_chunk -> getobj(ctxt, t_object, True) ||
-			    !MCChunkTermIsControl(t_object . object -> gettype()))
+			    !OXTChunkTermIsControl(t_object . object -> gettype()))
             {
                 ctxt .Throw();
 				return;
@@ -1529,37 +1529,37 @@ void MCMakeGroup::exec_ctxt(MCExecContext& ctxt)
 		// OXT-Beyond: (finding one can delete another)
 		if (!ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
 			return;
-		MCInterfaceExecGroupControls(ctxt, t_objects . Ptr(), t_objects . Size());
+		OXTInterfaceExecGroupControls(ctxt, t_objects . Ptr(), t_objects . Size());
 	}
     else
-		MCInterfaceExecGroupSelection(ctxt);
+		OXTInterfaceExecGroupSelection(ctxt);
 }
 
-MCPasteCmd::~MCPasteCmd()
+OXTPasteCmd::~OXTPasteCmd()
 {
 }
 
-Parse_stat MCPasteCmd::parse(MCScriptPoint &sp)
+Parse_stat OXTPasteCmd::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	return PS_NORMAL;
 }
 
-void MCPasteCmd::exec_ctxt(MCExecContext& ctxt)
+void OXTPasteCmd::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCPasteboardExecPaste(ctxt);
+    OXTPasteboardExecPaste(ctxt);
 }
 
-MCPlace::~MCPlace()
+OXTPlace::~OXTPlace()
 {
 	delete group;
 	delete card;
 }
 
-Parse_stat MCPlace::parse(MCScriptPoint &sp)
+Parse_stat OXTPlace::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	group = new (nothrow) MCChunk(False);
+	group = new (nothrow) OXTChunk(False);
 	if (group->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_PLACE_BADBACKGROUND);
@@ -1567,7 +1567,7 @@ Parse_stat MCPlace::parse(MCScriptPoint &sp)
 	}
 	while (sp.skip_token(SP_FACTOR, TT_PREP) == PS_NORMAL)
 		;
-	card = new (nothrow) MCChunk(False);
+	card = new (nothrow) OXTChunk(False);
 	if (card->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_PLACE_BADCARD);
@@ -1576,9 +1576,9 @@ Parse_stat MCPlace::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCPlace::exec_ctxt(MCExecContext& ctxt)
+void OXTPlace::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCObject *gptr;
+    OXTObject *gptr;
 	uint4 parid;
 	if (!group->getobj(ctxt, gptr, parid, True))
     {
@@ -1593,9 +1593,9 @@ void MCPlace::exec_ctxt(MCExecContext& ctxt)
 		ctxt . LegacyThrow(EE_PLACE_NOTABACKGROUND);
 		return;
 	}
-    MCObject *optr;
+    OXTObject *optr;
 	
-	MCObjectHandle t_there(gptr);
+	OXTObjectHandle t_there(gptr);
     if (!card->getobj(ctxt, optr, parid, True))
     {
         ctxt . LegacyThrow(EE_PLACE_NOCARD);
@@ -1611,16 +1611,16 @@ void MCPlace::exec_ctxt(MCExecContext& ctxt)
 		return;
 	}
     
-	MCCard *cptr = (MCCard *)optr;
-	MCInterfaceExecPlaceGroupOnCard(ctxt, gptr, cptr);
+	OXTCard *cptr = (OXTCard *)optr;
+	OXTInterfaceExecPlaceGroupOnCard(ctxt, gptr, cptr);
 }
 
-MCRecord::~MCRecord()
+OXTRecord::~OXTRecord()
 {
 	delete file;
 }
 
-Parse_stat MCRecord::parse(MCScriptPoint &sp)
+Parse_stat OXTRecord::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
     
@@ -1641,36 +1641,36 @@ Parse_stat MCRecord::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRecord::exec_ctxt(MCExecContext &ctxt)
+void OXTRecord::exec_ctxt(OXTExecContext &ctxt)
 {
     if (file != nil)
     {
-        MCAutoStringRef t_filename;
+        OXTAutoStringRef t_filename;
         if (!ctxt . EvalExprAsStringRef(file, EE_RECORD_BADFILE, &t_filename))
             return;
     
-        MCMultimediaExecRecord(ctxt, *t_filename);
+        OXTMultimediaExecRecord(ctxt, *t_filename);
     }
     else
     {
         if (pause)
-            MCMultimediaExecRecordPause(ctxt);
+            OXTMultimediaExecRecordPause(ctxt);
         else
-            MCMultimediaExecRecordResume(ctxt);
+            OXTMultimediaExecRecordResume(ctxt);
     }
 }
 
-void MCRedo::exec_ctxt(MCExecContext &)
+void OXTRedo::exec_ctxt(OXTExecContext &)
 {
 }
 
-MCRemove::~MCRemove()
+OXTRemove::~OXTRemove()
 {
 	delete target;
 	delete card;
 }
 
-Parse_stat MCRemove::parse(MCScriptPoint &sp)
+Parse_stat OXTRemove::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1680,7 +1680,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	if (sp.skip_token(SP_FACTOR, TT_PROPERTY, P_SCRIPT) == PS_NORMAL)
 	{
 		sp.skip_token(SP_FACTOR, TT_OF);
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_REMOVE_BADOBJECT);
@@ -1689,7 +1689,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 		script = True;
 	}
 	else
-		if (sp.skip_token(SP_MARK, TT_UNDEFINED, MC_ALL) == PS_NORMAL)
+		if (sp.skip_token(SP_MARK, TT_UNDEFINED, OXT_ALL) == PS_NORMAL)
 		{
 			sp.next(type);
 			all = True;
@@ -1715,7 +1715,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 		return PS_NORMAL;
 	}
 
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_REMOVE_BADOBJECT);
@@ -1723,7 +1723,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	}
 	while (sp.skip_token(SP_FACTOR, TT_FROM) == PS_NORMAL)
 		;
-	card = new (nothrow) MCChunk(False);
+	card = new (nothrow) OXTChunk(False);
 	if (card->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_REMOVE_BADOBJECT);
@@ -1732,13 +1732,13 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRemove::exec_ctxt(MCExecContext& ctxt)
+void OXTRemove::exec_ctxt(OXTExecContext& ctxt)
 {
     if (all)
-		MCEngineExecRemoveAllScriptsFrom(ctxt, where == IP_FRONT);
+		OXTEngineExecRemoveAllScriptsFrom(ctxt, where == IP_FRONT);
 	else
 	{
-		MCObjectPtr optr;
+		OXTObjectPtr optr;
 		uint4 parid;
 		if (!target->getobj(ctxt, optr, True))
         {
@@ -1747,7 +1747,7 @@ void MCRemove::exec_ctxt(MCExecContext& ctxt)
         }
 		
 		if (script)
-			MCEngineExecRemoveScriptOfObjectFrom(ctxt, optr . object, where == IP_FRONT);
+			OXTEngineExecRemoveScriptOfObjectFrom(ctxt, optr . object, where == IP_FRONT);
 		else
 		{
 			if (optr . object->gettype() != CT_GROUP)
@@ -1756,8 +1756,8 @@ void MCRemove::exec_ctxt(MCExecContext& ctxt)
 				return;
 			}
             
-			MCObject *cptr;
-			MCObjectHandle t_there(optr . object);
+			OXTObject *cptr;
+			OXTObjectHandle t_there(optr . object);
 			if (!card->getobj(ctxt, cptr, parid, True))
             {
                 ctxt . LegacyThrow(EE_REMOVE_NOOBJECT);
@@ -1772,19 +1772,19 @@ void MCRemove::exec_ctxt(MCExecContext& ctxt)
 				return;
 			}
             
-			MCCard *cardptr = (MCCard *)cptr;
-			MCInterfaceExecRemoveGroupFromCard(ctxt, optr, cardptr);
+			OXTCard *cardptr = (OXTCard *)cptr;
+			OXTInterfaceExecRemoveGroupFromCard(ctxt, optr, cardptr);
 		}
 	}
 }
 
-MCRename::~MCRename()
+OXTRename::~OXTRename()
 {
 	delete source;
 	delete dest;
 }
 
-Parse_stat MCRename::parse(MCScriptPoint &sp)
+Parse_stat OXTRename::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	sp.skip_token(SP_THERE, TT_UNDEFINED, TM_FILE);
@@ -1803,29 +1803,29 @@ Parse_stat MCRename::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRename::exec_ctxt(MCExecContext &ctxt)
+void OXTRename::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCAutoStringRef t_from;
+    OXTAutoStringRef t_from;
     if (!ctxt . EvalExprAsStringRef(source, EE_RENAME_BADSOURCE, &t_from))
         return;
     
-    MCAutoStringRef t_to;
+    OXTAutoStringRef t_to;
     if (!ctxt . EvalExprAsStringRef(dest, EE_RENAME_BADDEST, &t_to))
         return;
     
-    MCFilesExecRename(ctxt, *t_from, *t_to);
+    OXTFilesExecRename(ctxt, *t_from, *t_to);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCReplace::~MCReplace()
+OXTReplace::~OXTReplace()
 {
 	delete container;
 	delete pattern;
 	delete replacement;
 }
 
-Parse_stat MCReplace::parse(MCScriptPoint &sp)
+Parse_stat OXTReplace::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &pattern) != PS_NORMAL)
@@ -1840,7 +1840,7 @@ Parse_stat MCReplace::parse(MCScriptPoint &sp)
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_FACTOR, TT_IN, PT_IN);
-	container = new (nothrow) MCChunk(True);
+	container = new (nothrow) OXTChunk(True);
 	if (container->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_REPLACE_BADCONTAINER);
@@ -1866,19 +1866,19 @@ Parse_stat MCReplace::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCReplace::exec_ctxt(MCExecContext& ctxt)
+void OXTReplace::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_pattern;
+    OXTAutoStringRef t_pattern;
     if (!ctxt . EvalExprAsStringRef(pattern, EE_REPLACE_BADPATTERN, &t_pattern))
         return;
     
-    if (MCStringGetLength(*t_pattern) < 1)
+    if (OXTStringGetLength(*t_pattern) < 1)
     {
         ctxt . LegacyThrow(EE_REPLACE_BADPATTERN);
         return;
     }
     
-    MCAutoStringRef t_replacement;
+    OXTAutoStringRef t_replacement;
     if (!ctxt . EvalExprAsStringRef(replacement, EE_REPLACE_BADREPLACEMENT, &t_replacement))
         return;
 	
@@ -1896,11 +1896,11 @@ void MCReplace::exec_ctxt(MCExecContext& ctxt)
 	
 	if (mode == kIgnoreStyles)
 	{
-		MCAutoStringRef t_target;
+		OXTAutoStringRef t_target;
 		if (!ctxt . EvalExprAsMutableStringRef(container, EE_REPLACE_BADCONTAINER, &t_target))
 			return;
 
-		MCStringsExecReplace(ctxt, *t_pattern, *t_replacement, *t_target);
+		OXTStringsExecReplace(ctxt, *t_pattern, *t_replacement, *t_target);
 		
 		if (ctxt . HasError())
 			return;
@@ -1909,7 +1909,7 @@ void MCReplace::exec_ctxt(MCExecContext& ctxt)
 	}
 	else
 	{
-		MCObjectChunkPtr t_obj_chunk;
+		OXTObjectChunkPtr t_obj_chunk;
 		
 		if (!container -> evalobjectchunk(ctxt,
 										  true,
@@ -1921,22 +1921,22 @@ void MCReplace::exec_ctxt(MCExecContext& ctxt)
 			return;
 		}
 		
-		MCInterfaceExecReplaceInField(ctxt,
+		OXTInterfaceExecReplaceInField(ctxt,
 									  *t_pattern,
 									  *t_replacement,
 									  t_obj_chunk,
 									  mode == kPreserveStyles);
 		
-		MCValueRelease(t_obj_chunk . mark . text);
+		OXTValueRelease(t_obj_chunk . mark . text);
 	}
 }
 
-MCRevert::~MCRevert()
+OXTRevert::~OXTRevert()
 {
     delete stack;
 }
 
-Parse_stat MCRevert::parse(MCScriptPoint &sp)
+Parse_stat OXTRevert::parse(OXTScriptPoint &sp)
 {
     initpoint(sp);
     Symbol_type type;
@@ -1945,7 +1945,7 @@ Parse_stat MCRevert::parse(MCScriptPoint &sp)
     
     // Otherwise backup and parse a chunk
     sp.backup();
-    stack = new (nothrow) MCChunk(False);
+    stack = new (nothrow) OXTChunk(False);
     if (stack->parse(sp, False) != PS_NORMAL)
     {
         sp.adderror(PE_REVERT_BADSTACK);
@@ -1956,11 +1956,11 @@ Parse_stat MCRevert::parse(MCScriptPoint &sp)
 }
 
 
-void MCRevert::exec_ctxt(MCExecContext& ctxt)
+void OXTRevert::exec_ctxt(OXTExecContext& ctxt)
 {
     if (stack != nil)
     {
-        MCObject *t_object;
+        OXTObject *t_object;
         uint4 parid;
         
         if (!stack->getobj(ctxt, t_object, parid, True))
@@ -1969,25 +1969,25 @@ void MCRevert::exec_ctxt(MCExecContext& ctxt)
             return;
         }
         
-        MCInterfaceExecRevertStack(ctxt, t_object);
+        OXTInterfaceExecRevertStack(ctxt, t_object);
     }
     else
-        MCInterfaceExecRevert(ctxt);
+        OXTInterfaceExecRevert(ctxt);
 }
 
-MCRotate::~MCRotate()
+OXTRotate::~OXTRotate()
 {
 	delete angle;
 	delete image;
 }
 
-Parse_stat MCRotate::parse(MCScriptPoint &sp)
+Parse_stat OXTRotate::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_CHUNK, CT_IMAGE) == PS_NORMAL)
 	{
 		sp.backup();
-		image = new (nothrow) MCChunk(False);
+		image = new (nothrow) OXTChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_ROTATE_BADIMAGE);
@@ -2003,16 +2003,16 @@ Parse_stat MCRotate::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRotate::exec_ctxt(MCExecContext& ctxt)
+void OXTRotate::exec_ctxt(OXTExecContext& ctxt)
 {
     
 #ifndef _MOBILE
-	MCImage *iptr;
+	OXTImage *iptr;
 	iptr = NULL;
     
 	if (image != NULL)
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
         
 		if (!image->getobj(ctxt, optr, parid, True) || optr->gettype() != CT_IMAGE)
@@ -2020,36 +2020,36 @@ void MCRotate::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_ROTATE_NOTIMAGE);
 			return;
 		}
-		iptr = (MCImage *)optr;
+		iptr = (OXTImage *)optr;
 	}
     
     integer_t t_angle;
-    MCObjectHandle t_there(iptr);
+    OXTObjectHandle t_there(iptr);
     if (!ctxt . EvalExprAsInt(angle, EE_ROTATE_BADANGLE, t_angle) ||
         !ctxt . EnsureObjectIsThere(t_there, EE_ROTATE_NOTIMAGE))
         return;
     
 	if (iptr != NULL)
-		MCGraphicsExecRotateImage(ctxt, iptr, t_angle);
+		OXTGraphicsExecRotateImage(ctxt, iptr, t_angle);
 	else
-		MCGraphicsExecRotateSelection(ctxt, t_angle);
+		OXTGraphicsExecRotateSelection(ctxt, t_angle);
     
 #endif
 }
 
-MCCrop::~MCCrop()
+OXTCrop::~OXTCrop()
 {
 	delete newrect;
 	delete image;
 }
 
-Parse_stat MCCrop::parse(MCScriptPoint &sp)
+Parse_stat OXTCrop::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_CHUNK, CT_IMAGE) == PS_NORMAL)
 	{
 		sp.backup();
-		image = new (nothrow) MCChunk(False);
+		image = new (nothrow) OXTChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_CROP_BADIMAGE);
@@ -2065,14 +2065,14 @@ Parse_stat MCCrop::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCCrop::exec_ctxt(MCExecContext& ctxt)
+void OXTCrop::exec_ctxt(OXTExecContext& ctxt)
 {	
-	MCImage *iptr;
-	MCRectangle t_rect;
+	OXTImage *iptr;
+	OXTRectangle t_rect;
 	
 	if (image != nil)
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
     
 		if (!image->getobj(ctxt, optr, parid, True) || optr->gettype() != CT_IMAGE)
@@ -2080,8 +2080,8 @@ void MCCrop::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_CROP_NOTIMAGE);
 			return;
 		}
-		iptr = (MCImage *)optr;
-        MCObjectHandle t_there(optr);
+		iptr = (OXTImage *)optr;
+        OXTObjectHandle t_there(optr);
         if (!ctxt . EvalExprAsRectangle(newrect, EE_CROP_CANTGETRECT, t_rect) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_CROP_NOTIMAGE))
             return;
@@ -2089,18 +2089,18 @@ void MCCrop::exec_ctxt(MCExecContext& ctxt)
     else
 	{
 		iptr = nil;
-		t_rect = MCRectangleMake(0,0,0,0);
+		t_rect = OXTRectangleMake(0,0,0,0);
 	}
     
-	MCGraphicsExecCropImage(ctxt, iptr, t_rect);
+	OXTGraphicsExecCropImage(ctxt, iptr, t_rect);
  }
 
-MCSelect::~MCSelect()
+OXTSelect::~OXTSelect()
 {
 	deletetargets(&targets);
 }
 
-Parse_stat MCSelect::parse(MCScriptPoint &sp)
+Parse_stat OXTSelect::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -2136,24 +2136,24 @@ Parse_stat MCSelect::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSelect::exec_ctxt(MCExecContext& ctxt)
+void OXTSelect::exec_ctxt(OXTExecContext& ctxt)
 {
 	if (targets == NULL)
-		MCInterfaceExecSelectEmpty(ctxt);
+		OXTInterfaceExecSelectEmpty(ctxt);
     // AL-2014-08-04: [[ Bug 13079 ]] 'select before/after text' should use chunk variant
 	else if (text && where == PT_AT)
 	{
-		MCObjectPtr t_object;
+		OXTObjectPtr t_object;
         if (!targets -> getobj(ctxt, t_object, True))
         {
             ctxt . LegacyThrow(EE_SELECT_BADTARGET);
             return;
         }
         if (t_object . object -> gettype() == CT_FIELD)
-            MCInterfaceExecSelectAllTextOfField(ctxt, t_object);
+            OXTInterfaceExecSelectAllTextOfField(ctxt, t_object);
         else if (t_object . object -> gettype() == CT_BUTTON)
             // AL-2014-08-04: [[ Bug 13079 ]] 'select text of button' is valid
-            MCInterfaceExecSelectAllTextOfButton(ctxt, t_object);
+            OXTInterfaceExecSelectAllTextOfButton(ctxt, t_object);
         else
         {
             ctxt . LegacyThrow(EE_CHUNK_BADCONTAINER);
@@ -2162,7 +2162,7 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
 	}
     else if (text || targets -> next == nil)
 	{
-		MCObjectChunkPtr t_chunk;
+		OXTObjectChunkPtr t_chunk;
 		
 		if (!targets -> evalobjectchunk(ctxt, false, false, t_chunk))
         {
@@ -2173,31 +2173,31 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
 		if (t_chunk . chunk != CT_UNDEFINED || where == PT_BEFORE || where == PT_AFTER)
 		{
 			if (t_chunk . object -> gettype() == CT_FIELD)
-				MCInterfaceExecSelectTextOfField(ctxt, where, t_chunk);
+				OXTInterfaceExecSelectTextOfField(ctxt, where, t_chunk);
 			else if (t_chunk . object -> gettype() == CT_BUTTON)
-				MCInterfaceExecSelectTextOfButton(ctxt, where, t_chunk);
+				OXTInterfaceExecSelectTextOfButton(ctxt, where, t_chunk);
 			else
 			{
                 ctxt . LegacyThrow(EE_CHUNK_BADCONTAINER);
-                MCValueRelease(t_chunk . mark . text);
+                OXTValueRelease(t_chunk . mark . text);
 				return;
 			}
 		}
 		else
 		{
-			MCObjectPtr t_object;
+			OXTObjectPtr t_object;
 			t_object . object = t_chunk . object;
 			t_object . part_id = t_chunk . part_id;
-            MCInterfaceExecSelectObjects(ctxt, &t_object, 1);
+            OXTInterfaceExecSelectObjects(ctxt, &t_object, 1);
 		}
-        MCValueRelease(t_chunk . mark . text);
+        OXTValueRelease(t_chunk . mark . text);
 	}
     else
 	{
-		MCChunk *chunkptr = targets;
-		MCObjectPtr t_object;
-		MCAutoArray<MCObjectPtr> t_objects;
-		std::vector<MCObjectHandle> t_there;
+		OXTChunk *chunkptr = targets;
+		OXTObjectPtr t_object;
+		OXTAutoArray<OXTObjectPtr> t_objects;
+		std::vector<OXTObjectHandle> t_there;
         
 		while (chunkptr != NULL)
 		{
@@ -2219,26 +2219,26 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
 		// OXT-Beyond: (finding one can delete another)
 		if (!ctxt . EnsureObjectsAreThere(t_there, EE_SELECT_BADTARGET))
 			return;
-		MCInterfaceExecSelectObjects(ctxt, t_objects . Ptr(), t_objects . Size());
+		OXTInterfaceExecSelectObjects(ctxt, t_objects . Ptr(), t_objects . Size());
 	}
 }
 
-void MCUndoCmd::exec_ctxt(MCExecContext& ctxt)
+void OXTUndoCmd::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCInterfaceExecUndo(ctxt);
+    OXTInterfaceExecUndo(ctxt);
 }
 
-MCUngroup::~MCUngroup()
+OXTUngroup::~OXTUngroup()
 {
 	delete group;
 }
 
-Parse_stat MCUngroup::parse(MCScriptPoint &sp)
+Parse_stat OXTUngroup::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	MCScriptPoint oldsp(sp);
-	MCErrorsLocked t_locked;
-	group = new (nothrow) MCChunk(False);
+	OXTScriptPoint oldsp(sp);
+	OXTErrorsLocked t_locked;
+	group = new (nothrow) OXTChunk(False);
 	if (group->parse(sp, False) != PS_NORMAL)
 	{
 		delete group;
@@ -2248,11 +2248,11 @@ Parse_stat MCUngroup::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCUngroup::exec_ctxt(MCExecContext& ctxt)
+void OXTUngroup::exec_ctxt(OXTExecContext& ctxt)
 {
 	if (group != NULL)
 	{
-		MCObject *gptr;
+		OXTObject *gptr;
 		uint4 parid;
 		if (!group->getobj(ctxt, gptr, parid, True))
         {
@@ -2265,36 +2265,36 @@ void MCUngroup::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_UNGROUP_NOTAGROUP);
             return;
 		}
-		MCInterfaceExecUngroupObject(ctxt, gptr);
+		OXTInterfaceExecUngroupObject(ctxt, gptr);
 	}
 	else
-		MCInterfaceExecUngroupSelection(ctxt);
+		OXTInterfaceExecUngroupSelection(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCRelayer::MCRelayer(void)
+OXTRelayer::OXTRelayer(void)
 {
-	form = kMCRelayerFormNone;
+	form = kOXTRelayerFormNone;
 	relation = RR_NONE;
 	control = nil;
 	layer = nil;
 }
 
-MCRelayer::~MCRelayer(void)
+OXTRelayer::~OXTRelayer(void)
 {
 	delete control;
-	if (form == kMCRelayerFormRelativeToLayer)
+	if (form == kOXTRelayerFormRelativeToLayer)
 		delete layer;
-	else if (form == kMCRelayerFormRelativeToControl)
+	else if (form == kOXTRelayerFormRelativeToControl)
 		delete target;
 }
 
-Parse_stat MCRelayer::parse(MCScriptPoint& sp)
+Parse_stat OXTRelayer::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 
-	control = new (nothrow) MCChunk(False);
+	control = new (nothrow) OXTChunk(False);
 	if (control -> parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_RELAYER_BADCONTROL);
@@ -2330,7 +2330,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 
 	if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_LAYER) == PS_NORMAL)
 	{
-		form = kMCRelayerFormRelativeToLayer;
+		form = kOXTRelayerFormRelativeToLayer;
 		if (sp . parseexp(False, True, &layer) != PS_NORMAL)
 		{
 			sp.adderror(PE_RELAYER_BADTARGET);
@@ -2338,11 +2338,11 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 		}
 	}
 	else if (sp . skip_token(SP_FACTOR, TT_FUNCTION, F_OWNER) == PS_NORMAL)
-		form = kMCRelayerFormRelativeToOwner;
+		form = kOXTRelayerFormRelativeToOwner;
 	else
 	{
-		form = kMCRelayerFormRelativeToControl;
-		target = new (nothrow) MCChunk(False);
+		form = kOXTRelayerFormRelativeToControl;
+		target = new (nothrow) OXTChunk(False);
 		if (target -> parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_RELAYER_BADTARGET);
@@ -2353,31 +2353,31 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-void MCRelayer::exec_ctxt(MCExecContext& ctxt)
+void OXTRelayer::exec_ctxt(OXTExecContext& ctxt)
 {
     
     // Fetch the source object.
-	MCObjectPtr t_source;
+	OXTObjectPtr t_source;
     if (!control -> getobj(ctxt, t_source, True))
 	{
         ctxt . LegacyThrow(EE_RELAYER_NOSOURCE);
         return;
 	}
 
-	MCObjectHandle t_there(t_source . object);
+	OXTObjectHandle t_there(t_source . object);
 	switch(form)
 	{
-        case kMCRelayerFormRelativeToLayer:
+        case kOXTRelayerFormRelativeToLayer:
             uint4 t_layer;
             if (!ctxt . EvalExprAsUInt(layer, EE_RELAYER_BADLAYER, t_layer) ||
                 !ctxt . EnsureObjectIsThere(t_there, EE_RELAYER_NOSOURCE))
                 return;
             
-            MCInterfaceExecRelayer(ctxt, relation, t_source, t_layer);
+            OXTInterfaceExecRelayer(ctxt, relation, t_source, t_layer);
             break;
-        case kMCRelayerFormRelativeToControl:
+        case kOXTRelayerFormRelativeToControl:
         {
-            MCObjectPtr t_target;
+            OXTObjectPtr t_target;
             if (!target -> getobj(ctxt, t_target, True))
             {
                 ctxt . LegacyThrow(EE_RELAYER_NOTARGET);
@@ -2385,11 +2385,11 @@ void MCRelayer::exec_ctxt(MCExecContext& ctxt)
             }
             if (!ctxt . EnsureObjectIsThere(t_there, EE_RELAYER_NOSOURCE))
                 return;
-            MCInterfaceExecRelayerRelativeToControl(ctxt, relation, t_source, t_target);
+            OXTInterfaceExecRelayerRelativeToControl(ctxt, relation, t_source, t_target);
         }
             break;
-        case kMCRelayerFormRelativeToOwner:
-            MCInterfaceExecRelayerRelativeToOwner(ctxt, relation, t_source);
+        case kOXTRelayerFormRelativeToOwner:
+            OXTInterfaceExecRelayerRelativeToOwner(ctxt, relation, t_source);
             break;
         default:
             break;

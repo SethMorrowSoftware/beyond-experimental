@@ -33,18 +33,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define CWM_RELAUNCH (WM_USER + 3)
 // OXT-Beyond: posted to the invisible window when the engine finds that
 // Windows' appearance (light or dark) is not the one its colours and windows
-// were last set for (MCWin32FollowSystemAppearance, w32-appearance.cpp)
+// were last set for (OXTWin32FollowSystemAppearance, w32-appearance.cpp)
 #define CWM_APPEARANCE_CHANGED (WM_USER + 7)
 
-#define MC_WIN_CLASS_NAME		"MCWinClass"
-#define MC_WIN_CLASS_NAME_W L"MCWinClassW"
-#define MC_VIDEO_WIN_CLASS_NAME		"MCVideoWinClass"
-#define MC_POPUP_WIN_CLASS_NAME		"MCPopupWinClass"
-#define MC_MENU_WIN_CLASS_NAME		"MCMenuWinClass"
-#define MC_SNAPSHOT_WIN_CLASS_NAME	"MCSnapshotWinClass"
-#define MC_BACKDROP_WIN_CLASS_NAME      "MCBackdropWinClass"
-#define MC_APP_NAME			"LiveCode"
-#define MC_APP_NAME_W		L"LiveCode"
+#define OXT_WIN_CLASS_NAME		"MCWinClass"
+#define OXT_WIN_CLASS_NAME_W L"MCWinClassW"
+#define OXT_VIDEO_WIN_CLASS_NAME		"MCVideoWinClass"
+#define OXT_POPUP_WIN_CLASS_NAME		"MCPopupWinClass"
+#define OXT_MENU_WIN_CLASS_NAME		"MCMenuWinClass"
+#define OXT_SNAPSHOT_WIN_CLASS_NAME	"MCSnapshotWinClass"
+#define OXT_BACKDROP_WIN_CLASS_NAME      "MCBackdropWinClass"
+#define OXT_APP_NAME			"LiveCode"
+#define OXT_APP_NAME_W		L"LiveCode"
 
 #define REFRESH_RATE			10.0
 #define SELECTION_WAIT			5000
@@ -56,19 +56,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define fixmaskrop(a) ((a == GXand || a == GXor)?(a == GXand?GXor:GXand):(a == GXandInverted?GXorInverted:GXandInverted))//DEBUG
 
 
-extern LRESULT CALLBACK MCPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
+extern LRESULT CALLBACK OXTPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	        LPARAM lParam);
-extern LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg,
+extern LRESULT CALLBACK OXTWindowProc(HWND hwnd, UINT msg,
 	                                     WPARAM wParam, LPARAM lParam);
-extern LRESULT CALLBACK MCSnapshotWindowProc(HWND hwnd, UINT msg,
+extern LRESULT CALLBACK OXTSnapshotWindowProc(HWND hwnd, UINT msg,
 	        WPARAM wParam, LPARAM lParam);
-extern LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg,
+extern LRESULT CALLBACK OXTBackdropWindowProc(HWND hwnd, UINT msg,
 	        WPARAM wParam, LPARAM lParam);
 
 // What another copy of the program sends to this one when it starts (w32relaunch.cpp)
 extern LRESULT relaunch_receive(const COPYDATASTRUCT *p_data);
 
-class MCEventnode : public MCDLlist
+class OXTEventnode : public OXTDLlist
 {
 public:
 	HWND hwnd;
@@ -77,11 +77,11 @@ public:
 	LPARAM lParam;
 	uint2 modifier;
 	uint4 time;
-	// What the engine found out about it when it came (MCWindowsEventState)
+	// What the engine found out about it when it came (OXTWindowsEventState)
 	KeySym keysym;
 	UINT key;
 	KeyMove keymove;
-	MCEventnode(const MSG& p_message, const MCWindowsEventState& p_event, uint2 mod, uint4 t)
+	OXTEventnode(const MSG& p_message, const OXTWindowsEventState& p_event, uint2 mod, uint4 t)
 	{
 		hwnd = p_message.hwnd;
 		msg = p_message.message;
@@ -93,39 +93,39 @@ public:
 		modifier = mod;
 		time = t;
 	}
-	MCEventnode *next()
+	OXTEventnode *next()
 	{
-		return (MCEventnode *)MCDLlist::next();
+		return (OXTEventnode *)OXTDLlist::next();
 	}
-	MCEventnode *prev()
+	OXTEventnode *prev()
 	{
-		return (MCEventnode *)MCDLlist::prev();
+		return (OXTEventnode *)OXTDLlist::prev();
 	}
-	void totop(MCEventnode *&list)
+	void totop(OXTEventnode *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCEventnode *&list)
+	void insertto(OXTEventnode *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCEventnode *&list)
+	void appendto(OXTEventnode *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCEventnode *node)
+	void append(OXTEventnode *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCEventnode *node)
+	void splitat(OXTEventnode *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCEventnode *remove
-	(MCEventnode *&list)
+	OXTEventnode *remove
+	(OXTEventnode *&list)
 	{
-		return (MCEventnode *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTEventnode *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
@@ -135,17 +135,17 @@ typedef struct
 	uint4 green_mask;
 	uint4 blue_mask;
 }
-MCVisualInfo;
+OXTVisualInfo;
 
 #define MAX_POINT_IN_POLYGON   3500
 
-class MCScreenDC : public MCUIDC
+class OXTScreenDC : public OXTUIDC
 {
 	HDC f_src_dc;
 	HDC f_dst_dc;
 
-	MCEventnode *pendingevents;
-	MCVisualInfo *vis;
+	OXTEventnode *pendingevents;
+	OXTVisualInfo *vis;
 	uint2 beeppitch;
 	uint2 beepduration;
 	Boolean grabbed;
@@ -153,21 +153,21 @@ class MCScreenDC : public MCUIDC
 	HWND invisiblehwnd;
 	UINT mousetimer;
 
-	MCWindowsEventState m_event;
-	MCWindowsKeyboardState m_keyboard;
-	MCWindowsMouseState m_mouse;
+	OXTWindowsEventState m_event;
+	OXTWindowsKeyboardState m_keyboard;
+	OXTWindowsMouseState m_mouse;
 
 	bool backdrop_active;
 	HWND backdrop_window;
-	MCColor backdrop_colour;
+	OXTColor backdrop_colour;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Size and scale of backdrop window
-	MCRectangle m_backdrop_rect;
-	MCGFloat m_backdrop_scale;
+	OXTRectangle m_backdrop_rect;
+	OXTGFloat m_backdrop_scale;
 	bool m_backdrop_over_taskbar = false;
 
-	// MM-2014-04-08: [[ Bug 12058 ]] Update back_pattern to be a MCPatternRef.
-	MCPatternRef backdrop_pattern;
+	// MM-2014-04-08: [[ Bug 12058 ]] Update back_pattern to be a OXTPatternRef.
+	OXTPatternRef backdrop_pattern;
 
 	HDC m_printer_dc;
 
@@ -192,22 +192,22 @@ public:
 	int4 input_codepage;
 
 	// in w32dc.cc
-	MCScreenDC();
-	virtual ~MCScreenDC();
+	OXTScreenDC();
+	virtual ~OXTScreenDC();
 
-	virtual bool hasfeature(MCPlatformFeature p_feature);
+	virtual bool hasfeature(OXTPlatformFeature p_feature);
 
 	// in w32dcs.cc
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
 	
 	virtual void resetcursors();
-	virtual void setcursor(Window w, MCCursorRef c);
+	virtual void setcursor(Window w, OXTCursorRef c);
 	
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
 	
-	virtual MCNameRef getdisplayname();
+	virtual OXTNameRef getdisplayname();
 	virtual uint2 getwidthmm();
 	virtual uint2 getheightmm();
 	virtual uint2 getmaxpoints();
@@ -217,19 +217,19 @@ public:
 	// IM-2014-01-28: [[ HiDPI ]] Update device_* methods to platform-specific logical coord based methods
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
 	virtual bool platform_displayinfocacheable(void);
-	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
-	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
+	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
+	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
-	virtual MCStack *platform_getstackatpoint(int32_t x, int32_t y);
+	virtual OXTStack *platform_getstackatpoint(int32_t x, int32_t y);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convenience methods to convert logical to screen coords and back
-	MCPoint logicaltoscreenpoint(const MCPoint &p_point);
-	MCPoint screentologicalpoint(const MCPoint &p_point);
-	MCRectangle logicaltoscreenrect(const MCRectangle &p_rect);
-	MCRectangle screentologicalrect(const MCRectangle &p_rect);
+	OXTPoint logicaltoscreenpoint(const OXTPoint &p_point);
+	OXTPoint screentologicalpoint(const OXTPoint &p_point);
+	OXTRectangle logicaltoscreenrect(const OXTRectangle &p_rect);
+	OXTRectangle screentologicalrect(const OXTRectangle &p_rect);
 
 	// OXT-Beyond: the Windows cursor's reach below its hot spot (w32dc.cpp).
 	virtual int32_t getcursorextentbelowhotspot(void);
@@ -243,7 +243,7 @@ public:
 	virtual void iconifywindow(Window window);
 	virtual void uniconifywindow(Window window);
 	
-	virtual void setname(Window window, MCStringRef newname);
+	virtual void setname(Window window, OXTStringRef newname);
 	virtual void sync(Window w);
 	virtual void beep();
 	virtual void showtaskbar();
@@ -251,41 +251,41 @@ public:
 	virtual void setinputfocus(Window window);
 	
 	// --tperry 11th October 2025: Dark mode detection
-	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+	virtual void getsystemappearance(OXTSystemAppearance &r_appearance);
 
 	// OXT-Beyond: the light appearance for a page that is printed (w32-appearance.cpp)
 	virtual bool forcelightappearance(bool p_force);
 
-	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
-	virtual void destroycolortransform(MCColorTransformRef transform);
-	virtual bool transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image);
+	virtual OXTColorTransformRef createcolortransform(const OXTColorSpaceInfo& info);
+	virtual void destroycolortransform(OXTColorTransformRef transform);
+	virtual bool transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *image);
 
-	virtual MCCursorRef createcursor(MCImageBitmap *image, int2 xhot, int2 yhot);
-	virtual void freecursor(MCCursorRef c);
+	virtual OXTCursorRef createcursor(OXTImageBitmap *image, int2 xhot, int2 yhot);
+	virtual void freecursor(OXTCursorRef c);
 
     virtual uintptr_t dtouint(Drawable d);
     virtual Boolean uinttowindow(uintptr_t, Window &w);
     virtual void getbeep(uint4 property, int4& r_value);
 	virtual void setbeep(uint4 property, int4 beep);
-	virtual MCNameRef getvendorname(void);
+	virtual OXTNameRef getvendorname(void);
 	virtual uint2 getpad();
 	virtual Window getroot();
 
-	//virtual bool selectrect(MCRectangle &r_rect);
-	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+	//virtual bool selectrect(OXTRectangle &r_rect);
+	virtual OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
 
-	virtual HRGN BitmapToRegion(MCImageBitmap *p_bitmap);
+	virtual HRGN BitmapToRegion(OXTImageBitmap *p_bitmap);
 
 	virtual void expose();
 	virtual Boolean abortkey();
 	virtual uint2 querymods();
-	virtual bool getkeysdown(MCListRef& r_list);
+	virtual bool getkeysdown(OXTListRef& r_list);
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
 	virtual Boolean getmouseclick(uint2 button, Boolean& r_abort);
-	virtual void addmessage(MCObject *optr, MCNameRef name, real8 time, MCParameter *params);
+	virtual void addmessage(OXTObject *optr, OXTNameRef name, real8 time, OXTParameter *params);
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
 	virtual void flushevents(uint2 e);
-	virtual uint1 fontnametocharset(MCStringRef p_fontname);
+	virtual uint1 fontnametocharset(OXTStringRef p_fontname);
 	virtual void clearIME(Window w);
 	virtual void activateIME(Boolean activate);
 	virtual void closeIME();
@@ -293,8 +293,8 @@ public:
 	virtual void enablebackdrop(void);
 	virtual void disablebackdrop(void);
 
-	// MM-2014-04-08: [[ Bug 12058 ]] Update prototype to take a MCPatternRef.
-	virtual void configurebackdrop(const MCColor& p_color, MCPatternRef p_pattern);
+	// MM-2014-04-08: [[ Bug 12058 ]] Update prototype to take a OXTPatternRef.
+	virtual void configurebackdrop(const OXTColor& p_color, OXTPatternRef p_pattern);
 
 	virtual void assignbackdrop(enum Window_mode p_mode, Window p_window);
 	virtual void hidebackdrop(bool p_hide);
@@ -303,35 +303,35 @@ public:
 	virtual void bringprogramtofront(void);
 
 	virtual void seticon(uint4 p_icon);
-	virtual void seticonmenu(MCStringRef p_menu);
-	virtual void configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef tooltip);
+	virtual void seticonmenu(OXTStringRef p_menu);
+	virtual void configurestatusicon(uint32_t icon_id, OXTStringRef menu, OXTStringRef tooltip);
 
 	virtual void enactraisewindows(void);
 	
-	virtual MCPrinter *createprinter(void);
-	virtual bool listprinters(MCStringRef& r_printers);
+	virtual OXTPrinter *createprinter(void);
+	virtual bool listprinters(OXTStringRef& r_printers);
 
 	//
 
     // TD-2013-07-01: [[ DynamicFonts ]]
-    virtual bool loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
-    virtual bool unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+    virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
+    virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
 
 	//
 
 	// SN-2014-07-11: [[ Bug 12769 ]] Update the signature - the non-implemented UIDC dodragdrop was called otherwise
-	virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset);
+	virtual OXTDragAction dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint* p_image_offset);
 
 	//
 
-	virtual MCScriptEnvironment *createscriptenvironment(MCStringRef p_language);
+	virtual OXTScriptEnvironment *createscriptenvironment(OXTStringRef p_language);
 
 	//
 
 	Boolean isgrabbed();
 	void setgrabbed(Boolean newgrab);
 
-	void appendevent(MCEventnode *tptr);
+	void appendevent(OXTEventnode *tptr);
 	// Lets a message wait for its turn, with the modifier keys and the time as they are
 	void queueevent(const MSG& p_message);
 	void setmods();
@@ -351,7 +351,7 @@ public:
 	// which Windows hands out first
 	void handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset);
 
-	MCWindowsEventState& getevent(void) { return m_event; }
+	OXTWindowsEventState& getevent(void) { return m_event; }
 
 	// What the window procedure does for a message. Those that give false leave it to
 	// Windows to do what it does itself with such a message.
@@ -413,54 +413,54 @@ private:
 	void finalisebackdrop(void);
 };
 
-inline Boolean MCScreenDC::isgrabbed()
+inline Boolean OXTScreenDC::isgrabbed()
 {
 	return grabbed;
 }
 
-inline void MCScreenDC::setgrabbed(Boolean newgrab)
+inline void OXTScreenDC::setgrabbed(Boolean newgrab)
 {
 	grabbed = newgrab;
 }
 
-inline HWND MCScreenDC::getinvisiblewindow(void)
+inline HWND OXTScreenDC::getinvisiblewindow(void)
 {
 	return invisiblehwnd;
 }
 
-inline Boolean MCScreenDC::getgrabbed(void)
+inline Boolean OXTScreenDC::getgrabbed(void)
 {
 	return grabbed;
 }
 
-inline void MCScreenDC::setmousetimer(UINT t)
+inline void OXTScreenDC::setmousetimer(UINT t)
 {
 	mousetimer = t;
 }
 
-inline UINT MCScreenDC::getmousetimer(void)
+inline UINT OXTScreenDC::getmousetimer(void)
 {
 	return mousetimer;
 }
 
-inline HDC MCScreenDC::getsrchdc(void) const
+inline HDC OXTScreenDC::getsrchdc(void) const
 {
 	return f_src_dc;
 }
 
-inline HDC MCScreenDC::getdsthdc(void) const
+inline HDC OXTScreenDC::getdsthdc(void) const
 {
 	return f_dst_dc;
 }
 
 // OXT-Beyond: the memory DCs, compatible with the screen, that the engine
-// measures and draws with outside a window, MCScreenDC's source and
+// measures and draws with outside a window, OXTScreenDC's source and
 // destination DCs. In no-UI mode (-ui), and always in the server engine,
-// MCscreen is a plain MCUIDC, not an MCScreenDC, and has no DCs (casting
+// OXTscreen is a plain OXTUIDC, not an OXTScreenDC, and has no DCs (casting
 // it to call getsrchdc or getdsthdc read past its end): these then return
 // DCs made the same way, once. (Defined in w32flst.cpp.)
-HDC MCWin32GetScreenSourceDC(void);
-HDC MCWin32GetScreenDestinationDC(void);
+HDC OXTWin32GetScreenSourceDC(void);
+HDC OXTWin32GetScreenDestinationDC(void);
 
 // A bitmap of 32 bits a pixel, its first row at the top, whose bits the engine can read and
 // write too (w32misc.cpp)
@@ -468,6 +468,6 @@ bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bi
 
 // What the backdrop covers: the main screen but for the taskbar, or with it when a script has
 // hidden the taskbar before (w32-backdrop.cpp)
-MCRectangle MCWindowsGetRectOfBackdrop(const MCDisplay& p_main, bool p_over_taskbar);
+OXTRectangle OXTWindowsGetRectOfBackdrop(const OXTDisplay& p_main, bool p_over_taskbar);
 
 #endif

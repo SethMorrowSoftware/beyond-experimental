@@ -63,21 +63,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // distributions no longer package mplayer, and the player then played
 // nothing). When GStreamer cannot open the movie either, mplayer is still
 // tried, so a machine with neither ends the movie at once, as before.
-enum MCPlayerBackendChoice
+enum OXTPlayerBackendChoice
 {
-	kMCPlayerBackendAuto,
-	kMCPlayerBackendMPlayer,
-	kMCPlayerBackendGStreamer,
+	kOXTPlayerBackendAuto,
+	kOXTPlayerBackendMPlayer,
+	kOXTPlayerBackendGStreamer,
 };
 
-static MCPlayerBackendChoice MCPlayerGetBackendChoice(void)
+static OXTPlayerBackendChoice OXTPlayerGetBackendChoice(void)
 {
 	const char *t_choice = getenv("OXT_PLAYER_BACKEND");
 	if (t_choice != NULL && strcasecmp(t_choice, "gstreamer") == 0)
-		return kMCPlayerBackendGStreamer;
+		return kOXTPlayerBackendGStreamer;
 	if (t_choice != NULL && strcasecmp(t_choice, "mplayer") == 0)
-		return kMCPlayerBackendMPlayer;
-	return kMCPlayerBackendAuto;
+		return kOXTPlayerBackendMPlayer;
+	return kOXTPlayerBackendAuto;
 }
 
 
@@ -270,7 +270,7 @@ bool MPlayer::launch_player(void)
 // mplayer would draw it (lnxgstplayer.h)
 bool MPlayer::launch_gstreamer(void)
 {
-	if (!MCGstPlayer::IsAvailable())
+	if (!OXTGstPlayer::IsAvailable())
 		return false;
 
 	// GStreamer draws through a connection of its own to the X server: the
@@ -279,7 +279,7 @@ bool MPlayer::launch_gstreamer(void)
 
 	x11::Window t_xid = x11::gdk_x11_drawable_get_xid(m_window);
 	// (through plain X11, not XVideo, as for mplayer above)
-	m_gst = MCGstPlayer::Create(m_filename, (unsigned long)t_xid, false);
+	m_gst = OXTGstPlayer::Create(m_filename, (unsigned long)t_xid, false);
 	return m_gst != NULL;
 }
 
@@ -288,16 +288,16 @@ bool MPlayer::launch_gstreamer(void)
 
 // OXT-Beyond: [[ HiDPI ]] A rect in the stack's coords in its window's pixels:
 // scaled by the window's backing scale, which is 1 unless the desktop scales.
-static MCRectangle MCPlayerRectInWindow(MCStack *p_stack, const MCRectangle &p_rect)
+static OXTRectangle OXTPlayerRectInWindow(OXTStack *p_stack, const OXTRectangle &p_rect)
 {
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = p_stack != nil ? p_stack->view_getbackingscale() : 1.0;
 	if (t_scale == 1.0)
 		return p_rect;
-	return MCRectangleGetScaledFloorRect(p_rect, t_scale);
+	return OXTRectangleGetScaledFloorRect(p_rect, t_scale);
 }
 
-bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect )
+bool MPlayer::init(const char * p_filename, OXTStack *p_stack, OXTRectangle p_rect )
 {
 	
 	// Are we already running a movie? If we are, then stop.
@@ -314,8 +314,8 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
 		return false ;
 	
     // OXT-Beyond: [[ HiDPI ]] The player's rect in its window's pixels
-    MCRectangle t_rect;
-    t_rect = MCPlayerRectInWindow(p_stack, p_rect);
+    OXTRectangle t_rect;
+    t_rect = OXTPlayerRectInWindow(p_stack, p_rect);
     
     GdkWindowAttr t_wa;
     t_wa.x = t_rect.x;
@@ -328,7 +328,7 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
     // stack's window has one that has transparency, for which GStreamer has no
     // pictures: the X server refused them all, and what was behind the stack
     // showed through the player. (mplayer puts a window of its own in here.)
-    t_wa.visual = MCLinuxGetScreenVisual(MCLinuxGetDisplay());
+    t_wa.visual = OXTLinuxGetScreenVisual(OXTLinuxGetDisplay());
     t_wa.window_type = GDK_WINDOW_CHILD;
     
     w = gdk_window_new(stack_window, &t_wa, GDK_WA_X|GDK_WA_Y|GDK_WA_VISUAL);
@@ -356,15 +356,15 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
 	m_player_rect = p_rect ;
 	m_stack = p_stack ;
 
-	// OXT-Beyond: GStreamer, or mplayer (MCPlayerGetBackendChoice)
-	MCPlayerBackendChoice t_choice;
-	t_choice = MCPlayerGetBackendChoice();
+	// OXT-Beyond: GStreamer, or mplayer (OXTPlayerGetBackendChoice)
+	OXTPlayerBackendChoice t_choice;
+	t_choice = OXTPlayerGetBackendChoice();
 	bool t_launched;
 	t_launched = false;
-	if (t_choice == kMCPlayerBackendGStreamer ||
-		(t_choice == kMCPlayerBackendAuto && access(C_PLAYER_CMD, X_OK) != 0))
+	if (t_choice == kOXTPlayerBackendGStreamer ||
+		(t_choice == kOXTPlayerBackendAuto && access(C_PLAYER_CMD, X_OK) != 0))
 		t_launched = launch_gstreamer();
-	if (!t_launched && t_choice != kMCPlayerBackendGStreamer)
+	if (!t_launched && t_choice != kOXTPlayerBackendGStreamer)
 		t_launched = launch_player();
 
 	if ( !t_launched )
@@ -402,13 +402,13 @@ bool MPlayer::restart(void)
 
 
 
-void MPlayer::resize( MCRectangle p_rect)
+void MPlayer::resize( OXTRectangle p_rect)
 {
 	if ( m_window == DNULL)
 		return ;
 	
-    MCRectangle t_rect;
-    t_rect = MCPlayerRectInWindow(m_stack, p_rect);
+    OXTRectangle t_rect;
+    t_rect = OXTPlayerRectInWindow(m_stack, p_rect);
     gdk_window_move_resize(m_window, t_rect.x, t_rect.y, t_rect.width, t_rect.height);
 	m_player_rect = p_rect ;
 
@@ -422,7 +422,7 @@ void MPlayer::resize( MCRectangle p_rect)
 
 
 
-void MPlayer::write_command (MCStringRef p_cmd )
+void MPlayer::write_command (OXTStringRef p_cmd )
 {
 	// OXT-Beyond: only to an mplayer (not when GStreamer plays the movie)
 	if ( m_window == DNULL || m_pfd_write[WRITE] == -1 )
@@ -431,7 +431,7 @@ void MPlayer::write_command (MCStringRef p_cmd )
 	// mplayer -slave reads one command per line: without the newline it
 	// runs none of them (the media played to its end whatever the script
 	// did, and every property read waited for an answer that never came)
-	MCAutoStringRefAsCString t_cstring;
+	OXTAutoStringRefAsCString t_cstring;
 	if (t_cstring.Lock(p_cmd))
 	{
 		write(m_pfd_write[WRITE], *t_cstring, t_cstring.Size());
@@ -439,15 +439,15 @@ void MPlayer::write_command (MCStringRef p_cmd )
 	}
 }
 
-bool MPlayer::read_command(MCStringRef p_ans, MCStringRef& r_ret)
+bool MPlayer::read_command(OXTStringRef p_ans, OXTStringRef& r_ret)
 {
 	const char *cmd_failed = "Failed to get value of property" ;
 	
 	if (m_window == DNULL)
 		return false;
 	
-	MCAutoStringRef t_read;
-	if (!MCStringCreateMutable(0, &t_read))
+	OXTAutoStringRef t_read;
+	if (!OXTStringCreateMutable(0, &t_read))
 		return false;	
 
 	// mplayer answers a property it does not have with ANS_ERROR=...; if it
@@ -469,7 +469,7 @@ bool MPlayer::read_command(MCStringRef p_ans, MCStringRef& r_ret)
 		t_poll.events = POLLIN;
 		t_poll.revents = 0;
 		const int64_t t_left = std::chrono::duration_cast<std::chrono::milliseconds>(t_until - Clock::now()).count();
-		const int t_ready = poll(&t_poll, 1, int(MCMax(t_left, int64_t(0))));
+		const int t_ready = poll(&t_poll, 1, int(OXTMax(t_left, int64_t(0))));
 		if (t_ready == -1 && errno == EINTR && t_left > 0)
 			continue;
 		if (t_ready <= 0)
@@ -485,23 +485,23 @@ bool MPlayer::read_command(MCStringRef p_ans, MCStringRef& r_ret)
 		// Read a line into the string
 		if (t_char != '\n')
 		{
-			if (!MCStringAppendChar(*t_read, t_char))
+			if (!OXTStringAppendChar(*t_read, t_char))
 				return false;
 			continue;
 		}
 
 
-		if (MCStringIsEqualToCString(*t_read, cmd_failed, kMCStringOptionCompareCaseless) ||
-			MCStringBeginsWithCString(*t_read, (const char_t *)cmd_error, kMCStringOptionCompareCaseless))
+		if (OXTStringIsEqualToCString(*t_read, cmd_failed, kOXTStringOptionCompareCaseless) ||
+			OXTStringBeginsWithCString(*t_read, (const char_t *)cmd_error, kOXTStringOptionCompareCaseless))
 			return false;
 
-		if (MCStringBeginsWith(*t_read, p_ans, kMCStringOptionCompareCaseless))
+		if (OXTStringBeginsWith(*t_read, p_ans, kOXTStringOptionCompareCaseless))
 		{
-			MCRange t_range = MCRangeMake(MCStringGetLength(p_ans), UINDEX_MAX);
-			return MCStringCopySubstring(*t_read, t_range, r_ret); 
+			OXTRange t_range = OXTRangeMake(OXTStringGetLength(p_ans), UINDEX_MAX);
+			return OXTStringCopySubstring(*t_read, t_range, r_ret); 
 		}
 
-		if (!MCStringRemove(*t_read, MCRangeMake(0, MCStringGetLength(*t_read))))
+		if (!OXTStringRemove(*t_read, OXTRangeMake(0, OXTStringGetLength(*t_read))))
 			return false;
 	}
 
@@ -525,7 +525,7 @@ void MPlayer::play ( bool p_play )
 					m_gst -> Pause();
 			}
 			else
-				write_command(MCSTR("pause"));
+				write_command(OXTSTR("pause"));
 			m_playing = !m_playing ;
 		}
 	}
@@ -565,8 +565,8 @@ void MPlayer::seek ( int4 p_amount )
 		m_gst -> Skip(p_amount);
 		return;
 	}
-	MCAutoStringRef t_seek_cmd;
-	if (MCStringFormat(&t_seek_cmd, "pausing_keep seek %d 0", p_amount))
+	OXTAutoStringRef t_seek_cmd;
+	if (OXTStringFormat(&t_seek_cmd, "pausing_keep seek %d 0", p_amount))
 		write_command (*t_seek_cmd);
 }
 
@@ -577,19 +577,19 @@ void MPlayer::seek(void)
 		m_gst -> StepFrame();
 		return;
 	}
-	write_command(MCSTR("frame_step"));
+	write_command(OXTSTR("frame_step"));
 }
 
 void MPlayer::osd (uint4 p_level = 0)
 {
-	MCAutoStringRef t_pause_cmd;
-	if (MCStringFormat(&t_pause_cmd, "pausing_keep_force osd %d", p_level))
+	OXTAutoStringRef t_pause_cmd;
+	if (OXTStringFormat(&t_pause_cmd, "pausing_keep_force osd %d", p_level))
 		write_command (*t_pause_cmd);
 }
 
 void MPlayer::osd(void)
 {
-	write_command(MCSTR("pausing_keep_force osd"));
+	write_command(OXTSTR("pausing_keep_force osd"));
 }
 
 void MPlayer::quit(void)
@@ -609,7 +609,7 @@ void MPlayer::quit(void)
 	if ( m_cpid > -1 && m_window != DNULL ) 
 	{
 		int t_status ;
-		write_command(MCSTR("quit"));
+		write_command(OXTSTR("quit"));
 		// Wait for the child to quit.
 		waitpid(m_cpid, &t_status, 0) ;
 		shutdown();
@@ -624,34 +624,34 @@ void MPlayer::quit(void)
 	}
 }  
 
-void MPlayer::set_property(const char * p_prop, MCPlayerPropertyType p_type, void *p_value) 
+void MPlayer::set_property(const char * p_prop, OXTPlayerPropertyType p_type, void *p_value) 
 {
-	MCAutoStringRef t_set_cmd;
+	OXTAutoStringRef t_set_cmd;
 	bool t_success = false;
 	switch (p_type)
 	{
-		case kMCPlayerPropertyTypeUInt:
+		case kOXTPlayerPropertyTypeUInt:
 		{
 			uint4 t_value;
 			t_value = *(uint4 *)p_value;
-			t_success = MCStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %d", p_prop, t_value);
+			t_success = OXTStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %d", p_prop, t_value);
 		}			
 			break;
-		case kMCPlayerPropertyTypeDouble:
+		case kOXTPlayerPropertyTypeDouble:
 		{
 			double t_value;
 			t_value = *(double *)p_value;
-			t_success = MCStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %f", p_prop, t_value);
+			t_success = OXTStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %f", p_prop, t_value);
 		}
 			break;
-		case kMCPlayerPropertyTypeBool:
+		case kOXTPlayerPropertyTypeBool:
 		{
 			const char *t_value;
 			if (*(bool *)p_value)
 				t_value = "0";
 			else
 				t_value = "-1";
-			t_success = MCStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %s", p_prop, t_value);
+			t_success = OXTStringFormat(&t_set_cmd, "pausing_keep_force set_property %s %s", p_prop, t_value);
 		}
 			break;
 		default:
@@ -663,44 +663,44 @@ void MPlayer::set_property(const char * p_prop, MCPlayerPropertyType p_type, voi
 }
 
 
-bool MPlayer::get_property(const char* p_prop, MCPlayerPropertyType p_type, void *r_value) 
+bool MPlayer::get_property(const char* p_prop, OXTPlayerPropertyType p_type, void *r_value) 
 {
 	if ( m_window == DNULL || m_pfd_read[READ] == -1 ) 
 		return false;
 
-	MCAutoStringRef t_get_cmd;
-	if (!MCStringFormat(&t_get_cmd, "pausing_keep_force get_property %s", p_prop))
+	OXTAutoStringRef t_get_cmd;
+	if (!OXTStringFormat(&t_get_cmd, "pausing_keep_force get_property %s", p_prop))
 		return false;
 	
 	write_command (*t_get_cmd);
 		
-	MCAutoStringRef t_response;
-	if (!MCStringFormat(&t_response, "ANS_%s=", p_prop))
+	OXTAutoStringRef t_response;
+	if (!OXTStringFormat(&t_response, "ANS_%s=", p_prop))
 		return false;
 
-	MCAutoStringRef t_string_value;
+	OXTAutoStringRef t_string_value;
 	if (!read_command(*t_response, &t_string_value))
 		return false;
 
 	switch (p_type)
 	{
-		case kMCPlayerPropertyTypeUInt:
+		case kOXTPlayerPropertyTypeUInt:
 		{
 			uint4 t_value;
-			if (!MCU_strtol(*t_string_value, (int4&)t_value))
+			if (!OXTU_strtol(*t_string_value, (int4&)t_value))
 				return false;
 			*(uint4 *)r_value = t_value;
 			return true;
 		}		
-		case kMCPlayerPropertyTypeDouble:
+		case kOXTPlayerPropertyTypeDouble:
 		{
 			double t_value;
-			if (!MCU_stor8(*t_string_value, t_value, false))
+			if (!OXTU_stor8(*t_string_value, t_value, false))
 				return false;
 			*(double *)r_value = t_value;
 			return true;
 		}
-		case kMCPlayerPropertyTypeBool:
+		case kOXTPlayerPropertyTypeBool:
 		default:
 			break;
 	}
@@ -720,7 +720,7 @@ uint4 MPlayer::getduration(void)
 	if (m_duration == UINT32_MAX)
 	{
 		double t_length;
-		if (get_property("length", kMCPlayerPropertyTypeDouble, &t_length) && t_length > 0)
+		if (get_property("length", kOXTPlayerPropertyTypeDouble, &t_length) && t_length > 0)
 			m_duration = (uint4)(t_length * kMPlayerTimeScale + 0.5);
 		else
 			return 0;
@@ -734,7 +734,7 @@ uint4 MPlayer::getcurrenttime(void)
 	if (m_gst != NULL)
 		return m_gst -> GetCurrentTime();
 	double t_time;
-	if (!get_property("time_pos", kMCPlayerPropertyTypeDouble, &t_time) || t_time < 0)
+	if (!get_property("time_pos", kOXTPlayerPropertyTypeDouble, &t_time) || t_time < 0)
 		return 0;
 
 	return (uint4)(t_time * kMPlayerTimeScale + 0.5);
@@ -748,8 +748,8 @@ void MPlayer::setcurrenttime(uint4 p_time)
 		m_gst -> SetCurrentTime(p_time);
 		return;
 	}
-	MCAutoStringRef t_seek_cmd;
-	if (MCStringFormat(&t_seek_cmd, "pausing_keep seek %.3f 2", (double)p_time / kMPlayerTimeScale))
+	OXTAutoStringRef t_seek_cmd;
+	if (OXTStringFormat(&t_seek_cmd, "pausing_keep seek %.3f 2", (double)p_time / kMPlayerTimeScale))
 		write_command(*t_seek_cmd);
 }
 
@@ -770,14 +770,14 @@ bool MPlayer::getvideosize(uint4& r_width, uint4& r_height)
 	}
 
 	uint4 t_width, t_height;
-	if (!get_property("width", kMCPlayerPropertyTypeUInt, &t_width) ||
-		!get_property("height", kMCPlayerPropertyTypeUInt, &t_height) ||
+	if (!get_property("width", kOXTPlayerPropertyTypeUInt, &t_width) ||
+		!get_property("height", kOXTPlayerPropertyTypeUInt, &t_height) ||
 		t_width == 0 || t_height == 0 || t_width > INT16_MAX || t_height > INT16_MAX)
 		return false;
 
 	double t_aspect;
-	if (get_property("aspect", kMCPlayerPropertyTypeDouble, &t_aspect) && t_aspect > 0)
-		t_width = MCMax((uint4)(t_height * t_aspect + 0.5), 1U);
+	if (get_property("aspect", kOXTPlayerPropertyTypeDouble, &t_aspect) && t_aspect > 0)
+		t_width = OXTMax((uint4)(t_height * t_aspect + 0.5), 1U);
 	r_width = m_video_width = t_width;
 	r_height = m_video_height = t_height;
 	return true;
@@ -797,7 +797,7 @@ void MPlayer::setspeed(double p_speed)
 		m_gst -> SetRate(p_speed);
 		return;
 	}
-	set_property("speed", kMCPlayerPropertyTypeDouble, &p_speed);
+	set_property("speed", kOXTPlayerPropertyTypeDouble, &p_speed);
 }
 
 void MPlayer::setlooping(bool p_loop)
@@ -807,7 +807,7 @@ void MPlayer::setlooping(bool p_loop)
 		m_gst -> SetLooping(p_loop);
 		return;
 	}
-	set_property("loop", kMCPlayerPropertyTypeBool, &p_loop);
+	set_property("loop", kOXTPlayerPropertyTypeBool, &p_loop);
 }	
 
 void MPlayer::setloudness(uint4 p_volume)
@@ -815,7 +815,7 @@ void MPlayer::setloudness(uint4 p_volume)
 	if (m_gst != NULL)
 		m_gst -> SetLoudness(p_volume);
 	else
-		set_property("volume", kMCPlayerPropertyTypeUInt, &p_volume);
+		set_property("volume", kOXTPlayerPropertyTypeUInt, &p_volume);
 	m_loudness = p_volume;
 }
 
@@ -827,7 +827,7 @@ uint4 MPlayer::getloudness(void)
 	{
 		// mplayer answers the volume as a real number (ANS_volume=100.000000)
 		double t_volume;
-		if (get_property("volume", kMCPlayerPropertyTypeDouble, &t_volume) && t_volume >= 0)
+		if (get_property("volume", kOXTPlayerPropertyTypeDouble, &t_volume) && t_volume >= 0)
 			m_loudness = (uint4)(t_volume + 0.5);
 		else
 			return 100;

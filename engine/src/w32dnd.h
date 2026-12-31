@@ -30,8 +30,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The engine's name for what a drag did (DROPEFFECT_...), and what the system is
 // told for an action of the engine's. It must be one that the source of the drag
 // allows: "move" and "link" are "copy" where they are not allowed.
-MCDragAction MCWin32DragActionFromEffect(DWORD p_effect);
-DWORD MCWin32DragEffectFromAction(MCDragAction p_action, DWORD p_allowed_effects);
+OXTDragAction OXTWin32DragActionFromEffect(DWORD p_effect);
+DWORD OXTWin32DragEffectFromAction(OXTDragAction p_action, DWORD p_allowed_effects);
 
 ///////////////////////////////////////////////////////////////////////////////
 //
@@ -46,7 +46,7 @@ DWORD MCWin32DragEffectFromAction(MCDragAction p_action, DWORD p_allowed_effects
 //    the OLE IDropSource interface.
 //
 //    It is only intended to be used by the implementation of
-//    MCScreenDC::dodragdrop.
+//    OXTScreenDC::dodragdrop.
 //
 //    Note that the initial reference count after construction is zero. An
 //    AddRef call must be made before passing a reference on.
@@ -94,7 +94,7 @@ private:
 //
 //    An instance of the object is created for each stack when running on
 //    Windows and each instance references the stack pointer. This is used
-//    to perform the appropriate callbacks to MCDispatch::wmdrag* when
+//    to perform the appropriate callbacks to OXTDispatch::wmdrag* when
 //    the application is running as a drop-target.
 //
 //    In addition, the implementation automatically creates and uses the
@@ -118,7 +118,7 @@ public:
 	CDropTarget();
 	~CDropTarget();
 	
-	void setstack(MCStack *whichstack);
+	void setstack(OXTStack *whichstack);
 
 	/* IUnknown methods */
 	STDMETHOD(QueryInterface)(REFIID riid, void FAR* FAR* ppvObj);
@@ -135,11 +135,11 @@ private:
 	// The window of the stack, NULL if it has none (any more)
 	Window getwindow(void) const;
 
-	MCDragAction dragmove(DWORD p_key_state, POINTL p_point);
+	OXTDragAction dragmove(DWORD p_key_state, POINTL p_point);
 	void dragleave(void);
 
 	ULONG m_refs;
-	MCStack *dropstack;
+	OXTStack *dropstack;
 
 	static IDropTargetHelper *m_helper;
 	static uint4 m_helper_references;

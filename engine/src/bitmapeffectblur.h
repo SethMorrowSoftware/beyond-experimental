@@ -14,33 +14,37 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_BITMAP_EFFECT_BLUR__
-#define __MC_BITMAP_EFFECT_BLUR__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-typedef struct MCBitmapEffectBlur *MCBitmapEffectBlurRef;
+#ifndef __OXT_BITMAP_EFFECT_BLUR__
+#define __OXT_BITMAP_EFFECT_BLUR__
 
-enum MCBitmapEffectFilter
+typedef struct OXTBitmapEffectBlur *OXTBitmapEffectBlurRef;
+
+enum OXTBitmapEffectFilter
 {
 	// The faster (separated) 2*s*w*h algorithm.
-	kMCBitmapEffectFilterFastGaussian,
+	kOXTBitmapEffectFilterFastGaussian,
 
 	// One pass box blur filter
-	kMCBitmapEffectFilterOnePassBox,
+	kOXTBitmapEffectFilterOnePassBox,
 
 	// Two pass box blur filter
-	kMCBitmapEffectFilterTwoPassBox,
+	kOXTBitmapEffectFilterTwoPassBox,
 
 	// Three pass box blur filter
-	kMCBitmapEffectFilterThreePassBox
+	kOXTBitmapEffectFilterThreePassBox
 };
 
 // This structure defines the parameters that affect the blur operation. At
 // present it is only the radius and quality, but will include spread/range eventually.
-struct MCBitmapEffectBlurParameters
+struct OXTBitmapEffectBlurParameters
 {
 	int32_t radius;
 	uint8_t spread;
-	MCBitmapEffectFilter filter;
+	OXTBitmapEffectFilter filter;
 };
 
 // Start a blur effect using the given parameters, returning an opaque state
@@ -55,17 +59,17 @@ struct MCBitmapEffectBlurParameters
 //
 // MP-2013-02-05: [[ x64 ]] Change strides to be signed to avoid problems with
 //   ptr arithmetic and promotions in 64-bit.
-bool MCBitmapEffectBlurBegin(const MCBitmapEffectBlurParameters& params, const MCRectangle& input_rect, const MCRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride, MCBitmapEffectBlurRef& r_blur);
+bool OXTBitmapEffectBlurBegin(const OXTBitmapEffectBlurParameters& params, const OXTRectangle& input_rect, const OXTRectangle& output_rect, uint32_t *src_pixels, int32_t src_stride, OXTBitmapEffectBlurRef& r_blur);
 
 // Continue a blur effect by generating the next output scanline.
 //
 // The mask argument points to a buffer of mask values big enough for a single
 // output scanline. (i.e. output_rect . width in size).
 //
-void MCBitmapEffectBlurContinue(MCBitmapEffectBlurRef blur, uint8_t *mask);
+void OXTBitmapEffectBlurContinue(OXTBitmapEffectBlurRef blur, uint8_t *mask);
 
 // End the blur effect, and clean up any temporary resources.
 //
-void MCBitmapEffectBlurEnd(MCBitmapEffectBlurRef blur);
+void OXTBitmapEffectBlurEnd(OXTBitmapEffectBlurRef blur);
 
 #endif

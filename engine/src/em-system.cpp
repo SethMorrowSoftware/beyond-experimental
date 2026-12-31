@@ -61,49 +61,49 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Functions implemented in em-system.js
  * ---------------------------------------------------------------- */
 
-extern "C" bool MCEmscriptenSystemInitializeJS(void);
-extern "C" void MCEmscriptenSystemFinalizeJS(void);
-extern "C" int32_t MCEmscriptenSystemLaunchUrl(const unichar_t *p_url, size_t p_url_length);
-extern "C" void MCEmscriptenSystemGetHostName(unichar_t **r_chars, uint32_t *r_length);
+extern "C" bool OXTEmscriptenSystemInitializeJS(void);
+extern "C" void OXTEmscriptenSystemFinalizeJS(void);
+extern "C" int32_t OXTEmscriptenSystemLaunchUrl(const unichar_t *p_url, size_t p_url_length);
+extern "C" void OXTEmscriptenSystemGetHostName(unichar_t **r_chars, uint32_t *r_length);
 
 /* ================================================================
  * System abstraction layer
  * ================================================================ */
 
-/* Directories understood by MCEmscriptenSystem::GetStandardFolder() */
-#define kMCEmscriptenStandardFolderEngine "/boot"
-#define kMCEmscriptenStandardFolderResources "/boot/standalone"
-#define kMCEmscriptenStandardFolderFonts "/boot/fonts"
-#define kMCEmscriptenStandardFolderTemporary "/tmp"
+/* Directories understood by OXTEmscriptenSystem::GetStandardFolder() */
+#define kOXTEmscriptenStandardFolderEngine "/boot"
+#define kOXTEmscriptenStandardFolderResources "/boot/standalone"
+#define kOXTEmscriptenStandardFolderFonts "/boot/fonts"
+#define kOXTEmscriptenStandardFolderTemporary "/tmp"
 /* OXT-Beyond: the home folder was /livecode until 0.2.7-rc.6.2, and
  * /livecode is still a link to it (em-system.js, LiveCodeStorage) */
-#define kMCEmscriptenStandardFolderHome "/openxtalk"
-#define kMCEmscriptenStandardFolderDocuments "/openxtalk/Documents"
-#define kMCEmscriptenStandardFolderDesktop "/openxtalk/Desktop"
-#define kMCEmscriptenStandardFolderPreferences "/openxtalk/Preferences"
-#define kMCEmscriptenStandardFolderSupport "/openxtalk/Support"
+#define kOXTEmscriptenStandardFolderHome "/openxtalk"
+#define kOXTEmscriptenStandardFolderDocuments "/openxtalk/Documents"
+#define kOXTEmscriptenStandardFolderDesktop "/openxtalk/Desktop"
+#define kOXTEmscriptenStandardFolderPreferences "/openxtalk/Preferences"
+#define kOXTEmscriptenStandardFolderSupport "/openxtalk/Support"
 
 /* ----------------------------------------------------------------
  * Utility functions
  * ---------------------------------------------------------------- */
 
 /* Return a new Emscripten system interface instance */
-MCSystemInterface *
-MCDesktopCreateEmscriptenSystem(void)
+OXTSystemInterface *
+OXTDesktopCreateEmscriptenSystem(void)
 {
-	return new MCEmscriptenSystem;
+	return new OXTEmscriptenSystem;
 }
 
 /* Helper for resolving a path and converting to a system string in
  * one go, since this is needed very often. */
-class MCEmscriptenAutoStringRefAsSysPath
-	: public MCAutoStringRefAsSysString
+class OXTEmscriptenAutoStringRefAsSysPath
+	: public OXTAutoStringRefAsSysString
 {
 public:
-	bool LockPath(MCStringRef p_path)
+	bool LockPath(OXTStringRef p_path)
 	{
-		MCAutoStringRef t_resolved;
-		if (!MCS_resolvepath(p_path, &t_resolved)) {
+		OXTAutoStringRef t_resolved;
+		if (!OXTS_resolvepath(p_path, &t_resolved)) {
 			return false;
 		}
 
@@ -113,9 +113,9 @@ public:
 
 /* Helper for stat()-ing a file */
 static inline bool
-MCEmscriptenStatPath(MCStringRef p_path, struct stat & x_stat_buf)
+OXTEmscriptenStatPath(OXTStringRef p_path, struct stat & x_stat_buf)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
@@ -128,19 +128,19 @@ MCEmscriptenStatPath(MCStringRef p_path, struct stat & x_stat_buf)
  * Start up and tear down
  * ---------------------------------------------------------------- */
 
-MCEmscriptenSystem::MCEmscriptenSystem()
+OXTEmscriptenSystem::OXTEmscriptenSystem()
 {
 }
 
-MCEmscriptenSystem::~MCEmscriptenSystem()
+OXTEmscriptenSystem::~OXTEmscriptenSystem()
 {
 }
 
 bool
-MCEmscriptenSystem::Initialize()
+OXTEmscriptenSystem::Initialize()
 {
-	IO_stdout = OpenFd(1, kMCOpenFileModeWrite);
-	IO_stderr = OpenFd(2, kMCOpenFileModeWrite);
+	IO_stdout = OpenFd(1, kOXTOpenFileModeWrite);
+	IO_stderr = OpenFd(2, kOXTOpenFileModeWrite);
 
 	/* The folders that scripts keep files in: the user's (as on Linux,
 	 * with the preferences and support folders of the Mac and Windows),
@@ -149,13 +149,13 @@ MCEmscriptenSystem::Initialize()
 	 * long as the page is open. */
 	static const char * const kFolders[] =
 	{
-		kMCEmscriptenStandardFolderHome,
-		kMCEmscriptenStandardFolderDocuments,
-		kMCEmscriptenStandardFolderDesktop,
-		kMCEmscriptenStandardFolderPreferences,
-		kMCEmscriptenStandardFolderSupport,
-		kMCEmscriptenUploadsFolder,
-		kMCEmscriptenDownloadsFolder,
+		kOXTEmscriptenStandardFolderHome,
+		kOXTEmscriptenStandardFolderDocuments,
+		kOXTEmscriptenStandardFolderDesktop,
+		kOXTEmscriptenStandardFolderPreferences,
+		kOXTEmscriptenStandardFolderSupport,
+		kOXTEmscriptenUploadsFolder,
+		kOXTEmscriptenDownloadsFolder,
 	};
 	for (size_t i = 0; i < sizeof(kFolders) / sizeof(kFolders[0]); ++i)
 	{
@@ -163,14 +163,14 @@ MCEmscriptenSystem::Initialize()
 		mkdir(kFolders[i], 0777);
 	}
 
-	MCEmscriptenSystemInitializeJS();
+	OXTEmscriptenSystemInitializeJS();
 	return true;
 }
 
 void
-MCEmscriptenSystem::Finalize()
+OXTEmscriptenSystem::Finalize()
 {
-	MCEmscriptenSystemFinalizeJS();
+	OXTEmscriptenSystemFinalizeJS();
 }
 
 /* ----------------------------------------------------------------
@@ -178,19 +178,19 @@ MCEmscriptenSystem::Finalize()
  * ---------------------------------------------------------------- */
 
 uint32_t
-MCEmscriptenSystem::GetSystemError()
+OXTEmscriptenSystem::GetSystemError()
 {
 	return GetErrno();
 }
 
 int
-MCEmscriptenSystem::GetErrno()
+OXTEmscriptenSystem::GetErrno()
 {
 	return errno;
 }
 
 void
-MCEmscriptenSystem::SetErrno(int p_errno)
+OXTEmscriptenSystem::SetErrno(int p_errno)
 {
 	errno = p_errno;
 }
@@ -200,9 +200,9 @@ MCEmscriptenSystem::SetErrno(int p_errno)
  * ---------------------------------------------------------------- */
 
 void
-MCEmscriptenSystem::Debug(MCStringRef p_string)
+OXTEmscriptenSystem::Debug(OXTStringRef p_string)
 {
-	MCAutoStringRefAsUTF8String t_utf8_string;
+	OXTAutoStringRefAsUTF8String t_utf8_string;
 
 	if (!t_utf8_string.Lock(p_string))
 	{
@@ -217,7 +217,7 @@ MCEmscriptenSystem::Debug(MCStringRef p_string)
  * ---------------------------------------------------------------- */
 
 real64_t
-MCEmscriptenSystem::GetCurrentTime()
+OXTEmscriptenSystem::GetCurrentTime()
 {
 	struct timeval t_time;
 
@@ -231,37 +231,37 @@ MCEmscriptenSystem::GetCurrentTime()
  * ---------------------------------------------------------------- */
 
 bool
-MCEmscriptenSystem::GetVersion(MCStringRef & r_string)
+OXTEmscriptenSystem::GetVersion(OXTStringRef & r_string)
 {
-	return MCStringCopy(kMCEmptyString, r_string);
+	return OXTStringCopy(kOXTEmptyString, r_string);
 }
 
 bool
-MCEmscriptenSystem::GetMachine(MCStringRef & r_string)
+OXTEmscriptenSystem::GetMachine(OXTStringRef & r_string)
 {
-	return MCStringCopy(kMCEmptyString, r_string);
+	return OXTStringCopy(kOXTEmptyString, r_string);
 }
 
 bool
-MCEmscriptenSystem::GetAddress(MCStringRef & r_address)
+OXTEmscriptenSystem::GetAddress(OXTStringRef & r_address)
 {
 	/* As on Linux: the machine's name (the page's host), a colon and
 	 * the engine's path */
 	unichar_t *t_chars = nil;
 	uint32_t t_length = 0;
-	MCEmscriptenSystemGetHostName(&t_chars, &t_length);
+	OXTEmscriptenSystemGetHostName(&t_chars, &t_length);
 
-	MCAutoStringRef t_host;
-	if (!MCStringCreateWithCharsAndRelease(t_chars, t_length, &t_host))
+	OXTAutoStringRef t_host;
+	if (!OXTStringCreateWithCharsAndRelease(t_chars, t_length, &t_host))
 	{
 		return false;
 	}
 
-	return MCStringFormat(r_address, "%@:%@", *t_host, MCStartupGetEnginePath());
+	return OXTStringFormat(r_address, "%@:%@", *t_host, OXTStartupGetEnginePath());
 }
 
-MCServiceInterface *
-MCEmscriptenSystem::QueryService(MCServiceType type)
+OXTServiceInterface *
+OXTEmscriptenSystem::QueryService(OXTServiceType type)
 {
 	/* No Emscripten-specific services */
 	return NULL;
@@ -272,7 +272,7 @@ MCEmscriptenSystem::QueryService(MCServiceType type)
  * ---------------------------------------------------------------- */
 
 uint32_t
-MCEmscriptenSystem::GetProcessId()
+OXTEmscriptenSystem::GetProcessId()
 {
 	/* Emscripten usually returns 42.  The PID is a fairly meaningless
 	 * value. */
@@ -284,7 +284,7 @@ MCEmscriptenSystem::GetProcessId()
  * ---------------------------------------------------------------- */
 
 void
-MCEmscriptenSystem::Alarm(real64_t p_when)
+OXTEmscriptenSystem::Alarm(real64_t p_when)
 {
 	/* According to Mark Waddingham, this is supposed to be a no-op.
 	 * It's used for <Ctrl+.> processing, which isn't relevant on
@@ -292,9 +292,9 @@ MCEmscriptenSystem::Alarm(real64_t p_when)
 }
 
 void
-MCEmscriptenSystem::Sleep(real64_t p_when)
+OXTEmscriptenSystem::Sleep(real64_t p_when)
 {
-	MCEmscriptenNotImplemented();
+	OXTEmscriptenNotImplemented();
 }
 
 /* ----------------------------------------------------------------
@@ -304,18 +304,18 @@ MCEmscriptenSystem::Sleep(real64_t p_when)
 /* Environment variables are meaningless when running on emscripten */
 
 void
-MCEmscriptenSystem::SetEnv(MCStringRef p_name,
-                           MCStringRef p_value)
+OXTEmscriptenSystem::SetEnv(OXTStringRef p_name,
+                           OXTStringRef p_value)
 {
 	/* No environment variables */
 }
 
 bool
-MCEmscriptenSystem::GetEnv(MCStringRef p_name,
-                           MCStringRef & r_value)
+OXTEmscriptenSystem::GetEnv(OXTStringRef p_name,
+                           OXTStringRef & r_value)
 {
 	/* No environment variables */
-	r_value = MCValueRetain(kMCEmptyString);
+	r_value = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
@@ -327,59 +327,59 @@ MCEmscriptenSystem::GetEnv(MCStringRef p_name,
  * is kept (em-system.js); a file written tells it when it is closed
  * (em-filehandle.cpp). Returns p_changed. */
 static bool
-MCEmscriptenSystemChanged(bool p_changed)
+OXTEmscriptenSystemChanged(bool p_changed)
 {
 	if (p_changed)
 	{
-		MCEmscriptenStorageChanged();
+		OXTEmscriptenStorageChanged();
 	}
 	return p_changed;
 }
 
 Boolean
-MCEmscriptenSystem::CreateFolder(MCStringRef p_path)
+OXTEmscriptenSystem::CreateFolder(OXTStringRef p_path)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
 	}
 
 	errno = 0;
-	return MCEmscriptenSystemChanged(0 == mkdir(*t_path_sys, 0777));
+	return OXTEmscriptenSystemChanged(0 == mkdir(*t_path_sys, 0777));
 }
 
 Boolean
-MCEmscriptenSystem::DeleteFolder(MCStringRef p_path)
+OXTEmscriptenSystem::DeleteFolder(OXTStringRef p_path)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
 	}
 
 	errno = 0;
-	return MCEmscriptenSystemChanged(0 == rmdir(*t_path_sys));
+	return OXTEmscriptenSystemChanged(0 == rmdir(*t_path_sys));
 }
 
 Boolean
-MCEmscriptenSystem::DeleteFile(MCStringRef p_path)
+OXTEmscriptenSystem::DeleteFile(OXTStringRef p_path)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
 	}
 
 	errno = 0;
-	return MCEmscriptenSystemChanged(0 == unlink(*t_path_sys));
+	return OXTEmscriptenSystemChanged(0 == unlink(*t_path_sys));
 }
 
 Boolean
-MCEmscriptenSystem::RenameFileOrFolder(MCStringRef p_old_name,
-                                       MCStringRef p_new_name)
+OXTEmscriptenSystem::RenameFileOrFolder(OXTStringRef p_old_name,
+                                       OXTStringRef p_new_name)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_old, t_path_new;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_old, t_path_new;
 	if (!t_path_old.LockPath(p_old_name))
 	{
 		return false;
@@ -390,28 +390,28 @@ MCEmscriptenSystem::RenameFileOrFolder(MCStringRef p_old_name,
 	}
 
 	errno = 0;
-	return MCEmscriptenSystemChanged(0 == rename(*t_path_old, *t_path_new));
+	return OXTEmscriptenSystemChanged(0 == rename(*t_path_old, *t_path_new));
 }
 
 /* As on Linux: save stack moves the stack file it replaces aside
  * ("<name>~") while it writes the new one, and back if that fails */
 Boolean
-MCEmscriptenSystem::BackupFile(MCStringRef p_old_name,
-                               MCStringRef p_new_name)
+OXTEmscriptenSystem::BackupFile(OXTStringRef p_old_name,
+                               OXTStringRef p_new_name)
 {
 	return RenameFileOrFolder(p_old_name, p_new_name);
 }
 
 Boolean
-MCEmscriptenSystem::UnbackupFile(MCStringRef p_old_name,
-                                 MCStringRef p_new_name)
+OXTEmscriptenSystem::UnbackupFile(OXTStringRef p_old_name,
+                                 OXTStringRef p_new_name)
 {
 	return RenameFileOrFolder(p_old_name, p_new_name);
 }
 
 Boolean
-MCEmscriptenSystem::CreateAlias(MCStringRef p_target,
-                                MCStringRef p_alias)
+OXTEmscriptenSystem::CreateAlias(OXTStringRef p_target,
+                                OXTStringRef p_alias)
 {
 	/* FIXME Implement CreateAlias() using symlink(2) */
 	/* The filesystem containing p_alias does not support the creation
@@ -421,18 +421,18 @@ MCEmscriptenSystem::CreateAlias(MCStringRef p_target,
 }
 
 Boolean
-MCEmscriptenSystem::ResolveAlias(MCStringRef p_target,
-                                 MCStringRef & r_dest)
+OXTEmscriptenSystem::ResolveAlias(OXTStringRef p_target,
+                                 OXTStringRef & r_dest)
 {
 	/* FIXME Implement ResolveAlias() using readlink(2) */
 	/* N.b. returns a standard path (i.e. not a native path) */
-	return MCS_resolvepath(p_target, r_dest);
+	return OXTS_resolvepath(p_target, r_dest);
 }
 
 bool
-MCEmscriptenSystem::GetCurrentFolder(MCStringRef & r_path)
+OXTEmscriptenSystem::GetCurrentFolder(OXTStringRef & r_path)
 {
-	return MCSFileGetCurrentDirectory(r_path);
+	return OXTSFileGetCurrentDirectory(r_path);
 
 	/* FIXME use get_current_dir_name() once it's available in Emscripten's
 	 * libc. */
@@ -440,7 +440,7 @@ MCEmscriptenSystem::GetCurrentFolder(MCStringRef & r_path)
 	/* We have to call getcwd() in a loop, expanding the output buffer
 	 * if necessary.  Starting off with a PATH_MAX-sized buffer means
 	 * that expanding is unlikely. */
-	MCAutoArray<char> t_cwd_sys;
+	OXTAutoArray<char> t_cwd_sys;
 
 	/* Allocate initial buffer */
 	if (!t_cwd_sys.New(PATH_MAX))
@@ -491,13 +491,13 @@ MCEmscriptenSystem::GetCurrentFolder(MCStringRef & r_path)
 	}
 
 	/* Convert to engine string */
-	return MCStringCreateWithSysString(t_cwd_sys.Ptr(), r_path);
+	return OXTStringCreateWithSysString(t_cwd_sys.Ptr(), r_path);
 }
 
 Boolean
-MCEmscriptenSystem::SetCurrentFolder(MCStringRef p_path)
+OXTEmscriptenSystem::SetCurrentFolder(OXTStringRef p_path)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
@@ -508,18 +508,18 @@ MCEmscriptenSystem::SetCurrentFolder(MCStringRef p_path)
 }
 
 bool
-MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
-                                      MCSystemListFolderEntriesCallback p_callback,
+OXTEmscriptenSystem::ListFolderEntries(OXTStringRef p_folder,
+                                      OXTSystemListFolderEntriesCallback p_callback,
                                       void *x_context)
 {
 	/* Cope with legacy usage of ListFolderEntries() without a
 	 * specific target directory path. */
 	if (NULL == p_folder)
 	{
-		return ListFolderEntries(MCSTR("."), p_callback, x_context);
+		return ListFolderEntries(OXTSTR("."), p_callback, x_context);
 	}
 
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_folder))
 	{
 		return false;
@@ -549,7 +549,7 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 	bool t_need_sep = ((*t_path_sys)[t_folder_len - 1] != '/');
 	size_t t_base_len = t_folder_len + (t_need_sep ? 1 : 0);
 
-	MCAutoArray<char> t_entry_path_sys;
+	OXTAutoArray<char> t_entry_path_sys;
 	if (t_success)
 	{
 		/* Overflow check (allowing space for trailing null) */
@@ -563,7 +563,7 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 	if (t_success)
 	{
 		/* Copy in base path */
-		MCMemoryCopy(t_entry_path_sys.Ptr(), *t_path_sys, t_folder_len);
+		OXTMemoryCopy(t_entry_path_sys.Ptr(), *t_path_sys, t_folder_len);
 		/* Ensure trailing separator */
 		t_entry_path_sys[t_folder_len] = '/';
 		/* Ensure nul termination */
@@ -583,7 +583,7 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 		}
 
 		/* Skip the current directory itself */
-		if (MCCStringEqual(t_entry_name, "."))
+		if (OXTCStringEqual(t_entry_name, "."))
 		{
 			continue;
 		}
@@ -607,7 +607,7 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 			}
 		}
 		/* Copy in entry name after base path */
-		MCMemoryCopy(t_entry_path_sys.Ptr() + t_base_len,
+		OXTMemoryCopy(t_entry_path_sys.Ptr() + t_base_len,
 		             t_entry_name, t_entry_name_len);
 		/* Ensure nul termination */
 		t_entry_path_sys[t_base_len + t_entry_name_len] = '\0';
@@ -625,8 +625,8 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 			continue;
 		}
 
-		MCSystemFolderEntry t_engine_entry;
-		if (!MCStringCreateWithSysString(t_entry_name, t_engine_entry.name))
+		OXTSystemFolderEntry t_engine_entry;
+		if (!OXTStringCreateWithSysString(t_entry_name, t_engine_entry.name))
 		{
 			t_success = false;
 			continue;
@@ -643,7 +643,7 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
 		/* Run callback */
 		t_success = p_callback(x_context, &t_engine_entry);
 
-		MCValueRelease (t_engine_entry.name);
+		OXTValueRelease (t_engine_entry.name);
 	}
 
 	/* Clean up the buffer allocated by scandir() */
@@ -667,66 +667,66 @@ MCEmscriptenSystem::ListFolderEntries(MCStringRef p_folder,
  * If an unexpected error occurs, returns false.
  */
 Boolean
-MCEmscriptenSystem::GetStandardFolder(MCNameRef p_type,
-                                      MCStringRef & r_folder)
+OXTEmscriptenSystem::GetStandardFolder(OXTNameRef p_type,
+                                      OXTStringRef & r_folder)
 {
 	const char *t_path_chars;
-	MCAutoStringRef t_path;
+	OXTAutoStringRef t_path;
 
 	/* Decode the requested standard folder name */
-	if (MCNameIsEqualToCaseless(p_type, MCN_engine))
+	if (OXTNameIsEqualToCaseless(p_type, OXTN_engine))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderEngine;
+		t_path_chars = kOXTEmscriptenStandardFolderEngine;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_resources))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_resources))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderResources;
+		t_path_chars = kOXTEmscriptenStandardFolderResources;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_temporary))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_temporary))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderTemporary;
+		t_path_chars = kOXTEmscriptenStandardFolderTemporary;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_fonts))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_fonts))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderFonts;
+		t_path_chars = kOXTEmscriptenStandardFolderFonts;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_home))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_home))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderHome;
+		t_path_chars = kOXTEmscriptenStandardFolderHome;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_documents))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_documents))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderDocuments;
+		t_path_chars = kOXTEmscriptenStandardFolderDocuments;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_desktop))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_desktop))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderDesktop;
+		t_path_chars = kOXTEmscriptenStandardFolderDesktop;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_preferences))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_preferences))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderPreferences;
+		t_path_chars = kOXTEmscriptenStandardFolderPreferences;
 	}
-	else if (MCNameIsEqualToCaseless(p_type, MCN_support))
+	else if (OXTNameIsEqualToCaseless(p_type, OXTN_support))
 	{
-		t_path_chars = kMCEmscriptenStandardFolderSupport;
+		t_path_chars = kOXTEmscriptenStandardFolderSupport;
 	}
-	else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
-	                                  kMCStringOptionCompareCaseless))
+	else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "downloads",
+	                                  kOXTStringOptionCompareCaseless))
 	{
-		t_path_chars = kMCEmscriptenDownloadsFolder;
+		t_path_chars = kOXTEmscriptenDownloadsFolder;
 	}
-	else if (MCStringIsEqualToCString(MCNameGetString(p_type), "uploads",
-	                                  kMCStringOptionCompareCaseless))
+	else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "uploads",
+	                                  kOXTStringOptionCompareCaseless))
 	{
-		t_path_chars = kMCEmscriptenUploadsFolder;
+		t_path_chars = kOXTEmscriptenUploadsFolder;
 	}
 	else
 	{
 		/* We don't know anything about the requested folder */
-		return MCStringCopy(kMCEmptyString, r_folder);
+		return OXTStringCopy(kOXTEmptyString, r_folder);
 	}
 
-	if (!MCStringCreateWithCString(t_path_chars, &t_path))
+	if (!OXTStringCreateWithCString(t_path_chars, &t_path))
 	{
 		return false;
 	}
@@ -734,14 +734,14 @@ MCEmscriptenSystem::GetStandardFolder(MCNameRef p_type,
 	/* Check that the directory actually exists */
 	if (!FolderExists(*t_path))
 	{
-		return MCStringCopy(kMCEmptyString, r_folder);
+		return OXTStringCopy(kOXTEmptyString, r_folder);
 	}
 
-	return MCStringCopy(*t_path, r_folder);
+	return OXTStringCopy(*t_path, r_folder);
 }
 
 real64_t
-MCEmscriptenSystem::GetFreeDiskSpace()
+OXTEmscriptenSystem::GetFreeDiskSpace()
 {
 	/* FIXME Implement GetFreeDiskSpace() */
 	/* The filesystem does not support this call */
@@ -750,30 +750,30 @@ MCEmscriptenSystem::GetFreeDiskSpace()
 }
 
 Boolean
-MCEmscriptenSystem::GetDevices(MCStringRef & r_devices)
+OXTEmscriptenSystem::GetDevices(OXTStringRef & r_devices)
 {
 	/* FIXME Implement GetDevices() */
 	/* No devices */
-	r_devices = MCValueRetain(kMCEmptyString);
+	r_devices = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 Boolean
-MCEmscriptenSystem::GetDrives(MCStringRef & r_drives)
+OXTEmscriptenSystem::GetDrives(OXTStringRef & r_drives)
 {
 	/* FIXME Implement GetDrives() */
 	/* No drives */
 	SetErrno(0);
-	r_drives = MCValueRetain(kMCEmptyString);
+	r_drives = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 Boolean
-MCEmscriptenSystem::FileExists(MCStringRef p_path)
+OXTEmscriptenSystem::FileExists(OXTStringRef p_path)
 {
 	struct stat t_stat_buf;
 	errno = 0;
-	if (!MCEmscriptenStatPath(p_path, t_stat_buf))
+	if (!OXTEmscriptenStatPath(p_path, t_stat_buf))
 	{
 		/* If the error is ENOENT, then consume the error; we've
 		 * successfully detected that the file does not exist. */
@@ -788,11 +788,11 @@ MCEmscriptenSystem::FileExists(MCStringRef p_path)
 }
 
 Boolean
-MCEmscriptenSystem::FolderExists(MCStringRef p_path)
+OXTEmscriptenSystem::FolderExists(OXTStringRef p_path)
 {
 	struct stat t_stat_buf;
 	errno = 0;
-	if (!MCEmscriptenStatPath(p_path, t_stat_buf))
+	if (!OXTEmscriptenStatPath(p_path, t_stat_buf))
 	{
 		/* If the error is ENOENT, then consume the error; we've
 		 * successfully detected that the file does not exist. */
@@ -807,7 +807,7 @@ MCEmscriptenSystem::FolderExists(MCStringRef p_path)
 }
 
 Boolean
-MCEmscriptenSystem::FileNotAccessible(MCStringRef p_path)
+OXTEmscriptenSystem::FileNotAccessible(OXTStringRef p_path)
 {
 	/* This is only ever used to introduce TOCTTOU errors, so just
 	 * pretend that files are always present/accessible. */
@@ -815,30 +815,30 @@ MCEmscriptenSystem::FileNotAccessible(MCStringRef p_path)
 }
 
 Boolean
-MCEmscriptenSystem::ChangePermissions(MCStringRef p_path, uint16_t p_mask)
+OXTEmscriptenSystem::ChangePermissions(OXTStringRef p_path, uint16_t p_mask)
 {
-	MCEmscriptenAutoStringRefAsSysPath t_path_sys;
+	OXTEmscriptenAutoStringRefAsSysPath t_path_sys;
 	if (!t_path_sys.LockPath(p_path))
 	{
 		return false;
 	}
 
 	errno = 0;
-	return MCEmscriptenSystemChanged(0 == chmod(*t_path_sys, p_mask));
+	return OXTEmscriptenSystemChanged(0 == chmod(*t_path_sys, p_mask));
 }
 
 uint16_t
-MCEmscriptenSystem::UMask(uint16_t p_mask)
+OXTEmscriptenSystem::UMask(uint16_t p_mask)
 {
 	return umask(p_mask);
 }
 
 IO_handle
-MCEmscriptenSystem::OpenFile(MCStringRef p_path,
+OXTEmscriptenSystem::OpenFile(OXTStringRef p_path,
                              intenum_t p_mode,
                              Boolean p_map)
 {
-	MCAutoStringRefAsUTF8String t_path_sys;
+	OXTAutoStringRefAsUTF8String t_path_sys;
 	if (!t_path_sys.Lock(p_path))
 	{
 		return NULL;
@@ -849,20 +849,20 @@ MCEmscriptenSystem::OpenFile(MCStringRef p_path,
 
 	switch (p_mode)
 	{
-	case kMCOpenFileModeRead:
+	case kOXTOpenFileModeRead:
 		t_open_flags = O_RDONLY;
 		break;
-	case kMCOpenFileModeWrite:
+	case kOXTOpenFileModeWrite:
 		t_open_flags = O_WRONLY | O_TRUNC | O_CREAT;
 		break;
-	case kMCOpenFileModeUpdate:
+	case kOXTOpenFileModeUpdate:
 		t_open_flags = O_RDWR | O_CREAT;
 		break;
-	case kMCOpenFileModeAppend:
+	case kOXTOpenFileModeAppend:
 		t_open_flags = O_RDWR | O_APPEND | O_CREAT;
 		break;
 	default:
-		MCUnreachable();
+		OXTUnreachable();
 		return NULL;
 	}
 
@@ -876,25 +876,25 @@ MCEmscriptenSystem::OpenFile(MCStringRef p_path,
 	/* A file opened for writing under /downloads goes to the user when
 	 * it is closed (em-filehandle.cpp). Its path is the one open() found,
 	 * with no "..", ".", "//" or symbolic link left in it. */
-	if (p_mode != kMCOpenFileModeRead)
+	if (p_mode != kOXTOpenFileModeRead)
 	{
 		char *t_real_path = realpath(*t_path_sys, NULL);
 		if (t_real_path != NULL &&
-		    0 == strncmp(t_real_path, kMCEmscriptenDownloadsFolder "/",
-		                 strlen(kMCEmscriptenDownloadsFolder "/")))
+		    0 == strncmp(t_real_path, kOXTEmscriptenDownloadsFolder "/",
+		                 strlen(kOXTEmscriptenDownloadsFolder "/")))
 		{
-			MCAutoStringRef t_download;
+			OXTAutoStringRef t_download;
 			bool t_have_download =
-				MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_real_path),
+				OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_real_path),
 				                        strlen(t_real_path),
-				                        kMCStringEncodingUTF8, false,
+				                        kOXTStringEncodingUTF8, false,
 				                        &t_download);
 			free(t_real_path);
 
 			if (t_have_download)
 			{
-				return new MCEmscriptenFileHandle(t_fd, *t_download,
-				                                  p_mode == kMCOpenFileModeWrite);
+				return new OXTEmscriptenFileHandle(t_fd, *t_download,
+				                                  p_mode == kOXTOpenFileModeWrite);
 			}
 		}
 		else
@@ -903,31 +903,31 @@ MCEmscriptenSystem::OpenFile(MCStringRef p_path,
 		}
 
 		/* Opening a file for writing empties it: it has changed */
-		return new MCEmscriptenFileHandle(t_fd, nil,
-		                                  p_mode == kMCOpenFileModeWrite);
+		return new OXTEmscriptenFileHandle(t_fd, nil,
+		                                  p_mode == kOXTOpenFileModeWrite);
 	}
 
-	return new MCEmscriptenFileHandle(t_fd);
+	return new OXTEmscriptenFileHandle(t_fd);
 }
 
 IO_handle
-MCEmscriptenSystem::OpenFd(uint32_t p_fd,
+OXTEmscriptenSystem::OpenFd(uint32_t p_fd,
                            intenum_t p_mode)
 {
-	return new MCEmscriptenFileHandle(p_fd);
+	return new OXTEmscriptenFileHandle(p_fd);
 }
 
 IO_handle
-MCEmscriptenSystem::OpenDevice(MCStringRef p_path,
+OXTEmscriptenSystem::OpenDevice(OXTStringRef p_path,
                                intenum_t p_mode)
 {
 	/* FIXME Implement OpenDevice() */
-	MCEmscriptenNotImplemented();
+	OXTEmscriptenNotImplemented();
 	return NULL;
 }
 
 bool
-MCEmscriptenSystem::GetTemporaryFileName(MCStringRef & r_tmp_name)
+OXTEmscriptenSystem::GetTemporaryFileName(OXTStringRef & r_tmp_name)
 {
 	/* OXT-Beyond: a name in /tmp that no file has, as the Linux engine
 	 * makes it (dsklnx.cpp), which the tempname gives. Before, it was
@@ -946,33 +946,33 @@ MCEmscriptenSystem::GetTemporaryFileName(MCStringRef & r_tmp_name)
 	}
 
 	if (t_success)
-		t_success = MCStringCreateWithSysString(t_filename, r_tmp_name);
+		t_success = OXTStringCreateWithSysString(t_filename, r_tmp_name);
 
 	if (!t_success)
-		r_tmp_name = MCValueRetain(kMCEmptyString);
+		r_tmp_name = OXTValueRetain(kOXTEmptyString);
 
 	return t_success;
 }
 
 bool
-MCEmscriptenSystem::PathToNative(MCStringRef p_path,
-                                 MCStringRef & r_path)
+OXTEmscriptenSystem::PathToNative(OXTStringRef p_path,
+                                 OXTStringRef & r_path)
 {
 	/* Emscripten paths are internal paths */
-	return MCStringCopy(p_path, r_path);
+	return OXTStringCopy(p_path, r_path);
 }
 
 bool
-MCEmscriptenSystem::PathFromNative(MCStringRef p_native_path,
-                                   MCStringRef & r_path)
+OXTEmscriptenSystem::PathFromNative(OXTStringRef p_native_path,
+                                   OXTStringRef & r_path)
 {
 	/* Emscripten paths are internal paths */
-	return MCStringCopy(p_native_path, r_path);
+	return OXTStringCopy(p_native_path, r_path);
 }
 
 bool
-MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
-                                MCStringRef & r_resolved_path)
+OXTEmscriptenSystem::ResolvePath(OXTStringRef p_path,
+                                OXTStringRef & r_resolved_path)
 {
 	/* FIXME Implement ResolvePath() */
 	/* This should do the following:
@@ -988,25 +988,25 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 	 */
 
 	/* ---------- 1. Expand user prefix */
-	MCAutoStringRef t_user_expand;
+	OXTAutoStringRef t_user_expand;
 
 	/* Check for a user prefix */
-	if (MCStringBeginsWithCString(p_path, (const char_t *) "~",
-	                              kMCStringOptionCompareExact))
+	if (OXTStringBeginsWithCString(p_path, (const char_t *) "~",
+	                              kOXTStringOptionCompareExact))
 	{
 		/* Split into user part and rest of path */
-		MCAutoStringRef t_user_part;
-		MCAutoStringRef t_rel_part;
+		OXTAutoStringRef t_user_part;
+		OXTAutoStringRef t_rel_part;
 		uindex_t t_sep_offset;
 		bool t_have_rel_part;
 
-		if (MCStringFirstIndexOfChar(p_path, '/', 0,
-		                             kMCStringOptionCompareExact,
+		if (OXTStringFirstIndexOfChar(p_path, '/', 0,
+		                             kOXTStringOptionCompareExact,
 		                             t_sep_offset))
 		{
 			t_have_rel_part = true;
 
-			if (!MCStringDivideAtIndex(p_path, t_sep_offset,
+			if (!OXTStringDivideAtIndex(p_path, t_sep_offset,
 			                           &t_user_part, &t_rel_part))
 			{
 				return false;
@@ -1016,23 +1016,23 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 		{
 			t_have_rel_part = false;
 			t_user_part = p_path;
-			t_rel_part = kMCEmptyString;
+			t_rel_part = kOXTEmptyString;
 		}
 
 		/* At the moment, no user exists other than the current user,
 		 * whose home directory is "/openxtalk" (OXT-Beyond: named
 		 * ~openxtalk too, and still ~livecode) */
-		if (MCStringIsEqualToCString(*t_user_part, "~",
-		                             kMCStringOptionCompareExact) ||
-		    MCStringIsEqualToCString(*t_user_part, "~livecode",
-		                             kMCStringOptionCompareExact) ||
-		    MCStringIsEqualToCString(*t_user_part, "~openxtalk",
-		                             kMCStringOptionCompareExact))
+		if (OXTStringIsEqualToCString(*t_user_part, "~",
+		                             kOXTStringOptionCompareExact) ||
+		    OXTStringIsEqualToCString(*t_user_part, "~livecode",
+		                             kOXTStringOptionCompareExact) ||
+		    OXTStringIsEqualToCString(*t_user_part, "~openxtalk",
+		                             kOXTStringOptionCompareExact))
 		{
 			if (t_have_rel_part)
 			{
-				if (!MCStringFormat(&t_user_expand, "%s/%@",
-				                    kMCEmscriptenStandardFolderHome,
+				if (!OXTStringFormat(&t_user_expand, "%s/%@",
+				                    kOXTEmscriptenStandardFolderHome,
 				                    *t_rel_part))
 				{
 					return false;
@@ -1040,7 +1040,7 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 			}
 			else
 			{
-				t_user_expand = MCSTR(kMCEmscriptenStandardFolderHome);
+				t_user_expand = OXTSTR(kOXTEmscriptenStandardFolderHome);
 			}
 		}
 		else
@@ -1056,13 +1056,13 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 	}
 
 	/* ---------- 2. Make absolute */
-	MCAutoStringRef t_absolute;
+	OXTAutoStringRef t_absolute;
 
-	if (MCStringBeginsWithCString(*t_user_expand, (const char_t *) "/",
-	                              kMCStringOptionCompareExact))
+	if (OXTStringBeginsWithCString(*t_user_expand, (const char_t *) "/",
+	                              kOXTStringOptionCompareExact))
 	{
 		/* Absolute paths always begin with "/" */
-		if (!MCStringCopy(*t_user_expand, &t_absolute))
+		if (!OXTStringCopy(*t_user_expand, &t_absolute))
 		{
 			return false;
 		}
@@ -1071,16 +1071,16 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 	{
 		/* Make absolute by prepending the CWD, adding a separator if
 		 * necessary */
-		MCAutoStringRef t_cwd;
+		OXTAutoStringRef t_cwd;
 		if (!GetCurrentFolder(&t_cwd))
 		{
 			/* System error -> return "best" expansion */
-			return MCStringCopy(*t_user_expand, r_resolved_path);
+			return OXTStringCopy(*t_user_expand, r_resolved_path);
 		}
 
 		const char *t_fmt;
-		if (MCStringEndsWithCString(*t_cwd, (const char_t *) "/",
-		                            kMCStringOptionCompareExact))
+		if (OXTStringEndsWithCString(*t_cwd, (const char_t *) "/",
+		                            kOXTStringOptionCompareExact))
 		{
 			t_fmt = "%@%@";
 		}
@@ -1089,7 +1089,7 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 			t_fmt = "%@/%@";
 		}
 
-		if (!MCStringFormat(&t_absolute, t_fmt, *t_cwd, *t_user_expand))
+		if (!OXTStringFormat(&t_absolute, t_fmt, *t_cwd, *t_user_expand))
 		{
 			return false;
 		}
@@ -1097,7 +1097,7 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 
 	/* ---------- 3. Follow all symlinks */
 
-	MCAutoStringRefAsSysString t_absolute_sys;
+	OXTAutoStringRefAsSysString t_absolute_sys;
 	if (!t_absolute_sys.Lock(*t_absolute))
 	{
 		return false;
@@ -1109,11 +1109,11 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 	if (NULL == t_realpath_buf)
 	{
 		/* System error -> return "best" expansion */
-		return MCStringCopy(*t_absolute, r_resolved_path);
+		return OXTStringCopy(*t_absolute, r_resolved_path);
 	}
 
-	MCAutoStringRef t_realpath;
-	bool t_realpath_ok = MCStringCreateWithSysString(t_realpath_buf,
+	OXTAutoStringRef t_realpath;
+	bool t_realpath_ok = OXTStringCreateWithSysString(t_realpath_buf,
 	                                                 &t_realpath);
 
 	free(t_realpath_buf);
@@ -1124,21 +1124,21 @@ MCEmscriptenSystem::ResolvePath(MCStringRef p_path,
 	}
 
 
-	return MCStringCopy(*t_realpath, r_resolved_path);
+	return OXTStringCopy(*t_realpath, r_resolved_path);
 }
 
 bool
-MCEmscriptenSystem::LongFilePath(MCStringRef p_path,
-                                 MCStringRef & r_long_path)
+OXTEmscriptenSystem::LongFilePath(OXTStringRef p_path,
+                                 OXTStringRef & r_long_path)
 {
-	return MCStringCopy(p_path, r_long_path);
+	return OXTStringCopy(p_path, r_long_path);
 }
 
 bool
-MCEmscriptenSystem::ShortFilePath(MCStringRef p_path,
-                                  MCStringRef & r_short_path)
+OXTEmscriptenSystem::ShortFilePath(OXTStringRef p_path,
+                                  OXTStringRef & r_short_path)
 {
-	return MCStringCopy(p_path, r_short_path);
+	return OXTStringCopy(p_path, r_short_path);
 }
 
 /* ----------------------------------------------------------------
@@ -1150,7 +1150,7 @@ MCEmscriptenSystem::ShortFilePath(MCStringRef p_path,
  * uniEncode and uniDecode with a language. Before, nothing was converted,
  * and they gave empty. */
 uint32_t
-MCEmscriptenSystem::TextConvert(const void *p_string,
+OXTEmscriptenSystem::TextConvert(const void *p_string,
                                 uint32_t p_string_length,
                                 void *r_buffer,
                                 uint32_t p_buffer_length,
@@ -1166,7 +1166,7 @@ MCEmscriptenSystem::TextConvert(const void *p_string,
 		{
 			const unsigned char *t_input = (const unsigned char *)p_string;
 			uint16_t *t_output = (uint16_t *)r_buffer;
-			uint32_t t_count = MCU_min(p_string_length, p_buffer_length / 2);
+			uint32_t t_count = OXTU_min(p_string_length, p_buffer_length / 2);
 			for (uint32_t i = 0; i < t_count; ++i)
 				t_output[i] = t_input[i];
 			t_used = t_count * 2;
@@ -1180,7 +1180,7 @@ MCEmscriptenSystem::TextConvert(const void *p_string,
 		{
 			const uint16_t *t_input = (const uint16_t *)p_string;
 			unsigned char *t_output = (unsigned char *)r_buffer;
-			uint32_t t_count = MCU_min(p_string_length / 2, p_buffer_length);
+			uint32_t t_count = OXTU_min(p_string_length / 2, p_buffer_length);
 			for (uint32_t i = 0; i < t_count; ++i)
 				t_output[i] = (unsigned char)t_input[i];
 			t_used = t_count;
@@ -1230,7 +1230,7 @@ em_fetch_converter(const char *p_encoding)
 }
 
 bool
-MCEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
+OXTEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
                                          const void *p_input,
                                          uint32_t p_input_length,
                                          void *p_output,
@@ -1250,8 +1250,8 @@ MCEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
 	}
 
 	/* MacRoman: a character a byte */
-	if (p_input_encoding >= kMCTextEncodingMacNative &&
-	    p_input_encoding < kMCTextEncodingWindowsNative)
+	if (p_input_encoding >= kOXTTextEncodingMacNative &&
+	    p_input_encoding < kOXTTextEncodingWindowsNative)
 	{
 		if (p_output_length < p_input_length * 2)
 		{
@@ -1261,13 +1261,13 @@ MCEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
 		const char_t *t_input = (const char_t *)p_input;
 		unichar_t *t_output = (unichar_t *)p_output;
 		for (uint32_t i = 0; i < p_input_length; ++i)
-			t_output[i] = unichar_t(MCUnicodeMapFromNative_MacRoman(t_input[i]));
+			t_output[i] = unichar_t(OXTUnicodeMapFromNative_MacRoman(t_input[i]));
 		r_used = p_input_length * 2;
 		return true;
 	}
 
 	const char *t_encoding = nullptr;
-	if (p_input_encoding >= kMCTextEncodingWindowsNative)
+	if (p_input_encoding >= kOXTTextEncodingWindowsNative)
 	{
 		static const struct { uint32_t codepage; const char *encoding; } s_codepage_map[] =
 		{
@@ -1291,7 +1291,7 @@ MCEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
 		};
 
 		for (uint32_t i = 0; i < sizeof(s_codepage_map) / sizeof(s_codepage_map[0]); ++i)
-			if (s_codepage_map[i].codepage == p_input_encoding - kMCTextEncodingWindowsNative)
+			if (s_codepage_map[i].codepage == p_input_encoding - kOXTTextEncodingWindowsNative)
 			{
 				t_encoding = s_codepage_map[i].encoding;
 				break;
@@ -1347,22 +1347,22 @@ MCEmscriptenSystem::TextConvertToUnicode(uint32_t p_input_encoding,
 /* Emscripten doesn't support subprocesses */
 
 bool
-MCEmscriptenSystem::Shell(MCStringRef p_filename,
-                          MCDataRef & r_data,
+OXTEmscriptenSystem::Shell(OXTStringRef p_filename,
+                          OXTDataRef & r_data,
                           int & r_retcode)
 {
 	return false;
 }
 
 void
-MCEmscriptenSystem::CheckProcesses()
+OXTEmscriptenSystem::CheckProcesses()
 {
 	/* Successfully do nothing */
 }
 
 bool
-MCEmscriptenSystem::StartProcess(MCNameRef p_name,
-                                 MCStringRef p_doc,
+OXTEmscriptenSystem::StartProcess(OXTNameRef p_name,
+                                 OXTStringRef p_doc,
                                  intenum_t p_mode,
                                  Boolean p_elevated)
 {
@@ -1370,20 +1370,20 @@ MCEmscriptenSystem::StartProcess(MCNameRef p_name,
 }
 
 void
-MCEmscriptenSystem::CloseProcess(uint16_t p_index)
+OXTEmscriptenSystem::CloseProcess(uint16_t p_index)
 {
 	/* Successfully do nothing */
 }
 
 void
-MCEmscriptenSystem::Kill(int32_t p_pid,
+OXTEmscriptenSystem::Kill(int32_t p_pid,
                          int32_t p_signal)
 {
 	/* Successfully do nothing */
 }
 
 void
-MCEmscriptenSystem::KillAll()
+OXTEmscriptenSystem::KillAll()
 {
 	/* Successfully do nothing */
 }
@@ -1392,11 +1392,11 @@ MCEmscriptenSystem::KillAll()
 static real64_t s_poll_turn_time = 0.0;
 
 Boolean
-MCEmscriptenSystem::Poll(real64_t p_delay,
+OXTEmscriptenSystem::Poll(real64_t p_delay,
                          int p_fd)
 {
 	/* OXT-Beyond: only the wait of an engine without a user interface
-	 * (MCUIDC::wait) polls, and on the web that is the engine of a web
+	 * (OXTUIDC::wait) polls, and on the web that is the engine of a web
 	 * worker (em-dc-mainloop.cpp). It returned false at once, so such a
 	 * wait went round and round, and gave the worker no turn to hear the
 	 * page. It gives the browser its turn now, for the time that it is
@@ -1406,7 +1406,7 @@ MCEmscriptenSystem::Poll(real64_t p_delay,
 	 * is not slowed by a turn for each. It cannot while JavaScript has
 	 * called into the engine, and then ends a wait at once, as the
 	 * screen's wait does there. */
-	if (!MCEmscriptenAsyncCanYield())
+	if (!OXTEmscriptenAsyncCanYield())
 	{
 		return True;
 	}
@@ -1417,14 +1417,14 @@ MCEmscriptenSystem::Poll(real64_t p_delay,
 		return False;
 	}
 
-	int t_event = MCEmscriptenAsyncYield(MCMax(p_delay, 0.0));
-	MCEmscriptenAsyncYielded();
+	int t_event = OXTEmscriptenAsyncYield(OXTMax(p_delay, 0.0));
+	OXTEmscriptenAsyncYielded();
 	s_poll_turn_time = GetCurrentTime();
 	return t_event != 0;
 }
 
 Boolean
-MCEmscriptenSystem::IsInteractiveConsole(int p_fd)
+OXTEmscriptenSystem::IsInteractiveConsole(int p_fd)
 {
 	return false;
 }
@@ -1437,19 +1437,19 @@ MCEmscriptenSystem::IsInteractiveConsole(int p_fd)
  * browser, which shows what it can show (a picture, a PDF, a text, a
  * page) and downloads the rest */
 void
-MCEmscriptenSystem::LaunchDocument(MCStringRef p_document)
+OXTEmscriptenSystem::LaunchDocument(OXTStringRef p_document)
 {
-	MCAutoStringRef t_path;
-	if (!MCS_resolvepath(p_document, &t_path) || !FileExists(*t_path))
+	OXTAutoStringRef t_path;
+	if (!OXTS_resolvepath(p_document, &t_path) || !FileExists(*t_path))
 	{
 		/* As on the Mac */
-		MCScriptResultSet("can't open file");
+		OXTScriptResultSet("can't open file");
 		return;
 	}
 
-	if (!MCEmscriptenShowDocument(*t_path))
+	if (!OXTEmscriptenShowDocument(*t_path))
 	{
-		MCScriptResultSet("no association");
+		OXTScriptResultSet("no association");
 	}
 }
 
@@ -1459,24 +1459,24 @@ MCEmscriptenSystem::LaunchDocument(MCStringRef p_document)
  * without one (a handler that a timer sent), the page asks the user,
  * and its Open button opens it (em-system.js). */
 void
-MCEmscriptenSystem::LaunchUrl(MCStringRef p_url)
+OXTEmscriptenSystem::LaunchUrl(OXTStringRef p_url)
 {
-	if (MCStringBeginsWithCString(p_url, (const char_t *) "file:",
-	                              kMCStringOptionCompareCaseless))
+	if (OXTStringBeginsWithCString(p_url, (const char_t *) "file:",
+	                              kOXTStringOptionCompareCaseless))
 	{
 		uindex_t t_start = 5;
-		if (MCStringBeginsWithCString(p_url, (const char_t *) "file:///",
-		                              kMCStringOptionCompareCaseless))
+		if (OXTStringBeginsWithCString(p_url, (const char_t *) "file:///",
+		                              kOXTStringOptionCompareCaseless))
 		{
 			t_start = 7;
 		}
 
-		MCAutoStringRef t_path;
-		if (!MCStringCopySubstring(p_url,
-		                           MCRangeMakeMinMax(t_start, MCStringGetLength(p_url)),
+		OXTAutoStringRef t_path;
+		if (!OXTStringCopySubstring(p_url,
+		                           OXTRangeMakeMinMax(t_start, OXTStringGetLength(p_url)),
 		                           &t_path))
 		{
-			MCScriptResultSet("no association");
+			OXTScriptResultSet("no association");
 			return;
 		}
 
@@ -1484,33 +1484,33 @@ MCEmscriptenSystem::LaunchUrl(MCStringRef p_url)
 		return;
 	}
 
-	MCAutoStringRefAsUTF16String t_url_u16;
+	OXTAutoStringRefAsUTF16String t_url_u16;
 	if (!t_url_u16.Lock(p_url) ||
-	    0 == MCEmscriptenSystemLaunchUrl(t_url_u16.Ptr(), t_url_u16.Size()))
+	    0 == OXTEmscriptenSystemLaunchUrl(t_url_u16.Ptr(), t_url_u16.Size()))
 	{
 		/* javascript: and data: URLs are refused, as is what is not a
 		 * URL */
-		MCScriptResultSet("no association");
+		OXTScriptResultSet("no association");
 	}
 }
 
 bool
-MCEmscriptenSystem::GetDNSservers(MCListRef & r_list)
+OXTEmscriptenSystem::GetDNSservers(OXTListRef & r_list)
 {
 	/* DNS servers aren't available */
 	return false;
 }
 
 // These functions is implemented in javascript
-extern "C" int32_t MCEmscriptenDialogShowAlert(const unichar_t* p_message, size_t p_message_length);
+extern "C" int32_t OXTEmscriptenDialogShowAlert(const unichar_t* p_message, size_t p_message_length);
 
 void
-MCEmscriptenSystem::ShowMessageDialog(MCStringRef p_title,
-                                      MCStringRef p_message)
+OXTEmscriptenSystem::ShowMessageDialog(OXTStringRef p_title,
+                                      OXTStringRef p_message)
 {
-	MCAutoStringRefAsUTF16String t_message_u16;
+	OXTAutoStringRefAsUTF16String t_message_u16;
 	t_message_u16.Lock(p_message);
-	MCEmscriptenDialogShowAlert(t_message_u16.Ptr(), t_message_u16.Size());
+	OXTEmscriptenDialogShowAlert(t_message_u16.Ptr(), t_message_u16.Size());
 }
 
 /* ----------------------------------------------------------------
@@ -1518,23 +1518,23 @@ MCEmscriptenSystem::ShowMessageDialog(MCStringRef p_title,
  * ---------------------------------------------------------------- */
 
 void
-MCEmscriptenSystem::DoAlternateLanguage(MCStringRef p_script,
-                    MCStringRef p_language)
+OXTEmscriptenSystem::DoAlternateLanguage(OXTStringRef p_script,
+                    OXTStringRef p_language)
 {
-	if (!MCStringIsEqualToCString(p_language, "javascript", kMCStringOptionCompareCaseless))
+	if (!OXTStringIsEqualToCString(p_language, "javascript", kOXTStringOptionCompareCaseless))
 	{
-		MCScriptResultSet("alternate language not found");
+		OXTScriptResultSet("alternate language not found");
 		return;
 	}
 
 	bool t_success = true;
 
-	MCAutoValueRef t_result;
-	t_success = MCEmscriptenJSEvaluateScript(p_script, &t_result);
+	OXTAutoValueRef t_result;
+	t_success = OXTEmscriptenJSEvaluateScript(p_script, &t_result);
 
 	if (!t_success)
 	{
-		MCScriptResultSet("execution error");
+		OXTScriptResultSet("execution error");
 		return;
 	}
 
@@ -1545,50 +1545,50 @@ MCEmscriptenSystem::DoAlternateLanguage(MCStringRef p_script,
 	 * result held the engine's own value for it, a list or an object that
 	 * a script could not use: comparing the result with anything threw an
 	 * error. */
-	switch (MCValueGetTypeCode(*t_result))
+	switch (OXTValueGetTypeCode(*t_result))
 	{
-		case kMCValueTypeCodeNull:
-		case kMCValueTypeCodeBoolean:
-		case kMCValueTypeCodeNumber:
-		case kMCValueTypeCodeName:
-		case kMCValueTypeCodeString:
-		case kMCValueTypeCodeData:
-			MCScriptResultSetValue(*t_result);
+		case kOXTValueTypeCodeNull:
+		case kOXTValueTypeCodeBoolean:
+		case kOXTValueTypeCodeNumber:
+		case kOXTValueTypeCodeName:
+		case kOXTValueTypeCodeString:
+		case kOXTValueTypeCodeData:
+			OXTScriptResultSetValue(*t_result);
 			break;
 		default:
-			MCScriptResultSet("execution error");
+			OXTScriptResultSet("execution error");
 			break;
 	}
 }
 
 bool
-MCEmscriptenSystem::AlternateLanguages(MCListRef & r_list)
+OXTEmscriptenSystem::AlternateLanguages(OXTListRef & r_list)
 {
-	MCAutoListRef t_list;
-	MCAutoStringRef t_js_string;
+	OXTAutoListRef t_list;
+	OXTAutoStringRef t_js_string;
 
-	return MCStringCreateWithCString("javascript", &t_js_string) && \
-		MCListCreateMutable('\n', &t_list) && \
-		MCListAppend(*t_list, *t_js_string) && \
-		MCListCopy(*t_list, r_list);
+	return OXTStringCreateWithCString("javascript", &t_js_string) && \
+		OXTListCreateMutable('\n', &t_list) && \
+		OXTListAppend(*t_list, *t_js_string) && \
+		OXTListCopy(*t_list, r_list);
 }
 
 //////////
 
-extern "C" MC_DLLEXPORT_DEF
-MCValueRef MCEmscriptenSystemCallHandler(MCHandlerRef p_handler, MCProperListRef p_params)
+extern "C" OXT_DLLEXPORT_DEF
+OXTValueRef OXTEmscriptenSystemCallHandler(OXTHandlerRef p_handler, OXTProperListRef p_params)
 {
-	MCProperListRef t_in_out_params = MCValueRetain(p_params);
+	OXTProperListRef t_in_out_params = OXTValueRetain(p_params);
 	
-	MCErrorRef t_error = nil;
-	MCValueRef t_result = nil;
-	t_error = MCHandlerTryToInvokeWithList(p_handler, t_in_out_params, t_result);
+	OXTErrorRef t_error = nil;
+	OXTValueRef t_result = nil;
+	t_error = OXTHandlerTryToInvokeWithList(p_handler, t_in_out_params, t_result);
 	
-	MCValueRelease(t_in_out_params);
+	OXTValueRelease(t_in_out_params);
 	
 	if (t_error)
 	{
-		MCValueRelease(t_error);
+		OXTValueRelease(t_error);
 		return nil;
 	}
 	
@@ -1597,72 +1597,72 @@ MCValueRef MCEmscriptenSystemCallHandler(MCHandlerRef p_handler, MCProperListRef
 
 //////////
 
-extern "C" MC_DLLEXPORT_DEF
-MCNullRef MCEmscriptenUtilCreateNull()
+extern "C" OXT_DLLEXPORT_DEF
+OXTNullRef OXTEmscriptenUtilCreateNull()
 {
-	return MCValueRetain(kMCNull);
+	return OXTValueRetain(kOXTNull);
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCBooleanRef MCEmscriptenUtilCreateBoolean(bool p_value)
+extern "C" OXT_DLLEXPORT_DEF
+OXTBooleanRef OXTEmscriptenUtilCreateBoolean(bool p_value)
 {
-	MCBooleanRef t_boolean;
-	if (!MCBooleanCreateWithBool(p_value, t_boolean))
+	OXTBooleanRef t_boolean;
+	if (!OXTBooleanCreateWithBool(p_value, t_boolean))
 		return nil;
 	
 	return t_boolean;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenUtilGetBooleanValue(MCBooleanRef p_boolean)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenUtilGetBooleanValue(OXTBooleanRef p_boolean)
 {
-	return p_boolean == kMCTrue;
+	return p_boolean == kOXTTrue;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCNumberRef MCEmscriptenUtilCreateNumberWithReal(real64_t p_value)
+extern "C" OXT_DLLEXPORT_DEF
+OXTNumberRef OXTEmscriptenUtilCreateNumberWithReal(real64_t p_value)
 {
-	MCNumberRef t_number = nil;
-	if (!MCNumberCreateWithReal(p_value, t_number))
+	OXTNumberRef t_number = nil;
+	if (!OXTNumberCreateWithReal(p_value, t_number))
 		return nil;
 		
 	return t_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCStringRef MCEmscriptenUtilCreateStringWithCharsAndRelease(unichar_t *p_utf16_string, uint32_t p_length)
+extern "C" OXT_DLLEXPORT_DEF
+OXTStringRef OXTEmscriptenUtilCreateStringWithCharsAndRelease(unichar_t *p_utf16_string, uint32_t p_length)
 {
-	MCStringRef t_string = nil;
-	if (!MCStringCreateWithCharsAndRelease(p_utf16_string, p_length, t_string))
+	OXTStringRef t_string = nil;
+	if (!OXTStringCreateWithCharsAndRelease(p_utf16_string, p_length, t_string))
 		return nil;
 	
 	return t_string;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCStringRef MCEmscriptenUtilFormatAsString(MCValueRef p_value)
+extern "C" OXT_DLLEXPORT_DEF
+OXTStringRef OXTEmscriptenUtilFormatAsString(OXTValueRef p_value)
 {
-	MCStringRef t_string = nil;
-	if (!MCStringFormat(t_string, "%@", p_value))
+	OXTStringRef t_string = nil;
+	if (!OXTStringFormat(t_string, "%@", p_value))
 		return nil;
 	return t_string;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCProperListRef MCEmscriptenUtilCreateMutableProperList()
+extern "C" OXT_DLLEXPORT_DEF
+OXTProperListRef OXTEmscriptenUtilCreateMutableProperList()
 {
-	MCProperListRef t_list = nil;
-	if (!MCProperListCreateMutable(t_list))
+	OXTProperListRef t_list = nil;
+	if (!OXTProperListCreateMutable(t_list))
 		return nil;
 	
 	return t_list;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCDataRef MCEmscriptenUtilCreateDataWithBytesAndRelease(byte_t *p_bytes, uindex_t p_byte_count)
+extern "C" OXT_DLLEXPORT_DEF
+OXTDataRef OXTEmscriptenUtilCreateDataWithBytesAndRelease(byte_t *p_bytes, uindex_t p_byte_count)
 {
-	MCDataRef t_data = nil;
-	if (!MCDataCreateWithBytesAndRelease(p_bytes, p_byte_count, t_data))
+	OXTDataRef t_data = nil;
+	if (!OXTDataCreateWithBytesAndRelease(p_bytes, p_byte_count, t_data))
 		return nil;
 	
 	return t_data;

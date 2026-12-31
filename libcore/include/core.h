@@ -33,8 +33,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MC_CORE__
-#define __MC_CORE__
+#ifndef __OXT_CORE__
+#define __OXT_CORE__
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -88,31 +88,31 @@ typedef const struct __CFData * CFDataRef;
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef _DEBUG
-extern void __MCAssert(const char *file, uint32_t line, const char *message);
-#define MCAssert(m_expr) (void)( (!!(m_expr)) || (__MCAssert(__FILE__, __LINE__, #m_expr), 0) )
+extern void __OXTAssert(const char *file, uint32_t line, const char *message);
+#define OXTAssert(m_expr) (void)( (!!(m_expr)) || (__OXTAssert(__FILE__, __LINE__, #m_expr), 0) )
 
-extern void __MCLog(const char *file, uint32_t line, const char *format, ...);
-#define MCLog(...) __MCLog(__FILE__, __LINE__, __VA_ARGS__)
+extern void __OXTLog(const char *file, uint32_t line, const char *format, ...);
+#define OXTLog(...) __OXTLog(__FILE__, __LINE__, __VA_ARGS__)
 
-extern void __MCLogWithTrace(const char *file, uint32_t line, const char *format, ...);
-#define MCLogWithTrace(...) __MCLogWithTrace(__FILE__, __LINE__, __VA_ARGS__)
+extern void __OXTLogWithTrace(const char *file, uint32_t line, const char *format, ...);
+#define OXTLogWithTrace(...) __OXTLogWithTrace(__FILE__, __LINE__, __VA_ARGS__)
 
 #else
-#define MCAssert(expr)
-#define MCLog(...)
-#define MCLogWithTrace(...)
+#define OXTAssert(expr)
+#define OXTLog(...)
+#define OXTLogWithTrace(...)
 #endif
 
-#define MC_CONCAT(X,Y) MC_CONCAT_(X,Y)
-#define MC_CONCAT_(X,Y) X ## Y
+#define OXT_CONCAT(X,Y) OXT_CONCAT_(X,Y)
+#define OXT_CONCAT_(X,Y) X ## Y
 
 #if (__cplusplus >= 201103L)
-#define MCStaticAssert(expr) static_assert(expr, #expr)
+#define OXTStaticAssert(expr) static_assert(expr, #expr)
 #else
-template<bool> struct __MCStaticAssert;
-template<> struct __MCStaticAssert<true> { };
-#define MCStaticAssert(expr)																						\
-	enum { MC_CONCAT(__MCSA_,__LINE__) = sizeof(__MCStaticAssert<expr>) }
+template<bool> struct __OXTStaticAssert;
+template<> struct __OXTStaticAssert<true> { };
+#define OXTStaticAssert(expr)																						\
+	enum { OXT_CONCAT(__OXTSA_,__LINE__) = sizeof(__OXTStaticAssert<expr>) }
 #endif
 
 
@@ -122,47 +122,47 @@ template<> struct __MCStaticAssert<true> { };
 #if 0
 enum
 {
-	kMCErrorNone,
-	kMCErrorNoMemory
+	kOXTErrorNone,
+	kOXTErrorNoMemory
 };
 
 enum
 {
-	kMCErrorGroupCore = 0,
-	kMCErrorGroupPlugin = 1024
+	kOXTErrorGroupCore = 0,
+	kOXTErrorGroupPlugin = 1024
 };
 #endif
 
-bool MCThrow(uint32_t error);
-bool MCRethrow(uint32_t new_error);
+bool OXTThrow(uint32_t error);
+bool OXTRethrow(uint32_t new_error);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // This method returns an unitialized block of memory of the given size in
 // block. An error is raised if allocation fails.
-bool MCMemoryAllocate(uindex_t size, void*& r_block);
+bool OXTMemoryAllocate(uindex_t size, void*& r_block);
 
 // This method allocates a block of memory of size block_size and copies the
 // data from block into it.
-bool MCMemoryAllocateCopy(const void *p_block, uindex_t p_block_size, void*& r_block);
+bool OXTMemoryAllocateCopy(const void *p_block, uindex_t p_block_size, void*& r_block);
 
-// This method reallocates a block of memory allocated using MCMemoryAllocate.
+// This method reallocates a block of memory allocated using OXTMemoryAllocate.
 // Any new space allocated is uninitialized. The new pointer to the block is
 // returned. Note that the block may move regardless of new size. If the input
 // block is nil, it is treated as an allocate call.
-bool MCMemoryReallocate(void *block, uindex_t new_size, void*& r_new_block);
+bool OXTMemoryReallocate(void *block, uindex_t new_size, void*& r_new_block);
 
-// This method deallocates a block of memory allocated using MCMemoryAllocate,
-// or subsequently reallocated using MCMemoryReallocate. The block passed in
+// This method deallocates a block of memory allocated using OXTMemoryAllocate,
+// or subsequently reallocated using OXTMemoryReallocate. The block passed in
 // may be nil.
-void MCMemoryDeallocate(void *block);
+void OXTMemoryDeallocate(void *block);
 
 //////////
 
-template<typename T> bool MCMemoryAllocate(uindex_t p_size, T*& r_block)
+template<typename T> bool OXTMemoryAllocate(uindex_t p_size, T*& r_block)
 {
 	void *t_block;
-	if (MCMemoryAllocate(p_size, t_block))
+	if (OXTMemoryAllocate(p_size, t_block))
 	{
 		r_block = static_cast<T *>(t_block);
 		return true;
@@ -170,10 +170,10 @@ template<typename T> bool MCMemoryAllocate(uindex_t p_size, T*& r_block)
 	return false;
 }
 
-template<typename T> bool MCMemoryAllocateCopy(const T *p_block, uindex_t p_block_size, T*& r_block)
+template<typename T> bool OXTMemoryAllocateCopy(const T *p_block, uindex_t p_block_size, T*& r_block)
 {
 	void *t_block;
-	if (MCMemoryAllocateCopy(p_block, p_block_size, t_block))
+	if (OXTMemoryAllocateCopy(p_block, p_block_size, t_block))
 	{
 		r_block = static_cast<T *>(t_block);
 		return true;
@@ -181,10 +181,10 @@ template<typename T> bool MCMemoryAllocateCopy(const T *p_block, uindex_t p_bloc
 	return false;
 }
 
-template<typename T> bool MCMemoryReallocate(T *p_block, uindex_t p_new_size, T*& r_new_block)
+template<typename T> bool OXTMemoryReallocate(T *p_block, uindex_t p_new_size, T*& r_new_block)
 {
 	void *t_new_block;
-	if (MCMemoryReallocate(p_block, p_new_size, t_new_block))
+	if (OXTMemoryReallocate(p_block, p_new_size, t_new_block))
 	{
 		r_new_block = static_cast<T *>(t_new_block);
 		return true;
@@ -198,10 +198,10 @@ template<typename T> bool MCMemoryReallocate(T *p_block, uindex_t p_new_size, T*
 // zero. An error is raised if allocation fails. Note that blocks allocated
 // using this method are not necessarily interchangeable with the other
 // memory allocation functions.
-bool MCMemoryNew(uindex_t size, void*& r_record);
+bool OXTMemoryNew(uindex_t size, void*& r_record);
 
-// This method deletes a fixed size record that was allocated with MCMemoryNew.
-void MCMemoryDelete(void *p_record);
+// This method deletes a fixed size record that was allocated with OXTMemoryNew.
+void OXTMemoryDelete(void *p_record);
 
 //////////
 
@@ -209,10 +209,10 @@ void MCMemoryDelete(void *p_record);
 using std::nothrow;
 
 // This method provides type-safe construction of an object.
-template<typename T> bool MCMemoryNew(T*& r_record)
+template<typename T> bool OXTMemoryNew(T*& r_record)
 {
 	void *t_record;
-	if (MCMemoryNew(sizeof(T), t_record))
+	if (OXTMemoryNew(sizeof(T), t_record))
 	{
 		// Notice here we use the 'placement-new' operator we defined above to
 		// do the type conversion. This ensures any type-specific initialization
@@ -224,13 +224,13 @@ template<typename T> bool MCMemoryNew(T*& r_record)
 	return false;
 }
 
-template<typename T> void MCMemoryDelete(T* p_record)
+template<typename T> void OXTMemoryDelete(T* p_record)
 {
 	// Notice here we invoke the destructor for the type directly. This ensures
 	// any type-specific finalization is done.
 	p_record -> ~T();
 
-	MCMemoryDelete(static_cast<void *>(p_record));
+	OXTMemoryDelete(static_cast<void *>(p_record));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -238,42 +238,42 @@ template<typename T> void MCMemoryDelete(T* p_record)
 // This method allocates a resizable array of elements of the given size. All
 // the bytes in the returned array are set to zero. An error is raised if
 // allocation failes.
-bool MCMemoryNewArray(uindex_t p_count, uindex_t p_size, void*& r_array);
+bool OXTMemoryNewArray(uindex_t p_count, uindex_t p_size, void*& r_array);
 
 // This method resizes an array, initializing any new bytes allocated to 0.
-bool MCMemoryResizeArray(uindex_t p_new_count, uindex_t p_size, void*& x_array, uindex_t& x_count);
+bool OXTMemoryResizeArray(uindex_t p_new_count, uindex_t p_size, void*& x_array, uindex_t& x_count);
 
 // This method deallocates an array that was allocated or reallocated using the
 // previous two methods.
-void MCMemoryDeleteArray(void *p_array);
+void OXTMemoryDeleteArray(void *p_array);
 
 //////////
 
-template<typename T> inline bool MCMemoryNewArray(uindex_t p_count, T*& r_array)
+template<typename T> inline bool OXTMemoryNewArray(uindex_t p_count, T*& r_array)
 {
 	void *t_array;
-	if (MCMemoryNewArray(p_count, sizeof(T), t_array))
+	if (OXTMemoryNewArray(p_count, sizeof(T), t_array))
 		return r_array = static_cast<T *>(t_array), true;
 	return false;
 }
 
-template<typename T> inline bool MCMemoryResizeArray(uindex_t p_new_count, T*& r_array, uindex_t& x_count)
+template<typename T> inline bool OXTMemoryResizeArray(uindex_t p_new_count, T*& r_array, uindex_t& x_count)
 {
 	void *t_array;
 	t_array = r_array;
-	if (MCMemoryResizeArray(p_new_count, sizeof(T), t_array, x_count))
+	if (OXTMemoryResizeArray(p_new_count, sizeof(T), t_array, x_count))
 		return r_array = static_cast<T *>(t_array), true;
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMemoryClear(void *dst, uindex_t size);
-void MCMemoryCopy(void *dst, const void *src, uindex_t size);
-void MCMemoryMove(void *dst, const void *src, uindex_t size);
-bool MCMemoryEqual(const void *left, const void *right, uindex_t size);
-compare_t MCMemoryCompare(const void *left, const void *right, uindex_t size);
-hash_t MCMemoryHash(const void *src, uindex_t size);
+void OXTMemoryClear(void *dst, uindex_t size);
+void OXTMemoryCopy(void *dst, const void *src, uindex_t size);
+void OXTMemoryMove(void *dst, const void *src, uindex_t size);
+bool OXTMemoryEqual(const void *left, const void *right, uindex_t size);
+compare_t OXTMemoryCompare(const void *left, const void *right, uindex_t size);
+hash_t OXTMemoryHash(const void *src, uindex_t size);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -281,118 +281,118 @@ hash_t MCMemoryHash(const void *src, uindex_t size);
 // characters. If a token starts with a double-quote, it continues until a
 // terminating quote.
 //
-// The array returned should be freed with MCMemoryDeleteArray, and the strings
-// it contains, freed with MCCStringFree.
+// The array returned should be freed with OXTMemoryDeleteArray, and the strings
+// it contains, freed with OXTCStringFree.
 //
-bool MCCStringTokenize(const char *string, char**& r_elements, uint32_t& r_element_count);
+bool OXTCStringTokenize(const char *string, char**& r_elements, uint32_t& r_element_count);
 
 // Split a string into an array of substrings separated by the specified character.
 // substrings are all characters between separators not including separators,
 // and will create empty strings where there are neighbouring separators.
 //
-// The array returned should be freed with MCMemoryDeleteArray, and the strings
-// it contains, freed with MCCStringFree.
+// The array returned should be freed with OXTMemoryDeleteArray, and the strings
+// it contains, freed with OXTCStringFree.
 //
-bool MCCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
-bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
+bool OXTCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
+bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
-bool MCCStringFormat(char*& r_string, const char *format, ...);
-bool MCCStringFormatV(char*& r_string, const char *format, va_list args);
-bool MCCStringAppendFormat(char*& x_string, const char *format, ...);
-bool MCCStringAppendFormatV(char*& r_string, const char *format, va_list args);
-bool MCCStringClone(const char *s, char*& r_s);
-bool MCCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string);
-bool MCCStringAppend(char*& x_string, const char *string);
-void MCCStringFree(char *s);
+bool OXTCStringFormat(char*& r_string, const char *format, ...);
+bool OXTCStringFormatV(char*& r_string, const char *format, va_list args);
+bool OXTCStringAppendFormat(char*& x_string, const char *format, ...);
+bool OXTCStringAppendFormatV(char*& r_string, const char *format, va_list args);
+bool OXTCStringClone(const char *s, char*& r_s);
+bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string);
+bool OXTCStringAppend(char*& x_string, const char *string);
+void OXTCStringFree(char *s);
 
-bool MCCStringArrayClone(const char *const *strings, uint32_t count, char**& r_new_strings);
-void MCCStringArrayFree(char **cstrings, uint32_t count);
+bool OXTCStringArrayClone(const char *const *strings, uint32_t count, char**& r_new_strings);
+void OXTCStringArrayFree(char **cstrings, uint32_t count);
 
-bool MCCStringIsEmpty(const char *s);
-bool MCCStringIsInteger(const char *s);
+bool OXTCStringIsEmpty(const char *s);
+bool OXTCStringIsInteger(const char *s);
 
-uint32_t MCCStringLength(const char *s);
+uint32_t OXTCStringLength(const char *s);
 
-bool MCCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
+bool OXTCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
 
-bool MCCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);
-bool MCCStringFromUnicodeSubstring(const unichar_t* unicode_string, uint32_t length, char*& r_string);
+bool OXTCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);
+bool OXTCStringFromUnicodeSubstring(const unichar_t* unicode_string, uint32_t length, char*& r_string);
 
-bool MCCStringToNative(const char *string, char*& r_string);
-bool MCCStringFromNative(const char *string, char*& r_string);
-bool MCCStringFromNativeSubstring(const char *string, uint32_t length, char*& r_string);
+bool OXTCStringToNative(const char *string, char*& r_string);
+bool OXTCStringFromNative(const char *string, char*& r_string);
+bool OXTCStringFromNativeSubstring(const char *string, uint32_t length, char*& r_string);
 
 #if defined(_MACOSX)
-bool MCCStringToCFString(const char *string, CFStringRef& r_cfstring);
-bool MCCStringFromCFString(CFStringRef cfstring, char*& r_cstring);
+bool OXTCStringToCFString(const char *string, CFStringRef& r_cfstring);
+bool OXTCStringFromCFString(CFStringRef cfstring, char*& r_cstring);
 #endif
 
 #ifdef _WINDOWS
-bool MCCStringToBSTR(const char *string, BSTR& r_bstr);
-bool MCCStringFromBSTR(BSTR bstr, char*& r_cstring);
+bool OXTCStringToBSTR(const char *string, BSTR& r_bstr);
+bool OXTCStringFromBSTR(BSTR bstr, char*& r_cstring);
 #endif
 
-compare_t MCCStringCompare(const char *x, const char *y);
+compare_t OXTCStringCompare(const char *x, const char *y);
 
-bool MCCStringEqual(const char *x, const char *y);
-bool MCCStringEqualCaseless(const char *x, const char *y);
-bool MCCStringEqualSubstring(const char *x, const char *y, index_t length);
-bool MCCStringEqualSubstringCaseless(const char *x, const char *y, index_t length);
+bool OXTCStringEqual(const char *x, const char *y);
+bool OXTCStringEqualCaseless(const char *x, const char *y);
+bool OXTCStringEqualSubstring(const char *x, const char *y, index_t length);
+bool OXTCStringEqualSubstringCaseless(const char *x, const char *y, index_t length);
 
-bool MCCStringContains(const char *string, const char *needle);
-bool MCCStringContainsCaseless(const char *string, const char *needle);
+bool OXTCStringContains(const char *string, const char *needle);
+bool OXTCStringContainsCaseless(const char *string, const char *needle);
 
-bool MCCStringBeginsWith(const char *string, const char *prefix);
-bool MCCStringBeginsWithCaseless(const char *string, const char *prefix);
-bool MCCStringEndsWith(const char *string, const char *suffix);
-bool MCCStringEndsWithCaseless(const char *string, const char *suffix);
+bool OXTCStringBeginsWith(const char *string, const char *prefix);
+bool OXTCStringBeginsWithCaseless(const char *string, const char *prefix);
+bool OXTCStringEndsWith(const char *string, const char *suffix);
+bool OXTCStringEndsWithCaseless(const char *string, const char *suffix);
 
-bool MCCStringToInteger(const char *string, int32_t& r_value);
-bool MCCStringToCardinal(const char *string, uint32_t& r_value);
+bool OXTCStringToInteger(const char *string, int32_t& r_value);
+bool OXTCStringToCardinal(const char *string, uint32_t& r_value);
 
-bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index);
-bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
-bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index);
-bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
+bool OXTCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index);
+bool OXTCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
+bool OXTCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index);
+bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // A simple class that handles auto-deletion of a C-string
-class MCAutoCString
+class OXTAutoCString
 {
 public:
-	MCAutoCString(void)
+	OXTAutoCString(void)
 	{
 		m_cstring = nil;
 	}
 
-	~MCAutoCString(void)
+	~OXTAutoCString(void)
 	{
-		MCCStringFree(m_cstring);
+		OXTCStringFree(m_cstring);
 	}
 
 	// Take a copy and hold a pointer to the given cstring
 	bool AssignCString(const char *p_cstring)
 	{
 		if (m_cstring != nil)
-			MCCStringFree(m_cstring);
-		return MCCStringClone(p_cstring, m_cstring);
+			OXTCStringFree(m_cstring);
+		return OXTCStringClone(p_cstring, m_cstring);
 	}
 
 	// Convert the given native string to a cstring and hold the pointer
 	bool AssignNative(const char *p_native)
 	{
 		if (m_cstring != nil)
-			MCCStringFree(m_cstring);
-		return MCCStringFromNative(p_native, m_cstring);
+			OXTCStringFree(m_cstring);
+		return OXTCStringFromNative(p_native, m_cstring);
 	}
 
 	// Convert the given unicode string to a native cstring and hold the pointer
 	bool AssignUnicode(const unichar_t *p_unicode)
 	{
 		if (m_cstring != nil)
-			MCCStringFree(m_cstring);
-		return MCCStringFromUnicode(p_unicode, m_cstring);
+			OXTCStringFree(m_cstring);
+		return OXTCStringFromUnicode(p_unicode, m_cstring);
 	}
 
 	// Borrow the held pointer
@@ -402,46 +402,46 @@ public:
 	}
 
 private:
-	MCAutoCString(const MCAutoCString&) {}
+	OXTAutoCString(const OXTAutoCString&) {}
 
 	char *m_cstring;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline uint32_t MCMin(uint32_t a, uint32_t b) { return a < b ? a : b; }
-inline uint32_t MCMax(uint32_t a, uint32_t b) { return a > b ? a : b; }
-inline int32_t MCMin(int32_t a, int32_t b) { return a < b ? a : b; }
-inline int32_t MCMax(int32_t a, int32_t b) { return a > b ? a : b; }
-inline int64_t MCMin(int64_t a, int64_t b) { return a < b ? a : b; }
-inline int64_t MCMax(int64_t a, int64_t b) { return a > b ? a : b; }
-inline uint64_t MCMin(uint64_t a, uint64_t b) { return a < b ? a : b; }
-inline uint64_t MCMax(uint64_t a, uint64_t b) { return a > b ? a : b; }
-inline double MCMin(double a, double b) { return a < b ? a : b; }
-inline double MCMax(double a, double b) { return a > b ? a : b; }
-inline float MCMin(float a, float b) { return a < b ? a : b; }
-inline float MCMax(float a, float b) { return a > b ? a : b; }
+inline uint32_t OXTMin(uint32_t a, uint32_t b) { return a < b ? a : b; }
+inline uint32_t OXTMax(uint32_t a, uint32_t b) { return a > b ? a : b; }
+inline int32_t OXTMin(int32_t a, int32_t b) { return a < b ? a : b; }
+inline int32_t OXTMax(int32_t a, int32_t b) { return a > b ? a : b; }
+inline int64_t OXTMin(int64_t a, int64_t b) { return a < b ? a : b; }
+inline int64_t OXTMax(int64_t a, int64_t b) { return a > b ? a : b; }
+inline uint64_t OXTMin(uint64_t a, uint64_t b) { return a < b ? a : b; }
+inline uint64_t OXTMax(uint64_t a, uint64_t b) { return a > b ? a : b; }
+inline double OXTMin(double a, double b) { return a < b ? a : b; }
+inline double OXTMax(double a, double b) { return a > b ? a : b; }
+inline float OXTMin(float a, float b) { return a < b ? a : b; }
+inline float OXTMax(float a, float b) { return a > b ? a : b; }
 
-inline uint32_t MCAbs(int32_t a) { return a < 0 ? uint32_t(-a) : uint32_t(a); }
-inline uint64_t MCAbs(int64_t a) { return a < 0 ? uint64_t(-a) : uint64_t(a); }
-inline float MCAbs(float a) { return fabsf(a); }
-inline double MCAbs(double a) { return fabs(a); }
-inline compare_t MCSgn(int32_t a) { return a < 0 ? -1 : (a > 0 ? 1 : 0); }
-inline compare_t MCSgn(int64_t a) { return a < 0 ? -1 : (a > 0 ? 1 : 0); }
-inline compare_t MCCompare(int a, int b) { return a < b ? -1 : (a > b ? 1 : 0); }
-inline compare_t MCCompare(unsigned int a, unsigned int b) { return a < b ? -1 : (a > b ? 1 : 0); }
-inline compare_t MCCompare(long a, long b) { return a < b ? -1 : (a > b ? 1 : 0); }
-inline compare_t MCCompare(unsigned long a, unsigned long b) { return a < b ? -1 : (a > b ? 1 : 0); }
-inline compare_t MCCompare(long long a, long long b) { return a < b ? -1 : (a > b ? 1 : 0); }
-inline compare_t MCCompare(unsigned long long a, unsigned long long b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline uint32_t OXTAbs(int32_t a) { return a < 0 ? uint32_t(-a) : uint32_t(a); }
+inline uint64_t OXTAbs(int64_t a) { return a < 0 ? uint64_t(-a) : uint64_t(a); }
+inline float OXTAbs(float a) { return fabsf(a); }
+inline double OXTAbs(double a) { return fabs(a); }
+inline compare_t OXTSgn(int32_t a) { return a < 0 ? -1 : (a > 0 ? 1 : 0); }
+inline compare_t OXTSgn(int64_t a) { return a < 0 ? -1 : (a > 0 ? 1 : 0); }
+inline compare_t OXTCompare(int a, int b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline compare_t OXTCompare(unsigned int a, unsigned int b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline compare_t OXTCompare(long a, long b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline compare_t OXTCompare(unsigned long a, unsigned long b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline compare_t OXTCompare(long long a, long long b) { return a < b ? -1 : (a > b ? 1 : 0); }
+inline compare_t OXTCompare(unsigned long long a, unsigned long long b) { return a < b ? -1 : (a > b ? 1 : 0); }
 
-inline bool MCIsPowerOfTwo(uint32_t x) { return (x & (x - 1)) == 0; }
+inline bool OXTIsPowerOfTwo(uint32_t x) { return (x & (x - 1)) == 0; }
 
-inline float MCClamp(float value, float min, float max) {return MCMax(min, MCMin(max, value));}
+inline float OXTClamp(float value, float min, float max) {return OXTMax(min, OXTMin(max, value));}
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline uint32_t MCByteSwappedToHost32(uint32_t x)
+inline uint32_t OXTByteSwappedToHost32(uint32_t x)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((x >> 24) | ((x >> 8) & 0xff00) | ((x & 0xff00) << 8) | (x << 24));
@@ -450,7 +450,7 @@ inline uint32_t MCByteSwappedToHost32(uint32_t x)
 #endif
 }
 
-inline uint32_t MCByteSwappedFromHost32(uint32_t x)
+inline uint32_t OXTByteSwappedFromHost32(uint32_t x)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((x >> 24) | ((x >> 8) & 0xff00) | ((x & 0xff00) << 8) | (x << 24));
@@ -459,7 +459,7 @@ inline uint32_t MCByteSwappedFromHost32(uint32_t x)
 #endif
 }
 
-inline uint32_t MCSwapInt32HostToNetwork(uint32_t i)
+inline uint32_t OXTSwapInt32HostToNetwork(uint32_t i)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((i & 0xff) << 24) | ((i & 0xff00) << 8) | ((i & 0xff0000) >> 8) | ((i & 0xff000000) >> 24);
@@ -468,7 +468,7 @@ inline uint32_t MCSwapInt32HostToNetwork(uint32_t i)
 #endif
 }
 
-inline uint32_t MCSwapInt32NetworkToHost(uint32_t i)
+inline uint32_t OXTSwapInt32NetworkToHost(uint32_t i)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((i & 0xff) << 24) | ((i & 0xff00) << 8) | ((i & 0xff0000) >> 8) | ((i & 0xff000000) >> 24);
@@ -477,7 +477,7 @@ inline uint32_t MCSwapInt32NetworkToHost(uint32_t i)
 #endif
 }
 
-inline uint16_t MCSwapInt16HostToNetwork(uint16_t i)
+inline uint16_t OXTSwapInt16HostToNetwork(uint16_t i)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((i & 0xff) << 8) | ((i & 0xff00) >> 8);
@@ -486,7 +486,7 @@ inline uint16_t MCSwapInt16HostToNetwork(uint16_t i)
 #endif
 }
 
-inline uint16_t MCSwapInt16NetworkToHost(uint16_t i)
+inline uint16_t OXTSwapInt16NetworkToHost(uint16_t i)
 {
 #ifdef __LITTLE_ENDIAN__
 	return ((i & 0xff) << 8) | ((i & 0xff00) >> 8);
@@ -497,54 +497,54 @@ inline uint16_t MCSwapInt16NetworkToHost(uint16_t i)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCListPushBack(void *& x_list, void *element);
-void *MCListPopBack(void *&x_list);
-void MCListPushFront(void *& x_list, void *element);
-void *MCListPopFront(void *&x_list);
+void OXTListPushBack(void *& x_list, void *element);
+void *OXTListPopBack(void *&x_list);
+void OXTListPushFront(void *& x_list, void *element);
+void *OXTListPopFront(void *&x_list);
 
-void MCListRemove(void *& x_list, void *element);
+void OXTListRemove(void *& x_list, void *element);
 
 //////////
 
-template<typename T> inline void MCListPushBack(T*& x_list, T *p_element)
+template<typename T> inline void OXTListPushBack(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListPushBack(t_list, p_element);
+	OXTListPushBack(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 
-template<typename T> inline T *MCListPopBack(T*& x_list)
+template<typename T> inline T *OXTListPopBack(T*& x_list)
 {
 	void *t_list, *t_element;
 	t_list = x_list;
-	t_element = MCListPopBack(t_list);
+	t_element = OXTListPopBack(t_list);
 	x_list = static_cast<T *>(t_list);
 	return static_cast<T *>(t_element);
 }
 
-template<typename T> inline void MCListPushFront(T*& x_list, T *p_element)
+template<typename T> inline void OXTListPushFront(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListPushFront(t_list, p_element);
+	OXTListPushFront(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 
-template<typename T> inline T *MCListPopFront(T*& x_list)
+template<typename T> inline T *OXTListPopFront(T*& x_list)
 {
 	void *t_list, *t_element;
 	t_list = x_list;
-	t_element = MCListPopFront(t_list);
+	t_element = OXTListPopFront(t_list);
 	x_list = static_cast<T *>(t_list);
 	return static_cast<T *>(t_element);
 }
 
-template<typename T> inline void MCListRemove(T*& x_list, T *p_element)
+template<typename T> inline void OXTListRemove(T*& x_list, T *p_element)
 {
 	void *t_list;
 	t_list = x_list;
-	MCListRemove(t_list, p_element);
+	OXTListRemove(t_list, p_element);
 	x_list = static_cast<T *>(t_list);
 }
 

@@ -205,8 +205,8 @@ static int chars_before(const Text& p_subject, int p_offset)
 	return t_count;
 }
 
-/* What matchChunk and then replaceText answer (MCStringsEvalMatchChunk and
-   MCStringsEvalReplaceText in engine/src/exec-strings.cpp) */
+/* What matchChunk and then replaceText answer (OXTStringsEvalMatchChunk and
+   OXTStringsEvalReplaceText in engine/src/exec-strings.cpp) */
 static std::string answer(const Text& p_pattern, const Text& p_subject)
 {
 	Pattern t_pattern(p_pattern, false);

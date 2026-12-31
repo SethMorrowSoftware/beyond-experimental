@@ -36,12 +36,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCScrollbar::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTScrollbar::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCScrollbar::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTScrollbar::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
@@ -52,19 +52,19 @@ IO_stat MCScrollbar::extendedload(MCObjectInputStream& p_stream, uint32_t p_vers
 // again, and only what a real8 is rounded by can make it a little less. That is
 // put back here: with that cut off as well, the number was one part lower each
 // time that the stack was opened and saved.
-static uint2 MCScrollbarGetFilePart(real8 p_number, real8 p_parts, real8 p_rounding)
+static uint2 OXTScrollbarGetFilePart(real8 p_number, real8 p_parts, real8 p_rounding)
 {
 	real8 t_part = p_number * p_parts;
 	return (uint2)(t_part < 0.0 ? t_part - p_rounding : t_part + p_rounding);
 }
 
-IO_stat MCScrollbar::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTScrollbar::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_SCROLLBAR, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 	if (flags & F_SAVE_ATTS)
 	{
@@ -74,26 +74,26 @@ IO_stat MCScrollbar::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint
 		// (the start and the end are part of it: next to a large number a real8
 		// has less room for what comes after the point)
 		real8 t_rounding = 4 * DBL_EPSILON * (65535.0 + (fabs(startvalue) + fabs(endvalue)) * fabs(range));
-		uint2 i2 = MCScrollbarGetFilePart(thumbpos - startvalue, range, t_rounding);
+		uint2 i2 = OXTScrollbarGetFilePart(thumbpos - startvalue, range, t_rounding);
 		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
 			return stat;
-		i2 = MCScrollbarGetFilePart(thumbsize, range, t_rounding);
+		i2 = OXTScrollbarGetFilePart(thumbsize, range, t_rounding);
 		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
 			return stat;
-		i2 = MCScrollbarGetFilePart(lineinc, range, t_rounding);
+		i2 = OXTScrollbarGetFilePart(lineinc, range, t_rounding);
 		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
 			return stat;
-		i2 = MCScrollbarGetFilePart(pageinc, range, t_rounding);
+		i2 = OXTScrollbarGetFilePart(pageinc, range, t_rounding);
 		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
 			return stat;
 		if (flags & F_HAS_VALUES)
 		{
             // MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_write_stringref_new(startstring, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+			if ((stat = IO_write_stringref_new(startstring, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				return stat;
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-            if ((stat = IO_write_stringref_new(endstring, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+            if ((stat = IO_write_stringref_new(endstring, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				return stat;
 			if ((stat = IO_write_uint2(nffw, stream)) != IO_NORMAL)
 				return stat;
@@ -106,11 +106,11 @@ IO_stat MCScrollbar::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCScrollbar::load(IO_handle stream, uint32_t version)
+IO_stat OXTScrollbar::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if (flags & F_SAVE_ATTS)
 	{
@@ -131,16 +131,16 @@ IO_stat MCScrollbar::load(IO_handle stream, uint32_t version)
 		{
 			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(startstring, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+			if ((stat = IO_read_stringref_new(startstring, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				return checkloadstat(stat);
-			if (!MCStringToDouble(startstring, startvalue))
+			if (!OXTStringToDouble(startstring, startvalue))
 				startvalue = 0.0;
 			
 			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(endstring, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+			if ((stat = IO_read_stringref_new(endstring, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				return checkloadstat(stat);
-			if (!MCStringToDouble(endstring, endvalue))
+			if (!OXTStringToDouble(endstring, endvalue))
 				endvalue = 0.0;
 			
 			real8 range = (endvalue - startvalue) / 65535.0;
@@ -156,12 +156,12 @@ IO_stat MCScrollbar::load(IO_handle stream, uint32_t version)
 				return checkloadstat(stat);
 		}
 	}
-	if (version <= kMCStackFileFormatVersion_2_0)
+	if (version <= kOXTStackFileFormatVersion_2_0)
 	{
 		if (flags & F_TRAVERSAL_ON)
-			rect = MCU_reduce_rect(rect, MCfocuswidth);
+			rect = OXTU_reduce_rect(rect, OXTfocuswidth);
 		if (flags & F_SHOW_VALUE && getstyleint(flags) == F_HORIZONTAL)
-			rect = MCU_reduce_rect(rect, 4);
+			rect = OXTU_reduce_rect(rect, 4);
     }
 	return loadpropsets(stream, version);
 }

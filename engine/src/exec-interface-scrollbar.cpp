@@ -48,23 +48,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCScrollbar::kProperties[] =
+OXTPropertyInfo OXTScrollbar::kProperties[] =
 {
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceScrollbarStyle, MCScrollbar, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_THUMB_SIZE, Double, MCScrollbar, ThumbSize)
-	DEFINE_RW_OBJ_PROPERTY(P_THUMB_POS, Double, MCScrollbar, ThumbPos)
-	DEFINE_RW_OBJ_PROPERTY(P_LINE_INC, Double, MCScrollbar, LineInc)
-	DEFINE_RW_OBJ_PROPERTY(P_PAGE_INC, Double, MCScrollbar, PageInc)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_ORIENTATION, InterfaceScrollbarOrientation, MCScrollbar, Orientation)
-	DEFINE_RW_OBJ_PROPERTY(P_NUMBER_FORMAT, String, MCScrollbar, NumberFormat)
-	DEFINE_RW_OBJ_PROPERTY(P_START_VALUE, String, MCScrollbar, StartValue)
-	DEFINE_RW_OBJ_PROPERTY(P_END_VALUE, String, MCScrollbar, EndValue)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_VALUE, Bool, MCScrollbar, ShowValue)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceScrollbarStyle, OXTScrollbar, Style)
+	DEFINE_RW_OBJ_PROPERTY(P_THUMB_SIZE, Double, OXTScrollbar, ThumbSize)
+	DEFINE_RW_OBJ_PROPERTY(P_THUMB_POS, Double, OXTScrollbar, ThumbPos)
+	DEFINE_RW_OBJ_PROPERTY(P_LINE_INC, Double, OXTScrollbar, LineInc)
+	DEFINE_RW_OBJ_PROPERTY(P_PAGE_INC, Double, OXTScrollbar, PageInc)
+	DEFINE_RO_OBJ_ENUM_PROPERTY(P_ORIENTATION, InterfaceScrollbarOrientation, OXTScrollbar, Orientation)
+	DEFINE_RW_OBJ_PROPERTY(P_NUMBER_FORMAT, String, OXTScrollbar, NumberFormat)
+	DEFINE_RW_OBJ_PROPERTY(P_START_VALUE, String, OXTScrollbar, StartValue)
+	DEFINE_RW_OBJ_PROPERTY(P_END_VALUE, String, OXTScrollbar, EndValue)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_VALUE, Bool, OXTScrollbar, ShowValue)
 };
 
-MCObjectPropertyTable MCScrollbar::kPropertyTable =
+OXTObjectPropertyTable OXTScrollbar::kPropertyTable =
 {
-	&MCControl::kPropertyTable,
+	&OXTControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -72,50 +72,50 @@ MCObjectPropertyTable MCScrollbar::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCInterfaceScrollbarStyle
+enum OXTInterfaceScrollbarStyle
 {
-	kMCScrollbarStyleScrollbar,
-	kMCScrollbarStyleScale,
-	kMCScrollbarStyleProgress,
+	kOXTScrollbarStyleScrollbar,
+	kOXTScrollbarStyleScale,
+	kOXTScrollbarStyleProgress,
 };
 
-static MCExecEnumTypeElementInfo _kMCInterfaceScrollbarStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceScrollbarStyleElementInfo[] =
 {	
-	{ MCscrollbarstring, kMCScrollbarStyleScrollbar, false },
-	{ MCscalestring, kMCScrollbarStyleScale, false },
-	{ MCprogressstring, kMCScrollbarStyleProgress, false },
+	{ OXTscrollbarstring, kOXTScrollbarStyleScrollbar, false },
+	{ OXTscalestring, kOXTScrollbarStyleScale, false },
+	{ OXTprogressstring, kOXTScrollbarStyleProgress, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceScrollbarStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceScrollbarStyleTypeInfo =
 {
 	"Interface.ScrollbarStyle",
-	sizeof(_kMCInterfaceScrollbarStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceScrollbarStyleElementInfo
+	sizeof(_kOXTInterfaceScrollbarStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceScrollbarStyleElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceScrollbarOrientationElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceScrollbarOrientationElementInfo[] =
 {	
 	{ "vertical", F_VERTICAL, false },
 	{ "horizontal", F_HORIZONTAL, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceScrollbarOrientationTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceScrollbarOrientationTypeInfo =
 {
 	"Interface.ScrollbarOrientation",
-	sizeof(_kMCInterfaceScrollbarOrientationElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceScrollbarOrientationElementInfo
+	sizeof(_kOXTInterfaceScrollbarOrientationElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceScrollbarOrientationElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCInterfaceScrollbarStyleTypeInfo = &_kMCInterfaceScrollbarStyleTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceScrollbarOrientationTypeInfo = &_kMCInterfaceScrollbarOrientationTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceScrollbarStyleTypeInfo = &_kOXTInterfaceScrollbarStyleTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceScrollbarOrientationTypeInfo = &_kOXTInterfaceScrollbarOrientationTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScrollbar::Redraw(bool dirty)
+void OXTScrollbar::Redraw(bool dirty)
 {
 	flags |= F_SAVE_ATTS;
 
@@ -129,23 +129,23 @@ void MCScrollbar::Redraw(bool dirty)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScrollbar::GetStyle(MCExecContext& ctxt, intenum_t& r_style)
+void OXTScrollbar::GetStyle(OXTExecContext& ctxt, intenum_t& r_style)
 {
 	if (flags & F_SCALE)
-		r_style = kMCScrollbarStyleScale;
+		r_style = kOXTScrollbarStyleScale;
 	else if (flags & F_PROGRESS)
-		r_style = kMCScrollbarStyleProgress;
+		r_style = kOXTScrollbarStyleProgress;
 	else
-		r_style = kMCScrollbarStyleScrollbar;
+		r_style = kOXTScrollbarStyleScrollbar;
 }
 
-void MCScrollbar::SetStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTScrollbar::SetStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
 	flags &= ~F_SB_STYLE;
 
-	if (p_style == kMCScrollbarStyleScale)
+	if (p_style == kOXTScrollbarStyleScale)
 		flags |= F_SCALE;
-	else if (p_style == kMCScrollbarStyleProgress)
+	else if (p_style == kOXTScrollbarStyleProgress)
 			flags |= F_PROGRESS;
 
 	if (!(flags & F_SCALE))
@@ -160,17 +160,17 @@ void MCScrollbar::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 	Redraw();
 }
 
-void MCScrollbar::GetThumbSize(MCExecContext& ctxt, double& r_size)
+void OXTScrollbar::GetThumbSize(OXTExecContext& ctxt, double& r_size)
 {
 	r_size = thumbsize;
 }
 
-void MCScrollbar::SetThumbSize(MCExecContext& ctxt, double p_size)
+void OXTScrollbar::SetThumbSize(OXTExecContext& ctxt, double p_size)
 {
 	if (p_size != thumbsize)
 	{
 		thumbsize = p_size;
-		update(thumbpos, MCM_scrollbar_drag);
+		update(thumbpos, OXTM_scrollbar_drag);
 		pageinc = thumbsize;
 		lineinc = thumbsize / 16.0;
 	}
@@ -178,29 +178,29 @@ void MCScrollbar::SetThumbSize(MCExecContext& ctxt, double p_size)
 	Redraw();
 }
 
-void MCScrollbar::GetThumbPos(MCExecContext& ctxt, double& r_pos)
+void OXTScrollbar::GetThumbPos(OXTExecContext& ctxt, double& r_pos)
 {
     // AL-2014-07-22: [[ Bug 12843 ]] Round thumbpos according to scrollbar number format
-    MCAutoStringRef t_formatted_thumbpos;
-    if (MCU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_formatted_thumbpos) &&
-        MCTypeConvertStringToReal(*t_formatted_thumbpos, r_pos))
+    OXTAutoStringRef t_formatted_thumbpos;
+    if (OXTU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_formatted_thumbpos) &&
+        OXTTypeConvertStringToReal(*t_formatted_thumbpos, r_pos))
         return;
     
     ctxt . Throw();
 }
 
-void MCScrollbar::SetThumbPos(MCExecContext& ctxt, double p_pos)
+void OXTScrollbar::SetThumbPos(OXTExecContext& ctxt, double p_pos)
 {
-	update(p_pos, MCM_scrollbar_drag);
+	update(p_pos, OXTM_scrollbar_drag);
 	Redraw();
 }
 
-void MCScrollbar::GetLineInc(MCExecContext& ctxt, double& r_inc)
+void OXTScrollbar::GetLineInc(OXTExecContext& ctxt, double& r_inc)
 {
 	r_inc = lineinc;
 }
 
-void MCScrollbar::SetLineInc(MCExecContext& ctxt, double p_inc)
+void OXTScrollbar::SetLineInc(OXTExecContext& ctxt, double p_inc)
 {
 	lineinc = p_inc;
 	if (startvalue < endvalue)
@@ -210,12 +210,12 @@ void MCScrollbar::SetLineInc(MCExecContext& ctxt, double p_inc)
 	Redraw();
 }
 
-void MCScrollbar::GetPageInc(MCExecContext& ctxt, double& r_inc)
+void OXTScrollbar::GetPageInc(OXTExecContext& ctxt, double& r_inc)
 {
 	r_inc = pageinc;
 }
 
-void MCScrollbar::SetPageInc(MCExecContext& ctxt, double p_inc)
+void OXTScrollbar::SetPageInc(OXTExecContext& ctxt, double p_inc)
 {
 	pageinc = p_inc;
 	if (startvalue < endvalue)
@@ -225,24 +225,24 @@ void MCScrollbar::SetPageInc(MCExecContext& ctxt, double p_inc)
 	Redraw();
 }
 
-void MCScrollbar::GetOrientation(MCExecContext& ctxt, intenum_t& r_style)
+void OXTScrollbar::GetOrientation(OXTExecContext& ctxt, intenum_t& r_style)
 {
 	r_style = getstyleint(flags);
 }
 
-void MCScrollbar::GetNumberFormat(MCExecContext& ctxt, MCStringRef& r_format)
+void OXTScrollbar::GetNumberFormat(OXTExecContext& ctxt, OXTStringRef& r_format)
 {
-	if (MCU_getnumberformat(nffw, nftrailing, nfforce, r_format))
+	if (OXTU_getnumberformat(nffw, nftrailing, nfforce, r_format))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCScrollbar::SetNumberFormat(MCExecContext& ctxt, MCStringRef p_format)
+void OXTScrollbar::SetNumberFormat(OXTExecContext& ctxt, OXTStringRef p_format)
 {
 	bool t_dirty = false;
 	uint2 fw, trailing, force;
-	MCU_setnumberformat(p_format, fw, trailing, force);
+	OXTU_setnumberformat(p_format, fw, trailing, force);
 	if (nffw != fw || nftrailing != trailing || nfforce != force)
 	{
 		flags |= F_HAS_VALUES;
@@ -256,22 +256,22 @@ void MCScrollbar::SetNumberFormat(MCExecContext& ctxt, MCStringRef p_format)
 }
 
 
-void MCScrollbar::GetStartValue(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTScrollbar::GetStartValue(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Simply return the instance var.
-	r_value = MCValueRetain(startstring);
+	r_value = OXTValueRetain(startstring);
 }
 
-void MCScrollbar::SetStartValue(MCExecContext& ctxt, MCStringRef p_value)
+void OXTScrollbar::SetStartValue(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use MCStringRef startstring.
-	if (MCStringIsEmpty(p_value))
+	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use OXTStringRef startstring.
+	if (OXTStringIsEmpty(p_value))
 	{
 		reset();
 		return;
 	}
 
-	if (!MCTypeConvertStringToReal(p_value, startvalue))
+	if (!OXTTypeConvertStringToReal(p_value, startvalue))
 	{
 		ctxt . LegacyThrow(EE_OBJECT_NAN);
 		return;
@@ -282,28 +282,28 @@ void MCScrollbar::SetStartValue(MCExecContext& ctxt, MCStringRef p_value)
 	else
 	{
 		flags |= F_HAS_VALUES;
-		MCValueAssign(startstring, p_value);
+		OXTValueAssign(startstring, p_value);
 	}
-	update(thumbpos, MCM_scrollbar_drag);
+	update(thumbpos, OXTM_scrollbar_drag);
 	Redraw();
 }
 
-void MCScrollbar::GetEndValue(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTScrollbar::GetEndValue(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Simply return the instance var.
-	r_value = MCValueRetain(endstring);
+	r_value = OXTValueRetain(endstring);
 }
 
-void MCScrollbar::SetEndValue(MCExecContext& ctxt, MCStringRef p_value)
+void OXTScrollbar::SetEndValue(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use MCStringRef startstring.
-	if (MCStringIsEmpty(p_value))
+	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use OXTStringRef startstring.
+	if (OXTStringIsEmpty(p_value))
 	{
 		reset();
 		return;
 	}
 	
-	if (!MCTypeConvertStringToReal(p_value, endvalue))
+	if (!OXTTypeConvertStringToReal(p_value, endvalue))
 	{
 		ctxt . LegacyThrow(EE_OBJECT_NAN);
 		return;
@@ -314,18 +314,18 @@ void MCScrollbar::SetEndValue(MCExecContext& ctxt, MCStringRef p_value)
 	else
 	{
 		flags |= F_HAS_VALUES;
-		MCValueAssign(endstring, p_value);
+		OXTValueAssign(endstring, p_value);
 	}
-	update(thumbpos, MCM_scrollbar_drag);
+	update(thumbpos, OXTM_scrollbar_drag);
 	Redraw();
 }
 
-void MCScrollbar::GetShowValue(MCExecContext& ctxt, bool& r_setting)
+void OXTScrollbar::GetShowValue(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHOW_VALUE);
 }
 
-void MCScrollbar::SetShowValue(MCExecContext& ctxt, bool setting)
+void OXTScrollbar::SetShowValue(OXTExecContext& ctxt, bool setting)
 {
 	bool t_dirty;
 	t_dirty = changeflag(setting, F_SHOW_VALUE);
@@ -336,22 +336,22 @@ void MCScrollbar::SetShowValue(MCExecContext& ctxt, bool setting)
 	Redraw(t_dirty);
 }
 
-MCPlatformControlType MCScrollbar::getcontroltype()
+OXTPlatformControlType OXTScrollbar::getcontroltype()
 {
-    MCPlatformControlType t_type;
-    t_type = MCObject::getcontroltype();
+    OXTPlatformControlType t_type;
+    t_type = OXTObject::getcontroltype();
     
-    if (t_type != kMCPlatformControlTypeGeneric)
+    if (t_type != kOXTPlatformControlTypeGeneric)
         return t_type;
     else
-        t_type = kMCPlatformControlTypeScrollBar;
+        t_type = kOXTPlatformControlTypeScrollBar;
     
     if ((flags & F_SB_STYLE) == F_SCALE)
-        t_type = kMCPlatformControlTypeSlider;
+        t_type = kOXTPlatformControlTypeSlider;
     else if ((flags & F_SB_STYLE) == F_PROGRESS)
-        t_type = kMCPlatformControlTypeProgressBar;
+        t_type = kOXTPlatformControlTypeProgressBar;
     else if (getwidgetthemetype() == WTHEME_TYPE_SMALLSCROLLBAR)
-        t_type = kMCPlatformControlTypeSpinArrows;
+        t_type = kOXTPlatformControlTypeSpinArrows;
     
     return t_type;
 }

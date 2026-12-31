@@ -14,37 +14,41 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCColorVector2
+struct OXTColorVector2
 {
-	MCGFloat x;
-	MCGFloat y;
+	OXTGFloat x;
+	OXTGFloat y;
 };
 
-struct MCColorVector3
+struct OXTColorVector3
 {
-	MCGFloat x;
-	MCGFloat y;
-	MCGFloat z;
+	OXTGFloat x;
+	OXTGFloat y;
+	OXTGFloat z;
 };
 
-struct MCColorMatrix3x3
+struct OXTColorMatrix3x3
 {
-	MCGFloat m[3][3];
+	OXTGFloat m[3][3];
 };
 
-inline MCColorVector2 MCColorVector2Make(MCGFloat x, MCGFloat y)
+inline OXTColorVector2 OXTColorVector2Make(OXTGFloat x, OXTGFloat y)
 {
-	MCColorVector2 t_vector;
+	OXTColorVector2 t_vector;
 	t_vector.x = x;
 	t_vector.y = y;
 	return t_vector;
 }
 
-inline MCColorVector3 MCColorVector3Make(MCGFloat x, MCGFloat y, MCGFloat z)
+inline OXTColorVector3 OXTColorVector3Make(OXTGFloat x, OXTGFloat y, OXTGFloat z)
 {
-	MCColorVector3 t_vector;
+	OXTColorVector3 t_vector;
 	t_vector.x = x;
 	t_vector.y = y;
 	t_vector.z = z;
@@ -53,7 +57,7 @@ inline MCColorVector3 MCColorVector3Make(MCGFloat x, MCGFloat y, MCGFloat z)
 
 //////////
 
-bool MCColorTransformLinearRGBToXYZ(const MCColorVector2 &p_white, const MCColorVector2 &p_red, const MCColorVector2 &p_green, const MCColorVector2 &p_blue,
-									MCColorVector3 &r_white, MCColorMatrix3x3 &r_matrix);
+bool OXTColorTransformLinearRGBToXYZ(const OXTColorVector2 &p_white, const OXTColorVector2 &p_red, const OXTColorVector2 &p_green, const OXTColorVector2 &p_blue,
+									OXTColorVector3 &r_white, OXTColorMatrix3x3 &r_matrix);
 
 ////////////////////////////////////////////////////////////////////////////////

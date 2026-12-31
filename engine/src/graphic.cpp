@@ -51,12 +51,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGraphic::MCGraphic()
+OXTGraphic::OXTGraphic()
 {
 	initialise();
 }
 
-MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
+OXTGraphic::OXTGraphic(const OXTGraphic &gref) : OXTControl(gref)
 {
 	linesize = gref.linesize;
 	angle = gref.angle;
@@ -71,22 +71,22 @@ MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
 	nmarkerpoints = gref.nmarkerpoints;
 	markerlsize = gref.markerlsize;
 	// OXT-Beyond: a graphic's dashes and points are C heap memory, as the
-	//   dashes, points and markerPoints properties make them (MCAutoArray),
+	//   dashes, points and markerPoints properties make them (OXTAutoArray),
 	//   so the copy and the load make them the same way and every free of
-	//   them is MCMemoryDeleteArray. (They were made with new[] here and in
+	//   them is OXTMemoryDeleteArray. (They were made with new[] here and in
 	//   the load, and freed with delete, delete[] and free in turn.)
 	dashes = NULL;
 	if (gref.dashes != NULL &&
-	    !MCMemoryAllocateCopy(gref.dashes, ndashes, dashes))
+	    !OXTMemoryAllocateCopy(gref.dashes, ndashes, dashes))
 		ndashes = 0;
 	points = NULL;
 	realpoints = NULL;
 	if (gref.realpoints != NULL &&
-	    !MCMemoryNewArray(nrealpoints, realpoints))
+	    !OXTMemoryNewArray(nrealpoints, realpoints))
 		nrealpoints = 0;
 	markerpoints = NULL;
 	if (gref.markerpoints != NULL &&
-	    !MCMemoryNewArray(nmarkerpoints, markerpoints))
+	    !OXTMemoryNewArray(nmarkerpoints, markerpoints))
 		nmarkerpoints = 0;
 	uint2 i;
 	for (i = 0 ; i < nrealpoints ; i++)
@@ -94,10 +94,10 @@ MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
 	for (i = 0 ; i < nmarkerpoints ; i++)
 		markerpoints[i] = gref.markerpoints[i];
 	oldpoints = NULL;
-	label = MCValueRetain(gref.label);
+	label = OXTValueRetain(gref.label);
 
-	m_fill_gradient = MCGradientFillCopy(gref.m_fill_gradient);
-	m_stroke_gradient = MCGradientFillCopy(gref.m_stroke_gradient);
+	m_fill_gradient = OXTGradientFillCopy(gref.m_fill_gradient);
+	m_stroke_gradient = OXTGradientFillCopy(gref.m_stroke_gradient);
 
 	m_edit_tool = NULL;
 	m_holds_pointer = false;
@@ -109,7 +109,7 @@ MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
 	m_stroke_miter_limit = gref.m_stroke_miter_limit;
 }
 
-void MCGraphic::initialise(void)
+void OXTGraphic::initialise(void)
 {
 	flags |= F_G_RECTANGLE | F_ALIGN_CENTER | F_CAPROUND | F_G_ANTI_ALIASED;
 	flags &= ~(F_SHOW_BORDER | F_OPAQUE | F_TRAVERSAL_ON);
@@ -130,9 +130,9 @@ void MCGraphic::initialise(void)
 	realpoints = NULL;
 	markerpoints = NULL;
 	oldpoints = NULL;
-	label = MCValueRetain(kMCEmptyString);
+	label = OXTValueRetain(kOXTEmptyString);
 
-	setfillrule(kMCFillRuleNone);
+	setfillrule(kOXTFillRuleNone);
 	m_fill_gradient = NULL;
 	m_stroke_gradient = NULL;
 	m_edit_tool = NULL;
@@ -146,48 +146,48 @@ void MCGraphic::initialise(void)
 	m_stroke_miter_limit = 10.0;
 }
 
-void MCGraphic::finalise(void)
+void OXTGraphic::finalise(void)
 {
 	// OXT-Beyond: C heap memory, as the copy constructor says.
-	MCMemoryDeleteArray(dashes);
-	MCMemoryDeleteArray(points);
-	MCMemoryDeleteArray(realpoints);
-	MCMemoryDeleteArray(markerpoints);
-	MCMemoryDeleteArray(oldpoints);
-	MCValueRelease(label);
+	OXTMemoryDeleteArray(dashes);
+	OXTMemoryDeleteArray(points);
+	OXTMemoryDeleteArray(realpoints);
+	OXTMemoryDeleteArray(markerpoints);
+	OXTMemoryDeleteArray(oldpoints);
+	OXTValueRelease(label);
 
 	if (m_fill_gradient != NULL)
-		MCGradientFillFree(m_fill_gradient);
+		OXTGradientFillFree(m_fill_gradient);
 
 	if (m_stroke_gradient != NULL)
-		MCGradientFillFree(m_stroke_gradient);
+		OXTGradientFillFree(m_stroke_gradient);
 
 	// OXT-Beyond: it was left in memory when a graphic went while it had an
 	//   editMode.
 	delete m_edit_tool;
 }
 
-MCGraphic::~MCGraphic()
+OXTGraphic::~OXTGraphic()
 {
 	finalise();
 }
 
-Chunk_term MCGraphic::gettype() const
+Chunk_term OXTGraphic::gettype() const
 {
 	return CT_GRAPHIC;
 }
 
-const char *MCGraphic::gettypestring()
+const char *OXTGraphic::gettypestring()
 {
-	return MCgraphicstring;
+	return OXTgraphicstring;
 }
 
-bool MCGraphic::visit_self(MCObjectVisitor* p_visitor)
+bool OXTGraphic::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnGraphic(this);
 }
 
-Boolean MCGraphic::mfocus(int2 x, int2 y)
+Boolean OXTGraphic::mfocus(int2 x, int2 y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && (getstack()->gettool(this) == T_BROWSE)))
@@ -195,13 +195,13 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 
 	// OXT-Beyond: a script that gets a message from here can delete the
 	//   graphic and then wait.
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	if ((state & CS_SIZE || state & CS_MOVE) && points != NULL
 	        && getstyleint(flags) != F_G_RECTANGLE)
 	{
 		// OXT-Beyond: C heap memory, as the copy constructor says.
-		MCMemoryDeleteArray(points);
+		OXTMemoryDeleteArray(points);
 		points = NULL;
 		npoints = 0;
 	}
@@ -209,8 +209,8 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	        && (getstyleint(flags) == F_CURVE || getstyleint(flags) == F_POLYGON
 	            || getstyleint(flags) == F_LINE))
 	{
-		MCU_snap(rect.x);
-		MCU_snap(rect.y);
+		OXTU_snap(rect.x);
+		OXTU_snap(rect.y);
 		startx = rect.x;
 		starty = rect.y;
 		if (getstyleint(flags) != F_CURVE)
@@ -221,7 +221,7 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 			realpoints[0].y = rect.y;
 			if (getstyleint(flags) == F_POLYGON)
 			{
-				MCscreen->grabpointer(getw());
+				OXTscreen->grabpointer(getw());
 				m_holds_pointer = true;
 			}
 		}
@@ -231,7 +231,7 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	{
 		if (getstyleint(flags) == F_CURVE)
 		{
-			if (nrealpoints < MCscreen->getmaxpoints() && setnumpoints(nrealpoints + 1))
+			if (nrealpoints < OXTscreen->getmaxpoints() && setnumpoints(nrealpoints + 1))
 			{
 				realpoints[nrealpoints - 1].x = x;
 				realpoints[nrealpoints - 1].y = y;
@@ -241,15 +241,15 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 		{
 			mx = x;
 			my = y;
-			MCU_snap(mx);
-			MCU_snap(my);
-			if (MCInputGetModifiers() & MS_SHIFT)
+			OXTU_snap(mx);
+			OXTU_snap(my);
+			if (OXTInputGetModifiers() & MS_SHIFT)
 			{
 				real8 dx = (real8)(mx - startx);
 				real8 dy = (real8)(my - starty);
 				real8 length = sqrt(dx * dx + dy * dy);
 				real8 t_angle = atan2(dy, dx);
-				real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
+				real8 quanta = M_PI * 2.0 / (real8)OXTInterfacePaintToolSettings() . slices;
 				t_angle = floor((t_angle + quanta / 2.0) / quanta) * quanta;
                 mx = startx + (int2)(cos(t_angle) * length);
 				my = starty + (int2)(sin(t_angle) * length);
@@ -262,10 +262,10 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 				deleteoldpoints();
 			}
 		}
-		MCRectangle drect = rect;
+		OXTRectangle drect = rect;
 		compute_minrect();
 		Redraw(drect);
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
         
         // AL-2015-07-15: [[ Bug 15605 ]] Notify property listener of the change in points property
         signallisteners(P_POINTS);
@@ -278,12 +278,12 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 		return True;
 	}
 	else
-		return MCControl::mfocus(x, y);
+		return OXTControl::mfocus(x, y);
 }
 
-Boolean MCGraphic::mdown(uint2 which)
+Boolean OXTGraphic::mdown(uint2 which)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
@@ -299,7 +299,7 @@ Boolean MCGraphic::mdown(uint2 which)
 			state &= ~CS_CREATE_POINTS;
 			end(true, false);
 		}
-		else if (nrealpoints < MCscreen->getmaxpoints())
+		else if (nrealpoints < OXTscreen->getmaxpoints())
 			/* UNCHECKED */ setnumpoints(nrealpoints + 1);
 		startx = mx;
 		starty = my;
@@ -311,13 +311,13 @@ Boolean MCGraphic::mdown(uint2 which)
 	if (state & CS_MFOCUSED)
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
+		return OXTObject::mdown(which);
 	state |= CS_MFOCUSED; // what does this do?
 	if (which == Button1)
 		switch (getstack()->gettool(this))
 		{
 		case T_BROWSE:
-			if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) != ES_NORMAL && m_edit_tool != NULL)
+			if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("1")) != ES_NORMAL && m_edit_tool != NULL)
 			{
 				if (m_edit_tool->mdown(mx, my, which))
 					return True;
@@ -335,20 +335,20 @@ Boolean MCGraphic::mdown(uint2 which)
 			return False;
 		}
 	else
-		message_with_args(MCM_mouse_down, which);
+		message_with_args(OXTM_mouse_down, which);
 	return True;
 }
 
-Boolean MCGraphic::mup(uint2 which, bool p_release)
+Boolean OXTGraphic::mup(uint2 which, bool p_release)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 		return True;
 	if (!(state & CS_MFOCUSED))
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 	state &= ~(CS_MFOCUSED | CS_CREATE_POINTS);
 	// OXT-Beyond: (a polygon that a script made another shape while it was drawn)
 	releasepointer();
@@ -363,10 +363,10 @@ Boolean MCGraphic::mup(uint2 which, bool p_release)
 		case T_BROWSE:
 			if (m_edit_tool != NULL)
 				m_edit_tool->mup(mx, my, which);
-			if (!p_release && MCU_point_in_rect(rect, mx, my))
-				message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+			if (!p_release && OXTU_point_in_rect(rect, mx, my))
+				message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 			else
-				message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+				message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
 			break;
 		case T_GRAPHIC:
 		case T_POINTER:
@@ -381,21 +381,21 @@ Boolean MCGraphic::mup(uint2 which, bool p_release)
 			return False;
 		}
 	else
-		if (!p_release && MCU_point_in_rect(rect, mx, my))
-			message_with_args(MCM_mouse_up, which);
+		if (!p_release && OXTU_point_in_rect(rect, mx, my))
+			message_with_args(OXTM_mouse_up, which);
 		else
-			message_with_args(MCM_mouse_release, which);
+			message_with_args(OXTM_mouse_release, which);
 	return True;
 }
 
-Boolean MCGraphic::doubledown(uint2 which)
+Boolean OXTGraphic::doubledown(uint2 which)
 {
-	return MCControl::doubledown(which);
+	return OXTControl::doubledown(which);
 }
 
-Boolean MCGraphic::doubleup(uint2 which)
+Boolean OXTGraphic::doubleup(uint2 which)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
@@ -409,44 +409,44 @@ Boolean MCGraphic::doubleup(uint2 which)
 		end(false, false);
 		return True;
 	}
-	return MCControl::doubleup(which);
+	return OXTControl::doubleup(which);
 }
 
-void MCGraphic::letgo(bool p_send_mouse_up, bool p_release)
+void OXTGraphic::letgo(bool p_send_mouse_up, bool p_release)
 {
 	// (A polygon is drawn on while the button is up)
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 		return;
 	state &= ~CS_CREATE_POINTS;
 	releasepointer();
-	MCControl::letgo(p_send_mouse_up, p_release);
+	OXTControl::letgo(p_send_mouse_up, p_release);
 }
 
 // OXT-Beyond: a graphic that goes while it is drawn lets the mouse go. (On Linux
 // no other window got a click any more, until the application quit)
-void MCGraphic::close()
+void OXTGraphic::close()
 {
 	if (opened == 1)
 		releasepointer();
-	MCControl::close();
+	OXTControl::close();
 }
 
-void MCGraphic::releasepointer()
+void OXTGraphic::releasepointer()
 {
 	if (!m_holds_pointer)
 		return;
 	m_holds_pointer = false;
-	MCscreen->ungrabpointer();
+	OXTscreen->ungrabpointer();
 }
 
 // OXT-Beyond: gives the graphic p_count points: those that it has, and new ones
 // at 0,0. (A drawing had room for as many points as there can be, made at its
 // first one. When a script gave the graphic other points meanwhile, those had
 // room for themselves only, and the next one was written behind them)
-bool MCGraphic::setnumpoints(uint2 p_count)
+bool OXTGraphic::setnumpoints(uint2 p_count)
 {
 	uindex_t t_count = nrealpoints;
-	if (!MCMemoryResizeArray(p_count, realpoints, t_count))
+	if (!OXTMemoryResizeArray(p_count, realpoints, t_count))
 		return false;
 	nrealpoints = p_count;
 	deleteoldpoints();
@@ -455,13 +455,13 @@ bool MCGraphic::setnumpoints(uint2 p_count)
 
 // OXT-Beyond: the points as they were when the graphic was last given another
 // size (applyrect) are of no use once a point is not where it was
-void MCGraphic::deleteoldpoints()
+void OXTGraphic::deleteoldpoints()
 {
-	MCMemoryDeleteArray(oldpoints);
+	OXTMemoryDeleteArray(oldpoints);
 	oldpoints = NULL;
 }
 
-void MCGraphic::applyrect(const MCRectangle &nrect)
+void OXTGraphic::applyrect(const OXTRectangle &nrect)
 {
     /* If we are editing, then we must update the edit tool's selection
      * layer. */
@@ -474,16 +474,16 @@ void MCGraphic::applyrect(const MCRectangle &nrect)
 	{
 		if (nrect.width != rect.width || nrect.height != rect.height)
 		{
-			MCRectangle trect = reduce_minrect(nrect);
+			OXTRectangle trect = reduce_minrect(nrect);
 			if (oldpoints == NULL)
 			{
 				// OXT-Beyond: C heap memory, as the copy constructor says.
-				/* UNCHECKED */ MCMemoryNewArray(nrealpoints, oldpoints);
+				/* UNCHECKED */ OXTMemoryNewArray(nrealpoints, oldpoints);
 				uint2 i = nrealpoints;
 				while (i--)
 					oldpoints[i] = realpoints[i];
 				oldrect = reduce_minrect(rect);
-				MCU_offset_points(oldpoints, nrealpoints, -oldrect.x, -oldrect.y);
+				OXTU_offset_points(oldpoints, nrealpoints, -oldrect.x, -oldrect.y);
 				if (nrealpoints == 2)
 				{
 					if (oldpoints[0].x == oldpoints[1].x)
@@ -513,7 +513,7 @@ void MCGraphic::applyrect(const MCRectangle &nrect)
 				}
 		}
 		else
-			MCU_offset_points(realpoints, nrealpoints, nrect.x - rect.x, nrect.y - rect.y);
+			OXTU_offset_points(realpoints, nrealpoints, nrect.x - rect.x, nrect.y - rect.y);
 	}
 	if (m_fill_gradient != NULL)
 		setgradientrect(m_fill_gradient, nrect);
@@ -531,11 +531,11 @@ void MCGraphic::applyrect(const MCRectangle &nrect)
     }
 }
 
-void MCGraphic::setgradientrect(MCGradientFill *p_gradient, const MCRectangle &nrect)
+void OXTGraphic::setgradientrect(OXTGradientFill *p_gradient, const OXTRectangle &nrect)
 {
 	if (nrect.width != rect.width || nrect.height != rect.height)
 	{
-		MCRectangle trect = reduce_minrect(nrect);
+		OXTRectangle trect = reduce_minrect(nrect);
 		if (p_gradient->old_origin.x == MININT2 && p_gradient->old_origin.y == MININT2)
 		{
 			p_gradient->old_rect = reduce_minrect(rect);
@@ -571,16 +571,16 @@ void MCGraphic::setgradientrect(MCGradientFill *p_gradient, const MCRectangle &n
 }
 
 // MDW-2014-06-18: [[ rect_points ]] refactoring: return points for rectangles, round rects, and regular polygons
-bool MCGraphic::get_points_for_roundrect(MCPoint* &r_points, uindex_t &r_point_count)
+bool OXTGraphic::get_points_for_roundrect(OXTPoint* &r_points, uindex_t &r_point_count)
 {
 	r_points = NULL;
 	r_point_count = 0;
-	return MCU_roundrect(r_points, r_point_count, rect, roundradius, 0, 0, flags);
+	return OXTU_roundrect(r_points, r_point_count, rect, roundradius, 0, 0, flags);
 }
 
-bool MCGraphic::get_points_for_rect(MCPoint* &r_points, uindex_t &r_point_count)
+bool OXTGraphic::get_points_for_rect(OXTPoint* &r_points, uindex_t &r_point_count)
 {
-	MCAutoArray<MCPoint> t_points;
+	OXTAutoArray<OXTPoint> t_points;
 	if (!t_points.New(4))
 		return false;
 	
@@ -597,9 +597,9 @@ bool MCGraphic::get_points_for_rect(MCPoint* &r_points, uindex_t &r_point_count)
 	return true;
 }
 
-bool MCGraphic::get_points_for_regular_polygon(MCPoint *&r_points, uindex_t &r_point_count)
+bool OXTGraphic::get_points_for_regular_polygon(OXTPoint *&r_points, uindex_t &r_point_count)
 {
-	MCAutoArray<MCPoint> t_points;
+	OXTAutoArray<OXTPoint> t_points;
 	
 	if (!t_points.New(nsides + 1))
 		return false;
@@ -628,7 +628,7 @@ bool MCGraphic::get_points_for_regular_polygon(MCPoint *&r_points, uindex_t &r_p
 }
 
 // MDW-2014-07-06: [[ oval_points ]] treat an oval like a rounded rect with radius = 1/2 max(width, height)
-bool MCGraphic::get_points_for_oval(MCPoint*& r_points, uindex_t& r_point_count)
+bool OXTGraphic::get_points_for_oval(OXTPoint*& r_points, uindex_t& r_point_count)
 {
 	int	tRadius;
 	
@@ -639,23 +639,23 @@ bool MCGraphic::get_points_for_oval(MCPoint*& r_points, uindex_t& r_point_count)
 	else
 		tRadius = rect.width;
 	
-	return MCU_roundrect(r_points, r_point_count, rect, tRadius / 2, startangle, arcangle, flags);
+	return OXTU_roundrect(r_points, r_point_count, rect, tRadius / 2, startangle, arcangle, flags);
 }
 
 // MW-2011-11-23: [[ Array Chunk Props ]] Add 'effective' param to arrayprop access.
-MCControl *MCGraphic::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTGraphic::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCGraphic *newgraphic = new (nothrow) MCGraphic(*this);
+	OXTGraphic *newgraphic = new (nothrow) OXTGraphic(*this);
 	if (attach)
 		newgraphic->attach(p, invisible);
 	return newgraphic;
 }
 
-Boolean MCGraphic::maskrect(const MCRectangle &srect)
+Boolean OXTGraphic::maskrect(const OXTRectangle &srect)
 {
 	if (!(flags & F_VISIBLE || showinvisible()))
 		return False;
-	MCRectangle drect = MCU_intersect_rect(srect, rect);
+	OXTRectangle drect = OXTU_intersect_rect(srect, rect);
 	if (drect.width == 0 || drect.height == 0)
 		return False;
 	if (state & CS_SELECTED || drect.width > 2 || drect.height > 2)
@@ -673,17 +673,17 @@ Boolean MCGraphic::maskrect(const MCRectangle &srect)
 			uint2 b = linesize;
 			if (flags & F_SHOW_BORDER)
 				b += borderwidth;
-			MCRectangle irect = MCU_reduce_rect(rect, b);
-			return !MCU_point_in_rect(irect, srect.x, srect.y);
+			OXTRectangle irect = OXTU_reduce_rect(rect, b);
+			return !OXTU_point_in_rect(irect, srect.x, srect.y);
 		}
 	case F_REGULAR:
-		if (MCU_point_on_line(points, npoints, srect.x, srect.y, linesize))
+		if (OXTU_point_on_line(points, npoints, srect.x, srect.y, linesize))
 			return True;
 		if (flags & F_OPAQUE)
-			return MCU_point_in_polygon(points, npoints, srect.x, srect.y);
+			return OXTU_point_in_polygon(points, npoints, srect.x, srect.y);
 		break;
 	case F_LINE:
-		if (MCU_point_on_line(realpoints, nrealpoints, srect.x, srect.y, linesize))
+		if (OXTU_point_on_line(realpoints, nrealpoints, srect.x, srect.y, linesize))
 			return True;
 		break;
 	case F_POLYGON:
@@ -691,9 +691,9 @@ Boolean MCGraphic::maskrect(const MCRectangle &srect)
 		if (nrealpoints <= 1)
 			return True;
 		if (flags & F_OPAQUE
-		        && MCU_point_in_polygon(realpoints, nrealpoints, srect.x, srect.y))
+		        && OXTU_point_in_polygon(realpoints, nrealpoints, srect.x, srect.y))
 			return True;
-		if (MCU_point_on_line(realpoints, nrealpoints, srect.x, srect.y, linesize))
+		if (OXTU_point_on_line(realpoints, nrealpoints, srect.x, srect.y, linesize))
 			return True;
 		break;
 	case F_OVAL:
@@ -705,8 +705,8 @@ Boolean MCGraphic::maskrect(const MCRectangle &srect)
 		int32_t hh = (rect.height >> 1) + 1;
 		int2 cx = rect.x + hw;
 		int2 cy = rect.y + hh;
-		real8 dx = (real8)MCU_abs(srect.x - cx) / (real8) hw;
-		real8 dy = (real8)MCU_abs(srect.y - cy) / (real8) hh;
+		real8 dx = (real8)OXTU_abs(srect.x - cx) / (real8) hw;
+		real8 dy = (real8)OXTU_abs(srect.y - cy) / (real8) hh;
 		if (dx * dx + dy * dy > 1.0)
 			return False;
 		if (flags & F_OPAQUE )
@@ -716,8 +716,8 @@ Boolean MCGraphic::maskrect(const MCRectangle &srect)
 		if (hh <= 0 || hw <= 0)
 			return True;
 
-		dx = (real8)MCU_abs(srect.x - cx) / (real8) hw;
-		dy = (real8)MCU_abs(srect.y - cy) / (real8) hh;
+		dx = (real8)OXTU_abs(srect.x - cx) / (real8) hw;
+		dy = (real8)OXTU_abs(srect.y - cy) / (real8) hh;
 		if (dx * dx + dy * dy > 1.0)
 			return True;
 		else
@@ -726,7 +726,7 @@ Boolean MCGraphic::maskrect(const MCRectangle &srect)
 	return False;
 }
 
-void MCGraphic::fliph()
+void OXTGraphic::fliph()
 {
 	uint2 i;
 	if (oldpoints != NULL)
@@ -747,7 +747,7 @@ void MCGraphic::fliph()
 	}
 }
 
-void MCGraphic::flipv()
+void OXTGraphic::flipv()
 {
 	uint2 i;
 	if (oldpoints != NULL)
@@ -768,18 +768,18 @@ void MCGraphic::flipv()
 	}
 }
 
-uint2 MCGraphic::get_arrow_size()
+uint2 OXTGraphic::get_arrow_size()
 {
 	return arrowsize + 2 + ((arrowsize + 8) * linesize >> 3);
 }
 
-void MCGraphic::draw_arrow(MCDC *dc, MCPoint &p1, MCPoint &p2)
+void OXTGraphic::draw_arrow(OXTDC *dc, OXTPoint &p1, OXTPoint &p2)
 {
 	real8 dx = p2.x - p1.x;
 	real8 dy = p2.y - p1.y;
 	if (arrowsize == 0 || (dx == 0.0 && dy == 0.0))
 		return;
-	MCPoint pts[3];
+	OXTPoint pts[3];
 	real8 t_angle = atan2(dy, dx);
 	real8 a1 = t_angle + 3.0 * M_PI / 4.0;
 	real8 a2 = t_angle - 3.0 * M_PI / 4.0;
@@ -793,7 +793,7 @@ void MCGraphic::draw_arrow(MCDC *dc, MCPoint &p1, MCPoint &p2)
 	dc->fillpolygon(pts, 3);
 }
 
-void MCGraphic::draw_lines(MCDC *dc, MCPoint *pts, uint2 npts)
+void OXTGraphic::draw_lines(OXTDC *dc, OXTPoint *pts, uint2 npts)
 {
 	uindex_t i = 0;
 	while (i < uindex_t(npts))
@@ -828,9 +828,9 @@ void MCGraphic::draw_lines(MCDC *dc, MCPoint *pts, uint2 npts)
 	}
 }
 
-void MCGraphic::fill_polygons(MCDC *dc, MCPoint *pts, uint2 npts)
+void OXTGraphic::fill_polygons(OXTDC *dc, OXTPoint *pts, uint2 npts)
 {
-	if (getfillrule() == kMCFillRuleNone || !getflag(F_G_ANTI_ALIASED))
+	if (getfillrule() == kOXTFillRuleNone || !getflag(F_G_ANTI_ALIASED))
 	{
 		uint2 i = 0;
 		while (i < npts)
@@ -853,14 +853,14 @@ void MCGraphic::fill_polygons(MCDC *dc, MCPoint *pts, uint2 npts)
 	}
 	else
 	{
-		MCPath *t_path;
-		t_path = MCPath::create_polypolygon(pts, npts, true);
-		dc -> fillpath(t_path, getfillrule() == kMCFillRuleEvenOdd);
+		OXTPath *t_path;
+		t_path = OXTPath::create_polypolygon(pts, npts, true);
+		dc -> fillpath(t_path, getfillrule() == kOXTFillRuleEvenOdd);
 		t_path -> release();
 	}
 }
 
-void MCGraphic::compute_extents(MCPoint *pts, uint2 npts, int2 &minx,
+void OXTGraphic::compute_extents(OXTPoint *pts, uint2 npts, int2 &minx,
                                 int2 &miny, int2 &maxx, int2 &maxy)
 {
 	minx = miny = MAXINT2;
@@ -880,9 +880,9 @@ void MCGraphic::compute_extents(MCPoint *pts, uint2 npts, int2 &minx,
 		}
 }
 
-MCRectangle MCGraphic::expand_minrect(const MCRectangle &srect)
+OXTRectangle OXTGraphic::expand_minrect(const OXTRectangle &srect)
 {
-	MCRectangle trect;
+	OXTRectangle trect;
 	if (flags & F_DONT_RESIZE)
 		return srect;
 	if (linesize)
@@ -896,15 +896,15 @@ MCRectangle MCGraphic::expand_minrect(const MCRectangle &srect)
 				t_linesize = (uint2)ceil(t_linesize * m_stroke_miter_limit);
 		case F_LINE:
 			if (getcapstyle() == CapProjecting)
-				t_linesize = MCU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
+				t_linesize = OXTU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
 		case F_REGULAR:
 			if (flags & (F_START_ARROW | F_END_ARROW))
-				trect = MCU_reduce_rect(srect, -get_arrow_size());
+				trect = OXTU_reduce_rect(srect, -get_arrow_size());
 			else
-				trect = MCU_reduce_rect(srect, (int2)-((t_linesize >> 1) + 1));
+				trect = OXTU_reduce_rect(srect, (int2)-((t_linesize >> 1) + 1));
 			break;
 		default:
-			trect = MCU_reduce_rect(srect, -((t_linesize >> 1) + 1));
+			trect = OXTU_reduce_rect(srect, -((t_linesize >> 1) + 1));
 			break;
 		}
 	}
@@ -932,7 +932,7 @@ MCRectangle MCGraphic::expand_minrect(const MCRectangle &srect)
 					trect.width += maxx;
 				if (maxy > 0)
 					trect.height += maxy;
-				trect = MCU_reduce_rect(trect, -((markerlsize >> 1) + 1));
+				trect = OXTU_reduce_rect(trect, -((markerlsize >> 1) + 1));
 			}
 		}
 		else
@@ -955,9 +955,9 @@ MCRectangle MCGraphic::expand_minrect(const MCRectangle &srect)
 	return trect;
 }
 
-MCRectangle MCGraphic::reduce_minrect(const MCRectangle &srect)
+OXTRectangle OXTGraphic::reduce_minrect(const OXTRectangle &srect)
 {
-	MCRectangle trect;
+	OXTRectangle trect;
 
 	if (flags & F_DONT_RESIZE)
 		return srect;
@@ -974,15 +974,15 @@ MCRectangle MCGraphic::reduce_minrect(const MCRectangle &srect)
 				t_linesize = (uint2)ceil(t_linesize * m_stroke_miter_limit);
 		case F_LINE:
 			if (getcapstyle() == CapProjecting)
-				t_linesize = MCU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
+				t_linesize = OXTU_max(t_linesize, (uint2)ceil(t_linesize * 1.414213562));
 		case F_REGULAR:
 			if (flags & (F_START_ARROW | F_END_ARROW))
-				trect = MCU_reduce_rect(srect, get_arrow_size());
+				trect = OXTU_reduce_rect(srect, get_arrow_size());
 			else
-				trect = MCU_reduce_rect(srect, (int2)((t_linesize >> 1) + 1));
+				trect = OXTU_reduce_rect(srect, (int2)((t_linesize >> 1) + 1));
 			break;
 		default:
-			trect = MCU_reduce_rect(srect, (t_linesize >> 1) + 1);
+			trect = OXTU_reduce_rect(srect, (t_linesize >> 1) + 1);
 			break;
 		}
 	}
@@ -1009,7 +1009,7 @@ MCRectangle MCGraphic::reduce_minrect(const MCRectangle &srect)
 				trect.width -= maxx;
 			if (maxy > 0)
 				trect.height -= maxy;
-			trect = MCU_reduce_rect(trect, (markerlsize >> 1) + 1);
+			trect = OXTU_reduce_rect(trect, (markerlsize >> 1) + 1);
 		}
 		if (trect.width == 0)
 			trect.width = 1;
@@ -1024,17 +1024,17 @@ MCRectangle MCGraphic::reduce_minrect(const MCRectangle &srect)
 // one place (expand_minrect of an empty rect): what its stroke, caps and
 // arrows need. A graphic with no line, or one whose rect is not fitted to
 // its points (dontResize), needs none
-bool MCGraphic::getminresize(MCRectangle &r_min)
+bool OXTGraphic::getminresize(OXTRectangle &r_min)
 {
 	if (linesize == 0 || (flags & F_DONT_RESIZE) != 0)
 		return false;
-	MCRectangle t_empty;
-	MCU_set_rect(t_empty, 0, 0, 0, 0);
+	OXTRectangle t_empty;
+	OXTU_set_rect(t_empty, 0, 0, 0, 0);
 	r_min = expand_minrect(t_empty);
 	return r_min.width > 0 && r_min.height > 0;
 }
 
-void MCGraphic::compute_minrect()
+void OXTGraphic::compute_minrect()
 {
 	if (!(flags & F_DONT_RESIZE)
 	        && (getstyleint(flags) == F_POLYGON || getstyleint(flags) == F_CURVE
@@ -1053,18 +1053,18 @@ void MCGraphic::compute_minrect()
 	}
 }
 
-void MCGraphic::delpoints()
+void OXTGraphic::delpoints()
 {
 	if (points != NULL)
 	{
 		// OXT-Beyond: C heap memory, as the copy constructor says.
-		MCMemoryDeleteArray(points);
+		OXTMemoryDeleteArray(points);
 		points = NULL;
 		npoints = 0;
 	}
 }
 
-bool MCGraphic::closepolygon(MCPoint *&pts, uint2 &npts)
+bool OXTGraphic::closepolygon(OXTPoint *&pts, uint2 &npts)
 {
 	if (getstyleint(flags) == F_POLYGON && npts > 1)
 	{
@@ -1081,7 +1081,7 @@ bool MCGraphic::closepolygon(MCPoint *&pts, uint2 &npts)
             
 		uindex_t i ;
 		uint2 t_count = 0 ;
-		MCPoint *startpt = pts ;
+		OXTPoint *startpt = pts ;
         
 		for (i=1; i<=npts; i++)
 		{
@@ -1110,11 +1110,11 @@ bool MCGraphic::closepolygon(MCPoint *&pts, uint2 &npts)
 		{
 			// OXT-Beyond: C heap memory, as the copy constructor says: pts
 			//   is a graphic's points, or a list the points properties made.
-			MCPoint *newpts = nil;
-			if (!MCMemoryNewArray(npts + t_count, newpts))
+			OXTPoint *newpts = nil;
+			if (!OXTMemoryNewArray(npts + t_count, newpts))
 				return false;
 			startpt = pts ;
-			MCPoint *currentpt = newpts ;
+			OXTPoint *currentpt = newpts ;
 			*(currentpt++) = pts[0] ;
 			for (i=1; i<npts; i++)
 			{
@@ -1137,37 +1137,37 @@ bool MCGraphic::closepolygon(MCPoint *&pts, uint2 &npts)
 			if (t_has_trailing_break)
                 currentpt -> x = currentpt -> y = MININT2;
             
-			MCMemoryDeleteArray(pts);
+			OXTMemoryDeleteArray(pts);
 			pts = newpts;
 			npts += t_count ;
-			MCMemoryDeleteArray(oldpoints);
+			OXTMemoryDeleteArray(oldpoints);
 			oldpoints = NULL;
 		}
 	}
     return true;
 }
 
-MCStringRef MCGraphic::getlabeltext()
+OXTStringRef OXTGraphic::getlabeltext()
 {
-	if (!MCStringIsEmpty(label))
+	if (!OXTStringIsEmpty(label))
 		return label;
 	
-	return MCNameGetString(getname());
+	return OXTNameGetString(getname());
 }
 
-void MCGraphic::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectangle &srect, const MCStringRef &s, uint2 fstyle)
+void OXTGraphic::drawlabel(OXTDC *dc, int2 sx, int sy, uint2 twidth, const OXTRectangle &srect, const OXTStringRef &s, uint2 fstyle)
 {
 	drawdirectionaltext(dc, sx, sy, s, m_font);
 	if (fstyle & FA_UNDERLINE)
 		dc->drawline(sx, sy + 1, sx + twidth, sy + 1);
 	if (fstyle & FA_STRIKEOUT)
-		dc->drawline(sx, sy - (MCFontGetAscent(m_font) / 2), sx + twidth, sy - (MCFontGetAscent(m_font) / 2));
+		dc->drawline(sx, sy - (OXTFontGetAscent(m_font) / 2), sx + twidth, sy - (OXTFontGetAscent(m_font) / 2));
 }
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTGraphic::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 
 	dc -> setquality(getflag(F_G_ANTI_ALIASED) ? QUALITY_SMOOTH : QUALITY_DEFAULT);
@@ -1192,17 +1192,17 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 		}
 	}
 
-	MCRectangle trect = rect;
-	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
+	OXTRectangle trect = rect;
+	if (OXTThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
 	if (flags & F_SHOW_BORDER)
-		trect = MCU_reduce_rect(trect, borderwidth);
+		trect = OXTU_reduce_rect(trect, borderwidth);
 	if (points == NULL && getstyleint(flags) == F_REGULAR)
 	{
 		// MM-2013-11-19: [[ Bug 11470 ]] For regular polygons, we need to inset the rect as before so we can calculate the points correctly.
 		if (linesize != 0)
-			trect = MCU_reduce_rect(trect, linesize >> 1);
+			trect = OXTU_reduce_rect(trect, linesize >> 1);
 		
 		// MDW-2014-06-18: [[ rect_points ]] refactored
 		uindex_t t_count;
@@ -1352,11 +1352,11 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 			if (realpoints[i].x != MININT2)
 			{
 				if (last != MAXUINT2)
-					MCU_offset_points(markerpoints, nmarkerpoints,
+					OXTU_offset_points(markerpoints, nmarkerpoints,
 					                  realpoints[i].x - realpoints[last].x,
 					                  realpoints[i].y - realpoints[last].y);
 				else
-					MCU_offset_points(markerpoints, nmarkerpoints,
+					OXTU_offset_points(markerpoints, nmarkerpoints,
 					                  realpoints[i].x, realpoints[i].y);
 				last = i;
 				if (flags & F_MARKER_OPAQUE)
@@ -1372,26 +1372,26 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 			}
 		}
 		if (last != MAXUINT2)
-			MCU_offset_points(markerpoints, nmarkerpoints,
+			OXTU_offset_points(markerpoints, nmarkerpoints,
 			                  -realpoints[last].x, -realpoints[last].y);
 	}
-	MCStringRef slabel = getlabeltext();
-	if (flags & F_G_SHOW_NAME &&  !MCStringIsEmpty(slabel))
+	OXTStringRef slabel = getlabeltext();
+	if (flags & F_G_SHOW_NAME &&  !OXTStringIsEmpty(slabel))
 	{
 		setforeground(dc, DI_FORE, False);
 
 		// Split the string on newlines
-		MCAutoArrayRef lines;
-		/* UNCHECKED */ MCStringSplit(slabel, MCSTR("\n"), nil, kMCCompareExact, &lines);
-		uindex_t nlines = MCArrayGetCount(*lines);
+		OXTAutoArrayRef lines;
+		/* UNCHECKED */ OXTStringSplit(slabel, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
+		uindex_t nlines = OXTArrayGetCount(*lines);
 
 		uint2 fontstyle;
 		fontstyle = gettextstyle();
 
 		coord_t fascent, fdescent, fleading;
-		fascent = MCFontGetAscent(m_font);
-		fdescent = MCFontGetDescent(m_font);
-        fleading = MCFontGetLeading(m_font);
+		fascent = OXTFontGetAscent(m_font);
+		fdescent = OXTFontGetDescent(m_font);
+        fleading = OXTFontGetLeading(m_font);
         
         coord_t fheight;
         fheight = fascent + fdescent + fleading;
@@ -1421,11 +1421,11 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 		for (i = 0 ; i < nlines ; i++)
 		{
             // Note: 'lines' is an array of strings
-			MCValueRef lineval = nil;
-			/* UNCHECKED */ MCArrayFetchValueAtIndex(*lines, i + 1, lineval);
-			MCStringRef line = (MCStringRef)(lineval);
+			OXTValueRef lineval = nil;
+			/* UNCHECKED */ OXTArrayFetchValueAtIndex(*lines, i + 1, lineval);
+			OXTStringRef line = (OXTStringRef)(lineval);
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            twidth = MCFontMeasureText(m_font, line, getstack() -> getdevicetransform());
+            twidth = OXTFontMeasureText(m_font, line, getstack() -> getdevicetransform());
 			
 			switch (flags & F_ALIGNMENT)
 			{
@@ -1439,7 +1439,7 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 				sx = trect.x + trect.width - rightmargin - twidth - (borderwidth - DEFAULT_BORDER);
 				break;
 			}
-			if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
+			if (flags & F_DISABLED && OXTThemeGetLook() != LF_MOTIF)
 			{
 				drawlabel(dc, floorf(sx + 1), floorf(sy + 1), twidth, trect, line, fontstyle);
 				setforeground(dc, DI_BOTTOM, False);
@@ -1450,9 +1450,9 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 		if (state & CS_KFOCUSED)
 		{
 			if (nlines == 1)
-				MCU_set_rect(trect, sx - 1, sy - fascent - fheight, twidth + 2, fascent + fdescent);
+				OXTU_set_rect(trect, sx - 1, sy - fascent - fheight, twidth + 2, fascent + fdescent);
 			else
-				trect = MCU_reduce_rect(trect, 3);
+				trect = OXTU_reduce_rect(trect, 3);
 			dc->setlineatts(0, LineOnOffDash, CapButt, JoinBevel);
 			dc->setdashes(0, dotlist, 2);
 			dc->drawrect(trect);
@@ -1479,9 +1479,9 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 	dc -> setquality(QUALITY_DEFAULT);
 }
 
-void MCGraphic::drawselection(MCDC *p_dc, const MCRectangle& p_dirty)
+void OXTGraphic::drawselection(OXTDC *p_dc, const OXTRectangle& p_dirty)
 {
-    MCControl::drawselection(p_dc, p_dirty);
+    OXTControl::drawselection(p_dc, p_dirty);
     
     if (m_edit_tool != nullptr)
     {
@@ -1489,40 +1489,40 @@ void MCGraphic::drawselection(MCDC *p_dc, const MCRectangle& p_dirty)
     }
 }
 
-void MCGraphic::dirtyhandles(void)
+void OXTGraphic::dirtyhandles(void)
 {
-	MCControl::dirtyhandles();
+	OXTControl::dirtyhandles();
 
 	if (m_edit_tool != nullptr)
 		getcard()->dirtyselection(m_edit_tool->drawrect());
 }
 
-MCGradientFill *MCGraphic::getgradient()
+OXTGradientFill *OXTGraphic::getgradient()
 {
 	return m_fill_gradient;
 }
 
-MCGradientFill *MCGraphic::geteditedgradient(MCEditMode p_mode)
+OXTGradientFill *OXTGraphic::geteditedgradient(OXTEditMode p_mode)
 {
-	return p_mode == kMCEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;
+	return p_mode == kOXTEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;
 }
 
-uint2 MCGraphic::getnumpoints()
+uint2 OXTGraphic::getnumpoints()
 {
 	return nrealpoints;
 }
 
-MCPoint *MCGraphic::getpoints()
+OXTPoint *OXTGraphic::getpoints()
 {
 	return realpoints;
 }
 
 
-void MCGraphic::setpoint(uint4 i, int2 x, int2 y, bool redraw)
+void OXTGraphic::setpoint(uint4 i, int2 x, int2 y, bool redraw)
 {
 	if (i < nrealpoints && (realpoints[i].x != x || realpoints[i].y != y))
 	{
-		MCRectangle drect = rect;
+		OXTRectangle drect = rect;
 
 		realpoints[i].x = x;
 		realpoints[i].y = y;
@@ -1562,7 +1562,7 @@ void MCGraphic::setpoint(uint4 i, int2 x, int2 y, bool redraw)
 	}
 }
 
-uint2 MCGraphic::getcapstyle()
+uint2 OXTGraphic::getcapstyle()
 {
 	if (flags & F_CAPROUND)
 		return CapRound;
@@ -1572,7 +1572,7 @@ uint2 MCGraphic::getcapstyle()
 		return CapButt;
 }
 
-void MCGraphic::setcapstyle(uint2 p_style)
+void OXTGraphic::setcapstyle(uint2 p_style)
 {
 	switch (p_style)
 	{
@@ -1588,7 +1588,7 @@ void MCGraphic::setcapstyle(uint2 p_style)
 	}
 }
 
-uint2 MCGraphic::getjoinstyle()
+uint2 OXTGraphic::getjoinstyle()
 {
 	switch (flags & F_JOINSTYLE)
 	{
@@ -1604,7 +1604,7 @@ uint2 MCGraphic::getjoinstyle()
 	return 0;
 }
 
-void MCGraphic::setjoinstyle(uint2 p_style)
+void OXTGraphic::setjoinstyle(uint2 p_style)
 {
 	switch (p_style)
 	{
@@ -1620,33 +1620,33 @@ void MCGraphic::setjoinstyle(uint2 p_style)
 	}
 }
 
-uint2 MCGraphic::getfillrule()
+uint2 OXTGraphic::getfillrule()
 {
 	switch (flags & F_FILLRULE)
 	{
 	case F_FILLRULENONE:
-		return kMCFillRuleNone;
+		return kOXTFillRuleNone;
 	case F_FILLRULENONZERO:
-		return kMCFillRuleNonZero;
+		return kOXTFillRuleNonZero;
 	case F_FILLRULEEVENODD:
-		return kMCFillRuleEvenOdd;
+		return kOXTFillRuleEvenOdd;
 	default:
 		break;
 	}
 	return 0;
 }
 
-void MCGraphic::setfillrule(uint2 p_rule)
+void OXTGraphic::setfillrule(uint2 p_rule)
 {
 	switch (p_rule)
 	{
-	case kMCFillRuleNone:
+	case kOXTFillRuleNone:
 		flags = (flags & ~F_FILLRULE) | F_FILLRULENONE;
 		break;
-	case kMCFillRuleNonZero:
+	case kOXTFillRuleNonZero:
 		flags = (flags & ~F_FILLRULE) | F_FILLRULENONZERO;
 		break;
-	case kMCFillRuleEvenOdd:
+	case kOXTFillRuleEvenOdd:
 		flags = (flags & ~F_FILLRULE) | F_FILLRULEEVENODD;
 		break;
 	}

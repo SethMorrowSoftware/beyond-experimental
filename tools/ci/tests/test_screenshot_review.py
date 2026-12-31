@@ -96,7 +96,7 @@ and the IDE tour's checks that hold it (tools/ci/ui-tour.livecodescript):
   stackfiles generically". Each had a background colour or pattern saved
   on it, never painted as it is not opaque, which made the engine keep
   the etched label of the Windows look for it
-  (MCButtonDisabledInkOnDarkTheme keeps it for a button with a background
+  (OXTButtonDisabledInkOnDarkTheme keeps it for a button with a background
   of its own). Property patches clear them
   (revpreferencesgui-start-center-disabled-labels.txt,
   revstandalonesettings-rename-files-disabled-label.txt); the steps

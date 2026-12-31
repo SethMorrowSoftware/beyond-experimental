@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "graphics.h"
@@ -21,12 +25,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-10-22: [[ Bug 13746 ]] Set the given rect of the raster to transparent black
-void MCGRasterClearRect(MCGRaster &x_raster, const MCGIntegerRectangle &p_rect)
+void OXTGRasterClearRect(OXTGRaster &x_raster, const OXTGIntegerRectangle &p_rect)
 {
-	MCGIntegerRectangle t_coverage;
-	t_coverage = MCGIntegerRectangleIntersection(p_rect, MCGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height));
+	OXTGIntegerRectangle t_coverage;
+	t_coverage = OXTGIntegerRectangleIntersection(p_rect, OXTGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height));
 	
-	if (MCGIntegerRectangleIsEmpty(t_coverage))
+	if (OXTGIntegerRectangleIsEmpty(t_coverage))
 		return;
 	
 	uint8_t *t_pixel_ptr;
@@ -42,26 +46,26 @@ void MCGRasterClearRect(MCGRaster &x_raster, const MCGIntegerRectangle &p_rect)
 	
 	for (uint32_t y = 0; y < t_coverage.size.height; y++)
 	{
-		MCMemoryClear(t_pixel_ptr, t_width);
+		OXTMemoryClear(t_pixel_ptr, t_width);
 		t_pixel_ptr += x_raster.stride;
 	}
 }
 
 // IM-2014-10-03: [[ Bug 13432 ]] Set the alpha values of the opaque image from the alpha raster, premultiplying the pixels
-void MCGRasterApplyAlpha(MCGRaster &x_raster, const MCGRaster &p_alpha, const MCGIntegerPoint &p_offset)
+void OXTGRasterApplyAlpha(OXTGRaster &x_raster, const OXTGRaster &p_alpha, const OXTGIntegerPoint &p_offset)
 {
-	MCAssert(p_alpha.format == kMCGRasterFormat_A);
-	MCAssert(x_raster.format == kMCGRasterFormat_xRGB);
+	OXTAssert(p_alpha.format == kOXTGRasterFormat_A);
+	OXTAssert(x_raster.format == kOXTGRasterFormat_xRGB);
 	
-	MCGIntegerRectangle t_coverage;
-	t_coverage = MCGIntegerRectangleIntersection(MCGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height),
-												 MCGIntegerRectangleMake(p_offset.x, p_offset.y, p_alpha.width, p_alpha.height));
+	OXTGIntegerRectangle t_coverage;
+	t_coverage = OXTGIntegerRectangleIntersection(OXTGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height),
+												 OXTGIntegerRectangleMake(p_offset.x, p_offset.y, p_alpha.width, p_alpha.height));
 	
-	if (MCGIntegerRectangleIsEmpty(t_coverage))
+	if (OXTGIntegerRectangleIsEmpty(t_coverage))
 	{
 		// IM-2014-10-22: [[ Bug 13746 ]] If the mask is not within the region of the raster then blank out everything
-		MCGRasterClearRect(x_raster, MCGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height));
-		x_raster.format = kMCGRasterFormat_ARGB;
+		OXTGRasterClearRect(x_raster, OXTGIntegerRectangleMake(0, 0, x_raster.width, x_raster.height));
+		x_raster.format = kOXTGRasterFormat_ARGB;
 		return;
 	}
 	
@@ -72,10 +76,10 @@ void MCGRasterApplyAlpha(MCGRaster &x_raster, const MCGRaster &p_alpha, const MC
 	t_right = t_coverage.origin.x + t_coverage.size.width;
 	t_bottom = t_coverage.origin.y + t_coverage.size.height;
 	
-	MCGRasterClearRect(x_raster, MCGIntegerRectangleMakeLTRB(0, 0, x_raster.width, t_top));
-	MCGRasterClearRect(x_raster, MCGIntegerRectangleMakeLTRB(0, t_bottom, x_raster.width, x_raster.height));
-	MCGRasterClearRect(x_raster, MCGIntegerRectangleMakeLTRB(0, t_top, t_left, t_bottom));
-	MCGRasterClearRect(x_raster, MCGIntegerRectangleMakeLTRB(t_right, t_top, x_raster.width, t_bottom));
+	OXTGRasterClearRect(x_raster, OXTGIntegerRectangleMakeLTRB(0, 0, x_raster.width, t_top));
+	OXTGRasterClearRect(x_raster, OXTGIntegerRectangleMakeLTRB(0, t_bottom, x_raster.width, x_raster.height));
+	OXTGRasterClearRect(x_raster, OXTGIntegerRectangleMakeLTRB(0, t_top, t_left, t_bottom));
+	OXTGRasterClearRect(x_raster, OXTGIntegerRectangleMakeLTRB(t_right, t_top, x_raster.width, t_bottom));
 	
 	uint8_t *t_alpha_ptr;
 	t_alpha_ptr = (uint8_t*)p_alpha.pixels;
@@ -109,7 +113,7 @@ void MCGRasterApplyAlpha(MCGRaster &x_raster, const MCGRaster &p_alpha, const MC
 			uint8_t t_alpha;
 			t_alpha = *t_alpha_row++;
 			
-			*t_pixel_row++ = MCGPixelPreMultiplyNative(MCGPixelSetNativeAlpha(t_pixel, t_alpha));
+			*t_pixel_row++ = OXTGPixelPreMultiplyNative(OXTGPixelSetNativeAlpha(t_pixel, t_alpha));
 		}
 		//
 		
@@ -117,7 +121,7 @@ void MCGRasterApplyAlpha(MCGRaster &x_raster, const MCGRaster &p_alpha, const MC
 		t_pixel_ptr += x_raster.stride;
 	}
 	
-	x_raster.format = kMCGRasterFormat_ARGB;
+	x_raster.format = kOXTGRasterFormat_ARGB;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

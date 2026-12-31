@@ -98,19 +98,19 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCWidgetEventManager *s_event_manager = nil;
+static OXTWidgetEventManager *s_event_manager = nil;
 
-MCWidgetEventManager *MCWidgetGetEventManager(void)
+OXTWidgetEventManager *OXTWidgetGetEventManager(void)
 {
     return s_event_manager;
 }
 
-void MCWidgetEventsInitialize(void)
+void OXTWidgetEventsInitialize(void)
 {
-    s_event_manager = new (nothrow) MCWidgetEventManager;
+    s_event_manager = new (nothrow) OXTWidgetEventManager;
 }
 
-void MCWidgetEventsFinalize(void)
+void OXTWidgetEventsFinalize(void)
 {
     delete s_event_manager;
     s_event_manager = nil;
@@ -118,7 +118,7 @@ void MCWidgetEventsFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCWidgetEventManager::MCWidgetTouchEvent
+struct OXTWidgetEventManager::OXTWidgetTouchEvent
 {
     bool m_active;
     uinteger_t  m_id;
@@ -127,23 +127,23 @@ struct MCWidgetEventManager::MCWidgetTouchEvent
     coord_t     m_y;
 };
 
-static inline void MCValueAssignOptional(MCValueRef& x_target, MCValueRef p_source)
+static inline void OXTValueAssignOptional(OXTValueRef& x_target, OXTValueRef p_source)
 {
     if (x_target == p_source)
         return;
     
     if (x_target != nil)
-        MCValueRelease(x_target);
+        OXTValueRelease(x_target);
     
     if (p_source != nil)
-        MCValueRetain(p_source);
+        OXTValueRetain(p_source);
     
     x_target = p_source;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetEventManager::MCWidgetEventManager() :
+OXTWidgetEventManager::OXTWidgetEventManager() :
   m_mouse_x(FLT_MIN), m_mouse_y(FLT_MAX),
   m_click_x(FLT_MIN), m_click_y(FLT_MAX),
   m_click_time(0),
@@ -158,8 +158,8 @@ MCWidgetEventManager::MCWidgetEventManager() :
   m_keyboard_focus(nil),
   m_drag_target(nil),
   m_target(nil),
-  m_doubleclick_time(MCInterfacePointerSettings() . double_time),
-  m_doubleclick_distance(MCInterfacePointerSettings() . double_delta),
+  m_doubleclick_time(OXTInterfacePointerSettings() . double_time),
+  m_doubleclick_distance(OXTInterfacePointerSettings() . double_delta),
   m_check_mouse_focus(false),
   m_touches(),
   m_touch_count(0),
@@ -171,21 +171,21 @@ MCWidgetEventManager::MCWidgetEventManager() :
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// These methods are the bridge between the 'old' MCControl world and the new
+// These methods are the bridge between the 'old' OXTControl world and the new
 // Widget world.
 
-void MCWidgetEventManager::event_open(MCWidget* p_widget)
+void OXTWidgetEventManager::event_open(OXTWidget* p_widget)
 {
-    MCWidgetOnOpen(p_widget -> getwidget());
-    if (MCToolsGetCurrent() != T_BROWSE)
-        event_toolchanged(p_widget, MCToolsGetCurrent());
+    OXTWidgetOnOpen(p_widget -> getwidget());
+    if (OXTToolsGetCurrent() != T_BROWSE)
+        event_toolchanged(p_widget, OXTToolsGetCurrent());
 }
 
-void MCWidgetEventManager::event_close(MCWidget* p_widget)
+void OXTWidgetEventManager::event_close(OXTWidget* p_widget)
 {
     if (m_mouse_grab != nil)
     {
-        if (MCWidgetGetHost(m_mouse_grab) == p_widget)
+        if (OXTWidgetGetHost(m_mouse_grab) == p_widget)
         {
             mouseCancel(m_mouse_grab, 0);
         }
@@ -194,20 +194,20 @@ void MCWidgetEventManager::event_close(MCWidget* p_widget)
     if (m_mouse_focus != nil)
     {
         
-        if (MCWidgetGetHost(m_mouse_focus) == p_widget)
+        if (OXTWidgetGetHost(m_mouse_focus) == p_widget)
         {
             mouseLeave(m_mouse_focus);
-            MCValueAssignOptional(m_mouse_focus, nil);
+            OXTValueAssignOptional(m_mouse_focus, nil);
         }
     }
     
     /* Issue a cancel touches event. */
     event_cancel_touches(p_widget->getwidget());
     
-    MCWidgetOnClose(p_widget -> getwidget());
+    OXTWidgetOnClose(p_widget -> getwidget());
 }
 
-void MCWidgetEventManager::event_kfocus(MCWidget* p_widget)
+void OXTWidgetEventManager::event_kfocus(OXTWidget* p_widget)
 {
     // WIDGET-TODO: Reinstate FocusEnter
     
@@ -219,7 +219,7 @@ void MCWidgetEventManager::event_kfocus(MCWidget* p_widget)
 #endif
 }
 
-void MCWidgetEventManager::event_kunfocus(MCWidget* p_widget)
+void OXTWidgetEventManager::event_kunfocus(OXTWidget* p_widget)
 {
     // WIDGET-TODO: Reinstate FocusLeave
     
@@ -232,11 +232,11 @@ void MCWidgetEventManager::event_kunfocus(MCWidget* p_widget)
 #endif
 }
 
-Boolean MCWidgetEventManager::event_kdown(MCWidget* p_widget, MCStringRef p_text, KeySym p_key)
+Boolean OXTWidgetEventManager::event_kdown(OXTWidget* p_widget, OXTStringRef p_text, KeySym p_key)
 {
     // Prevent the IDE from breaking
     if (!widgetIsInRunMode(p_widget))
-        return p_widget->MCControl::kdown(p_text, p_key);
+        return p_widget->OXTControl::kdown(p_text, p_key);
     
     // If the control that is the target of the event is not the mouse focus's
     // host widget - then this indicates the sync error has occurred.
@@ -270,7 +270,7 @@ Boolean MCWidgetEventManager::event_kdown(MCWidget* p_widget, MCStringRef p_text
 #endif
 }
 
-Boolean MCWidgetEventManager::event_kup(MCWidget* p_widget, MCStringRef p_text, KeySym p_key)
+Boolean OXTWidgetEventManager::event_kup(OXTWidget* p_widget, OXTStringRef p_text, KeySym p_key)
 {
     // WIDGET-TODO: Reinstate keyUp
 #if WIDGET_KEYBOARD_FOCUS
@@ -280,11 +280,11 @@ Boolean MCWidgetEventManager::event_kup(MCWidget* p_widget, MCStringRef p_text, 
 #endif
 }
 
-Boolean MCWidgetEventManager::event_mdown(MCWidget* p_widget, uint2 p_which)
+Boolean OXTWidgetEventManager::event_mdown(OXTWidget* p_widget, uint2 p_which)
 {
     // Prevent the IDE from breaking
     if (!widgetIsInRunMode(p_widget))
-        return p_widget->MCControl::mdown(p_which);
+        return p_widget->OXTControl::mdown(p_which);
 	
 	if (!check_mouse_focus(p_widget, "event_mdown"))
 		return False;
@@ -292,14 +292,14 @@ Boolean MCWidgetEventManager::event_mdown(MCWidget* p_widget, uint2 p_which)
     return mouseDown(m_mouse_focus, p_which);
 }
 
-Boolean MCWidgetEventManager::event_mup(MCWidget* p_widget, uint2 p_which, bool p_release)
+Boolean OXTWidgetEventManager::event_mup(OXTWidget* p_widget, uint2 p_which, bool p_release)
 {
     // Prevent the IDE from breaking
     if (!widgetIsInRunMode(p_widget))
-        return p_widget->MCControl::mup(p_which, p_release);
+        return p_widget->OXTControl::mup(p_which, p_release);
     
     if (m_mouse_grab == nil ||
-        MCWidgetGetHost(m_mouse_grab) != p_widget)
+        OXTWidgetGetHost(m_mouse_grab) != p_widget)
         return False;
     
     if (p_release)
@@ -308,13 +308,13 @@ Boolean MCWidgetEventManager::event_mup(MCWidget* p_widget, uint2 p_which, bool 
     return mouseUp(m_mouse_grab, p_which);
 }
 
-Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_y)
+Boolean OXTWidgetEventManager::event_mfocus(OXTWidget* p_widget, int2 p_x, int2 p_y)
 {
     if (!widgetIsInRunMode(p_widget))
         return False;
     
     // Compute the new focused widget.
-    MCWidgetRef t_focused_widget;
+    OXTWidgetRef t_focused_widget;
     t_focused_widget = hitTest(p_widget -> getwidget(), p_x, p_y);
 
     if (t_focused_widget == nil)
@@ -330,11 +330,11 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
     if (t_focused_widget == nil)
     {
         if (m_mouse_focus != nil &&
-            MCWidgetGetHost(m_mouse_focus) != p_widget)
+            OXTWidgetGetHost(m_mouse_focus) != p_widget)
             return False;
         
         if (m_mouse_grab != nil &&
-            MCWidgetGetHost(m_mouse_grab) != p_widget)
+            OXTWidgetGetHost(m_mouse_grab) != p_widget)
             return False;
     }
     
@@ -367,7 +367,7 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
         
         // We want to keep track of the focused widget we computed above,
         // but don't want to send it enter / leave in this case.
-        MCValueAssignOptional(m_mouse_focus, t_focused_widget);
+        OXTValueAssignOptional(m_mouse_focus, t_focused_widget);
         
         // We only post a mouse-move message if the position changed.
         if (t_pos_changed)
@@ -383,13 +383,13 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
             if (m_mouse_focus != nil)
                 mouseLeave(m_mouse_focus);
         
-            MCValueAssignOptional(m_mouse_focus, t_focused_widget);
+            OXTValueAssignOptional(m_mouse_focus, t_focused_widget);
             
             mouseEnter(m_mouse_focus);
             
             // If we are in browse mode, then trigger the tooltip.
             if (p_widget -> getstack() -> gettool(p_widget) == T_BROWSE)
-                MCTooltipSetText(p_widget -> gettooltip());
+                OXTTooltipSetText(p_widget -> gettooltip());
         }
         
         if (t_pos_changed)
@@ -402,7 +402,7 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
         {
             mouseLeave(m_mouse_focus);
         
-            MCValueAssignOptional(m_mouse_focus, t_focused_widget);
+            OXTValueAssignOptional(m_mouse_focus, t_focused_widget);
         }
     }
     
@@ -410,12 +410,12 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
     return t_focused_widget != nil;
 }
 
-void MCWidgetEventManager::event_munfocus(MCWidget* p_widget)
+void OXTWidgetEventManager::event_munfocus(OXTWidget* p_widget)
 {
     // If a widget is currently grabbed, do nothing.
     if (m_mouse_grab != nil)
     {
-        if (MCWidgetGetHost(m_mouse_grab) == p_widget)
+        if (OXTWidgetGetHost(m_mouse_grab) == p_widget)
         {
             mouseCancel(m_mouse_grab, 0);
         }
@@ -424,15 +424,15 @@ void MCWidgetEventManager::event_munfocus(MCWidget* p_widget)
     // If the unfocused widget is the currently focused widget, then
     // leave it.
     if (m_mouse_focus != nil &&
-		MCWidgetGetHost(m_mouse_focus) == p_widget)
+		OXTWidgetGetHost(m_mouse_focus) == p_widget)
     {
         mouseLeave(m_mouse_focus);
-        MCValueRelease(m_mouse_focus);
+        OXTValueRelease(m_mouse_focus);
         m_mouse_focus = nil;
     }
 }
 
-void MCWidgetEventManager::event_mdrag(MCWidget* p_widget)
+void OXTWidgetEventManager::event_mdrag(OXTWidget* p_widget)
 {
     // WIDGET-TODO: Reinstate DragStart
 #if WIDGET_DRAG_MESSAGES
@@ -443,36 +443,36 @@ void MCWidgetEventManager::event_mdrag(MCWidget* p_widget)
         p_widget->OnDragStart(t_drag_accepted);
     
     if (t_drag_accepted)
-        MCDragDropSetCandidate(p_widget);
+        OXTDragDropSetCandidate(p_widget);
     else
-        MCDragDropSetCandidate(nil);
+        OXTDragDropSetCandidate(nil);
 #endif
 }
 
-MCObject *MCWidgetEventManager::event_hittest(MCWidget* p_widget, int32_t x, int32_t y)
+OXTObject *OXTWidgetEventManager::event_hittest(OXTWidget* p_widget, int32_t x, int32_t y)
 {
-    MCWidgetRef t_target;
-    if (!MCWidgetOnHitTest(p_widget -> getwidget(), MCGPointMake(x, y), t_target))
+    OXTWidgetRef t_target;
+    if (!OXTWidgetOnHitTest(p_widget -> getwidget(), OXTGPointMake(x, y), t_target))
         t_target = p_widget -> getwidget();
  
     // AL-2015-07-29: [[ Bug ]] Ensure nil is returned if there is no hit.
     if (t_target != nil)
-        return MCWidgetGetHost(t_target);
+        return OXTWidgetGetHost(t_target);
     
     return nil;
 }
 
-void MCWidgetEventManager::event_toolchanged(MCWidget* p_widget, Tool p_tool)
+void OXTWidgetEventManager::event_toolchanged(OXTWidget* p_widget, Tool p_tool)
 {
-    MCWidgetOnToolChanged(p_widget -> getwidget(), p_tool);
+    OXTWidgetOnToolChanged(p_widget -> getwidget(), p_tool);
 }
 
-void MCWidgetEventManager::event_layerchanged(MCWidget* p_widget)
+void OXTWidgetEventManager::event_layerchanged(OXTWidget* p_widget)
 {
-    MCWidgetOnLayerChanged(p_widget -> getwidget());
+    OXTWidgetOnLayerChanged(p_widget -> getwidget());
 }
 
-void MCWidgetEventManager::event_visibilitychanged(MCWidget* p_widget, bool p_visible)
+void OXTWidgetEventManager::event_visibilitychanged(OXTWidget* p_widget, bool p_visible)
 {
     /* Issue a cancel touches event if we are going invisible */
     if (!p_visible)
@@ -480,58 +480,58 @@ void MCWidgetEventManager::event_visibilitychanged(MCWidget* p_widget, bool p_vi
         event_cancel_touches(p_widget->getwidget());
     }
             
-    MCWidgetOnVisibilityChanged(p_widget -> getwidget(), p_visible);
+    OXTWidgetOnVisibilityChanged(p_widget -> getwidget(), p_visible);
 }
 
-Boolean MCWidgetEventManager::event_doubledown(MCWidget* p_widget, uint2 p_which)
+Boolean OXTWidgetEventManager::event_doubledown(OXTWidget* p_widget, uint2 p_which)
 {
     // Prevent the IDE from breaking
     if (!widgetIsInRunMode(p_widget))
-        return p_widget->MCControl::doubledown(p_which);
+        return p_widget->OXTControl::doubledown(p_which);
     
     // Because we do gesture recognition ourselves, treat this as a normal click
     return event_mdown(p_widget, p_which);
 }
 
-Boolean MCWidgetEventManager::event_doubleup(MCWidget* p_widget, uint2 p_which)
+Boolean OXTWidgetEventManager::event_doubleup(OXTWidget* p_widget, uint2 p_which)
 {
     // Prevent the IDE from breaking
     if (!widgetIsInRunMode(p_widget))
-        return p_widget->MCControl::doubleup(p_which);
+        return p_widget->OXTControl::doubleup(p_which);
     
     // Because we do gesture recognition ourselves, treat this as a normal click
     return event_mup(p_widget, p_which, false);
 }
 
-void MCWidgetEventManager::event_timer(MCWidget* p_widget, MCNameRef p_message, MCParameter* p_parameters)
+void OXTWidgetEventManager::event_timer(OXTWidget* p_widget, OXTNameRef p_message, OXTParameter* p_parameters)
 {
-    if (p_message != MCM_internal ||
+    if (p_message != OXTM_internal ||
         p_parameters == nil)
         return;
     
-    MCWidgetRef t_widget;
-    t_widget = (MCWidgetRef)p_parameters -> getvalueref_argument();
-    MCWidgetOnTimer(t_widget);
+    OXTWidgetRef t_widget;
+    t_widget = (OXTWidgetRef)p_parameters -> getvalueref_argument();
+    OXTWidgetOnTimer(t_widget);
 }
 
-void MCWidgetEventManager::event_setrect(MCWidget* p_widget, const MCRectangle& p_rectangle)
+void OXTWidgetEventManager::event_setrect(OXTWidget* p_widget, const OXTRectangle& p_rectangle)
 {
-    MCWidgetOnGeometryChanged(p_widget -> getwidget());
+    OXTWidgetOnGeometryChanged(p_widget -> getwidget());
 }
 
-void MCWidgetEventManager::event_recompute(MCWidget* p_widget)
+void OXTWidgetEventManager::event_recompute(OXTWidget* p_widget)
 {
     // This gets called whenever certain parent (group, card, stack) properties
     // are changed. Unfortunately, we have no information as to *what* changed.
-    MCWidgetOnParentPropertyChanged(p_widget -> getwidget());
+    OXTWidgetOnParentPropertyChanged(p_widget -> getwidget());
 }
 
-void MCWidgetEventManager::event_paint(MCWidget *p_widget, MCGContextRef p_gcontext)
+void OXTWidgetEventManager::event_paint(OXTWidget *p_widget, OXTGContextRef p_gcontext)
 {
-    MCWidgetOnPaint(p_widget -> getwidget(), p_gcontext);
+    OXTWidgetOnPaint(p_widget -> getwidget(), p_gcontext);
 }
 
-bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEventTouchPhase p_phase, int2 p_x, int2 p_y)
+bool OXTWidgetEventManager::event_touch(OXTWidget* p_widget, uint32_t p_id, OXTEventTouchPhase p_phase, int2 p_x, int2 p_y)
 {
     if (!widgetIsInRunMode(p_widget))
     {
@@ -540,8 +540,8 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     
     /* If a touch is just starting, and this is the first touch then we need
      * to compute the touched widget. */
-    MCWidgetRef t_touched_widget = m_touched_widget;
-    if (p_phase == kMCEventTouchPhaseBegan)
+    OXTWidgetRef t_touched_widget = m_touched_widget;
+    if (p_phase == kOXTEventTouchPhaseBegan)
     {
         if (t_touched_widget == nullptr)
         {
@@ -557,7 +557,7 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     
     /* If we have a touched widget, but it doesn't want touch, let default
      * processing occur. */
-    if (!MCWidgetHandlesTouchEvents(t_touched_widget))
+    if (!OXTWidgetHandlesTouchEvents(t_touched_widget))
     {
         return false;
     }
@@ -567,7 +567,7 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     uinteger_t t_slot;
     if (!findTouchSlotById(p_id, t_slot))
     {
-        if (p_phase == kMCEventTouchPhaseBegan)
+        if (p_phase == kOXTEventTouchPhaseBegan)
         {
             t_slot = allocateTouchSlot();
             m_touches[t_slot].m_id = p_id;
@@ -577,7 +577,7 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
             return false;
         }
     }
-    else if (p_phase == kMCEventTouchPhaseBegan)
+    else if (p_phase == kOXTEventTouchPhaseBegan)
     {
         /* This shouldn't happen - it would mean we are getting two began
          * phases for the same touch, so we ignore it. */
@@ -587,7 +587,7 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     /* Assign the touched widget (which will be the same as the widget which
      * was touched by the first touch in a sequence - i.e. the first touched
      * widget grabs all touches. */
-    MCValueAssign(m_touched_widget, t_touched_widget);
+    OXTValueAssign(m_touched_widget, t_touched_widget);
     
     /* Update the position information in the touch. */
     m_touches[t_slot].m_x = p_x;
@@ -600,20 +600,20 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     /* Process the specific kind of touch. */
     switch (p_phase)
     {
-        case kMCEventTouchPhaseBegan:
-            bubbleEvent(m_touched_widget, MCWidgetOnTouchStart);
+        case kOXTEventTouchPhaseBegan:
+            bubbleEvent(m_touched_widget, OXTWidgetOnTouchStart);
             break;
             
-        case kMCEventTouchPhaseMoved:
-            bubbleEvent(m_touched_widget, MCWidgetOnTouchMove);
+        case kOXTEventTouchPhaseMoved:
+            bubbleEvent(m_touched_widget, OXTWidgetOnTouchMove);
             break;
             
-        case kMCEventTouchPhaseEnded:
-            bubbleEvent(m_touched_widget, MCWidgetOnTouchFinish);
+        case kOXTEventTouchPhaseEnded:
+            bubbleEvent(m_touched_widget, OXTWidgetOnTouchFinish);
             break;
             
-        case kMCEventTouchPhaseCancelled:
-            bubbleEvent(m_touched_widget, MCWidgetOnTouchCancel);
+        case kOXTEventTouchPhaseCancelled:
+            bubbleEvent(m_touched_widget, OXTWidgetOnTouchCancel);
             break;
     }
     
@@ -622,13 +622,13 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     
     /* If the phase ends the touch, then free the slot and release the touched
      * widget if there are no other touches. */
-    if (p_phase == kMCEventTouchPhaseEnded ||
-        p_phase == kMCEventTouchPhaseCancelled)
+    if (p_phase == kOXTEventTouchPhaseEnded ||
+        p_phase == kOXTEventTouchPhaseCancelled)
     {
         freeTouchSlot(t_slot);
         if (m_touch_count == 0)
         {
-            MCValueAssignOptional(m_touched_widget, nullptr);
+            OXTValueAssignOptional(m_touched_widget, nullptr);
             m_touch_sequence = 0;
         }
     }
@@ -636,12 +636,12 @@ bool MCWidgetEventManager::event_touch(MCWidget* p_widget, uint32_t p_id, MCEven
     return true;
 }
 
-void MCWidgetEventManager::event_cancel_touches(MCWidgetRef p_widget)
+void OXTWidgetEventManager::event_cancel_touches(OXTWidgetRef p_widget)
 {
     /* If there is a touched widget, and the p_widget is an ancestor of it then
      * we must make sure all touches are cancelled. */
     if (m_touched_widget != nullptr &&
-        MCWidgetIsAncestorOf(p_widget, m_touched_widget))
+        OXTWidgetIsAncestorOf(p_widget, m_touched_widget))
     {
         /* Loop through all touches and cancel the active ones. This will also
          * cause m_touched_widget to be unset after the last active touch is
@@ -650,72 +650,72 @@ void MCWidgetEventManager::event_cancel_touches(MCWidgetRef p_widget)
         {
             if (m_touches[i].m_active)
             {
-                event_touch(MCWidgetGetHost(p_widget), m_touches[i].m_id, kMCEventTouchPhaseCancelled, m_touches[i].m_x, m_touches[i].m_y);
+                event_touch(OXTWidgetGetHost(p_widget), m_touches[i].m_id, kOXTEventTouchPhaseCancelled, m_touches[i].m_x, m_touches[i].m_y);
             }
         }
     }
 }
 
-void MCWidgetEventManager::event_gesture_begin(MCWidget* p_widget)
+void OXTWidgetEventManager::event_gesture_begin(OXTWidget* p_widget)
 {
     // Not implemented
 }
 
-void MCWidgetEventManager::event_gesture_end(MCWidget* p_widget)
+void OXTWidgetEventManager::event_gesture_end(OXTWidget* p_widget)
 {
     // Not implemented
 }
 
-void MCWidgetEventManager::event_gesture_magnify(MCWidget* p_widget, real32_t p_factor)
+void OXTWidgetEventManager::event_gesture_magnify(OXTWidget* p_widget, real32_t p_factor)
 {
     // Not implemented
 }
 
-void MCWidgetEventManager::event_gesture_rotate(MCWidget* p_widget, real32_t p_radians)
+void OXTWidgetEventManager::event_gesture_rotate(OXTWidget* p_widget, real32_t p_radians)
 {
     // Not implemented
 }
 
-void MCWidgetEventManager::event_gesture_swipe(MCWidget* p_widget, real32_t p_delta_x, real32_t p_delta_y)
+void OXTWidgetEventManager::event_gesture_swipe(OXTWidget* p_widget, real32_t p_delta_x, real32_t p_delta_y)
 {
     // Not implemented
 }
 
-void MCWidgetEventManager::event_dnd_drop(MCWidget* p_widget)
+void OXTWidgetEventManager::event_dnd_drop(OXTWidget* p_widget)
 {
     //p_widget->OnDragDrop();
 }
 
-void MCWidgetEventManager::event_dnd_end(MCWidget* p_widget)
+void OXTWidgetEventManager::event_dnd_end(OXTWidget* p_widget)
 {
     //p_widget->OnDragFinish();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCWidgetEventManager::widget_appearing(MCWidgetRef p_widget)
+void OXTWidgetEventManager::widget_appearing(OXTWidgetRef p_widget)
 {
     if (m_mouse_focus != nil &&
-        MCWidgetIsAncestorOf(m_mouse_focus, p_widget))
-        event_mfocus(MCWidgetGetHost(p_widget), (int2)m_mouse_x, (int2)m_mouse_y);
+        OXTWidgetIsAncestorOf(m_mouse_focus, p_widget))
+        event_mfocus(OXTWidgetGetHost(p_widget), (int2)m_mouse_x, (int2)m_mouse_y);
     
 }
 
-void MCWidgetEventManager::widget_disappearing(MCWidgetRef p_widget)
+void OXTWidgetEventManager::widget_disappearing(OXTWidgetRef p_widget)
 {
     if (m_mouse_focus != nil &&
-        MCWidgetIsAncestorOf(p_widget, m_mouse_focus))
-        event_mfocus(MCWidgetGetHost(p_widget), (int2)m_mouse_x, (int2)m_mouse_y);
+        OXTWidgetIsAncestorOf(p_widget, m_mouse_focus))
+        event_mfocus(OXTWidgetGetHost(p_widget), (int2)m_mouse_x, (int2)m_mouse_y);
     
     if (m_mouse_grab != nil &&
-        MCWidgetIsAncestorOf(p_widget, m_mouse_grab))
+        OXTWidgetIsAncestorOf(p_widget, m_mouse_grab))
         mouseCancel(p_widget, 0);
     
     /* Cancel any touches */
     event_cancel_touches(p_widget);
 }
 
-void MCWidgetEventManager::widget_sync(void)
+void OXTWidgetEventManager::widget_sync(void)
 {
     if (!m_check_mouse_focus)
         return;
@@ -723,64 +723,64 @@ void MCWidgetEventManager::widget_sync(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetRef MCWidgetEventManager::GetGrabbedWidget(void) const
+OXTWidgetRef OXTWidgetEventManager::GetGrabbedWidget(void) const
 {
     return m_mouse_grab;
 }
 
-MCWidgetRef MCWidgetEventManager::GetTargetWidget(void) const
+OXTWidgetRef OXTWidgetEventManager::GetTargetWidget(void) const
 {
     return m_target;
 }
 
-MCWidgetRef MCWidgetEventManager::SetTargetWidget(MCWidgetRef p_widget)
+OXTWidgetRef OXTWidgetEventManager::SetTargetWidget(OXTWidgetRef p_widget)
 {
-    MCWidgetRef t_old_target;
+    OXTWidgetRef t_old_target;
     t_old_target = m_target;
     m_target = p_widget;
     return t_old_target;
 }
 
-void MCWidgetEventManager::GetSynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
+void OXTWidgetEventManager::GetSynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
 {
     r_x = m_mouse_x;
     r_y = m_mouse_y;
 }
 
-void MCWidgetEventManager::GetSynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
+void OXTWidgetEventManager::GetSynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
 {
     r_x = m_click_x;
     r_y = m_click_y;
 }
 
-void MCWidgetEventManager::GetSynchronousClickButton(unsigned int& r_button) const
+void OXTWidgetEventManager::GetSynchronousClickButton(unsigned int& r_button) const
 {
     r_button = m_click_button;
 }
 
-void MCWidgetEventManager::GetSynchronousClickCount(unsigned int& r_count) const
+void OXTWidgetEventManager::GetSynchronousClickCount(unsigned int& r_count) const
 {
     r_count = m_click_count;
 }
 
-void MCWidgetEventManager::GetAsynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
+void OXTWidgetEventManager::GetAsynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCInputGetMouseX();
-    r_y = MCInputGetMouseY();
+    r_x = OXTInputGetMouseX();
+    r_y = OXTInputGetMouseY();
 }
 
-void MCWidgetEventManager::GetAsynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
+void OXTWidgetEventManager::GetAsynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCInputGetClickX();
-    r_y = MCInputGetClickY();
+    r_x = OXTInputGetClickX();
+    r_y = OXTInputGetClickY();
 }
 
-uindex_t MCWidgetEventManager::GetTouchCount(void)
+uindex_t OXTWidgetEventManager::GetTouchCount(void)
 {
     return m_touch_count;
 }
 
-bool MCWidgetEventManager::GetActiveTouch(integer_t& r_index)
+bool OXTWidgetEventManager::GetActiveTouch(integer_t& r_index)
 {
     if (m_touch_id == 0)
     {
@@ -798,7 +798,7 @@ bool MCWidgetEventManager::GetActiveTouch(integer_t& r_index)
     return true;
 }
 
-bool MCWidgetEventManager::GetTouchPosition(integer_t p_index, MCPoint& r_point)
+bool OXTWidgetEventManager::GetTouchPosition(integer_t p_index, OXTPoint& r_point)
 {
     uinteger_t t_slot;
     if (!findTouchSlotByIndex(p_index, t_slot))
@@ -812,18 +812,18 @@ bool MCWidgetEventManager::GetTouchPosition(integer_t p_index, MCPoint& r_point)
     return true;
 }
 
-static compare_t _MCSortWidgetTouchIndexes(const MCValueRef *p_left, const MCValueRef *p_right)
+static compare_t _OXTSortWidgetTouchIndexes(const OXTValueRef *p_left, const OXTValueRef *p_right)
 {
-    MCAssert(MCValueGetTypeCode(*p_left) == kMCValueTypeCodeNumber);
-    MCAssert(MCValueGetTypeCode(*p_right) == kMCValueTypeCodeNumber);
+    OXTAssert(OXTValueGetTypeCode(*p_left) == kOXTValueTypeCodeNumber);
+    OXTAssert(OXTValueGetTypeCode(*p_right) == kOXTValueTypeCodeNumber);
     
-    return MCNumberCompareTo(MCNumberRef(*p_left), MCNumberRef(*p_right));
+    return OXTNumberCompareTo(OXTNumberRef(*p_left), OXTNumberRef(*p_right));
 }
 
-bool MCWidgetEventManager::GetTouchIDs(MCProperListRef &r_touch_ids)
+bool OXTWidgetEventManager::GetTouchIDs(OXTProperListRef &r_touch_ids)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
     {
         return false;
     }
@@ -832,13 +832,13 @@ bool MCWidgetEventManager::GetTouchIDs(MCProperListRef &r_touch_ids)
     {
         if (m_touches[i].m_active)
         {
-            MCAutoNumberRef t_index;
-            if (!MCNumberCreateWithInteger(m_touches[i].m_index, &t_index))
+            OXTAutoNumberRef t_index;
+            if (!OXTNumberCreateWithInteger(m_touches[i].m_index, &t_index))
             {
                 return false;
             }
             
-            if (!MCProperListPushElementOntoBack(*t_list, &t_index))
+            if (!OXTProperListPushElementOntoBack(*t_list, &t_index))
             {
                 return false;
             }
@@ -846,7 +846,7 @@ bool MCWidgetEventManager::GetTouchIDs(MCProperListRef &r_touch_ids)
     }
     
     // indexes may be out of order if filling inactive slots so sort
-    if (!MCProperListSort(*t_list, false, _MCSortWidgetTouchIndexes))
+    if (!OXTProperListSort(*t_list, false, _OXTSortWidgetTouchIndexes))
         return false;
         
     if (!t_list.MakeImmutable())
@@ -862,16 +862,16 @@ bool MCWidgetEventManager::GetTouchIDs(MCProperListRef &r_touch_ids)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetRef MCWidgetEventManager::hitTest(MCWidgetRef p_widget, coord_t x, coord_t y)
+OXTWidgetRef OXTWidgetEventManager::hitTest(OXTWidgetRef p_widget, coord_t x, coord_t y)
 {
     // If an error is thrown whilst hit-testing, then we ignore the widget.
-    MCWidgetRef t_target;
-    if (!MCWidgetOnHitTest(p_widget, MCGPointMake(x, y), t_target))
+    OXTWidgetRef t_target;
+    if (!OXTWidgetOnHitTest(p_widget, OXTGPointMake(x, y), t_target))
         t_target = nil;
     return t_target;
 }
 
-void MCWidgetEventManager::mouseMove(MCWidgetRef p_widget)
+void OXTWidgetEventManager::mouseMove(OXTWidgetRef p_widget)
 {
     // WIDGET-TODO: Reinstate DragMove
 #if WIDGET_DRAG_MESSAGES
@@ -879,30 +879,30 @@ void MCWidgetEventManager::mouseMove(MCWidgetRef p_widget)
     m_mouse_x = p_x;
     m_mouse_y = p_y;
     
-    if (MCDragDropIsTarget())
+    if (OXTDragDropIsTarget())
         p_widget->OnDragMove(p_x, p_y);
     else
         p_widget->OnMouseMove(p_x, p_y);
 #endif
     
     if (p_widget != nil)
-        alwaysBubbleEvent(p_widget, MCWidgetOnMouseMove);
+        alwaysBubbleEvent(p_widget, OXTWidgetOnMouseMove);
 }
 
-void MCWidgetEventManager::mouseEnter(MCWidgetRef p_widget)
+void OXTWidgetEventManager::mouseEnter(OXTWidgetRef p_widget)
 {
     // WIDGET-TODO: Reinstate DragEnter
 #if WIDGET_DRAG_MESSAGES
-    if (MCDragDropIsTarget())
+    if (OXTDragDropIsTarget())
     {
         // Set this widget as the drag target if it would accept the drop
         bool t_accepted;
-        MCDragDropSetAction(DRAG_ACTION_NONE);
+        OXTDragDropSetAction(DRAG_ACTION_NONE);
         p_widget->OnDragEnter(t_accepted);
         if (t_accepted)
-            MCDragDropSetDestination(p_widget);
+            OXTDragDropSetDestination(p_widget);
         else
-            MCDragDropSetDestination(nil);
+            OXTDragDropSetDestination(nil);
     }
     else
         p_widget->OnMouseEnter();
@@ -910,24 +910,24 @@ void MCWidgetEventManager::mouseEnter(MCWidgetRef p_widget)
     
     if (p_widget != nil)
     {
-        alwaysBubbleEvent(p_widget, MCWidgetOnMouseEnter);
+        alwaysBubbleEvent(p_widget, OXTWidgetOnMouseEnter);
         // If the mouse is entering the root widget, make sure
-        // the focused member variable of the MCWidget object
+        // the focused member variable of the OXTWidget object
         // is set.
-        if (MCWidgetIsRoot(p_widget))
-            MCWidgetGetHost(p_widget) -> SetFocused(true);
+        if (OXTWidgetIsRoot(p_widget))
+            OXTWidgetGetHost(p_widget) -> SetFocused(true);
     }
 }
 
-void MCWidgetEventManager::mouseLeave(MCWidgetRef p_widget)
+void OXTWidgetEventManager::mouseLeave(OXTWidgetRef p_widget)
 {
     // WIDGET-TODO: Reinstate DragLeave
 #if WIDGET_DRAG_MESSAGES
-    if (MCDragDropIsTarget())
+    if (OXTDragDropIsTarget())
     {
         p_widget->OnDragLeave();
-        MCDragDropSetDestination(nil);
-        MCDragDropSetAction(DRAG_ACTION_NONE);
+        OXTDragDropSetDestination(nil);
+        OXTDragDropSetAction(DRAG_ACTION_NONE);
     }
     else
         p_widget->OnMouseLeave();
@@ -935,16 +935,16 @@ void MCWidgetEventManager::mouseLeave(MCWidgetRef p_widget)
     
     if (p_widget != nil)
     {
-        alwaysBubbleEvent(p_widget, MCWidgetOnMouseLeave);
+        alwaysBubbleEvent(p_widget, OXTWidgetOnMouseLeave);
         // If the mouse is leaving the root widget, make sure
-        // the focused member variable of the MCWidget object
+        // the focused member variable of the OXTWidget object
         // is nil.
-        if (MCWidgetIsRoot(p_widget))
-            MCWidgetGetHost(p_widget) -> SetFocused(false);
+        if (OXTWidgetIsRoot(p_widget))
+            OXTWidgetGetHost(p_widget) -> SetFocused(false);
     }
 }
 
-bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
+bool OXTWidgetEventManager::mouseDown(OXTWidgetRef p_widget, uinteger_t p_which)
 {
     // If the button is already down, do nothing.
     if ((m_mouse_buttons & (1 << p_which)) != 0)
@@ -954,16 +954,16 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     // click button to a click button.
     if (m_mouse_buttons == 0)
     {
-        MCValueAssign(m_mouse_grab, p_widget);
+        OXTValueAssign(m_mouse_grab, p_widget);
         m_click_button = p_which;
     }
     
     // Mouse button is down
     m_mouse_buttons |= (1 << p_which);
     
-    MCWidgetGetHost(p_widget) -> setstate(True, CS_MFOCUSED);
+    OXTWidgetGetHost(p_widget) -> setstate(True, CS_MFOCUSED);
     
-    if (!widgetIsInRunMode(MCWidgetGetHost(p_widget)))
+    if (!widgetIsInRunMode(OXTWidgetGetHost(p_widget)))
         return false;
     
     // If the button is not the click button, do nothing.
@@ -972,7 +972,7 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     
     // Do the position change and time since the last click make this a double
     // (or triple or more...) click?
-    if ((MCInputGetEventTime() <= m_click_time + m_doubleclick_time) &&
+    if ((OXTInputGetEventTime() <= m_click_time + m_doubleclick_time) &&
         (fabsf(m_mouse_x - m_click_x) <= m_doubleclick_distance) &&
         (fabsf(m_mouse_y - m_click_y) <= m_doubleclick_distance))
     {
@@ -988,15 +988,15 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     // The click position is updated regardless of what happens.
     m_click_x = m_mouse_x;
     m_click_y = m_mouse_y;
-    m_click_time = MCInputGetEventTime();
+    m_click_time = OXTInputGetEventTime();
     m_click_button = p_which;
     
-    bubbleEvent(p_widget, MCWidgetOnMouseDown);
+    bubbleEvent(p_widget, OXTWidgetOnMouseDown);
     
     return true;
 }
 
-bool MCWidgetEventManager::mouseUp(MCWidgetRef p_widget, uinteger_t p_which)
+bool OXTWidgetEventManager::mouseUp(OXTWidgetRef p_widget, uinteger_t p_which)
 {
     // If the given button isn't actually down, do nothing.
     if ((m_mouse_buttons & (1 << p_which)) == 0)
@@ -1009,12 +1009,12 @@ bool MCWidgetEventManager::mouseUp(MCWidgetRef p_widget, uinteger_t p_which)
     // pressed.
     if (m_mouse_buttons == 0)
     {
-        MCValueRelease(m_mouse_grab);
+        OXTValueRelease(m_mouse_grab);
         m_mouse_grab = nil;
         
-        MCWidgetGetHost(p_widget) -> setstate(False, CS_MFOCUSED);
+        OXTWidgetGetHost(p_widget) -> setstate(False, CS_MFOCUSED);
         
-        if (!widgetIsInRunMode(MCWidgetGetHost(p_widget)))
+        if (!widgetIsInRunMode(OXTWidgetGetHost(p_widget)))
             return false;
     
         // When we get the final mouseUp, the actual button press is tied to
@@ -1028,15 +1028,15 @@ bool MCWidgetEventManager::mouseUp(MCWidgetRef p_widget, uinteger_t p_which)
     return true;
 }
 
-void MCWidgetEventManager::mouseClick(MCWidgetRef p_widget, uinteger_t p_which)
+void OXTWidgetEventManager::mouseClick(OXTWidgetRef p_widget, uinteger_t p_which)
 {
     // Send the mouse up event before the click recognition
-    bubbleEvent(p_widget, MCWidgetOnMouseUp);
+    bubbleEvent(p_widget, OXTWidgetOnMouseUp);
     
-    bubbleEvent(p_widget, MCWidgetOnClick);
+    bubbleEvent(p_widget, OXTWidgetOnClick);
 }
 
-bool MCWidgetEventManager::mouseCancel(MCWidgetRef p_widget, uinteger_t p_which)
+bool OXTWidgetEventManager::mouseCancel(OXTWidgetRef p_widget, uinteger_t p_which)
 {
     // When we get a mouseCancel we completely cancel the current click which
     // means resetting mouse buttons and click button to 0.
@@ -1045,14 +1045,14 @@ bool MCWidgetEventManager::mouseCancel(MCWidgetRef p_widget, uinteger_t p_which)
     
     m_mouse_buttons = 0;
     
-    MCValueRelease(m_mouse_grab);
+    OXTValueRelease(m_mouse_grab);
     m_mouse_grab = nil;
     
-    if (!widgetIsInRunMode(MCWidgetGetHost(p_widget)))
+    if (!widgetIsInRunMode(OXTWidgetGetHost(p_widget)))
         return false;
     
     // Send a mouse release event if the widget handles it
-    bubbleEvent(p_widget, MCWidgetOnMouseCancel);
+    bubbleEvent(p_widget, OXTWidgetOnMouseCancel);
     
     return true;
 }
@@ -1060,17 +1060,17 @@ bool MCWidgetEventManager::mouseCancel(MCWidgetRef p_widget, uinteger_t p_which)
 struct bubble_mouse_scroll_state
 {
     real32_t x, y;
-    static bool action(void *context, MCWidgetRef widget, bool& r_bubble)
+    static bool action(void *context, OXTWidgetRef widget, bool& r_bubble)
     {
         bubble_mouse_scroll_state *self;
         self = (bubble_mouse_scroll_state *)context;
-        return MCWidgetOnMouseScroll(widget, self -> x, self -> y, r_bubble);
+        return OXTWidgetOnMouseScroll(widget, self -> x, self -> y, r_bubble);
     }
 };
 
-bool MCWidgetEventManager::mouseScroll(MCWidgetRef p_widget, real32_t p_delta_x, real32_t p_delta_y)
+bool OXTWidgetEventManager::mouseScroll(OXTWidgetRef p_widget, real32_t p_delta_x, real32_t p_delta_y)
 {
-    if (!widgetIsInRunMode(MCWidgetGetHost(p_widget)))
+    if (!widgetIsInRunMode(OXTWidgetGetHost(p_widget)))
         return false;
     
     bubble_mouse_scroll_state t_state;
@@ -1083,16 +1083,16 @@ bool MCWidgetEventManager::mouseScroll(MCWidgetRef p_widget, real32_t p_delta_x,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWidgetEventManager::keyDown(MCWidgetRef p_widget, MCStringRef p_string, KeySym p_key)
+bool OXTWidgetEventManager::keyDown(OXTWidgetRef p_widget, OXTStringRef p_string, KeySym p_key)
 {
     // WIDGET-TODO: Reinstate keyDown
 #if WIDGET_KEYBOARD_FOCUS
     // Todo: key gesture (shortcuts, accelerators, etc) processing
 
     // Has there been a change of modifiers?
-    if (MCInputGetModifiers() != m_modifiers)
+    if (OXTInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCInputGetModifiers();
+        m_modifiers = OXTInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     
@@ -1105,7 +1105,7 @@ bool MCWidgetEventManager::keyDown(MCWidgetRef p_widget, MCStringRef p_string, K
     
     // Does the widget want key press events?
     bool t_handled = false;
-    if (p_widget->handlesKeyPress() && !MCStringIsEmpty(p_string))
+    if (p_widget->handlesKeyPress() && !OXTStringIsEmpty(p_string))
     {
         p_widget->OnKeyPress(p_string);
         t_handled = true;
@@ -1117,16 +1117,16 @@ bool MCWidgetEventManager::keyDown(MCWidgetRef p_widget, MCStringRef p_string, K
 #endif
 }
 
-bool MCWidgetEventManager::keyUp(MCWidgetRef p_widget, MCStringRef p_string, KeySym p_key)
+bool OXTWidgetEventManager::keyUp(OXTWidgetRef p_widget, OXTStringRef p_string, KeySym p_key)
 {
     // WIDGET-TODO: Reinstate keyUp
 #if WIDGET_KEYBOARD_FOCUS
     // Todo: key gesture (shortcuts, accelerators, etc) processing
     
     // Has there been a change of modifiers?
-    if (MCInputGetModifiers() != m_modifiers)
+    if (OXTInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCInputGetModifiers();
+        m_modifiers = OXTInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     
@@ -1148,7 +1148,7 @@ bool MCWidgetEventManager::keyUp(MCWidgetRef p_widget, MCStringRef p_string, Key
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uinteger_t MCWidgetEventManager::allocateTouchSlot()
+uinteger_t OXTWidgetEventManager::allocateTouchSlot()
 {
     // Search the list for an empty slot
     uinteger_t i = 0;
@@ -1175,7 +1175,7 @@ uinteger_t MCWidgetEventManager::allocateTouchSlot()
     return i;
 }
 
-bool MCWidgetEventManager::findTouchSlotById(uinteger_t p_id, uinteger_t& r_which)
+bool OXTWidgetEventManager::findTouchSlotById(uinteger_t p_id, uinteger_t& r_which)
 {
     // Search the list for a touch event with the given ID
     for (uinteger_t i = 0; i < m_touches.Size(); i++)
@@ -1192,7 +1192,7 @@ bool MCWidgetEventManager::findTouchSlotById(uinteger_t p_id, uinteger_t& r_whic
     return false;
 }
 
-bool MCWidgetEventManager::findTouchSlotByIndex(uinteger_t p_index, uinteger_t& r_which)
+bool OXTWidgetEventManager::findTouchSlotByIndex(uinteger_t p_index, uinteger_t& r_which)
 {
     // Search the list for a touch event with the given ID
     for (uinteger_t i = 0; i < m_touches.Size(); i++)
@@ -1209,7 +1209,7 @@ bool MCWidgetEventManager::findTouchSlotByIndex(uinteger_t p_index, uinteger_t& 
     return false;
 }
 
-void MCWidgetEventManager::freeTouchSlot(uinteger_t p_which)
+void OXTWidgetEventManager::freeTouchSlot(uinteger_t p_which)
 {
     // Mark as free by clearing the widget pointer for the event
     m_touches[p_which].m_active = false;
@@ -1218,36 +1218,36 @@ void MCWidgetEventManager::freeTouchSlot(uinteger_t p_which)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCWidgetVoidBubbleMethodPtr)(MCWidgetRef, bool&);
+typedef bool (*OXTWidgetVoidBubbleMethodPtr)(OXTWidgetRef, bool&);
 
-static bool call_void_bubble_method(void *context, MCWidgetRef p_widget, bool& r_bubble)
+static bool call_void_bubble_method(void *context, OXTWidgetRef p_widget, bool& r_bubble)
 {
-    MCWidgetVoidBubbleMethodPtr t_action;
-    t_action = (MCWidgetVoidBubbleMethodPtr)context;
+    OXTWidgetVoidBubbleMethodPtr t_action;
+    t_action = (OXTWidgetVoidBubbleMethodPtr)context;
     return t_action(p_widget, r_bubble);
 }
 
-bool MCWidgetEventManager::widgetIsInRunMode(MCWidget *p_widget)
+bool OXTWidgetEventManager::widgetIsInRunMode(OXTWidget *p_widget)
 {
     return p_widget->isInRunMode();
 }
 
-bool MCWidgetEventManager::bubbleEvent(MCWidgetRef p_target, bool (*p_action)(MCWidgetRef, bool&))
+bool OXTWidgetEventManager::bubbleEvent(OXTWidgetRef p_target, bool (*p_action)(OXTWidgetRef, bool&))
 {
     return doBubbleEvent(false, p_target, call_void_bubble_method, (void *)p_action);
 }
 
-bool MCWidgetEventManager::alwaysBubbleEvent(MCWidgetRef p_target, bool (*p_action)(MCWidgetRef, bool&))
+bool OXTWidgetEventManager::alwaysBubbleEvent(OXTWidgetRef p_target, bool (*p_action)(OXTWidgetRef, bool&))
 {
     return doBubbleEvent(true, p_target, call_void_bubble_method, (void *)p_action);
 }
 
-bool MCWidgetEventManager::doBubbleEvent(bool p_always_bubble, MCWidgetRef p_target, bool (*p_action)(void *, MCWidgetRef, bool&), void *p_context)
+bool OXTWidgetEventManager::doBubbleEvent(bool p_always_bubble, OXTWidgetRef p_target, bool (*p_action)(void *, OXTWidgetRef, bool&), void *p_context)
 {
     bool t_success;
     t_success = true;
     
-    MCWidgetRef t_old_target;
+    OXTWidgetRef t_old_target;
     t_old_target = m_target;
     
     m_target = p_target;
@@ -1256,7 +1256,7 @@ bool MCWidgetEventManager::doBubbleEvent(bool p_always_bubble, MCWidgetRef p_tar
     {
         bool t_bubble;
         if (m_target == p_target)
-            m_target = kMCNull;
+            m_target = kOXTNull;
         
         if (!p_action(p_context, p_target, t_bubble))
         {
@@ -1264,7 +1264,7 @@ bool MCWidgetEventManager::doBubbleEvent(bool p_always_bubble, MCWidgetRef p_tar
             t_bubble = true;
         }
         
-        if (m_target == kMCNull)
+        if (m_target == kOXTNull)
             m_target = p_target;
         
         if (p_always_bubble)
@@ -1275,7 +1275,7 @@ bool MCWidgetEventManager::doBubbleEvent(bool p_always_bubble, MCWidgetRef p_tar
         
         m_target = p_target;
         
-        p_target = MCWidgetGetOwner(p_target);
+        p_target = OXTWidgetGetOwner(p_target);
         if (p_target == nil)
             break;
     }
@@ -1287,13 +1287,13 @@ bool MCWidgetEventManager::doBubbleEvent(bool p_always_bubble, MCWidgetRef p_tar
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWidgetEventManager::check_mouse_focus(MCWidget *p_widget, const char *p_event)
+bool OXTWidgetEventManager::check_mouse_focus(OXTWidget *p_widget, const char *p_event)
 {
 	if (m_mouse_focus != nil &&
-		MCWidgetGetHost(m_mouse_focus) == p_widget)
+		OXTWidgetGetHost(m_mouse_focus) == p_widget)
 		return true;
 	
-	MCLog("mfocus-sync-error: %s invoked on widget (%p) which is not m_mouse_focus (%p)", p_event, p_widget -> getwidget(), m_mouse_focus);
+	OXTLog("mfocus-sync-error: %s invoked on widget (%p) which is not m_mouse_focus (%p)", p_event, p_widget -> getwidget(), m_mouse_focus);
 	
 	return false;
 }

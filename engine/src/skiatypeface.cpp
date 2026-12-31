@@ -28,14 +28,14 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSkiaTypefaceCreateWithData(MCDataRef p_data, MCSkiaTypefaceRef &r_typeface)
+bool OXTSkiaTypefaceCreateWithData(OXTDataRef p_data, OXTSkiaTypefaceRef &r_typeface)
 {
 	bool t_success = true;
 	
 	SkMemoryStream *t_stream = nil;
 	if (t_success)
 	{
-		t_stream = new (nothrow) SkMemoryStream(MCDataGetBytePtr(p_data), MCDataGetLength(p_data), true);
+		t_stream = new (nothrow) SkMemoryStream(OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data), true);
 		t_success = t_stream != nil;
 	}
 	
@@ -51,12 +51,12 @@ bool MCSkiaTypefaceCreateWithData(MCDataRef p_data, MCSkiaTypefaceRef &r_typefac
 		delete t_stream;
 	
 	if (t_success)
-		r_typeface = (MCSkiaTypefaceRef)(t_type_face.release());
+		r_typeface = (OXTSkiaTypefaceRef)(t_type_face.release());
 	
 	return t_success;
 }
 
-bool MCSkiaTypefaceCreateWithName(MCStringRef p_name, bool p_bold, bool p_italic, MCSkiaTypefaceRef &r_typeface)
+bool OXTSkiaTypefaceCreateWithName(OXTStringRef p_name, bool p_bold, bool p_italic, OXTSkiaTypefaceRef &r_typeface)
 {
 	SkFontStyle::Weight t_weight;
 	SkFontStyle::Width t_width;
@@ -79,7 +79,7 @@ bool MCSkiaTypefaceCreateWithName(MCStringRef p_name, bool p_bold, bool p_italic
 	sk_sp<SkTypeface> t_typeface;
 	if (p_name != nil)
 	{
-		MCAutoStringRefAsCString t_name;
+		OXTAutoStringRefAsCString t_name;
 		if (!t_name . Lock(p_name))
 			return false;
 
@@ -92,24 +92,24 @@ bool MCSkiaTypefaceCreateWithName(MCStringRef p_name, bool p_bold, bool p_italic
 	if (t_typeface == nil)
 		return false;
 	
-	r_typeface = (MCSkiaTypefaceRef)(t_typeface.release());
+	r_typeface = (OXTSkiaTypefaceRef)(t_typeface.release());
 	return true;
 }
 
-void MCSkiaTypefaceRelease(MCSkiaTypefaceRef p_typeface)
+void OXTSkiaTypefaceRelease(OXTSkiaTypefaceRef p_typeface)
 {
 	if (p_typeface != nil)
 		((SkTypeface*)p_typeface)->unref();
 }
 
-bool MCSkiaTypefaceIsItalic(MCSkiaTypefaceRef p_typeface)
+bool OXTSkiaTypefaceIsItalic(OXTSkiaTypefaceRef p_typeface)
 {
 	return p_typeface != nil && ((SkTypeface*)p_typeface)->isItalic();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSkiaTypefaceGetMetrics(MCSkiaTypefaceRef p_typeface, uint32_t p_size, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight)
+bool OXTSkiaTypefaceGetMetrics(OXTSkiaTypefaceRef p_typeface, uint32_t p_size, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight)
 {
 	// Skia APIs expect typefaces to be passed as shared pointers
 	sk_sp<SkTypeface> t_typeface = sk_ref_sp((SkTypeface *)p_typeface);
@@ -131,7 +131,7 @@ bool MCSkiaTypefaceGetMetrics(MCSkiaTypefaceRef p_typeface, uint32_t p_size, flo
 	return true;
 }
 
-bool MCSkiaTypefaceMeasureText(MCSkiaTypefaceRef p_typeface, uint32_t p_size, const char *p_text, uint32_t p_text_length, bool p_utf16, float &r_length)
+bool OXTSkiaTypefaceMeasureText(OXTSkiaTypefaceRef p_typeface, uint32_t p_size, const char *p_text, uint32_t p_text_length, bool p_utf16, float &r_length)
 {
 	// Skia APIs expect typefaces to be passed as shared pointers
 	sk_sp<SkTypeface> t_typeface = sk_ref_sp((SkTypeface *)p_typeface);

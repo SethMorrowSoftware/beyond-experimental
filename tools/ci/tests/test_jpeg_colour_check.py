@@ -269,14 +269,14 @@ class TestTheFix(unittest.TestCase):
 
     def test_native_pixels_are_rgba_on_mac_and_linux(self):
         h = read('libgraphics/include/graphics.h')
-        m = re.search(r'#if defined\(ANDROID\)([^\n]*)\n#\s*define kMCGPixelFormatNative kMCGPixelFormatRGBA', h)
+        m = re.search(r'#if defined\(ANDROID\)([^\n]*)\n#\s*define kOXTGPixelFormatNative kOXTGPixelFormatRGBA', h)
         self.assertIsNotNone(m)
         self.assertIn('_LINUX', m.group(1))
         self.assertIn('__MAC__', m.group(1))
 
     def test_mac_describes_the_native_layout(self):
         src = read('engine/src/mac-color.mm')
-        self.assertIn('t_dst_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, false);', src)
+        self.assertIn('t_dst_bm_info = OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, false);', src)
         code = '\n'.join(l for l in src.splitlines() if not l.strip().startswith('//'))
         self.assertNotIn('kCGBitmapByteOrder32Host', code)
 

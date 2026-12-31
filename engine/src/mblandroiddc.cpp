@@ -89,10 +89,10 @@ typedef void (*co_yield_callback_t)(void *);
 // fact we don't have direct access to the run-loop. The Android UI runs on one
 // thread, while the engine runs on its own.
 
-static MCManagedPThread s_android_ui_thread;
-static MCManagedPThread s_android_engine_thread;
+static OXTManagedPThread s_android_ui_thread;
+static OXTManagedPThread s_android_engine_thread;
 
-static MCManagedPThread *s_coroutine_thread;
+static OXTManagedPThread *s_coroutine_thread;
 static pthread_mutex_t s_coroutine_mutex;
 static pthread_cond_t s_coroutine_condition;
 
@@ -112,7 +112,7 @@ static jmethodID s_openglview_configure_method = 0;
 // start() makes the OpenGL ES 1 context of LiveCode 9.6.3's engine, which
 // the Java layer also serves. tools/ci/android_java.py jni checks this
 // against the OpenGL ES library a built engine loads.
-static const jint kMCAndroidOpenGLESVersion = 3;
+static const jint kOXTAndroidOpenGLESVersion = 3;
 
 // The Java VM that we are bound to. This is set in the JNI_OnLoad startup
 // function.
@@ -143,14 +143,14 @@ static int s_android_bitmap_stride = 0;
 static pthread_mutex_t s_android_bitmap_mutex;
 
 // The dirty region of the bitmap
-static MCGRegionRef s_android_bitmap_dirty_region = nil;
-static MCRectangle s_android_bitmap_dirty;
+static OXTGRegionRef s_android_bitmap_dirty_region = nil;
+static OXTRectangle s_android_bitmap_dirty;
 
 // If non-nil, then we are in opengl mode.
 static bool s_android_opengl_enabled = false;
 static bool s_android_opengl_visible = false;
 static jobject s_android_opengl_view = nullptr;
-static MCGLContextRef s_android_opengl_context = nil;
+static OXTGLContextRef s_android_opengl_context = nil;
 
 // This is the JNI reference to our display/view instance.
 static jobject s_android_activity = nullptr;
@@ -170,16 +170,16 @@ static bool s_engine_left = false;
 
 // IM-2014-01-31: [[ HiDPI ]] Refactor view_platform_updatewindowwithcallback to use
 //   view_platform_updatewindow method
-static MCStackUpdateCallback s_updatewindow_callback = nullptr;
+static OXTStackUpdateCallback s_updatewindow_callback = nullptr;
 static void *s_updatewindow_context = nullptr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static void android_process(void);
 
-static MCRectangle android_view_get_bounds(void);
+static OXTRectangle android_view_get_bounds(void);
 
-void MCAndroidCustomFontsLoad();
+void OXTAndroidCustomFontsLoad();
 float android_font_measure_text(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode);
 
 
@@ -197,34 +197,34 @@ static bool revandroid_getAssetOffsetAndLength(JNIEnv *env, jobject object, cons
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-31: [[ HiDPI ]] Return the screen pixel density
-MCGFloat MCAndroidGetSystemScale(void)
+OXTGFloat OXTAndroidGetSystemScale(void)
 {
-	MCGFloat t_scale;
-	MCAndroidEngineCall("getPixelDensity", "f", &t_scale);
+	OXTGFloat t_scale;
+	OXTAndroidEngineCall("getPixelDensity", "f", &t_scale);
 	
 	return t_scale;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResPlatformInitPixelScaling(void)
+void OXTResPlatformInitPixelScaling(void)
 {
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling supported on android
-bool MCResPlatformSupportsPixelScaling(void)
+bool OXTResPlatformSupportsPixelScaling(void)
 {
 	return true;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Pixel scaling cannot be disabled on Android
-bool MCResPlatformCanChangePixelScaling(void)
+bool OXTResPlatformCanChangePixelScaling(void)
 {
 	return false;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] The pixelScale can be set on Android
-bool MCResPlatformCanSetPixelScale(void)
+bool OXTResPlatformCanSetPixelScale(void)
 {
 	return true;
 }
@@ -232,34 +232,34 @@ bool MCResPlatformCanSetPixelScale(void)
 //////////
 
 // IM-2014-01-31: [[ HiDPI ]] The default pixel scale on android is the display density
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
+OXTGFloat OXTResPlatformGetDefaultPixelScale(void)
 {
-	return MCAndroidGetSystemScale();
+	return OXTAndroidGetSystemScale();
 }
 
 // IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on Android
-MCGFloat MCResPlatformGetUIDeviceScale(void)
+OXTGFloat OXTResPlatformGetUIDeviceScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] On Android use the configured pixelScale
-MCGFloat MCScreenDC::logicaltoscreenscale(void)
+OXTGFloat OXTScreenDC::logicaltoscreenscale(void)
 {
-	return MCResGetPixelScale();
+	return OXTResGetPixelScale();
 }
 
 //////////
 
-void MCResPlatformHandleScaleChange(void)
+void OXTResPlatformHandleScaleChange(void)
 {
 	// IM-2014-01-31: [[ HiDPI ]] Update the main stack geometry
-	static_cast<MCScreenDC *>(MCscreen) -> do_fit_window(false, true);
+	static_cast<OXTScreenDC *>(OXTscreen) -> do_fit_window(false, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidInvalidateBitmapRect(const MCGIntegerRectangle &p_rect)
+void OXTAndroidInvalidateBitmapRect(const OXTGIntegerRectangle &p_rect)
 {
 	s_android_ui_env -> CallVoidMethod(s_android_view, s_invalidate_method,
 									   p_rect.origin.x, p_rect.origin.y,
@@ -267,22 +267,22 @@ void MCAndroidInvalidateBitmapRect(const MCGIntegerRectangle &p_rect)
 									   p_rect.origin.y + p_rect.size.height);
 }
 
-bool MCAndroidInvalidateBitmapCallback(void *p_context, const MCGIntegerRectangle &p_rect)
+bool OXTAndroidInvalidateBitmapCallback(void *p_context, const OXTGIntegerRectangle &p_rect)
 {
-	MCAndroidInvalidateBitmapRect(p_rect);
+	OXTAndroidInvalidateBitmapRect(p_rect);
 
 	return true;
 }
 
 // IM-2014-06-11: [[ GraphicsPerformance ]] Call invalidate method on Java bitmap view
-void MCAndroidInvalidateBitmapRegion(MCGRegionRef p_region)
+void OXTAndroidInvalidateBitmapRegion(OXTGRegionRef p_region)
 {
-	MCGRegionIterate(p_region, MCAndroidInvalidateBitmapCallback, nil);
+	OXTGRegionIterate(p_region, OXTAndroidInvalidateBitmapCallback, nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCScreenDC::open(void)
+Boolean OXTScreenDC::open(void)
 {
 	common_open();
 
@@ -296,79 +296,79 @@ Boolean MCScreenDC::open(void)
 	return True;
 }
 
-Boolean MCScreenDC::close(Boolean p_force)
+Boolean OXTScreenDC::close(Boolean p_force)
 {
 	return True;
 }
 
 //////////
 
-bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
+bool OXTScreenDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	return false;
 }
 
-MCNameRef MCScreenDC::getdisplayname(void)
+OXTNameRef OXTScreenDC::getdisplayname(void)
 {
-	return MCN_android;
+	return OXTN_android;
 }
 
-MCNameRef MCScreenDC::getvendorname(void)
+OXTNameRef OXTScreenDC::getvendorname(void)
 {
-	return MCN_android;
+	return OXTN_android;
 }
 
-uint2 MCScreenDC::device_getwidth()
+uint2 OXTScreenDC::device_getwidth()
 {
 	return 320;
 }
 
-uint2 MCScreenDC::device_getheight()
+uint2 OXTScreenDC::device_getheight()
 {
 	return 480;
 }
 
-uint2 MCScreenDC::getwidthmm()
+uint2 OXTScreenDC::getwidthmm()
 {
 	return 32;
 }
 
-uint2 MCScreenDC::getheightmm()
+uint2 OXTScreenDC::getheightmm()
 {
 	return 48;
 }
 
-uint2 MCScreenDC::getmaxpoints()
+uint2 OXTScreenDC::getmaxpoints()
 {
 	return 4096;
 }
 
-uint2 MCScreenDC::getvclass()
+uint2 OXTScreenDC::getvclass()
 {
 	return TrueColor;
 }
 
-uint2 MCScreenDC::getdepth()
+uint2 OXTScreenDC::getdepth()
 {
 	return 32;
 }
 
-uint2 MCScreenDC::getpad()
+uint2 OXTScreenDC::getpad()
 {
 	return 32;
 }
 
-Window MCScreenDC::getroot()
+Window OXTScreenDC::getroot()
 {
 	return NULL;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Refactor to return display rects in logical coords and include pixel scale
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+bool OXTScreenDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
-	MCRectangle t_viewport, t_workarea;
+	OXTRectangle t_viewport, t_workarea;
 
-	MCAutoStringRef t_rect_string;
+	OXTAutoStringRef t_rect_string;
 	int2 t_left, t_top, t_right, t_bottom;
 
 	// The workarea is the rect of the screen
@@ -376,42 +376,42 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 	// IM-2013-11-15: [[ Bug 10485 ]] Use appropriate java method to get (effective) working screenrect
 	if (p_effective)
-		MCAndroidEngineCall("getEffectiveWorkareaAsString", "x", &(&t_rect_string));
+		OXTAndroidEngineCall("getEffectiveWorkareaAsString", "x", &(&t_rect_string));
 	else
-        MCAndroidEngineCall("getWorkareaAsString", "x", &(&t_rect_string));
-	MCU_stoi2x4(*t_rect_string, t_left, t_top, t_right, t_bottom);
+        OXTAndroidEngineCall("getWorkareaAsString", "x", &(&t_rect_string));
+	OXTU_stoi2x4(*t_rect_string, t_left, t_top, t_right, t_bottom);
 
-	t_workarea = MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	t_workarea = OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 
-    MCAutoStringRef t_viewport_string;
-	MCAndroidEngineCall("getViewportAsString", "x", &(&t_viewport_string));
-	MCU_stoi2x4(*t_viewport_string, t_left, t_top, t_right, t_bottom);
+    OXTAutoStringRef t_viewport_string;
+	OXTAndroidEngineCall("getViewportAsString", "x", &(&t_viewport_string));
+	OXTU_stoi2x4(*t_viewport_string, t_left, t_top, t_right, t_bottom);
 
-	t_viewport = MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	t_viewport = OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 
 	// IM-2014-01-31: [[ HiDPI ]] Convert screen to logical coords
-	t_viewport = MCScreenDC::screentologicalrect(t_viewport);
-	t_workarea = MCScreenDC::screentologicalrect(t_workarea);
+	t_viewport = OXTScreenDC::screentologicalrect(t_viewport);
+	t_workarea = OXTScreenDC::screentologicalrect(t_workarea);
 
-	MCLog("getdisplays(effective=%s): workarea(%d,%d,%d,%d) viewport(%d,%d,%d,%d)", p_effective?"true":"false",
+	OXTLog("getdisplays(effective=%s): workarea(%d,%d,%d,%d) viewport(%d,%d,%d,%d)", p_effective?"true":"false",
 		  t_workarea.x, t_workarea.y, t_workarea.width, t_workarea.height,
 		  t_viewport.x, t_viewport.y, t_viewport.width, t_viewport.height);
 
-	x_displays . add(t_viewport, t_workarea, MCAndroidGetSystemScale());
+	x_displays . add(t_viewport, t_workarea, OXTAndroidGetSystemScale());
 	return true;
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Display info updating not yet implemented on Android
-bool MCScreenDC::platform_displayinfocacheable(void)
+bool OXTScreenDC::platform_displayinfocacheable(void)
 {
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
+bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &r_rect)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	if (!device_getwindowgeometry(w, t_rect))
 		return false;
 	
@@ -421,13 +421,13 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
 	return true;
 }
 
-bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
+bool OXTScreenDC::device_getwindowgeometry(Window w, OXTRectangle &drect)
 {
 	drect = android_view_get_bounds();
 	return true;
 }
 
-void *MCScreenDC::GetNativeWindowHandle(Window p_window)
+void *OXTScreenDC::GetNativeWindowHandle(Window p_window)
 {
 	if (p_window == nil)
 		return nil;
@@ -437,36 +437,36 @@ void *MCScreenDC::GetNativeWindowHandle(Window p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::beep(void)
+void OXTScreenDC::beep(void)
 {
-	MCAndroidEngineRemoteCall("doBeep", "vi", nil, 1);
+	OXTAndroidEngineRemoteCall("doBeep", "vi", nil, 1);
 }
 
-bool MCScreenDC::setbeepsound(MCStringRef p_beep_sound)
+bool OXTScreenDC::setbeepsound(OXTStringRef p_beep_sound)
 {
 	return false;
 }
 
-bool MCScreenDC::getbeepsound(MCStringRef& r_beep_sound)
+bool OXTScreenDC::getbeepsound(OXTStringRef& r_beep_sound)
 {
-	r_beep_sound = MCValueRetain(kMCEmptyString);
+	r_beep_sound = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-void MCScreenDC::getbeep(uint4 property, int4& r_value)
+void OXTScreenDC::getbeep(uint4 property, int4& r_value)
 {
 }
 
-void MCScreenDC::setbeep(uint4 property, int4 beep)
+void OXTScreenDC::setbeep(uint4 property, int4 beep)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size)
+OXTImageBitmap *OXTScreenDC::snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size)
 {
 	// scale rectangle from logical -> device coords
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = logicaltoscreenrect(r);
 	
 	// don't scale size - we want the bitmap to be sized to logical coords.
@@ -484,17 +484,17 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 	
 	jobject t_bitmap;
 	// get snapshot image as java Bitmap object
-	MCAndroidEngineRemoteCall("getSnapshotBitmapAtSize", "oiiiiii", &t_bitmap, t_rect.x, t_rect.y, t_rect.width, t_rect.height, t_size_width, t_size_height);
+	OXTAndroidEngineRemoteCall("getSnapshotBitmapAtSize", "oiiiiii", &t_bitmap, t_rect.x, t_rect.y, t_rect.width, t_rect.height, t_size_width, t_size_height);
 	if (t_bitmap == nil)
 		return nil;
 	
-	// read Bitmap info & data into MCImageBitmap struct
+	// read Bitmap info & data into OXTImageBitmap struct
 	JNIEnv *env;
-	env = MCJavaGetThreadEnv();
+	env = OXTJavaGetThreadEnv();
 	AndroidBitmapInfo t_info;
 	AndroidBitmap_getInfo(env, t_bitmap, &t_info);
 	
-	MCImageBitmap t_imagebitmap;
+	OXTImageBitmap t_imagebitmap;
 	t_imagebitmap.width = t_info.width;
 	t_imagebitmap.height = t_info.height;
 	t_imagebitmap.stride = t_info.stride;
@@ -502,13 +502,13 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 	if (AndroidBitmap_lockPixels(env, t_bitmap, (void**)&t_imagebitmap.data) < 0)
 		return nil;
 	
-	MCImageBitmapCheckTransparency(&t_imagebitmap);
+	OXTImageBitmapCheckTransparency(&t_imagebitmap);
 	
-	MCImageBitmap *t_copy;
+	OXTImageBitmap *t_copy;
 	t_copy = nil;
 	
 	// return a copy of the image bitmap
-	MCImageCopyBitmap(&t_imagebitmap, t_copy);
+	OXTImageCopyBitmap(&t_imagebitmap, t_copy);
 	
 	AndroidBitmap_unlockPixels(env, t_bitmap);
 	
@@ -521,20 +521,20 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 // need not be broken again then, which is a call of Java each time.
 static std::atomic<bool> s_woken(false);
 
-bool MCWakeUpInitialize(void)
+bool OXTWakeUpInitialize(void)
 {
 	return true;
 }
 
-void MCWakeUp(void)
+void OXTWakeUp(void)
 {
 	if (!s_woken.exchange(true))
-		MCAndroidBreakWait();
+		OXTAndroidBreakWait();
 }
 
-Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
+Boolean OXTScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-    MCDeletedObjectsEnterWait(dispatch);
+    OXTDeletedObjectsEnterWait(dispatch);
     
 	real8 curtime = clocktime();
 
@@ -559,7 +559,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
         // MM-2015-06-05: [[ MobileSockets ]] Dispatch any waiting notifications.
         // (What comes from now on breaks the wait again.)
         s_woken.exchange(false);
-        if (MCNotifyDispatch(dispatch == True) && anyevent)
+        if (OXTNotifyDispatch(dispatch == True) && anyevent)
         {
 			s_java_env->PopLocalFrame(nullptr);
             break;
@@ -571,7 +571,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 
-			if (MCEngineIsQuitting())
+			if (OXTEngineIsQuitting())
 			{
 			s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -579,7 +579,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			}
 		}
 
-		if (dispatch && MCEventQueueDispatch())
+		if (dispatch && OXTEventQueueDispatch())
 		{
 			if (anyevent)
 			{
@@ -588,7 +588,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 				break;
 			}
 
-			if (MCEngineIsQuitting())
+			if (OXTEngineIsQuitting())
 			{
 				s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -598,7 +598,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 		//   any engine event handling methods need us to.
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 
 		s_java_env->PopLocalFrame(nullptr);
 
@@ -611,14 +611,14 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (curtime >= exittime)
 			done = True;
 		else if (!done && eventtime > curtime)
-			t_sleep = MCMin(eventtime - curtime, exittime - curtime);
+			t_sleep = OXTMin(eventtime - curtime, exittime - curtime);
 
 		// At this point we yield to android, requesting that we get control back
 		// within the specified time.
 		bool t_broken;
-		//MCLog("Yielding to android for %lf (anyevent = %d)", t_sleep, anyevent);
+		//OXTLog("Yielding to android for %lf (anyevent = %d)", t_sleep, anyevent);
 		t_broken = co_yield_to_android_and_wait(t_sleep, anyevent);
-		//MCLog("Control returned to engine (broken = %d)", t_broken);
+		//OXTLog("Control returned to engine (broken = %d)", t_broken);
 
 		// If the wait was broken before timeout and we are qutting on any
 		// event, we are done.
@@ -634,7 +634,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// probe's 20 s wait, run 42558963714 of android-engine.yml). In
 		// LiveCode 9.6.3 the app hung there for good (doDestroy says why), so
 		// no script went on after its wait either
-		if (MCEngineIsQuitting() || !s_engine_running)
+		if (OXTEngineIsQuitting() || !s_engine_running)
 		{
 			abort = True;
 			break;
@@ -646,72 +646,72 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
-	MCRedrawUpdateScreen();
+	OXTRedrawUpdateScreen();
     
-    MCDeletedObjectsLeaveWait(dispatch);
+    OXTDeletedObjectsLeaveWait(dispatch);
     
 	return abort;
 }
 
 // MW-2011-08-16: [[ Wait ]] This is a no-op on Android at the moment.
-void MCScreenDC::pingwait(void)
+void OXTScreenDC::pingwait(void)
 {
-	MCAndroidEngineRemoteCall("wakeEngineThread", "v", nil);
+	OXTAndroidEngineRemoteCall("wakeEngineThread", "v", nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern int32_t MCInterfaceAndroidKeyboardEnumFromMCExecEnum(MCInterfaceKeyboardType p_type);
-extern int32_t MCInterfaceAndroidReturnKeyTypeEnumFromMCExecEnum(MCInterfaceReturnKeyType p_type);
-void MCScreenDC::activateIME(Boolean activate)
+extern int32_t OXTInterfaceAndroidKeyboardEnumFromOXTExecEnum(OXTInterfaceKeyboardType p_type);
+extern int32_t OXTInterfaceAndroidReturnKeyTypeEnumFromOXTExecEnum(OXTInterfaceReturnKeyType p_type);
+void OXTScreenDC::activateIME(Boolean activate)
 {
     int32_t t_keyboard_type = 0;
-    intenum_t t_field_keyboard_type = kMCInterfaceKeyboardTypeNone;
+    intenum_t t_field_keyboard_type = kOXTInterfaceKeyboardTypeNone;
     
     int32_t t_return_key_type = 0;
-    intenum_t t_field_return_key_type = kMCInterfaceReturnKeyTypeNone;
+    intenum_t t_field_return_key_type = kOXTInterfaceReturnKeyTypeNone;
     
-    if (MCField *t_field = MCField::getactive())
+    if (OXTField *t_field = OXTField::getactive())
     {
         t_field_keyboard_type = t_field->getkeyboardtype();
         t_field_return_key_type = t_field->getreturnkeytype();
     }
     
-    if (t_field_keyboard_type != kMCInterfaceKeyboardTypeNone)
+    if (t_field_keyboard_type != kOXTInterfaceKeyboardTypeNone)
     {
-        t_keyboard_type = MCInterfaceAndroidKeyboardEnumFromMCExecEnum(static_cast<MCInterfaceKeyboardType>(t_field_keyboard_type));
+        t_keyboard_type = OXTInterfaceAndroidKeyboardEnumFromOXTExecEnum(static_cast<OXTInterfaceKeyboardType>(t_field_keyboard_type));
     }
     
-    if (t_field_return_key_type != kMCInterfaceReturnKeyTypeNone)
+    if (t_field_return_key_type != kOXTInterfaceReturnKeyTypeNone)
     {
-        t_return_key_type = MCInterfaceAndroidReturnKeyTypeEnumFromMCExecEnum(static_cast<MCInterfaceReturnKeyType>(t_field_return_key_type));
+        t_return_key_type = OXTInterfaceAndroidReturnKeyTypeEnumFromOXTExecEnum(static_cast<OXTInterfaceReturnKeyType>(t_field_return_key_type));
     }
     
-    MCAndroidEngineRemoteCall("setTextInputVisible", "vbii", nil, activate, t_keyboard_type, t_return_key_type);
+    OXTAndroidEngineRemoteCall("setTextInputVisible", "vbii", nil, activate, t_keyboard_type, t_return_key_type);
 }
 
-void MCScreenDC::closeIME()
+void OXTScreenDC::closeIME()
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::do_take_focus(void)
+void OXTScreenDC::do_take_focus(void)
 {
 }
 
-void MCScreenDC::do_fit_window(bool p_immediate_resize, bool p_post_message)
+void OXTScreenDC::do_fit_window(bool p_immediate_resize, bool p_post_message)
 {
 	if (m_current_window == nil)
 		return;
 
 	// Make sure view is configured to be the right size...
-	MCRectangle drect;
+	OXTRectangle drect;
 	drect = android_view_get_bounds();
 
 	// IM-2014-03-03: [[ Bug 11836 ]] Store window topleft in logical coords
-	MCPoint t_topleft;
-	t_topleft = MCPointMake(drect.x, drect.y);
+	OXTPoint t_topleft;
+	t_topleft = OXTPointMake(drect.x, drect.y);
 
 	t_topleft = screentologicalpoint(t_topleft);
 
@@ -723,63 +723,63 @@ void MCScreenDC::do_fit_window(bool p_immediate_resize, bool p_post_message)
 		if (p_immediate_resize)
 		{
 			// IM-2014-01-31: [[ HiDPI ]] Ensure stack view is updated with the current pixel scale
-			((MCStack*)m_current_window)->view_setbackingscale(MCResGetPixelScale());
-			((MCStack *)m_current_window) -> view_configure(true);
+			((OXTStack*)m_current_window)->view_setbackingscale(OXTResGetPixelScale());
+			((OXTStack *)m_current_window) -> view_configure(true);
 		}
 		else
 		{
 			// IM-2014-02-14: [[ HiDPI ]] Post backing scale changes with window reshape message
-			MCEventQueuePostWindowReshape((MCStack *)m_current_window, MCResGetPixelScale());
+			OXTEventQueuePostWindowReshape((OXTStack *)m_current_window, OXTResGetPixelScale());
 		}
 
 		// When we get a resize from android, we need to redraw the whole thing
 		// as the buffer will have changed!
-		((MCStack *)m_current_window) -> dirtyrect(((MCStack *)m_current_window) -> getcurcard() -> getrect());
+		((OXTStack *)m_current_window) -> dirtyrect(((OXTStack *)m_current_window) -> getcurcard() -> getrect());
 	}
 }
 
-void MCScreenDC::refresh_current_window(void)
+void OXTScreenDC::refresh_current_window(void)
 {
     if (m_current_window == nil)
         return;
     
-    MCStack *t_stack = (MCStack *)m_current_window;
+    OXTStack *t_stack = (OXTStack *)m_current_window;
     
     t_stack -> dirtyrect(t_stack -> view_getstackvisiblerect());
 }
 
-Window MCScreenDC::get_current_window(void)
+Window OXTScreenDC::get_current_window(void)
 {
 	return m_current_window;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
+void OXTScreenDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
 	int t_system_appearance;
-	MCAndroidEngineRemoteCall("getSystemAppearance", "i", &t_system_appearance);
+	OXTAndroidEngineRemoteCall("getSystemAppearance", "i", &t_system_appearance);
 	
-	r_appearance = static_cast<MCSystemAppearance>(t_system_appearance);
+	r_appearance = static_cast<OXTSystemAppearance>(t_system_appearance);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCRectangle android_view_get_bounds(void)
+static OXTRectangle android_view_get_bounds(void)
 {
-	return MCRectangleMake(s_android_bitmap_loc_x, s_android_bitmap_loc_y, s_android_bitmap_width, s_android_bitmap_height);
+	return OXTRectangleMake(s_android_bitmap_loc_x, s_android_bitmap_loc_y, s_android_bitmap_width, s_android_bitmap_height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new stack surface API.
-class MCAndroidStackSurface: public MCStackSurface
+class OXTAndroidStackSurface: public OXTStackSurface
 {
-	MCGRegionRef m_region;
+	OXTGRegionRef m_region;
 	void *m_pixels;
 
 public:
-	MCAndroidStackSurface(MCGRegionRef p_region)
+	OXTAndroidStackSurface(OXTGRegionRef p_region)
 	{
 		m_region = p_region;
 		m_pixels = nil;
@@ -808,21 +808,21 @@ public:
 		m_pixels = nil;
 	}
     
-    bool LockGraphics(MCGIntegerRectangle p_area, MCGContextRef &r_context, MCGRaster &r_raster)
+    bool LockGraphics(OXTGIntegerRectangle p_area, OXTGContextRef &r_context, OXTGRaster &r_raster)
 	{
-		MCGRaster t_raster;
-		MCGIntegerRectangle t_locked_area;
+		OXTGRaster t_raster;
+		OXTGIntegerRectangle t_locked_area;
 		if (LockPixels(p_area, t_raster, t_locked_area))
 		{
-            MCGContextRef t_context;
-            if (MCGContextCreateWithRaster(t_raster, t_context))
+            OXTGContextRef t_context;
+            if (OXTGContextCreateWithRaster(t_raster, t_context))
 			{
 				// Set origin
-                MCGContextTranslateCTM(t_context, -t_locked_area . origin . x, -t_locked_area . origin . y);
+                OXTGContextTranslateCTM(t_context, -t_locked_area . origin . x, -t_locked_area . origin . y);
                 
 				// Set clipping rect
-                MCGContextClipToRegion(t_context, m_region);
-				MCGContextClipToRect(t_context, MCGIntegerRectangleToMCGRectangle(t_locked_area));
+                OXTGContextClipToRegion(t_context, m_region);
+				OXTGContextClipToRect(t_context, OXTGIntegerRectangleToOXTGRectangle(t_locked_area));
 				
 				r_context = t_context;
                 r_raster = t_raster;
@@ -836,30 +836,30 @@ public:
 		return false;
 	}
 
-	void UnlockGraphics(MCGIntegerRectangle p_area, MCGContextRef p_context, MCGRaster &p_raster)
+	void UnlockGraphics(OXTGIntegerRectangle p_area, OXTGContextRef p_context, OXTGRaster &p_raster)
 	{
 		if (p_context == nil)
 			return;
 		
-		MCGContextRelease(p_context);
+		OXTGContextRelease(p_context);
 		UnlockPixels(p_area, p_raster, false);
 		
 		// IM-2014-06-11: [[ Graphics Performance ]] Mark the locked region for redraw
-		MCGRegionAddRegion(s_android_bitmap_dirty_region, m_region);
+		OXTGRegionAddRegion(s_android_bitmap_dirty_region, m_region);
 	}
     
-    bool LockPixels(MCGIntegerRectangle p_area, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area)
+    bool LockPixels(OXTGIntegerRectangle p_area, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area)
     {
-        MCGIntegerRectangle t_actual_area;
-        t_actual_area = MCGIntegerRectangleIntersection(p_area, MCGRegionGetBounds(m_region));
+        OXTGIntegerRectangle t_actual_area;
+        t_actual_area = OXTGIntegerRectangleIntersection(p_area, OXTGRegionGetBounds(m_region));
         
-        if (MCGIntegerRectangleIsEmpty(t_actual_area))
+        if (OXTGIntegerRectangleIsEmpty(t_actual_area))
             return false;
         
         r_raster . width = t_actual_area . size . width ;
         r_raster . height = t_actual_area . size . height;
         r_raster . stride = s_android_bitmap_stride;
-        r_raster . format = kMCGRasterFormat_xRGB;
+        r_raster . format = kOXTGRasterFormat_xRGB;
 		r_raster.pixels = (uint8_t*)m_pixels + t_actual_area . origin . y * s_android_bitmap_stride + t_actual_area . origin . x * sizeof(uint32_t);
 
 		r_locked_area = t_actual_area;
@@ -867,21 +867,21 @@ public:
         return true;
     }
 
-	void UnlockPixels(MCGIntegerRectangle p_area, MCGRaster& p_raster)
+	void UnlockPixels(OXTGIntegerRectangle p_area, OXTGRaster& p_raster)
 	{
 		UnlockPixels(p_area, p_raster, true);
 	}
 	
-	void UnlockPixels(MCGIntegerRectangle p_area, MCGRaster& p_raster, bool p_update)
+	void UnlockPixels(OXTGIntegerRectangle p_area, OXTGRaster& p_raster, bool p_update)
 	{
 		if (p_raster . pixels == nil)
 			return;
         
 		if (p_update)
-			MCGRegionAddRect(s_android_bitmap_dirty_region, p_area);
+			OXTGRegionAddRect(s_android_bitmap_dirty_region, p_area);
 	}
 
-	bool LockTarget(MCStackSurfaceTargetType p_type, void*& r_target)
+	bool LockTarget(OXTStackSurfaceTargetType p_type, void*& r_target)
 	{
         return false;
 	}
@@ -890,26 +890,26 @@ public:
 	{
 	}
 
-    bool Composite(MCGRectangle p_dst_rect, MCGImageRef p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend)
+    bool Composite(OXTGRectangle p_dst_rect, OXTGImageRef p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 	{
 		bool t_success = true;
         
-        MCGIntegerRectangle t_bounds;
-        MCGContextRef t_context = nil;
-        MCGRaster t_raster;
+        OXTGIntegerRectangle t_bounds;
+        OXTGContextRef t_context = nil;
+        OXTGRaster t_raster;
 		if (t_success)
         {
-            t_bounds = MCGRectangleGetBounds(p_dst_rect);
+            t_bounds = OXTGRectangleGetBounds(p_dst_rect);
             t_success = LockGraphics(t_bounds, t_context, t_raster);
         }
 		
 		if (t_success)
 		{
-            MCGContextSetBlendMode(t_context, p_blend);
-			MCGContextSetOpacity(t_context, p_alpha);
+            OXTGContextSetBlendMode(t_context, p_blend);
+			OXTGContextSetOpacity(t_context, p_alpha);
 
             // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextDrawRectOfImage(t_context, p_src, p_src_rect, p_dst_rect, kMCGImageFilterNone);
+			OXTGContextDrawRectOfImage(t_context, p_src, p_src_rect, p_dst_rect, kOXTGImageFilterNone);
 		}
 		
 		UnlockGraphics(t_bounds, t_context, t_raster);
@@ -919,7 +919,7 @@ public:
 };
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use the new stack surface API.
-class MCOpenGLStackSurface: public MCStackSurface
+class OXTOpenGLStackSurface: public OXTStackSurface
 {
 	void *m_buffer_pixels;
 	uint32_t m_buffer_stride;
@@ -928,7 +928,7 @@ class MCOpenGLStackSurface: public MCStackSurface
 	bool m_update;
 
 public:
-	MCOpenGLStackSurface(void)
+	OXTOpenGLStackSurface(void)
 	{
 		m_buffer_pixels = nil;
 		m_locked = false;
@@ -941,7 +941,7 @@ public:
 			return false;
 
 		m_buffer_stride = s_android_bitmap_width * sizeof(uint32_t);
-		if (!MCMemoryAllocate(s_android_bitmap_height * m_buffer_stride, m_buffer_pixels))
+		if (!OXTMemoryAllocate(s_android_bitmap_height * m_buffer_stride, m_buffer_pixels))
 			return false;
 
 		return true;
@@ -955,18 +955,18 @@ public:
 		if (m_update)
 			FlushBits(m_buffer_pixels, m_buffer_stride);
 		
-		MCMemoryDeallocate(m_buffer_pixels);
+		OXTMemoryDeallocate(m_buffer_pixels);
 		m_buffer_pixels = nil;
 	}
     
-    bool LockGraphics(MCGIntegerRectangle p_area, MCGContextRef &r_context, MCGRaster &r_raster)
+    bool LockGraphics(OXTGIntegerRectangle p_area, OXTGContextRef &r_context, OXTGRaster &r_raster)
 	{
-		MCGRaster t_raster;
-		MCGIntegerRectangle t_locked_area;
+		OXTGRaster t_raster;
+		OXTGIntegerRectangle t_locked_area;
 		if (LockPixels(p_area, t_raster, t_locked_area))
 		{
-            MCGContextRef t_context;
-            if (MCGContextCreateWithRaster(t_raster, t_context))
+            OXTGContextRef t_context;
+            if (OXTGContextCreateWithRaster(t_raster, t_context))
             {
                 r_context = t_context;
                 r_raster = t_raster;
@@ -977,16 +977,16 @@ public:
 		return false;
 	}
     
-	void UnlockGraphics(MCGIntegerRectangle p_area, MCGContextRef p_context, MCGRaster &p_raster)
+	void UnlockGraphics(OXTGIntegerRectangle p_area, OXTGContextRef p_context, OXTGRaster &p_raster)
 	{
 		if (p_context == nil)
 			return;
 		
-		MCGContextRelease(p_context);
+		OXTGContextRelease(p_context);
 		UnlockPixels(p_area, p_raster);
 	}
 
-    bool LockPixels(MCGIntegerRectangle p_area, MCGRaster &r_raster, MCGIntegerRectangle &r_locked_area)
+    bool LockPixels(OXTGIntegerRectangle p_area, OXTGRaster &r_raster, OXTGIntegerRectangle &r_locked_area)
 	{
 		if (m_locked)
 			return false;
@@ -995,7 +995,7 @@ public:
 		r_raster.height = s_android_bitmap_height;
 		r_raster.stride = m_buffer_stride;
 		r_raster.pixels = m_buffer_pixels;
-		r_raster.format = kMCGRasterFormat_xRGB;
+		r_raster.format = kOXTGRasterFormat_xRGB;
         
 		r_locked_area = p_area;
 
@@ -1004,12 +1004,12 @@ public:
 		return true;
 	}
     
-	void UnlockPixels(MCGIntegerRectangle p_area, MCGRaster& p_raster)
+	void UnlockPixels(OXTGIntegerRectangle p_area, OXTGRaster& p_raster)
 	{
 		UnlockPixels(p_area, p_raster, true);
 	}
 
-	void UnlockPixels(MCGIntegerRectangle p_area, MCGRaster& p_raster, bool p_update)
+	void UnlockPixels(OXTGIntegerRectangle p_area, OXTGRaster& p_raster, bool p_update)
 	{
 		if (!m_locked)
 			return;
@@ -1020,9 +1020,9 @@ public:
 		m_locked = false;
 	}
     
-	bool LockTarget(MCStackSurfaceTargetType p_type, void*& r_context)
+	bool LockTarget(OXTStackSurfaceTargetType p_type, void*& r_context)
 	{
-		if (p_type != kMCStackSurfaceTargetEAGLContext)
+		if (p_type != kOXTStackSurfaceTargetEAGLContext)
 			return false;
 
 		return true;
@@ -1032,26 +1032,26 @@ public:
 	{
 	}
     
-    bool Composite(MCGRectangle p_dst_rect, MCGImageRef p_src, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend)
+    bool Composite(OXTGRectangle p_dst_rect, OXTGImageRef p_src, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend)
 	{
 		bool t_success = true;
         
-        MCGIntegerRectangle t_bounds;
-        MCGContextRef t_context = nil;
-        MCGRaster t_raster;
+        OXTGIntegerRectangle t_bounds;
+        OXTGContextRef t_context = nil;
+        OXTGRaster t_raster;
 		if (t_success)
         {
-            t_bounds = MCGRectangleGetBounds(p_dst_rect);
+            t_bounds = OXTGRectangleGetBounds(p_dst_rect);
             t_success = LockGraphics(t_bounds, t_context, t_raster);
         }
 		
 		if (t_success)
 		{
-            MCGContextSetBlendMode(t_context, p_blend);
-			MCGContextSetOpacity(t_context, p_alpha);
+            OXTGContextSetBlendMode(t_context, p_blend);
+			OXTGContextSetOpacity(t_context, p_alpha);
             
             // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextDrawRectOfImage(t_context, p_src, p_src_rect, p_dst_rect, kMCGImageFilterNone);
+			OXTGContextDrawRectOfImage(t_context, p_src, p_src_rect, p_dst_rect, kOXTGImageFilterNone);
 		}
 		
 		UnlockGraphics(t_bounds, t_context, t_raster);
@@ -1062,7 +1062,7 @@ public:
 protected:
 	void FlushBits(void *p_bits, uint32_t p_stride)
 	{
-		MCAssert(s_android_opengl_context != nil);
+		OXTAssert(s_android_opengl_context != nil);
 		GLuint t_texture;
 		glGenTextures(1, &t_texture);
 		glBindTexture(GL_TEXTURE_2D, t_texture);
@@ -1075,13 +1075,13 @@ protected:
         //   TexImage2D and TexSubImage2D.
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 256, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 
-		MCGLContextSelectProgram(s_android_opengl_context, kMCGLProgramTypeTexture);
-		MCGLContextSetWorldTransform(s_android_opengl_context, MCGAffineTransformMakeIdentity());
-		MCGLContextSetTextureTransform(s_android_opengl_context, MCGAffineTransformMakeIdentity());
+		OXTGLContextSelectProgram(s_android_opengl_context, kOXTGLProgramTypeTexture);
+		OXTGLContextSetWorldTransform(s_android_opengl_context, OXTGAffineTransformMakeIdentity());
+		OXTGLContextSetTextureTransform(s_android_opengl_context, OXTGAffineTransformMakeIdentity());
 
 		glDisable(GL_BLEND);
 
-		MCGLTextureVertex t_vertices[4];
+		OXTGLTextureVertex t_vertices[4];
 		t_vertices[0].texture_position[0] = 0.0; t_vertices[0].texture_position[1] = 0.0;
 		t_vertices[1].texture_position[0] = 1.0; t_vertices[1].texture_position[1] = 0.0;
 		t_vertices[2].texture_position[0] = 0.0; t_vertices[2].texture_position[1] = 1.0;
@@ -1091,8 +1091,8 @@ protected:
 			for(int32_t x = 0; x < (s_android_bitmap_width + 255) / 256; x++)
 			{
 				int32_t t_tw, t_th;
-				t_tw = MCMin(256, s_android_bitmap_width - x * 256);
-				t_th = MCMin(256, s_android_bitmap_height - y * 256);
+				t_tw = OXTMin(256, s_android_bitmap_width - x * 256);
+				t_th = OXTMin(256, s_android_bitmap_height - y * 256);
 
 				// Fill the texture scanline by scanline
 				for(int32_t s = 0; s < t_th; s++)
@@ -1108,7 +1108,7 @@ protected:
 				t_vertices[2].position[0] = t_px; t_vertices[2].position[1] = t_py;
 				t_vertices[3].position[0] = t_px + 256; t_vertices[3].position[1] = t_py;
 
-				glBufferData(GL_ARRAY_BUFFER, sizeof(MCGLTextureVertex) * 4, t_vertices, GL_STREAM_DRAW);
+				glBufferData(GL_ARRAY_BUFFER, sizeof(OXTGLTextureVertex) * 4, t_vertices, GL_STREAM_DRAW);
 				glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 			}
 
@@ -1116,7 +1116,7 @@ protected:
 	}
 };
 
-void MCStack::view_device_updatewindow(MCRegionRef p_region)
+void OXTStack::view_device_updatewindow(OXTRegionRef p_region)
 {
 	// Check if stack should be drawn before rendering
 	if (getextendedstate(ECS_DONTDRAW))
@@ -1129,17 +1129,17 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 		//   occur prior to 'configure()' being called for the first time will
 		//   result in an update region being too big. Thus we must restrict.
 
-		MCGRegionRef t_region;
-		t_region = (MCGRegionRef)p_region;
+		OXTGRegionRef t_region;
+		t_region = (OXTGRegionRef)p_region;
 		
-		MCGRegionIntersectRect(t_region, MCGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height));
+		OXTGRegionIntersectRect(t_region, OXTGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height));
 
-        MCAndroidStackSurface t_surface(t_region);
+        OXTAndroidStackSurface t_surface(t_region);
         if (t_surface.Lock())
         {
             // IM-2014-01-31: [[ HiDPI ]] If a callback is given then use it to render to the surface
             if (s_updatewindow_callback != nil)
-                s_updatewindow_callback(&t_surface, (MCRegionRef)t_region, s_updatewindow_context);
+                s_updatewindow_callback(&t_surface, (OXTRegionRef)t_region, s_updatewindow_context);
             else
                 view_surface_redrawwindow(&t_surface, t_region);
             
@@ -1151,23 +1151,23 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 	}
 	else
 	{
-		MCOpenGLStackSurface t_surface;
+		OXTOpenGLStackSurface t_surface;
 
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		glViewport(0, 0, s_android_bitmap_width, s_android_bitmap_height);
 		// create transform from {0, 0, surface_width, surface_height} to GL normaized coords
-		MCGAffineTransform t_projection;
-		t_projection = MCGAffineTransformFromRectangles(MCGRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height), MCGRectangleMake(-1,-1,2,2));
-		MCGLContextSetProjectionTransform(s_android_opengl_context, t_projection);
-		MCGLContextSetWorldTransform(s_android_opengl_context, MCGAffineTransformMakeIdentity());
-		MCGLContextSetTextureTransform(s_android_opengl_context, MCGAffineTransformMakeIdentity());
+		OXTGAffineTransform t_projection;
+		t_projection = OXTGAffineTransformFromRectangles(OXTGRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height), OXTGRectangleMake(-1,-1,2,2));
+		OXTGLContextSetProjectionTransform(s_android_opengl_context, t_projection);
+		OXTGLContextSetWorldTransform(s_android_opengl_context, OXTGAffineTransformMakeIdentity());
+		OXTGLContextSetTextureTransform(s_android_opengl_context, OXTGAffineTransformMakeIdentity());
 
 		glDisable(GL_DEPTH_TEST);
 
-		MCGRegionRef t_dirty_rgn;
-		MCGRegionCreate(t_dirty_rgn);
-		MCGRegionSetRect(t_dirty_rgn, MCGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height));
+		OXTGRegionRef t_dirty_rgn;
+		OXTGRegionCreate(t_dirty_rgn);
+		OXTGRegionSetRect(t_dirty_rgn, OXTGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height));
 		
 		if (t_surface.Lock())
 		{
@@ -1176,7 +1176,7 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 		}
 		
 		s_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_swap_method, nil);
-		MCGRegionDestroy(t_dirty_rgn);
+		OXTGRegionDestroy(t_dirty_rgn);
 
 		// If the OpenGL view is not visible, then hide the bitmap view
 		// to reveal it.
@@ -1189,7 +1189,7 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 			dirtyall();
 
             // MW-2015-05-06: [[ Bug 15232 ]] Prevent black flash when enabling setting acceleratedRendering to true
-			MCAndroidEngineRemoteCall("hideBitmapViewInTime", "v", nil);
+			OXTAndroidEngineRemoteCall("hideBitmapViewInTime", "v", nil);
 		}
 	}
 
@@ -1197,7 +1197,7 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 
 // IM-2014-01-31: [[ HiDPI ]] Refactor view_platform_updatewindowwithcallback to use
 //   view_platform_updatewindow method
-void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context)
+void OXTStack::view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context)
 {
 	s_updatewindow_callback = p_callback;
 	s_updatewindow_context = p_context;
@@ -1211,44 +1211,44 @@ void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCSta
 	if (s_android_opengl_enabled)
 	{
 		s_android_opengl_visible = false;
-		MCAndroidEngineRemoteCall("showBitmapView", "v", nil);
+		OXTAndroidEngineRemoteCall("showBitmapView", "v", nil);
 	}
 }
 
-void MCStack::preservescreenforvisualeffect(const MCRectangle& p_rect)
+void OXTStack::preservescreenforvisualeffect(const OXTRectangle& p_rect)
 {
 	// If we are not in OpenGL mode, then there's nothing to sync.
 	if (!s_android_opengl_enabled || !s_android_opengl_visible)
 		return;
 
 	// IM-2013-10-03: [[ FullscreenMode ]] get region in device coords for comparison
-	MCRectangle t_device_rect;
-	t_device_rect = MCRectangleGetTransformedBounds(p_rect, getdevicetransform());
+	OXTRectangle t_device_rect;
+	t_device_rect = OXTRectangleGetTransformedBounds(p_rect, getdevicetransform());
 	
 	// If we are doing a full screen effect, we don't need to ensure the rest
 	// of the bitmap is in sync.
 	if (t_device_rect . width == s_android_bitmap_width && t_device_rect . height == s_android_bitmap_height)
 		return;
 
-	MCGIntegerRectangle t_rect;
-	t_rect = MCGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height);
+	OXTGIntegerRectangle t_rect;
+	t_rect = OXTGIntegerRectangleMake(0, 0, s_android_bitmap_width, s_android_bitmap_height);
 	
-	MCGRegionRef t_actual_region;
-	MCGRegionCreate(t_actual_region);
-	MCGRegionSetRect(t_actual_region, t_rect);
+	OXTGRegionRef t_actual_region;
+	OXTGRegionCreate(t_actual_region);
+	OXTGRegionSetRect(t_actual_region, t_rect);
 
-	MCAndroidStackSurface t_surface(t_actual_region);
+	OXTAndroidStackSurface t_surface(t_actual_region);
 
 	if (t_surface . Lock())
 	{
-		MCGRaster t_raster;
-		MCGIntegerRectangle t_locked_area;
+		OXTGRaster t_raster;
+		OXTGIntegerRectangle t_locked_area;
 		// Lock the whole surface of the bitmap.
 		if (t_surface . LockPixels(t_rect, t_raster, t_locked_area))
 		{
 			// We need the contents of the last presented framebuffer. To ensure
 			// we get that, force an (OpenGL) update before reading the pixels.
-			view_device_updatewindow((MCRegionRef)t_actual_region);
+			view_device_updatewindow((OXTRegionRef)t_actual_region);
 
 			// Fetch the contents of the framebuffer.
 			glReadPixels(0, 0, s_android_bitmap_width, s_android_bitmap_height, GL_RGBA, GL_UNSIGNED_BYTE, t_raster . pixels);
@@ -1267,25 +1267,25 @@ void MCStack::preservescreenforvisualeffect(const MCRectangle& p_rect)
 		t_surface . Unlock();
 	}
 
-	MCGRegionDestroy(t_actual_region);
+	OXTGRegionDestroy(t_actual_region);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void send_startup_message(bool p_do_relaunch = true);
-extern void MCQuit(void);
+extern void OXTQuit(void);
 
 IO_handle android_get_mainstack_stream(void)
 {
 	// I.M.  01/06/2011
 	// open main stack through asset path rather than apk file + offset
 
-	MCAutoStringRef t_asset_filename;
+	OXTAutoStringRef t_asset_filename;
 
-	if (!MCStringFormat(&t_asset_filename, "%@/revandroidmain.rev", MCStartupGetEnginePath()))
+	if (!OXTStringFormat(&t_asset_filename, "%@/revandroidmain.rev", OXTStartupGetEnginePath()))
 		return nil;
     
-    return MCS_open(*t_asset_filename, kMCOpenFileModeRead, False, False, 0);
+    return OXTS_open(*t_asset_filename, kOXTOpenFileModeRead, False, False, 0);
 }
 
 static void empty_signal_handler(int)
@@ -1293,7 +1293,7 @@ static void empty_signal_handler(int)
 }
 
 extern
-bool MCAndroidGetLibraryPath(MCStringRef &r_path);
+bool OXTAndroidGetLibraryPath(OXTStringRef &r_path);
 
 static void *mobile_main(void *arg)
 {
@@ -1304,7 +1304,7 @@ static void *mobile_main(void *arg)
 	// to call into Dalvik via the JNI from this thread. So we need to bind
 	// our current thread to the VM.
     
-	MCLog("Attaching thread to VM %p", s_java_vm);
+	OXTLog("Attaching thread to VM %p", s_java_vm);
 
 	// Attach ourselves to the JVM - if we fail, we just return.
 	if (s_java_vm -> AttachCurrentThread(&s_java_env, nil) < 0)
@@ -1314,17 +1314,17 @@ static void *mobile_main(void *arg)
 	}
 
     // PM-2015-02-19: [[ Bug 14489 ]] Init statics on restart of an app
-    if (!MCJavaInitialize(s_java_env))
+    if (!OXTJavaInitialize(s_java_env))
     {
 		co_leave_engine();
 		return (void *)1;
 	}
     
-    MCAutoStringRef t_lib_path;
-    if (!MCSInitialize() ||
-        !MCAndroidGetLibraryPath(&t_lib_path) ||
-        !(MCSLibraryAndroidSetNativeLibPath(*t_lib_path), true) ||
-        !MCScriptInitialize())
+    OXTAutoStringRef t_lib_path;
+    if (!OXTSInitialize() ||
+        !OXTAndroidGetLibraryPath(&t_lib_path) ||
+        !(OXTSLibraryAndroidSetNativeLibPath(*t_lib_path), true) ||
+        !OXTScriptInitialize())
     {
         co_leave_engine();
         return (void *)1;
@@ -1332,11 +1332,11 @@ static void *mobile_main(void *arg)
     
 	// MW-2011-08-11: [[ Bug 9671 ]] Make sure we say where the stack begins.
 	int i;
-	MCCallStackBegin(&i);
+	OXTCallStackBegin(&i);
 
 	// IM-2014-06-11: [[ GraphicsPerformance ]] Create initially empty redraw region
 	s_android_bitmap_dirty_region = nil;
-	/* UNCHECKED */ MCGRegionCreate(s_android_bitmap_dirty_region);
+	/* UNCHECKED */ OXTGRegionCreate(s_android_bitmap_dirty_region);
 	
 	// Make sure when a 'SIGINT' is sent to this thread, it causes any system
 	// calls to be interrupted (this thread will spend much of its time in a
@@ -1348,20 +1348,20 @@ static void *mobile_main(void *arg)
 
 	// We don't care too much about args and env vars at the moment.
 	// (The only argument is the name and there are no env vars)
-	MCStringRef t_args[1], t_env[1];
+	OXTStringRef t_args[1], t_env[1];
 	int argc = 1;
-	MCAndroidEngineCall("getPackagePath", "x", &t_args[0]);
+	OXTAndroidEngineCall("getPackagePath", "x", &t_args[0]);
 	t_env[0] = nil;
 
-	MCLog("args[0] = %@", t_args[0]);
+	OXTLog("args[0] = %@", t_args[0]);
 
 	// Make sure that nothing says quit before we start running things
-	MCEngineCancelQuit();
-	MCExitToTop::SetAsked(false);
+	OXTEngineCancelQuit();
+	OXTExitToTop::SetAsked(false);
 
 	// Initialize and the run the main loop
 
-	MCLog("Calling X_init");
+	OXTLog("Calling X_init");
 
     struct X_init_options t_options;
     t_options.argc = argc;
@@ -1370,17 +1370,17 @@ static void *mobile_main(void *arg)
     t_options.app_code_path = nullptr;
 	if (!X_init(t_options))
 	{
-		MCLog("X_init failed %@", MCScriptResultGet());
+		OXTLog("X_init failed %@", OXTScriptResultGet());
 
 		// IM-2013-05-01: [[ BZ 10586 ]] signal java ui thread to exit
 		// finish LiveCodeActivity
-		MCAndroidEngineRemoteCall("finishActivity", "v", nil);
+		OXTAndroidEngineRemoteCall("finishActivity", "v", nil);
 		
 		// Yield for now as we don't detect error states correctly.
 		co_yield_to_android();
 
         // Free global refs
-        MCJavaFinalize(s_java_env);
+        OXTJavaFinalize(s_java_env);
         
 		// Now detach (will be called as a result of doDestroy)
 		s_java_vm -> DetachCurrentThread();
@@ -1389,13 +1389,13 @@ static void *mobile_main(void *arg)
 		return (void *)1;
 	}
 
-	MCLog("Calling mode initialize");
+	OXTLog("Calling mode initialize");
 
 	// Load device-specific configuration
-	MCAndroidLoadDeviceConfiguration();
+	OXTAndroidLoadDeviceConfiguration();
     
     // MM-2012-03-05: Load any custom fonts included in the package
-    MCAndroidCustomFontsLoad();
+    OXTAndroidCustomFontsLoad();
 
 	// MW-2011-10-01: [[ Bug 9772 ]] Switch to the android thread until we get
 	//   a bitmap to render into!
@@ -1407,17 +1407,17 @@ static void *mobile_main(void *arg)
 
 	if (s_engine_running)
 	{
-		MCLog("Starting up project");
+		OXTLog("Starting up project");
 		send_startup_message(false);
 
 		// PM-2015-02-02: [[ Bug 14456 ]] Make sure the billing provider is properly initialized before a preopenstack/openstack message is sent
-		MCAndroidInitEngine();
+		OXTAndroidInitEngine();
 
-		if (!MCEngineIsQuitting())
-			MCdispatcher -> gethome() -> open();
+		if (!OXTEngineIsQuitting())
+			OXTdispatcher -> gethome() -> open();
 
-		MCLog("Hiding splash screen");
-		MCAndroidEngineRemoteCall("hideSplashScreen", "v", nil);
+		OXTLog("Hiding splash screen");
+		OXTAndroidEngineRemoteCall("hideSplashScreen", "v", nil);
 	}
 
 	while(s_engine_running)
@@ -1426,26 +1426,26 @@ static void *mobile_main(void *arg)
 			break;
 	}
 
-	MCLog("Shutting down project");
+	OXTLog("Shutting down project");
 	
-	MCLog("Calling X_close");
+	OXTLog("Calling X_close");
 	X_close();
 
 	// IM-2013-05-01: [[ BZ 10586 ]] signal java ui thread
 	// and wait for it to exit
-	MCAndroidEngineRemoteCall("finishActivity", "v", nil);
+	OXTAndroidEngineRemoteCall("finishActivity", "v", nil);
 	
 	while (s_engine_running)
 		co_yield_to_android();
 	
 	// Free arguments and environment vars
 	for (int i = 0; i < argc; i++)
-		MCValueRelease(t_args[i]);
+		OXTValueRelease(t_args[i]);
 	for (int i = 0; t_env[i] != nullptr; i++)
-		MCValueRelease(t_env[i]);
+		OXTValueRelease(t_env[i]);
 
     // Free global refs
-    MCJavaFinalize(s_java_env);
+    OXTJavaFinalize(s_java_env);
 	// We have finished with the engine now, so detach from the thread
 	s_java_vm -> DetachCurrentThread();
 
@@ -1456,7 +1456,7 @@ static void *mobile_main(void *arg)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void co_yield(MCManagedPThread & p_yieldee)
+static void co_yield(OXTManagedPThread & p_yieldee)
 {
 	pthread_mutex_lock(&s_coroutine_mutex);
 	s_coroutine_thread = &p_yieldee;
@@ -1517,10 +1517,10 @@ static void co_yield_to_engine(void)
 	}
 
 	// If the screen needs updating, post an invalidate event.
-	if (!MCGRegionIsEmpty(s_android_bitmap_dirty_region))
+	if (!OXTGRegionIsEmpty(s_android_bitmap_dirty_region))
 	{
-		MCAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);
-		MCGRegionSetEmpty(s_android_bitmap_dirty_region);
+		OXTAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);
+		OXTGRegionSetEmpty(s_android_bitmap_dirty_region);
 	}
 }
 
@@ -1575,13 +1575,13 @@ void co_yield_to_android_and_call(co_yield_callback_t callback, void *context)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidBreakWait(void)
+void OXTAndroidBreakWait(void)
 {
     // MM-2015-06-08: [[ MobileSockets ]] Make sure we execute on the UI thread.
     //   Calling scheduleWakeUp indirectly has this effect.
     s_schedule_wakeup_was_broken = true;
     JNIEnv *t_env;
-    t_env = MCJavaGetThreadEnv();
+    t_env = OXTJavaGetThreadEnv();
     if (t_env == nil)
         t_env = s_android_ui_env;
     // OXT-Beyond: Engine.breakWait, so that the wake-up the engine's thread
@@ -1593,7 +1593,7 @@ void MCAndroidBreakWait(void)
         t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);
 }
 
-struct MCAndroidEngineCallThreadContext
+struct OXTAndroidEngineCallThreadContext
 {
 	const char *method;
 	void *return_value;
@@ -1602,14 +1602,14 @@ struct MCAndroidEngineCallThreadContext
 	
     jobject object;
     bool is_static;
-    MCJavaMethodParams *params;
+    OXTJavaMethodParams *params;
 };
 
 
-static void MCAndroidEngineCallThreadCallback(void *p_context)
+static void OXTAndroidEngineCallThreadCallback(void *p_context)
 {
-	MCAndroidEngineCallThreadContext *context;
-	context = (MCAndroidEngineCallThreadContext *)p_context;
+	OXTAndroidEngineCallThreadContext *context;
+	context = (OXTAndroidEngineCallThreadContext *)p_context;
 
 	bool t_success = true;
 	bool t_exception_thrown = false;
@@ -1617,9 +1617,9 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 	bool t_cleanup_java_refs = true;
 
     JNIEnv *t_env;
-    t_env = MCJavaGetThreadEnv();
+    t_env = OXTJavaGetThreadEnv();
 
-    MCJavaMethodParams *t_params = nil;
+    OXTJavaMethodParams *t_params = nil;
 
     t_params = context->params;
 
@@ -1651,7 +1651,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 	{
 		switch(t_params->return_type)
 		{
-		case kMCJavaTypeVoid:
+		case kOXTJavaTypeVoid:
 			if (context->is_static)
 				t_env->CallStaticVoidMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1662,7 +1662,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 				t_success = false;
 			}
 			break;
-		case kMCJavaTypeInt:
+		case kOXTJavaTypeInt:
 			if (context->is_static)
 				*((int32_t *)(context->return_value)) = t_env->CallStaticIntMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1673,7 +1673,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 				t_success = false;
 			}
 			break;
-        case kMCJavaTypeLong:
+        case kOXTJavaTypeLong:
 			if (context->is_static)
 				*((int64_t *)(context -> return_value)) = t_env -> CallStaticLongMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1684,7 +1684,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
                 t_success = false;
             }
             break;
-        case kMCJavaTypeFloat:
+        case kOXTJavaTypeFloat:
 			if (context->is_static)
 				*((float*)(context -> return_value)) = t_env -> CallStaticFloatMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1695,7 +1695,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
                 t_success = false;
             }
             break;
-        case kMCJavaTypeDouble:
+        case kOXTJavaTypeDouble:
 			if (context->is_static)
 				*((double *)(context -> return_value)) = t_env -> CallStaticDoubleMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1706,7 +1706,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
                 t_success = false;
             }
             break;
-		case kMCJavaTypeBoolean:
+		case kOXTJavaTypeBoolean:
 			if (context->is_static)
 				*((bool *)(context -> return_value)) = JNI_TRUE == t_env -> CallStaticBooleanMethodA(t_class, t_method_id, t_params->params);
 			else
@@ -1717,7 +1717,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 				t_success = false;
 			}
 			break;
-		case kMCJavaTypeCString:
+		case kOXTJavaTypeCString:
 		{
 			jstring t_java_string;
 			if (context->is_static)
@@ -1732,14 +1732,14 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 
             char *t_cstring = nil;
 			if (t_success)
-                t_success = MCJavaStringToNative(t_env, t_java_string, t_cstring);
+                t_success = OXTJavaStringToNative(t_env, t_java_string, t_cstring);
             if (t_success)
                 *(char **)(context -> return_value) = t_cstring;
 
 			t_env -> DeleteLocalRef(t_java_string);
 		}
 		break;
-		case kMCJavaTypeUtf8CString:
+		case kOXTJavaTypeUtf8CString:
 		{
 			jstring t_java_string;
 			if (context->is_static)
@@ -1754,14 +1754,14 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 
             char *t_utf8_string = nil;
 			if (t_success)
-                t_success = MCJavaStringToUTF8(t_env, t_java_string, t_utf8_string);
+                t_success = OXTJavaStringToUTF8(t_env, t_java_string, t_utf8_string);
             if (t_success)
                 *(char **)(context -> return_value) = t_utf8_string;
 
 			t_env -> DeleteLocalRef(t_java_string);
 		}
 		break;
-		case kMCJavaTypeMCString:
+		case kOXTJavaTypeOXTString:
 			{
 				jstring t_java_string;
 				if (context->is_static)
@@ -1776,14 +1776,14 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 
                 char *t_cstring;
 				if (t_success)
-                    t_success = MCJavaStringToNative(t_env, t_java_string, t_cstring);
+                    t_success = OXTJavaStringToNative(t_env, t_java_string, t_cstring);
                 if (t_success)
-                    ((MCString*)context -> return_value) -> set(t_cstring, MCCStringLength(t_cstring));
+                    ((OXTString*)context -> return_value) -> set(t_cstring, OXTCStringLength(t_cstring));
 
 				t_env -> DeleteLocalRef(t_java_string);
 			}
 			break;
-		case kMCJavaTypeMCStringUnicode:
+		case kOXTJavaTypeOXTStringUnicode:
 			{
 				jstring t_java_string;
 				if (context->is_static)
@@ -1799,14 +1799,14 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
                 unichar_t *t_unicode_string = nil;
                 uint32_t t_unicode_length = 0;
 				if (t_success)
-                    t_success = MCJavaStringToUnicode(t_env, t_java_string, t_unicode_string, t_unicode_length);
+                    t_success = OXTJavaStringToUnicode(t_env, t_java_string, t_unicode_string, t_unicode_length);
                 if (t_success)
-                    ((MCString*)context -> return_value) -> set((char*)t_unicode_string, t_unicode_length * 2);
+                    ((OXTString*)context -> return_value) -> set((char*)t_unicode_string, t_unicode_length * 2);
 
 				t_env -> DeleteLocalRef(t_java_string);
 			}
 			break;
-		case kMCJavaTypeMCStringRef:
+		case kOXTJavaTypeOXTStringRef:
 			{
 				jstring t_java_string;
 				if (context->is_static)
@@ -1819,17 +1819,17 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 					t_success = false;
 				}
             
-                MCStringRef t_string;
+                OXTStringRef t_string;
                 if (t_success)
-                    t_success = MCJavaStringToStringRef(t_env, t_java_string, t_string);
+                    t_success = OXTJavaStringToStringRef(t_env, t_java_string, t_string);
                 
                 if (t_success)
-					*((MCStringRef *)context -> return_value) = t_string;
+					*((OXTStringRef *)context -> return_value) = t_string;
 
 				t_env -> DeleteLocalRef(t_java_string);
 			}
 			break;
-		case kMCJavaTypeByteArray:
+		case kOXTJavaTypeByteArray:
 			{
 				jbyteArray t_byte_array;
 				if (context->is_static)
@@ -1842,16 +1842,16 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 					t_success = false;
 				}
 
-                MCDataRef t_data;
+                OXTDataRef t_data;
 				if (t_success)
-                    t_success = MCJavaByteArrayToDataRef(t_env, t_byte_array, t_data);
+                    t_success = OXTJavaByteArrayToDataRef(t_env, t_byte_array, t_data);
                 if (t_success)
-					*((MCDataRef *)context -> return_value) = t_data;
+					*((OXTDataRef *)context -> return_value) = t_data;
 
 				t_env -> DeleteLocalRef(t_byte_array);
 			}
 			break;
-        case kMCJavaTypeMCValueRef:
+        case kOXTJavaTypeOXTValueRef:
             {
                 jobject t_object;
 				if (context->is_static)
@@ -1864,17 +1864,17 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
                     t_success = false;
                 }
                 
-                MCValueRef t_value;
+                OXTValueRef t_value;
                 if (t_success)
-                    t_success = MCJavaObjectToValueRef(t_env, t_object, t_value);
+                    t_success = OXTJavaObjectToValueRef(t_env, t_object, t_value);
                 if (t_success)
-                    *((MCValueRef *)context -> return_value) = t_value;
+                    *((OXTValueRef *)context -> return_value) = t_value;
                 
                 t_env -> DeleteLocalRef(t_object);
             }
             break;
-        case kMCJavaTypeObject:
-		case kMCJavaTypeMap:
+        case kOXTJavaTypeObject:
+		case kOXTJavaTypeMap:
             {
                 jobject t_object;
 				if (context->is_static)
@@ -1902,7 +1902,7 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 
 	if (t_exception_thrown)
 	{
-		MCLog("unhandled exception in %s", context -> method);
+		OXTLog("unhandled exception in %s", context -> method);
 #ifdef _DEBUG
 		t_env -> ExceptionDescribe();
 #endif
@@ -1911,9 +1911,9 @@ static void MCAndroidEngineCallThreadCallback(void *p_context)
 }
 
 // If object is nil then call class static method
-void MCAndroidJavaMethodCall(const char *p_class, jobject p_object, const char *p_method, void *p_return_value, MCJavaMethodParams *p_params, bool p_on_engine_thread)
+void OXTAndroidJavaMethodCall(const char *p_class, jobject p_object, const char *p_method, void *p_return_value, OXTJavaMethodParams *p_params, bool p_on_engine_thread)
 {
-	MCAndroidEngineCallThreadContext t_context;
+	OXTAndroidEngineCallThreadContext t_context;
 	t_context . java_class = p_class;
 	t_context . is_static = p_object == nil;
     t_context . object = p_object;
@@ -1923,140 +1923,140 @@ void MCAndroidJavaMethodCall(const char *p_class, jobject p_object, const char *
 
     if (p_on_engine_thread)
     {
-        MCAndroidEngineCallThreadCallback(&t_context);
+        OXTAndroidEngineCallThreadCallback(&t_context);
     }
     else
     {
-        co_yield_to_android_and_call(MCAndroidEngineCallThreadCallback, &t_context);
+        co_yield_to_android_and_call(OXTAndroidEngineCallThreadCallback, &t_context);
     }
 }
 
-void MCAndroidObjectCallWithArgs(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, bool p_on_engine_thread, va_list p_args)
+void OXTAndroidObjectCallWithArgs(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, bool p_on_engine_thread, va_list p_args)
 {
     bool t_success = true;
 
-	JNIEnv *t_env = MCJavaGetThreadEnv();
+	JNIEnv *t_env = OXTJavaGetThreadEnv();
 	
-    MCJavaMethodParams *t_params = nil;
+    OXTJavaMethodParams *t_params = nil;
 
-    t_success = MCJavaConvertParameters(t_env, p_signature, p_args, t_params, !p_on_engine_thread);
+    t_success = OXTJavaConvertParameters(t_env, p_signature, p_args, t_params, !p_on_engine_thread);
 
     if (t_success)
-        MCAndroidJavaMethodCall(nil, p_object, p_method, p_return_value, t_params, p_on_engine_thread);
+        OXTAndroidJavaMethodCall(nil, p_object, p_method, p_return_value, t_params, p_on_engine_thread);
 
-    MCJavaMethodParamsFree(t_env, t_params, !p_on_engine_thread);
+    OXTJavaMethodParamsFree(t_env, t_params, !p_on_engine_thread);
 }
 
-void MCAndroidStaticCallWithArgs(const char *p_class, const char *p_method, const char *p_signature, void *p_return_value, bool p_on_engine_thread, va_list p_args)
+void OXTAndroidStaticCallWithArgs(const char *p_class, const char *p_method, const char *p_signature, void *p_return_value, bool p_on_engine_thread, va_list p_args)
 {
     bool t_success = true;
 
-	JNIEnv *t_env = MCJavaGetThreadEnv();
+	JNIEnv *t_env = OXTJavaGetThreadEnv();
 	
-    MCJavaMethodParams *t_params = nil;
+    OXTJavaMethodParams *t_params = nil;
 
 	if (t_success)
-		t_success = MCJavaConvertParameters(t_env, p_signature, p_args, t_params, !p_on_engine_thread);
+		t_success = OXTJavaConvertParameters(t_env, p_signature, p_args, t_params, !p_on_engine_thread);
 
     if (t_success)
-        MCAndroidJavaMethodCall(p_class, nil, p_method, p_return_value, t_params, p_on_engine_thread);
+        OXTAndroidJavaMethodCall(p_class, nil, p_method, p_return_value, t_params, p_on_engine_thread);
 
-    MCJavaMethodParamsFree(t_env, t_params, !p_on_engine_thread);
+    OXTJavaMethodParamsFree(t_env, t_params, !p_on_engine_thread);
 }
 
-void MCAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidObjectCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 
 	va_start(args, p_return_value);
-    MCAndroidObjectCallWithArgs(p_object, p_method, p_signature, p_return_value, true, args);
+    OXTAndroidObjectCallWithArgs(p_object, p_method, p_signature, p_return_value, true, args);
 	va_end(args);
 }
 
-void MCAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidObjectRemoteCall(jobject p_object, const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 
 	va_start(args, p_return_value);
-    MCAndroidObjectCallWithArgs(p_object, p_method, p_signature, p_return_value, false, args);
+    OXTAndroidObjectCallWithArgs(p_object, p_method, p_signature, p_return_value, false, args);
 	va_end(args);
 }
 
-void MCAndroidEngineCall(const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidEngineCall(const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 
 	va_start(args, p_return_value);
-    MCAndroidObjectCallWithArgs(s_android_view, p_method, p_signature, p_return_value, true, args);
+    OXTAndroidObjectCallWithArgs(s_android_view, p_method, p_signature, p_return_value, true, args);
 	va_end(args);
 }
 
-void MCAndroidEngineRemoteCall(const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidEngineRemoteCall(const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 
 	va_start(args, p_return_value);
-    MCAndroidObjectCallWithArgs(s_android_view, p_method, p_signature, p_return_value, false, args);
+    OXTAndroidObjectCallWithArgs(s_android_view, p_method, p_signature, p_return_value, false, args);
 	va_end(args);
 }
 
-void MCAndroidStaticCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidStaticCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 	va_start(args, p_return_value);
-	MCAndroidStaticCallWithArgs(p_class_name, p_method, p_signature, p_return_value, true, args);
+	OXTAndroidStaticCallWithArgs(p_class_name, p_method, p_signature, p_return_value, true, args);
 	va_end(args);
 }
 
-void MCAndroidStaticRemoteCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...)
+void OXTAndroidStaticRemoteCall(const char *p_class_name, const char *p_method, const char *p_signature, void *p_return_value, ...)
 {
 	va_list args;
 	va_start(args, p_return_value);
-	MCAndroidStaticCallWithArgs(p_class_name, p_method, p_signature, p_return_value, false, args);
+	OXTAndroidStaticCallWithArgs(p_class_name, p_method, p_signature, p_return_value, false, args);
 	va_end(args);
 }
 
-void *MCAndroidGetActivity(void)
+void *OXTAndroidGetActivity(void)
 {
 	return (void *)s_android_activity;
 }
 
-void *MCAndroidGetContainer(void)
+void *OXTAndroidGetContainer(void)
 {
 	return (void *)s_android_container;
 }
 
-void *MCAndroidGetClassLoader(void)
+void *OXTAndroidGetClassLoader(void)
 {
     return (void *)s_android_class_loader;
 }
 
 // MW-2013-06-14: [[ ExternalsApiV5 ]] Return the JavaEnv of the Android system
 //   thread.
-void *MCAndroidGetSystemJavaEnv(void)
+void *OXTAndroidGetSystemJavaEnv(void)
 {
 	return s_android_ui_env;
 }
 
 // MW-2013-06-14: [[ ExternalsApiV5 ]] Return the JavaEnv of the engine's script
 //   thread.
-void *MCAndroidGetScriptJavaEnv(void)
+void *OXTAndroidGetScriptJavaEnv(void)
 {
 	return s_java_env;
 }
 
 // MW-2013-07-25: [[ ExternalsApiV5 ]] Return the engine object (EngineApi really)
-void *MCAndroidGetEngine(void)
+void *OXTAndroidGetEngine(void)
 {
 	return s_android_view;
 }
 
-bool MCAndroidIsOnSystemThread(void)
+bool OXTAndroidIsOnSystemThread(void)
 {
     return s_android_ui_thread.IsCurrent();
 }
 
-bool MCAndroidIsOnEngineThread(void)
+bool OXTAndroidIsOnEngineThread(void)
 {
     return s_android_engine_thread.IsCurrent();
 }
@@ -2097,16 +2097,16 @@ extern "C" JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocused
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobject object, jobject activity, jobject container, jobject view)
 {
-    MCInitialize();
+    OXTInitialize();
     
-	MCLog("doCreate called");
+	OXTLog("doCreate called");
 
 	// Make sure the engine isn't running
 	s_engine_running = false;
 	s_engine_left = false;
 
 	// The android ui thread is this one
-	MCMemoryReinit(s_android_ui_thread);
+	OXTMemoryReinit(s_android_ui_thread);
 	s_android_ui_thread = pthread_self();
 
 	// Initialize our mutex, condition and initial coroutine
@@ -2115,7 +2115,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobj
 	s_coroutine_thread = &s_android_ui_thread;
 
 	// Now we must create the engine thread, it will immediately yield.
-	MCMemoryReinit(s_android_engine_thread);
+	OXTMemoryReinit(s_android_engine_thread);
 
 	s_android_engine_thread.Create(nil, mobile_main, nil);
 	if (!s_android_engine_thread)
@@ -2129,7 +2129,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobj
 
 	// The android activity - make sure we hold a global ref.
 	s_android_activity = env -> NewGlobalRef(activity);
-	MCLog("Got global android activity: %p\n", s_android_activity);
+	OXTLog("Got global android activity: %p\n", s_android_activity);
 	
     // Cache the class loader
     jclass t_object_class = env->FindClass("java/lang/Object");
@@ -2149,34 +2149,34 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobj
     jobject t_class_loader =
         env->CallObjectMethod(t_activity_class, t_get_class_loader);
     
-    MCLog("Got class loader: %p\n", t_class_loader);
+    OXTLog("Got class loader: %p\n", t_class_loader);
     
     // The class loader - make sure we hold a global ref.
     s_android_class_loader = env->NewGlobalRef(t_class_loader);
     
 	// The android container - make sure we hold a global ref.
 	s_android_container = env -> NewGlobalRef(container);
-	MCLog("Got global android activity: %p\n", s_android_container);
+	OXTLog("Got global android activity: %p\n", s_android_container);
 	
 	// The android view - make sure we hold a global ref.
 	s_android_view = env -> NewGlobalRef(view);
-	MCLog("Got global android view: %p\n", s_android_view);
+	OXTLog("Got global android view: %p\n", s_android_view);
 
 	s_android_view_class = env -> NewGlobalRef( env -> GetObjectClass(view) );
-	MCLog("Got global android view class reference: %p\n", s_android_view_class);
+	OXTLog("Got global android view class reference: %p\n", s_android_view_class);
 
 	// Now get the schedule wakeup method ID
 	s_schedule_wakeup_method = env -> GetMethodID(env -> GetObjectClass(view), "scheduleWakeUp", "(IZ)V");
-	MCLog("Got scheduleWakeUp method id: %p\n", s_schedule_wakeup_method);
+	OXTLog("Got scheduleWakeUp method id: %p\n", s_schedule_wakeup_method);
 	// OXT-Beyond: Classes built before breakWait have none: the wait is
-	// then broken as it was (MCAndroidBreakWait)
+	// then broken as it was (OXTAndroidBreakWait)
 	s_break_wait_method = env -> GetMethodID(env -> GetObjectClass(view), "breakWait", "(Z)V");
 	if (s_break_wait_method == 0)
 		env -> ExceptionClear();
 
 	// Get the invalidate method ID
 	s_invalidate_method = env -> GetMethodID(env -> GetObjectClass(view), "invalidateBitmap", "(IIII)V");
-	MCLog("Got invalidate method id: %p\n", s_invalidate_method);
+	OXTLog("Got invalidate method id: %p\n", s_invalidate_method);
 
 	// Clear the bitmap properties
 	s_android_bitmap = nil;
@@ -2187,14 +2187,14 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobj
 	pthread_mutex_init(&s_android_bitmap_mutex, NULL);
 
 	// Next we yield to engine which will run until the creation phase is done.
-	MCLog("Yielding to engine thread to perform initialization phase", 0);
+	OXTLog("Yielding to engine thread to perform initialization phase", 0);
 	co_yield_to_engine();
-	MCLog("Engine has initialized");
+	OXTLog("Engine has initialized");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doDestroy(JNIEnv *env, jobject object)
 {
-	MCLog("doDestroy called");
+	OXTLog("doDestroy called");
 
 	if (!s_engine_running)
 		return;
@@ -2210,12 +2210,12 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doDestroy(JNIEnv *env, job
 	// so it can finish terminating
 	// OXT-Beyond: yield until it has finished (co_leave_engine), as it can
 	// yield to this thread again first: in the middle of drawing (the screen
-	// flush of MCScreenDC::updatewindow), in a script's wait, which then
-	// ends at once (MCScreenDC::wait), or before it had a bitmap. After one yield, as before,
+	// flush of OXTScreenDC::updatewindow), in a script's wait, which then
+	// ends at once (OXTScreenDC::wait), or before it had a bitmap. After one yield, as before,
 	// this thread went on to join an engine thread that was waiting for its
 	// turn, and the app hung there for good (Android 16 relaunching the
 	// activity for a density change in run 42416576870)
-	MCLog("Yielding to engine thread to perform finalization phase", 0);
+	OXTLog("Yielding to engine thread to perform finalization phase", 0);
 	while (!s_engine_left)
 		co_yield_to_engine();
 
@@ -2242,7 +2242,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doDestroy(JNIEnv *env, job
 	s_android_activity = nullptr;
 
 	void *t_result;
-	MCLog("Engine has finalized");
+	OXTLog("Engine has finalized");
 	s_android_engine_thread.Join(&t_result);
 
 	pthread_cond_destroy(&s_coroutine_condition);
@@ -2251,33 +2251,33 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doDestroy(JNIEnv *env, job
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRestart(JNIEnv *env, jobject object, jobject view)
 {
-	MCLog("doRestart called");
+	OXTLog("doRestart called");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doStart(JNIEnv *env, jobject object)
 {
-	MCLog("doStart called");
+	OXTLog("doStart called");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doStop(JNIEnv *env, jobject object)
 {
-	MCLog("doStop called");
+	OXTLog("doStop called");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPause(JNIEnv *env, jobject object)
 {
-	MCLog("doPause called");
+	OXTLog("doPause called");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doResume(JNIEnv *env, jobject object)
 {
-	MCLog("doResume called");
+	OXTLog("doResume called");
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLowMemory(JNIEnv *env, jobject object)
 {
-	MCLog("doLowMemory called");
-	static_cast<MCScreenDC *>(MCscreen) -> compact_memory();
+	OXTLog("doLowMemory called");
+	static_cast<OXTScreenDC *>(OXTscreen) -> compact_memory();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProcess(JNIEnv *env, jobject object, bool timedout)
@@ -2291,18 +2291,18 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProcess(JNIEnv *env, job
 }
 
 // MW-2013-08-07: [[ ExternalsApiV5 ]] Native implementation of the Engine 'doWait'
-//   method - just calls MCScreenDC::wait().
+//   method - just calls OXTScreenDC::wait().
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doWait(JNIEnv *env, jobject object, double time, bool dispatch, bool anyevent)
 {
 	if (!s_engine_running)
 		return;
 	
-	MCscreen -> wait(time, dispatch, anyevent);
+	OXTscreen -> wait(time, dispatch, anyevent);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doReconfigure(JNIEnv *env, jobject object, int x, int y, int w, int h, jobject bitmap)
 {
-	MCLog("doReconfigure(%d, %d, %d, %d, %p)", x, y, w, h, bitmap);
+	OXTLog("doReconfigure(%d, %d, %d, %d, %p)", x, y, w, h, bitmap);
 
 	bool t_resizing_bitmap;
 	t_resizing_bitmap = (s_android_bitmap != nil);
@@ -2325,75 +2325,75 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doReconfigure(JNIEnv *env,
 	s_android_bitmap_loc_y = y;
     
     bool t_updated;
-    static_cast<MCScreenDC *>(MCscreen) -> updatedisplayinfo(t_updated);
+    static_cast<OXTScreenDC *>(OXTscreen) -> updatedisplayinfo(t_updated);
 
 	// MW-2011-10-01: [[ Bug 9772 ]] If we are resizing, we do a 'fit window', else
 	//   we yield to engine.
 	if (t_resizing_bitmap)
-		static_cast<MCScreenDC *>(MCscreen) -> do_fit_window(false, true);
+		static_cast<OXTScreenDC *>(OXTscreen) -> do_fit_window(false, true);
 	else
 		co_yield_to_engine();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doTouch(JNIEnv *env, jobject object, int action, int id, int timestamp, int x, int y)
 {
-	MCEventTouchPhase t_phase;
+	OXTEventTouchPhase t_phase;
 	switch(action)
 	{
 		case 0: // DOWN
 		case 5: // NON-PRIMARY DOWN
-			t_phase = kMCEventTouchPhaseBegan;
+			t_phase = kOXTEventTouchPhaseBegan;
 			break;
 		case 1: // UP
 		case 6: // NON-PRIMARY UP
-			t_phase = kMCEventTouchPhaseEnded;
+			t_phase = kOXTEventTouchPhaseEnded;
 			break;
 		case 2: // MOVE
-			t_phase = kMCEventTouchPhaseMoved;
+			t_phase = kOXTEventTouchPhaseMoved;
 			break;
 		case 3: // CANCEL
-			t_phase = kMCEventTouchPhaseCancelled;
+			t_phase = kOXTEventTouchPhaseCancelled;
 			break;
 		default:
 			return;
 	}
 
-	MCPoint t_loc;
-	t_loc = MCPointMake(x, y);
+	OXTPoint t_loc;
+	t_loc = OXTPointMake(x, y);
 	
 	// IM-2014-01-31: [[ HiDPI ]] Convert screen to logical coords
-	t_loc = MCscreen -> screentologicalpoint(t_loc);
+	t_loc = OXTscreen -> screentologicalpoint(t_loc);
 	
 	// MW-2014-01-06: [[ Bug 11641 ]] Make sure we use 'id + 1' for the id as it needs to be non-zero
 	//   (non-nil) for 'getmouse()'. (Android touch ids are 0 based).
-	static_cast<MCScreenDC *>(MCscreen) -> handle_touch(t_phase, (void *)(id + 1), timestamp, t_loc.x, t_loc.y);
+	static_cast<OXTScreenDC *>(OXTscreen) -> handle_touch(t_phase, (void *)(id + 1), timestamp, t_loc.x, t_loc.y);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doKeyPress(JNIEnv *env, jobject object, int modifiers, int char_code, int key_code)
 {
-	//MCLog("doTouch(%d, %d, %d, %d, %d)", action, id, timestamp, x, y);
-	static_cast<MCScreenDC *>(MCscreen) -> handle_key_press(modifiers, char_code, key_code);
+	//OXTLog("doTouch(%d, %d, %d, %d, %d)", action, id, timestamp, x, y);
+	static_cast<OXTScreenDC *>(OXTscreen) -> handle_key_press(modifiers, char_code, key_code);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doShake(JNIEnv *env, jobject object, int action, jlong timestamp)
 {
-	MCLog("doShake(%d, %d)", action, timestamp);
-	static_cast<MCScreenDC *>(MCscreen) -> handle_motion((MCEventMotionType)action, timestamp);
+	OXTLog("doShake(%d, %d)", action, timestamp);
+	static_cast<OXTScreenDC *>(OXTscreen) -> handle_motion((OXTEventMotionType)action, timestamp);
 }
 
-void MCAndroidPhotoPickCanceled();
-void MCAndroidPhotoPickDone(const char *p_data, uint32_t p_size);
-void MCAndroidPhotoPickError(const char *p_error);
+void OXTAndroidPhotoPickCanceled();
+void OXTAndroidPhotoPickDone(const char *p_data, uint32_t p_size);
+void OXTAndroidPhotoPickError(const char *p_error);
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPhotoPickerCanceled(JNIEnv *env, jobject object)
 {
-	MCAndroidPhotoPickCanceled();
+	OXTAndroidPhotoPickCanceled();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPhotoPickerDone(JNIEnv *env, jobject object, jbyteArray data, jint size)
 {
 	jbyte *t_bytes = env->GetByteArrayElements(data, nil);
-	MCAndroidPhotoPickDone((char *)t_bytes, size);
+	OXTAndroidPhotoPickDone((char *)t_bytes, size);
 	env->ReleaseByteArrayElements(data, t_bytes, 0);
 }
 
@@ -2401,63 +2401,63 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPhotoPickerError(JNIEnv 
 {
 	const char *t_err_str = nil;
 	t_err_str = env->GetStringUTFChars(error, nil);
-	MCAndroidPhotoPickError(t_err_str);
+	OXTAndroidPhotoPickError(t_err_str);
 	env->ReleaseStringUTFChars(error, t_err_str);
 }
 
-void MCAndroidMailDone();
-void MCAndroidMailCanceled();
+void OXTAndroidMailDone();
+void OXTAndroidMailCanceled();
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doMailDone(JNIEnv *env, jobject object)
 {
-	MCAndroidMailDone();
+	OXTAndroidMailDone();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doMailCanceled(JNIEnv *env, jobject object)
 {
-	MCAndroidMailCanceled();
+	OXTAndroidMailCanceled();
 }
 
-void MCAndroidBackPressed();
+void OXTAndroidBackPressed();
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doBackPressed(JNIEnv *env, jobject object)
 {
-	MCAndroidBackPressed();
+	OXTAndroidBackPressed();
 }
 
-void MCAndroidMenuKey();
+void OXTAndroidMenuKey();
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doMenuKey(JNIEnv *env, jobject object)
 {
-	MCAndroidMenuKey();
+	OXTAndroidMenuKey();
 }
 
-void MCAndroidSearchKey();
+void OXTAndroidSearchKey();
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doSearchKey(JNIEnv *env, jobject object)
 {
-	MCAndroidSearchKey();
+	OXTAndroidSearchKey();
 }
 
-void MCAndroidOrientationChanged(int orientation);
+void OXTAndroidOrientationChanged(int orientation);
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doOrientationChanged(JNIEnv *env, jobject object, jint orientation)
 {
-	MCAndroidOrientationChanged(orientation);
+	OXTAndroidOrientationChanged(orientation);
 }
 
 //////////
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doSystemAppearanceChanged(JNIEnv *env, jobject object)
 {
-	MCNotificationPostSystemAppearanceChanged();
+	OXTNotificationPostSystemAppearanceChanged();
 }
 
 //////////
 
-struct MCKeyboardActivatedEvent: public MCCustomEvent
+struct OXTKeyboardActivatedEvent: public OXTCustomEvent
 {
-	MCKeyboardActivatedEvent(float p_height)
+	OXTKeyboardActivatedEvent(float p_height)
 	{
 		m_height = p_height;
 	}
@@ -2469,15 +2469,15 @@ struct MCKeyboardActivatedEvent: public MCCustomEvent
 	
 	void Dispatch(void)
 	{
-        MCscreen -> cleardisplayinfocache();
-        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_activated);
+        OXTscreen -> cleardisplayinfocache();
+        OXTDefaultStackGet() -> getcurcard() -> message(OXTM_keyboard_activated);
 	}
 	
 private:
 	float m_height;
 };
 
-struct MCKeyboardDeactivatedEvent: public MCCustomEvent
+struct OXTKeyboardDeactivatedEvent: public OXTCustomEvent
 {
 	void Destroy(void)
 	{
@@ -2486,75 +2486,75 @@ struct MCKeyboardDeactivatedEvent: public MCCustomEvent
 	
 	void Dispatch(void)
 	{
-        MCscreen -> cleardisplayinfocache();
-        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_deactivated);
+        OXTscreen -> cleardisplayinfocache();
+        OXTDefaultStackGet() -> getcurcard() -> message(OXTM_keyboard_deactivated);
 	}
 };
 
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doKeyboardShown(JNIEnv *env, jobject object, int height)
 {
-	MCEventQueuePostCustom(new MCKeyboardActivatedEvent(height));
+	OXTEventQueuePostCustom(new OXTKeyboardActivatedEvent(height));
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doKeyboardHidden(JNIEnv *env, jobject object)
 {
-	MCEventQueuePostCustom(new MCKeyboardDeactivatedEvent);
+	OXTEventQueuePostCustom(new OXTKeyboardDeactivatedEvent);
 }
 
 //////////
 
-void MCAndroidTextDone();
-void MCAndroidTextCanceled();
+void OXTAndroidTextDone();
+void OXTAndroidTextCanceled();
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doTextDone(JNIEnv *env, jobject object)
 {
-	MCAndroidTextDone();
+	OXTAndroidTextDone();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doTextCanceled(JNIEnv *env, jobject object)
 {
-	MCAndroidTextCanceled();
+	OXTAndroidTextCanceled();
 }
 
-void MCAndroidMediaDone(MCStringRef s_media_content);
-void MCAndroidMediaCanceled();
+void OXTAndroidMediaDone(OXTStringRef s_media_content);
+void OXTAndroidMediaCanceled();
 
-static MCStringRef s_media_content = nil;
+static OXTStringRef s_media_content = nil;
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doMediaDone(JNIEnv *env, jobject object, jstring p_media_content)
 {
-	MCLog("doMediaDone called - passing arg");
+	OXTLog("doMediaDone called - passing arg");
 
     if (s_media_content != nil)
-        MCValueRelease(s_media_content);
+        OXTValueRelease(s_media_content);
     s_media_content = nil;
     
     if (p_media_content != nil)
 	{
-		MCJavaStringToStringRef(env, p_media_content, s_media_content);
+		OXTJavaStringToStringRef(env, p_media_content, s_media_content);
 	}
 
-	MCAndroidMediaDone(s_media_content);
+	OXTAndroidMediaDone(s_media_content);
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doMediaCanceled(JNIEnv *env, jobject object)
 {
-	MCAndroidMediaCanceled();
+	OXTAndroidMediaCanceled();
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchFromUrl(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchFromUrl(JNIEnv *env, jobject object, jstring url)
 {
-	MCAutoStringRef t_url_str;
-    if (MCJavaStringToStringRef(env, url, &t_url_str))
-        MCNotificationPostUrlWakeUp(*t_url_str);
+	OXTAutoStringRef t_url_str;
+    if (OXTJavaStringToStringRef(env, url, &t_url_str))
+        OXTNotificationPostUrlWakeUp(*t_url_str);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchDataChanged(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doLaunchDataChanged(JNIEnv *env, jobject object)
 {
-	/* UNCHECKED */ MCNotificationPostLaunchDataChanged();
+	/* UNCHECKED */ OXTNotificationPostLaunchDataChanged();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2586,34 +2586,34 @@ bool revandroid_getAssetOffsetAndLength(JNIEnv *env, jobject object, const char 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool revandroid_loadExternalLibrary(MCStringRef p_external, MCStringRef &r_path)
+bool revandroid_loadExternalLibrary(OXTStringRef p_external, OXTStringRef &r_path)
 {
-	MCAndroidEngineRemoteCall("loadExternalLibrary", "xx", &r_path, p_external);
+	OXTAndroidEngineRemoteCall("loadExternalLibrary", "xx", &r_path, p_external);
 	
-    return !MCStringIsEmpty(r_path);
+    return !OXTStringIsEmpty(r_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidGetBuildInfo(MCStringRef p_key, MCStringRef& r_value)
+bool OXTAndroidGetBuildInfo(OXTStringRef p_key, OXTStringRef& r_value)
 {
-	MCAndroidEngineCall("getBuildInfo", "xx", &r_value, p_key);
+	OXTAndroidEngineCall("getBuildInfo", "xx", &r_value, p_key);
 
-    return !MCStringIsEmpty(r_value);
+    return !OXTStringIsEmpty(r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef enum
 {
-	kMCBuildInfoKeyManufacturer,
-	kMCBuildInfoKeyModel,
-	kMCBuildInfoKeyDevice,
-	kMCBuildInfoKeyVersionRelease,
-	kMCBuildInfoKeyVersionIncremental,
+	kOXTBuildInfoKeyManufacturer,
+	kOXTBuildInfoKeyModel,
+	kOXTBuildInfoKeyDevice,
+	kOXTBuildInfoKeyVersionRelease,
+	kOXTBuildInfoKeyVersionIncremental,
 
-	kMCBuildInfoKeyCount
-} MCAndroidBuildInfoKey;
+	kOXTBuildInfoKeyCount
+} OXTAndroidBuildInfoKey;
 
 static const char *s_build_keys[] = {
 	"MANUFACTURER",
@@ -2623,34 +2623,34 @@ static const char *s_build_keys[] = {
 	"VERSION.INCREMENTAL",
 };
 
-static MCStringRef *s_build_info = NULL;
+static OXTStringRef *s_build_info = NULL;
 
 // The rotations of the screen for the four orientations, on a device whose own are others
 static int s_orientation_map[4] = {0, 0, 0, 0};
 static bool s_have_orientation_map = false;
 
-const int *MCAndroidGetOrientationMap(void)
+const int *OXTAndroidGetOrientationMap(void)
 {
 	return s_have_orientation_map ? s_orientation_map : nullptr;
 }
 
-bool MCAndroidInitBuildInfo()
+bool OXTAndroidInitBuildInfo()
 {
 	if (s_build_info != NULL)
 		return true;
 
 	bool t_success = true;
-	MCStringRef *t_build_info = NULL;
+	OXTStringRef *t_build_info = NULL;
 
 	uint32_t t_key_count;
-	t_key_count = kMCBuildInfoKeyCount;
+	t_key_count = kOXTBuildInfoKeyCount;
 
 	if (t_success)
-		t_success = MCMemoryNewArray(t_key_count, t_build_info);
+		t_success = OXTMemoryNewArray(t_key_count, t_build_info);
 
 	for (uint32_t i = 0; i < t_key_count && t_success; i++)
 	{
-		t_success = MCAndroidGetBuildInfo(MCSTR(s_build_keys[i]), t_build_info[i]);
+		t_success = OXTAndroidGetBuildInfo(OXTSTR(s_build_keys[i]), t_build_info[i]);
 	}
 
 	if (t_success)
@@ -2661,59 +2661,59 @@ bool MCAndroidInitBuildInfo()
 		{
 			for (uint32_t i = 0; i < t_key_count; i++)
 			{
-				MCValueRelease(t_build_info[i]);
+				OXTValueRelease(t_build_info[i]);
 			}
-			MCMemoryDeleteArray(t_build_info);
+			OXTMemoryDeleteArray(t_build_info);
 		}
 	}
 
 	return t_success;
 }
 
-void MCAndroidFinalizeBuildInfo()
+void OXTAndroidFinalizeBuildInfo()
 {
     if (s_build_info != NULL)
     {
         uint32_t t_count;
-        t_count = kMCBuildInfoKeyCount;
+        t_count = kOXTBuildInfoKeyCount;
         for (uint32_t i = 0; i < t_count; i++)
         {
-            MCValueRelease(s_build_info[i]);
+            OXTValueRelease(s_build_info[i]);
         }
-        MCMemoryDeleteArray(s_build_info);
+        OXTMemoryDeleteArray(s_build_info);
         // AL-2014-10-08: [[ Bug 13626 ]] Set s_build_info back to NULL when finalizing
         s_build_info = NULL;
     }
 }
 
-bool MCAndroidSignatureMatch(const char *p_signature)
+bool OXTAndroidSignatureMatch(const char *p_signature)
 {
-    MCAutoStringRef t_signature;
-    MCAutoArrayRef t_signature_array;
-    /* UNCHECKED */ MCStringCreateWithCString(p_signature, &t_signature);
-    /* UNCHECKED */ MCStringSplit(*t_signature, MCSTR("|"), nil, kMCCompareExact, &t_signature_array);
+    OXTAutoStringRef t_signature;
+    OXTAutoArrayRef t_signature_array;
+    /* UNCHECKED */ OXTStringCreateWithCString(p_signature, &t_signature);
+    /* UNCHECKED */ OXTStringSplit(*t_signature, OXTSTR("|"), nil, kOXTCompareExact, &t_signature_array);
     uindex_t t_count;
-	t_count = MCArrayGetCount(*t_signature_array);
+	t_count = OXTArrayGetCount(*t_signature_array);
 	for (uindex_t i = 0; i < t_count; i++)
 	{
-		MCValueRef t_val;
-        /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_signature_array, i + 1, t_val);
-        MCStringRef t_val_str = (MCStringRef)t_val;
-        MCLog("testing component (%@)", t_val_str);
-        if (!MCStringIsEqualTo(t_val_str, s_build_info[i], kMCCompareCaseless))
+		OXTValueRef t_val;
+        /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_signature_array, i + 1, t_val);
+        OXTStringRef t_val_str = (OXTStringRef)t_val;
+        OXTLog("testing component (%@)", t_val_str);
+        if (!OXTStringIsEqualTo(t_val_str, s_build_info[i], kOXTCompareCaseless))
             return false;
     }
     return true;
 }
 
-bool MCAndroidSetOrientationMap(int p_map[4], const char *p_mapping)
+bool OXTAndroidSetOrientationMap(int p_map[4], const char *p_mapping)
 {
-	MCLog("MCAndroidSetOrientationMap(%s)", p_mapping);
+	OXTLog("OXTAndroidSetOrientationMap(%s)", p_mapping);
 	bool t_success = true;
 
 	int16_t t_portrait, t_landscape;
 
-	t_success = MCU_stoi2x2(MCString(p_mapping), t_portrait, t_landscape);
+	t_success = OXTU_stoi2x2(OXTString(p_mapping), t_portrait, t_landscape);
 
 	if (t_success)
 		t_success = (t_portrait == 0) || (t_portrait == 90) || (t_portrait == 180) || (t_portrait == 270);
@@ -2740,13 +2740,13 @@ bool MCAndroidSetOrientationMap(int p_map[4], const char *p_mapping)
 //    MANUFACTURER|MODEL|DEVICE|VERSION.RELEASE|VERSION.INCREMENTAL
 
 
-bool MCAndroidLoadDeviceConfiguration()
+bool OXTAndroidLoadDeviceConfiguration()
 {
 	bool t_success = true;
 	bool t_this_device = false;
 
 
-	MCAutoStringRef t_config_file_path;
+	OXTAutoStringRef t_config_file_path;
 
 	uint32_t t_filesize;
 	t_filesize = 0;
@@ -2758,32 +2758,32 @@ bool MCAndroidLoadDeviceConfiguration()
 	uint32_t t_line_count = 0;
 
 	if (t_success)
-		t_success = MCAndroidInitBuildInfo();
+		t_success = OXTAndroidInitBuildInfo();
 
 	if (t_success)
-		t_success = MCStringFormat(&t_config_file_path, "%@/lc_device_config.txt", MCStartupGetEnginePath());
+		t_success = OXTStringFormat(&t_config_file_path, "%@/lc_device_config.txt", OXTStartupGetEnginePath());
 
 	if (t_success)
 	{
-        t_filehandle = MCS_open(*t_config_file_path, kMCOpenFileModeRead, false, false, 0);
+        t_filehandle = OXTS_open(*t_config_file_path, kOXTOpenFileModeRead, false, false, 0);
 		t_success = t_filehandle != NULL;
 	}
 
 	if (t_success)
 	{
-		t_filesize = MCS_fsize(t_filehandle);
+		t_filesize = OXTS_fsize(t_filehandle);
 		// +1 for terminating null byte
-		t_success = MCMemoryAllocate(t_filesize + 1, t_file_buffer);
+		t_success = OXTMemoryAllocate(t_filesize + 1, t_file_buffer);
 	}
 
 	if (t_success)
-        if (MCS_readfixed(t_file_buffer, t_filesize, t_filehandle) != IO_NORMAL)
+        if (OXTS_readfixed(t_file_buffer, t_filesize, t_filehandle) != IO_NORMAL)
             t_success = false;
 
 	if (t_success)
 	{
 		t_file_buffer[t_filesize] = '\0';
-		t_success = MCCStringSplit(t_file_buffer, '\n', t_lines, t_line_count);
+		t_success = OXTCStringSplit(t_file_buffer, '\n', t_lines, t_line_count);
 	}
 
 	if (t_success)
@@ -2791,19 +2791,19 @@ bool MCAndroidLoadDeviceConfiguration()
 		for (uint32_t i = 0; i < t_line_count; i++)
 		{
 			// check for CRLF line endings
-			uint32_t t_line_length = MCCStringLength(t_lines[i]);
+			uint32_t t_line_length = OXTCStringLength(t_lines[i]);
 			if (t_line_length > 0 && t_lines[i][t_line_length - 1] == '\r')
 				t_lines[i][t_line_length - 1] = '\0';
 
-			if (MCCStringBeginsWith(t_lines[i], "device="))
+			if (OXTCStringBeginsWith(t_lines[i], "device="))
 			{
-				t_this_device = (MCAndroidSignatureMatch(t_lines[i] + 7));
+				t_this_device = (OXTAndroidSignatureMatch(t_lines[i] + 7));
 			}
 			else if (t_this_device)
 			{
-				if (MCCStringBeginsWith(t_lines[i], "orientation_map="))
+				if (OXTCStringBeginsWith(t_lines[i], "orientation_map="))
 				{
-					if (MCAndroidSetOrientationMap(s_orientation_map, t_lines[i] + 16))
+					if (OXTAndroidSetOrientationMap(s_orientation_map, t_lines[i] + 16))
 						s_have_orientation_map = true;
 				}
 			}
@@ -2813,13 +2813,13 @@ bool MCAndroidLoadDeviceConfiguration()
 	if (t_lines != NULL)
 	{
 		for (uint32_t i = 0; i < t_line_count; i++)
-			MCCStringFree(t_lines[i]);
-		MCMemoryDeallocate(t_lines);
+			OXTCStringFree(t_lines[i]);
+		OXTMemoryDeallocate(t_lines);
 	}
 	if (t_filehandle != NULL)
-		MCS_close(t_filehandle);
+		OXTS_close(t_filehandle);
 	if (t_file_buffer != NULL)
-		MCMemoryDeallocate(t_file_buffer);
+		OXTMemoryDeallocate(t_file_buffer);
 
 	return t_success;
 }
@@ -2832,7 +2832,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_OpenGLView_doSurfaceCh
 
 JNIEXPORT void JNICALL Java_com_runrev_android_OpenGLView_doSurfaceCreated(JNIEnv *env, jobject object, jobject p_view)
 {
-	MCLog("doSurfaceCreated called");
+	OXTLog("doSurfaceCreated called");
 
 	// Get the openglview methods
 	if (s_openglview_start_method == nil)
@@ -2852,23 +2852,23 @@ static void doSurfaceDestroyedCallback(void *)
 	// before we finish the OpenGL context as we could make OpenGL calls at this
 	// point.
 	if (s_android_opengl_enabled)
-		MCRedrawDirtyScreen();
+		OXTRedrawDirtyScreen();
 
 	// Reset OpenGL context
 	if (s_android_opengl_context != nil)
-		MCGLContextReset(s_android_opengl_context);
+		OXTGLContextReset(s_android_opengl_context);
 
 	// Discard all the OpenGL state.
 	s_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_finish_method);
 
 	// We have no surface at the moment, so disable screen updates.
 	if (s_android_opengl_visible)
-		MCRedrawDisableScreenUpdates();
+		OXTRedrawDisableScreenUpdates();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_OpenGLView_doSurfaceDestroyed(JNIEnv *env, jobject object, jobject p_view)
 {
-	MCLog("doSurfaceDestroyed called");
+	OXTLog("doSurfaceDestroyed called");
 
 	co_yield_to_engine_and_call(doSurfaceDestroyedCallback, nil);
 
@@ -2883,32 +2883,32 @@ static void doSurfaceChangedCallback(void *p_is_init)
 
 	// If the view is nil, then this must be an initializing change.
 	if (t_is_init)
-		s_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_start_method, kMCAndroidOpenGLESVersion);
+		s_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_start_method, kOXTAndroidOpenGLESVersion);
 
 	// Make sure we have a valid surface.
 	s_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_configure_method);
 
 	// We can now re-enable screen updates.
-	MCRedrawEnableScreenUpdates();
+	OXTRedrawEnableScreenUpdates();
 
 	if (s_android_opengl_context != nil)
 	{
 		// Reset & re-initialize the OpenGL context
-		MCGLContextReset(s_android_opengl_context);
-		/* UNCHECKED */ MCGLContextInit(s_android_opengl_context);
+		OXTGLContextReset(s_android_opengl_context);
+		/* UNCHECKED */ OXTGLContextInit(s_android_opengl_context);
 	}
 
 	// Force a redraw of the current window. If this is an initializing change,
 	// re-render the whole screen.
 	if (t_is_init)
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 	else
-		static_cast<MCScreenDC *>(MCscreen) -> refresh_current_window();
+		static_cast<OXTScreenDC *>(OXTscreen) -> refresh_current_window();
 }
 
 JNIEXPORT void JNICALL Java_com_runrev_android_OpenGLView_doSurfaceChanged(JNIEnv *env, jobject object, jobject p_view)
 {
-	MCLog("doSurfaceChanged called");
+	OXTLog("doSurfaceChanged called");
 
 	bool t_is_init;
 	t_is_init = false;
@@ -2922,23 +2922,23 @@ JNIEXPORT void JNICALL Java_com_runrev_android_OpenGLView_doSurfaceChanged(JNIEn
 	co_yield_to_engine_and_call(doSurfaceChangedCallback, (void *)t_is_init);
 }
 
-void MCPlatformEnableOpenGLMode(void)
+void OXTPlatformEnableOpenGLMode(void)
 {
 	if (s_android_opengl_enabled)
 		return;
 
-	MCRedrawDisableScreenUpdates();
+	OXTRedrawDisableScreenUpdates();
 
 	// Create new OpenGL context to manage shader setup, etc.
-	/* UNCHECKED */ MCGLContextCreate(s_android_opengl_context);
+	/* UNCHECKED */ OXTGLContextCreate(s_android_opengl_context);
 
-	MCAndroidEngineRemoteCall("enableOpenGLView", "v", nil);
+	OXTAndroidEngineRemoteCall("enableOpenGLView", "v", nil);
 
 	s_android_opengl_enabled = true;
 	s_android_opengl_visible = false;
 }
 
-void MCPlatformDisableOpenGLMode(void)
+void OXTPlatformDisableOpenGLMode(void)
 {
 	if (!s_android_opengl_enabled)
 		return;
@@ -2946,16 +2946,16 @@ void MCPlatformDisableOpenGLMode(void)
 	s_android_opengl_enabled = false;
 	s_android_opengl_visible = false;
 
-	MCAndroidEngineRemoteCall("disableOpenGLView", "v", nil);
+	OXTAndroidEngineRemoteCall("disableOpenGLView", "v", nil);
 
 	// Release OpenGL context
-	MCGLContextDestroy(s_android_opengl_context);
+	OXTGLContextDestroy(s_android_opengl_context);
 	s_android_opengl_context = nil;
 
-	MCRedrawEnableScreenUpdates();
+	OXTRedrawEnableScreenUpdates();
 }
 
-MCGLContextRef MCPlatformGetOpenGLContext(void)
+OXTGLContextRef OXTPlatformGetOpenGLContext(void)
 {
 	return s_android_opengl_context;
 }
@@ -2965,33 +2965,33 @@ MCGLContextRef MCPlatformGetOpenGLContext(void)
 static bool s_in_permission_dialog = false;
 static bool s_permission_granted = false;
 
-MC_DLLEXPORT_DEF
-bool MCAndroidCheckRuntimePermission(MCStringRef p_permission)
+OXT_DLLEXPORT_DEF
+bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission)
 {
     bool t_result;
     s_in_permission_dialog = true;
-    MCAndroidEngineRemoteCall("askPermission", "bx", &t_result, p_permission);
+    OXTAndroidEngineRemoteCall("askPermission", "bx", &t_result, p_permission);
     
     while (s_in_permission_dialog)
-        MCscreen -> wait(60.0, False, True);
+        OXTscreen -> wait(60.0, False, True);
 
     return s_permission_granted;
 }
 
-MC_DLLEXPORT_DEF
-bool MCAndroidCheckPermissionExists(MCStringRef p_permission)
+OXT_DLLEXPORT_DEF
+bool OXTAndroidCheckPermissionExists(OXTStringRef p_permission)
 {
     bool t_result;
-    MCAndroidEngineRemoteCall("checkPermissionExists", "bx", &t_result, p_permission);
+    OXTAndroidEngineRemoteCall("checkPermissionExists", "bx", &t_result, p_permission);
     
     return t_result;
 }
 
-MC_DLLEXPORT_DEF
-bool MCAndroidHasPermission(MCStringRef p_permission)
+OXT_DLLEXPORT_DEF
+bool OXTAndroidHasPermission(OXTStringRef p_permission)
 {
     bool t_result;
-    MCAndroidEngineRemoteCall("checkHasPermissionGranted", "bx", &t_result, p_permission);
+    OXTAndroidEngineRemoteCall("checkHasPermissionGranted", "bx", &t_result, p_permission);
     
     return t_result;
 }
@@ -3001,43 +3001,43 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doAskPermissionDone(JNIEnv
 {
     s_in_permission_dialog = false;
     s_permission_granted = granted;
-    MCAndroidBreakWait();
+    OXTAndroidBreakWait();
 }
 
 /////////////////////////////////////////////////////////////////////////////////
 
 bool android_run_on_main_thread(void *p_callback, void *p_callback_state, int p_options);
 
-typedef void (*MCExternalThreadOptionalCallback)(void *state);
-typedef void (*MCExternalThreadRequiredCallback)(void *state, int flags);
+typedef void (*OXTExternalThreadOptionalCallback)(void *state);
+typedef void (*OXTExternalThreadRequiredCallback)(void *state, int flags);
 enum
 {
 	// Post the callback and wait until the callback is invoked
-	kMCExternalRunOnMainThreadSend = 0 << 0,
+	kOXTExternalRunOnMainThreadSend = 0 << 0,
 	// Post the callback and return immediately
-	kMCExternalRunOnMainThreadPost = 1 << 0,
+	kOXTExternalRunOnMainThreadPost = 1 << 0,
 	// The callback does not have to be executed
-	kMCExternalRunOnMainThreadOptional = 0 << 1,
+	kOXTExternalRunOnMainThreadOptional = 0 << 1,
 	// The callback has to be executed (changes signature)
-	kMCExternalRunOnMainThreadRequired = 1 << 1,
+	kOXTExternalRunOnMainThreadRequired = 1 << 1,
 	// The callback should be invoked in a script-safe environment
-	kMCExternalRunOnMainThreadSafe = 0 << 2,
+	kOXTExternalRunOnMainThreadSafe = 0 << 2,
 	// The callback should can be invoked in a non-script-safe environment
-	kMCExternalRunOnMainThreadUnsafe = 1 << 2,
+	kOXTExternalRunOnMainThreadUnsafe = 1 << 2,
 	// The callback should be invoked as soon as possible
-	kMCExternalRunOnMainThreadImmediate = 0 << 3,
+	kOXTExternalRunOnMainThreadImmediate = 0 << 3,
 	// The callback should be invoked synchronized to the event queue
-	kMCExternalRunOnMainThreadDeferred = 1 << 3,
+	kOXTExternalRunOnMainThreadDeferred = 1 << 3,
 	// Call the callback on the UI thread (Android only at the moment).
-	kMCExternalRunOnMainThreadJumpToUI = 1 << 4,
+	kOXTExternalRunOnMainThreadJumpToUI = 1 << 4,
 	// Call the callback on the Engine thread (Android only at the moment).
-	kMCExternalRunOnMainThreadJumpToEngine = 2 << 4,
+	kOXTExternalRunOnMainThreadJumpToEngine = 2 << 4,
 };
 
-class MCRunOnMainThreadEvent: public MCCustomEvent
+class OXTRunOnMainThreadEvent: public OXTCustomEvent
 {
 public:
-	MCRunOnMainThreadEvent(void *p_callback, void *p_callback_context, int p_options)
+	OXTRunOnMainThreadEvent(void *p_callback, void *p_callback_context, int p_options)
 	{
 		m_callback = p_callback;
 		m_callback_context = p_callback_context;
@@ -3047,8 +3047,8 @@ public:
 	
 	void Destroy(void)
 	{
-		if (!m_dispatched && (m_options & kMCExternalRunOnMainThreadRequired) != 0)
-			((MCExternalThreadRequiredCallback)m_callback)(m_callback_context, 1);
+		if (!m_dispatched && (m_options & kOXTExternalRunOnMainThreadRequired) != 0)
+			((OXTExternalThreadRequiredCallback)m_callback)(m_callback_context, 1);
 		delete this;
 	}
 	
@@ -3056,10 +3056,10 @@ public:
 	{
 		m_dispatched = true;
 		
-		if ((m_options & kMCExternalRunOnMainThreadRequired) != 0)
-			((MCExternalThreadRequiredCallback)m_callback)(m_callback_context, 0);
+		if ((m_options & kOXTExternalRunOnMainThreadRequired) != 0)
+			((OXTExternalThreadRequiredCallback)m_callback)(m_callback_context, 0);
 		else
-			((MCExternalThreadOptionalCallback)m_callback)(m_callback_context);
+			((OXTExternalThreadOptionalCallback)m_callback)(m_callback_context);
 	}
 	
 private:
@@ -3069,10 +3069,10 @@ private:
 	bool m_dispatched;
 };
 
-class MCRunOnMainThreadHelper
+class OXTRunOnMainThreadHelper
 {
 public:
-	MCRunOnMainThreadHelper(void *p_callback, void *p_callback_context, int p_options)
+	OXTRunOnMainThreadHelper(void *p_callback, void *p_callback_context, int p_options)
 	{
 		m_callback = p_callback;
 		m_callback_context = p_callback_context;
@@ -3086,8 +3086,8 @@ public:
 	
 	static void DispatchThunk(void *self)
 	{
-		((MCRunOnMainThreadHelper *)self) -> Dispatch();
-		delete ((MCRunOnMainThreadHelper *)self);
+		((OXTRunOnMainThreadHelper *)self) -> Dispatch();
+		delete ((OXTRunOnMainThreadHelper *)self);
 	}
 	
 private:
@@ -3105,12 +3105,12 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doNativeNotify(JNIEnv *env
 bool android_run_on_main_thread(void *p_callback, void *p_callback_state, int p_options)
 {
 	// If this is a jump, then handle things differently.
-	if ((p_options & (kMCExternalRunOnMainThreadJumpToUI | kMCExternalRunOnMainThreadJumpToEngine)) != 0)
+	if ((p_options & (kOXTExternalRunOnMainThreadJumpToUI | kOXTExternalRunOnMainThreadJumpToEngine)) != 0)
 	{
-		if ((p_options & ~(kMCExternalRunOnMainThreadJumpToUI | kMCExternalRunOnMainThreadJumpToEngine)) != 0)
+		if ((p_options & ~(kOXTExternalRunOnMainThreadJumpToUI | kOXTExternalRunOnMainThreadJumpToEngine)) != 0)
 			return false;
 		
-		if ((p_options & kMCExternalRunOnMainThreadJumpToUI) != 0)
+		if ((p_options & kOXTExternalRunOnMainThreadJumpToUI) != 0)
 		{
 			if (s_android_ui_thread.IsCurrent())
 				((co_yield_callback_t)p_callback)(p_callback_state);
@@ -3133,54 +3133,54 @@ bool android_run_on_main_thread(void *p_callback, void *p_callback_state, int p_
 	if (!s_android_engine_thread.IsCurrent() &&
 	    !s_android_ui_thread.IsCurrent())
 	{
-		if ((p_options & kMCExternalRunOnMainThreadPost) == 0)
+		if ((p_options & kOXTExternalRunOnMainThreadPost) == 0)
 		{
 			__android_log_print(ANDROID_LOG_INFO, "LiveCode", "RunOnMainThread send from non-main thread not implemented.");
 			abort();
 			return false;
 		}
 		
-		MCRunOnMainThreadHelper *t_helper;
-		t_helper = new (nothrow) MCRunOnMainThreadHelper(p_callback, p_callback_state, p_options);
-		MCAndroidEngineCall("nativeNotify", "vjj", nil, reinterpret_cast<jlong>(MCRunOnMainThreadHelper::DispatchThunk), reinterpret_cast<jlong>(t_helper));
+		OXTRunOnMainThreadHelper *t_helper;
+		t_helper = new (nothrow) OXTRunOnMainThreadHelper(p_callback, p_callback_state, p_options);
+		OXTAndroidEngineCall("nativeNotify", "vjj", nil, reinterpret_cast<jlong>(OXTRunOnMainThreadHelper::DispatchThunk), reinterpret_cast<jlong>(t_helper));
         return true;
 	}
 	
 	// Unsafe and immediate -> queue and perform
-	if ((p_options & (kMCExternalRunOnMainThreadDeferred | kMCExternalRunOnMainThreadUnsafe)) == (kMCExternalRunOnMainThreadUnsafe | kMCExternalRunOnMainThreadImmediate))
+	if ((p_options & (kOXTExternalRunOnMainThreadDeferred | kOXTExternalRunOnMainThreadUnsafe)) == (kOXTExternalRunOnMainThreadUnsafe | kOXTExternalRunOnMainThreadImmediate))
 	{
-		if ((p_options & kMCExternalRunOnMainThreadPost) == 0)
+		if ((p_options & kOXTExternalRunOnMainThreadPost) == 0)
 		{
-			if ((p_options & kMCExternalRunOnMainThreadRequired) != 0)
-				((MCExternalThreadRequiredCallback)p_callback)(p_callback_state, 0);
+			if ((p_options & kOXTExternalRunOnMainThreadRequired) != 0)
+				((OXTExternalThreadRequiredCallback)p_callback)(p_callback_state, 0);
 			else
-				((MCExternalThreadOptionalCallback)p_callback)(p_callback_state);
+				((OXTExternalThreadOptionalCallback)p_callback)(p_callback_state);
 			return true;
 		}
 		
-		MCRunOnMainThreadHelper *t_helper;
-		t_helper = new (nothrow) MCRunOnMainThreadHelper(p_callback, p_callback_state, p_options & ~kMCExternalRunOnMainThreadPost);
-		MCAndroidEngineCall("nativeNotify", "vjj", nil, reinterpret_cast<jlong>(MCRunOnMainThreadHelper::DispatchThunk), reinterpret_cast<jlong>(t_helper));
+		OXTRunOnMainThreadHelper *t_helper;
+		t_helper = new (nothrow) OXTRunOnMainThreadHelper(p_callback, p_callback_state, p_options & ~kOXTExternalRunOnMainThreadPost);
+		OXTAndroidEngineCall("nativeNotify", "vjj", nil, reinterpret_cast<jlong>(OXTRunOnMainThreadHelper::DispatchThunk), reinterpret_cast<jlong>(t_helper));
         return true;
 	}
 	
 	// Safe and immediate -> post to front of event queue
 	// Unsafe/Safe and deferred -> post to back of event queue
-	MCRunOnMainThreadEvent *t_event;
-	t_event = new (nothrow) MCRunOnMainThreadEvent(p_callback, p_callback_state, p_options);
-	if ((p_options & kMCExternalRunOnMainThreadDeferred) != 0)
-		MCEventQueuePostCustom(t_event);
+	OXTRunOnMainThreadEvent *t_event;
+	t_event = new (nothrow) OXTRunOnMainThreadEvent(p_callback, p_callback_state, p_options);
+	if ((p_options & kOXTExternalRunOnMainThreadDeferred) != 0)
+		OXTEventQueuePostCustom(t_event);
 	else
-		MCEventQueuePostCustomAtFront(t_event);
+		OXTEventQueuePostCustomAtFront(t_event);
 	
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCUIDC *MCCreateScreenDC(void)
+OXTUIDC *OXTCreateScreenDC(void)
 {
-	return new MCScreenDC;
+	return new OXTScreenDC;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3192,27 +3192,27 @@ JNIEXPORT jstring JNICALL Java_com_runrev_android_Engine_doGetCustomPropertyValu
 
     jstring t_js = nil;
 
-    MCAutoStringRef t_property, t_set;
+    OXTAutoStringRef t_property, t_set;
 
-    t_success = MCJavaStringToStringRef(env, set, &t_set) && MCJavaStringToStringRef(env, property, &t_property);
+    t_success = OXTJavaStringToStringRef(env, set, &t_set) && OXTJavaStringToStringRef(env, property, &t_property);
 
-    MCNewAutoNameRef t_set_name, t_prop_name;
+    OXTNewAutoNameRef t_set_name, t_prop_name;
     if (t_success)
     {
-        MCNameCreate(*t_set, &t_set_name);
-        MCNameCreate(*t_property, &t_prop_name);
+        OXTNameCreate(*t_set, &t_set_name);
+        OXTNameCreate(*t_property, &t_prop_name);
     }
 
-    MCExecValue t_value;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecValue t_value;
+    OXTExecContext ctxt(nil, nil, nil);
     
-    if (MCDefaultStackGet() -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
+    if (OXTDefaultStackGet() -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
     {
-        MCAutoStringRef t_string_value;
-        MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeStringRef, &(&t_string_value));
+        OXTAutoStringRef t_string_value;
+        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeStringRef, &(&t_string_value));
 
         if (!ctxt . HasError())
-            t_success = MCJavaStringFromStringRef(env, *t_string_value, t_js);
+            t_success = OXTJavaStringFromStringRef(env, *t_string_value, t_js);
     }
 
     return t_js;
@@ -3222,15 +3222,15 @@ JNIEXPORT jstring JNICALL Java_com_runrev_android_Engine_doGetCustomPropertyValu
 
 JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv *env, jobject object)
 {
-    MCObject *t_object = MCField::getactive();
+    OXTObject *t_object = OXTField::getactive();
     if (t_object == nullptr)
     {
-        t_object = MCDefaultStackGet()->getcard()->getkfocused();
+        t_object = OXTDefaultStackGet()->getcard()->getkfocused();
     }
     
     if (t_object == nullptr)
     {
-        t_object = MCDefaultStackGet()->getcard();
+        t_object = OXTDefaultStackGet()->getcard();
     }
     
     if (t_object == nullptr)
@@ -3238,11 +3238,11 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
         return nullptr;
     }
     
-    MCRectangle t_object_rect = t_object -> getrect();
-    MCGAffineTransform t_transform = MCDefaultStackGet()->getdevicetransform();
+    OXTRectangle t_object_rect = t_object -> getrect();
+    OXTGAffineTransform t_transform = OXTDefaultStackGet()->getdevicetransform();
     
-    MCRectangle t_transformed_object_rect =
-            MCRectangleGetTransformedBounds(t_object_rect, t_transform);
+    OXTRectangle t_transformed_object_rect =
+            OXTRectangleGetTransformedBounds(t_object_rect, t_transform);
     
     jclass t_class = env->FindClass("android/graphics/Rect");
     if (t_class == nullptr)
@@ -3267,9 +3267,9 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidInitEngine()
+void OXTAndroidInitEngine()
 {
-    MCAndroidEngineCall("onAppLaunched", "v", nil);
+    OXTAndroidEngineCall("onAppLaunched", "v", nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3286,14 +3286,14 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
 	return JNI_VERSION_1_2;
 }
 
-JNIEnv *MCJavaGetThreadEnv()
+JNIEnv *OXTJavaGetThreadEnv()
 {
     JNIEnv *t_env = nil;
     s_java_vm->GetEnv((void**)&t_env, JNI_VERSION_1_2);
     return t_env;
 }
 
-JNIEnv *MCJavaAttachCurrentThread()
+JNIEnv *OXTJavaAttachCurrentThread()
 {
     JNIEnv *t_env;
     t_env = nil;
@@ -3302,7 +3302,7 @@ JNIEnv *MCJavaAttachCurrentThread()
     return t_env;
 }
 
-void MCJavaDetachCurrentThread()
+void OXTJavaDetachCurrentThread()
 {
     s_java_vm -> DetachCurrentThread();
 }

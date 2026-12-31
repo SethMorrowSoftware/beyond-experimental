@@ -29,7 +29,7 @@ without the backdrop.
 
 Up to 0.2.10 the one that had the keyboard was behind the backdrop, and came
 to the front when something was clicked: the IDE's Dictionary was not seen
-when it was opened (MCScreenDC::restackwindows).
+when it was opened (OXTScreenDC::restackwindows).
 
 Needs a desktop. Exit status 0 when every check passed, 1 otherwise. Only the
 Python 3 standard library is used.

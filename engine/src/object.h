@@ -50,140 +50,140 @@ enum {
     MAC_NCOLORS
 };
 
-typedef bool (*MCObjectListFontsCallback)(void *p_context, unsigned int p_index);
-typedef bool (*MCObjectResetFontsCallback)(void *p_context, unsigned int p_index, unsigned int p_new_index);
+typedef bool (*OXTObjectListFontsCallback)(void *p_context, unsigned int p_index);
+typedef bool (*OXTObjectResetFontsCallback)(void *p_context, unsigned int p_index, unsigned int p_new_index);
 
 // IM-2015-02-12: [[ ScriptObjectProps ]] Add object visitor flags
 // Descend recursively to the children of an object
-#define kMCObjectVisitorRecursive (1 << 0)
+#define kOXTObjectVisitorRecursive (1 << 0)
 
 // Visit the children of an object before itself
-#define kMCObjectVisitorDepthFirst (1 << 1)
+#define kOXTObjectVisitorDepthFirst (1 << 1)
 
 // Only visit children who are direct descendants of an object.
-#define kMCObjectVisitorHeirarchical (1 << 2)
+#define kOXTObjectVisitorHeirarchical (1 << 2)
 
-typedef uint32_t MCObjectVisitorOptions;
+typedef uint32_t OXTObjectVisitorOptions;
 
-inline bool MCObjectVisitorIsDepthFirst(MCObjectVisitorOptions p_options)
+inline bool OXTObjectVisitorIsDepthFirst(OXTObjectVisitorOptions p_options)
 {
-	return (p_options & kMCObjectVisitorDepthFirst) != 0;
+	return (p_options & kOXTObjectVisitorDepthFirst) != 0;
 }
 
-inline bool MCObjectVisitorIsDepthLast(MCObjectVisitorOptions p_options)
+inline bool OXTObjectVisitorIsDepthLast(OXTObjectVisitorOptions p_options)
 {
-	return !MCObjectVisitorIsDepthFirst(p_options);
+	return !OXTObjectVisitorIsDepthFirst(p_options);
 }
 
-inline bool MCObjectVisitorIsRecursive(MCObjectVisitorOptions p_options)
+inline bool OXTObjectVisitorIsRecursive(OXTObjectVisitorOptions p_options)
 {
-	return (p_options & kMCObjectVisitorRecursive) != 0;
+	return (p_options & kOXTObjectVisitorRecursive) != 0;
 }
 
-inline bool MCObjectVisitorIsHeirarchical(MCObjectVisitorOptions p_options)
+inline bool OXTObjectVisitorIsHeirarchical(OXTObjectVisitorOptions p_options)
 {
-	return (p_options & kMCObjectVisitorHeirarchical) != 0;
+	return (p_options & kOXTObjectVisitorHeirarchical) != 0;
 }
 
 /* LEGACY - Set flags for visit styles to perform previously defined behaviour */
-enum MCVisitStyle
+enum OXTVisitStyle
 {
-	VISIT_STYLE_DEPTH_FIRST = (kMCObjectVisitorRecursive | kMCObjectVisitorDepthFirst),
-	VISIT_STYLE_DEPTH_LAST = (kMCObjectVisitorRecursive)
+	VISIT_STYLE_DEPTH_FIRST = (kOXTObjectVisitorRecursive | kOXTObjectVisitorDepthFirst),
+	VISIT_STYLE_DEPTH_LAST = (kOXTObjectVisitorRecursive)
 };
 
-enum MCObjectIntersectType
+enum OXTObjectIntersectType
 {
-	kMCObjectIntersectBounds,
-	kMCObjectIntersectPixels,
-	kMCObjectIntersectPixelsWithEffects,
+	kOXTObjectIntersectBounds,
+	kOXTObjectIntersectPixels,
+	kOXTObjectIntersectPixelsWithEffects,
 };
 
-enum MCObjectShapeType
+enum OXTObjectShapeType
 {
-	kMCObjectShapeEmpty,
-	kMCObjectShapeRectangle,
-	kMCObjectShapeMask,
-	kMCObjectShapeComplex
+	kOXTObjectShapeEmpty,
+	kOXTObjectShapeRectangle,
+	kOXTObjectShapeMask,
+	kOXTObjectShapeComplex
 };
 
-enum MCPropertyChangedMessageType 
+enum OXTPropertyChangedMessageType 
 {
-	kMCPropertyChangedMessageTypeNone = 0,
-	kMCPropertyChangedMessageTypePropertyChanged = 1 << 0,
-	kMCPropertyChangedMessageTypeResizeControlStarted = 1 << 1,
-	kMCPropertyChangedMessageTypeResizeControlEnded = 1 << 2,
-	kMCPropertyChangedMessageTypeGradientEditStarted = 1 << 3,
-	kMCPropertyChangedMessageTypeGradientEditEnded = 1 << 4
+	kOXTPropertyChangedMessageTypeNone = 0,
+	kOXTPropertyChangedMessageTypePropertyChanged = 1 << 0,
+	kOXTPropertyChangedMessageTypeResizeControlStarted = 1 << 1,
+	kOXTPropertyChangedMessageTypeResizeControlEnded = 1 << 2,
+	kOXTPropertyChangedMessageTypeGradientEditStarted = 1 << 3,
+	kOXTPropertyChangedMessageTypeGradientEditEnded = 1 << 4
 };
 
-enum MCInterfaceTheme
+enum OXTInterfaceTheme
 {
-    kMCInterfaceThemeEmpty = 0,         // Inherit the theme
-    kMCInterfaceThemeNative = 1,        // Native appearance
-    kMCInterfaceThemeLegacy = 2         // Backwards-compatibility theming
+    kOXTInterfaceThemeEmpty = 0,         // Inherit the theme
+    kOXTInterfaceThemeNative = 1,        // Native appearance
+    kOXTInterfaceThemeLegacy = 2         // Backwards-compatibility theming
 };
 
-enum MCInterfaceScriptStatus
+enum OXTInterfaceScriptStatus
 {
-    kMCInterfaceScriptStatusCompiled,
-    kMCInterfaceScriptStatusUncompiled,
-    kMCInterfaceScriptStatusWarning,
-    kMCInterfaceScriptStatusError,
+    kOXTInterfaceScriptStatusCompiled,
+    kOXTInterfaceScriptStatusUncompiled,
+    kOXTInterfaceScriptStatusWarning,
+    kOXTInterfaceScriptStatusError,
 };
 
 
-struct MCObjectShape
+struct OXTObjectShape
 {
 	// The type of shape.
-	MCObjectShapeType type;
+	OXTObjectShapeType type;
 	// The bounds of the shape - this clips the content.
-	MCRectangle bounds;
+	OXTRectangle bounds;
 	struct
 	{
 		// The rectangle of the shape's content (clipped to bounds).
-		MCRectangle rectangle;
+		OXTRectangle rectangle;
 		
 		// The mask of the shape's content (clipped to bounds).
 		struct
 		{
-			MCPoint origin;
-			MCImageBitmap *bits;			
+			OXTPoint origin;
+			OXTImageBitmap *bits;			
 			// MM-2012-10-03: [[ ResIndependence ]] The scale of the mask. Used when computing intersect of images with a scale factor.
-			MCGFloat scale;
+			OXTGFloat scale;
 		} mask;
 	};
 };
 
-struct MCObjectRef
+struct OXTObjectRef
 {
-	MCObject *object;
+	OXTObject *object;
 	uint4 part;
 };
 
-struct MCObjectVisitor
+struct OXTObjectVisitor
 {
-	virtual ~MCObjectVisitor(void);
+	virtual ~OXTObjectVisitor(void);
 	
-	virtual bool OnObject(MCObject *p_object);
-	virtual bool OnControl(MCControl *p_control);
+	virtual bool OnObject(OXTObject *p_object);
+	virtual bool OnControl(OXTControl *p_control);
 
-	virtual bool OnStack(MCStack *p_stack);
-	virtual bool OnAudioClip(MCAudioClip *p_audio_clip);
-	virtual bool OnVideoClip(MCVideoClip *p_video_clip);
-	virtual bool OnCard(MCCard *p_card);
-	virtual bool OnGroup(MCGroup *p_group);
-	virtual bool OnField(MCField *p_field);
-	virtual bool OnButton(MCButton *p_button);
-	virtual bool OnImage(MCImage *p_image);
-	virtual bool OnScrollbar(MCScrollbar *p_scrollbar);
-	virtual bool OnPlayer(MCPlayer *p_player);
-    virtual bool OnGraphic(MCGraphic *p_graphic);
-    virtual bool OnEps(MCEPS *p_eps);
-	virtual bool OnParagraph(MCParagraph *p_paragraph);
-	virtual bool OnBlock(MCBlock *p_block);
-	virtual bool OnStyledText(MCStyledText *p_styled_text);
-    virtual bool OnWidget(MCWidget *p_widget);
+	virtual bool OnStack(OXTStack *p_stack);
+	virtual bool OnAudioClip(OXTAudioClip *p_audio_clip);
+	virtual bool OnVideoClip(OXTVideoClip *p_video_clip);
+	virtual bool OnCard(OXTCard *p_card);
+	virtual bool OnGroup(OXTGroup *p_group);
+	virtual bool OnField(OXTField *p_field);
+	virtual bool OnButton(OXTButton *p_button);
+	virtual bool OnImage(OXTImage *p_image);
+	virtual bool OnScrollbar(OXTScrollbar *p_scrollbar);
+	virtual bool OnPlayer(OXTPlayer *p_player);
+    virtual bool OnGraphic(OXTGraphic *p_graphic);
+    virtual bool OnEps(OXTEPS *p_eps);
+	virtual bool OnParagraph(OXTParagraph *p_paragraph);
+	virtual bool OnBlock(OXTBlock *p_block);
+	virtual bool OnStyledText(OXTStyledText *p_styled_text);
+    virtual bool OnWidget(OXTWidget *p_widget);
 };
 
 #define OBJECT_EXTRA_ARRAYPROPS		(1U << 0)
@@ -198,103 +198,103 @@ struct MCObjectVisitor
 
 // Mixin class for adding MC<...>Handle support to classes
 template <class T>
-class MCMixinObjectHandle
+class OXTMixinObjectHandle
 {
 public:
 
     // Returns a handle of the appropriate type
-    typename MCObjectProxy<T>::Handle GetHandle() const
+    typename OXTObjectProxy<T>::Handle GetHandle() const
     {
-        return typename MCObjectProxy<T>::Handle(GetProxy());
+        return typename OXTObjectProxy<T>::Handle(GetProxy());
     }
 
     // Returns what the handles to the object share, for a handle to take
-    MCObjectProxy<T>* GetProxy() const
+    OXTObjectProxy<T>* GetProxy() const
     {
-        // Note: m_weak_proxy is in MCObject therefore always refers to MCObject
+        // Note: m_weak_proxy is in OXTObject therefore always refers to OXTObject
         // and casting is required when returning a non-nil handle.
         //
         // The casting here looks evil but is actually well-defined and safe.
-        MCObjectProxyBase* t_weak_proxy = static_cast<const T*>(this)->MCObject::m_weak_proxy;
-        MCAssert(t_weak_proxy != nil);
-        return static_cast<MCObjectProxy<T>*>(t_weak_proxy);
+        OXTObjectProxyBase* t_weak_proxy = static_cast<const T*>(this)->OXTObject::m_weak_proxy;
+        OXTAssert(t_weak_proxy != nil);
+        return static_cast<OXTObjectProxy<T>*>(t_weak_proxy);
     }
 };
 
 // MW-2012-02-17: [[ LogFonts ]] The font attrs struct for the object.
-struct MCObjectFontAttrs
+struct OXTObjectFontAttrs
 {
-	MCNameRef name;
+	OXTNameRef name;
 	uint2 style;
 	uint2 size;
 };
 
-struct MCPropertyInfo;
-struct MCObjectPropertyIndex;
-struct MCObjectPropertyTable
+struct OXTPropertyInfo;
+struct OXTObjectPropertyIndex;
+struct OXTObjectPropertyTable
 {
-	MCObjectPropertyTable *parent;
+	OXTObjectPropertyTable *parent;
 	uindex_t size;
-	MCPropertyInfo *table;
+	OXTPropertyInfo *table;
 	// OXT-Beyond: where each property's entries are in the table, made by
-	// MCObjectLookupProperty the first time it is asked of the table. Every
+	// OXTObjectLookupProperty the first time it is asked of the table. Every
 	// table gives nil here: macOS builds refuse a table that leaves it out
 	// (-Werror=missing-field-initializers).
-	MCObjectPropertyIndex *index;
+	OXTObjectPropertyIndex *index;
 };
 
-struct MCInterfaceNamedColor;
-struct MCInterfaceLayer;
-struct MCInterfaceShadow;
-struct MCInterfaceTextStyle;
-struct MCInterfaceTriState;
-struct MCExecValue;
+struct OXTInterfaceNamedColor;
+struct OXTInterfaceLayer;
+struct OXTInterfaceShadow;
+struct OXTInterfaceTextStyle;
+struct OXTInterfaceTriState;
+struct OXTExecValue;
 
-struct MCDeletedObjectPool;
-class MCAttachedMenu;
-void MCDeletedObjectsSetup(void);
-void MCDeletedObjectsDrainAll(void);
-void MCDeletedObjectsTeardown(void);
-void MCDeletedObjectsFreezePool(void);
-void MCDeletedObjectsThawPool(void);
-void MCDeletedObjectsEnterWait(bool p_dispatching);
-void MCDeletedObjectsLeaveWait(bool p_dispatching);
-void MCDeletedObjectsOnObjectCreated(MCObject *object);
-void MCDeletedObjectsOnObjectDeleted(MCObject *object);
-void MCDeletedObjectsOnObjectDestroyed(MCObject *object);
-void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *object, void*& r_cookie);
+struct OXTDeletedObjectPool;
+class OXTAttachedMenu;
+void OXTDeletedObjectsSetup(void);
+void OXTDeletedObjectsDrainAll(void);
+void OXTDeletedObjectsTeardown(void);
+void OXTDeletedObjectsFreezePool(void);
+void OXTDeletedObjectsThawPool(void);
+void OXTDeletedObjectsEnterWait(bool p_dispatching);
+void OXTDeletedObjectsLeaveWait(bool p_dispatching);
+void OXTDeletedObjectsOnObjectCreated(OXTObject *object);
+void OXTDeletedObjectsOnObjectDeleted(OXTObject *object);
+void OXTDeletedObjectsOnObjectDestroyed(OXTObject *object);
+void OXTDeletedObjectsOnObjectSuspendDeletion(OXTObject *object, void*& r_cookie);
 // (With free_now, an object that was deleted meanwhile is freed after the statement
 // that runs now, as it would be if its deletion had not been suspended. It stays in memory
 // until the wait that all this is in ends, else: what has called goes on with it, often.
 // In a handler that runs for long that can be never)
-void MCDeletedObjectsOnObjectResumeDeletion(MCObject *object, void *cookie, bool free_now = false);
-void MCDeletedObjectsOnObjectNoLongerInUse(void);
+void OXTDeletedObjectsOnObjectResumeDeletion(OXTObject *object, void *cookie, bool free_now = false);
+void OXTDeletedObjectsOnObjectNoLongerInUse(void);
 
-void MCDeletedObjectsDoDrain(void);
+void OXTDeletedObjectsDoDrain(void);
 
 // OXT-Beyond: the WCAG's contrast of two colours, 1 to 21 (object.cpp)
-double MCObjectColorContrast(const MCColor &p_a, const MCColor &p_b);
+double OXTObjectColorContrast(const OXTColor &p_a, const OXTColor &p_b);
 
-struct MCPatternInfo
+struct OXTPatternInfo
 {
 	uint32_t id;
-	MCPatternRef pattern;
+	OXTPatternRef pattern;
 };
 
-class MCObject : 
-  public MCDLlist, 
-  public MCMixinObjectHandle<MCObject>
+class OXTObject : 
+  public OXTDLlist, 
+  public OXTMixinObjectHandle<OXTObject>
 {
 protected:
 	uint4 obj_id;
-	MCObjectHandle parent;
-	MCNewAutoNameRef _name;
+	OXTObjectHandle parent;
+	OXTNewAutoNameRef _name;
 	uint4 flags;
-	MCRectangle rect;
-	MCColor *colors;
-	MCStringRef *colornames;
-	MCPatternInfo *patterns;
-	MCObjectPropertySet *props;
+	OXTRectangle rect;
+	OXTColor *colors;
+	OXTStringRef *colornames;
+	OXTPatternInfo *patterns;
+	OXTObjectPropertySet *props;
 	uint4 state;
 	uint2 fontheight;
 	uint2 dflags;
@@ -325,49 +325,49 @@ protected:
 	bool m_deletion_is_suspended : 1;
 	
     // Whether to use legacy theming (or native-like theming)
-    MCInterfaceTheme m_theme;
+    OXTInterfaceTheme m_theme;
     
     // Override the type of the control for theming purposes
-    MCPlatformControlType m_theme_type;
+    OXTPlatformControlType m_theme_type;
 	
-	MCStringRef tooltip;
+	OXTStringRef tooltip;
 	
-	MCObjectScript m_script;
+	OXTObjectScript m_script;
 
 	// Pointer to the object's weak reference (if any).
 	// [[ C++11 ]] The various compilers we support disagree about what this friend declaration should look like
 #if defined(__clang__) || defined(_MSC_VER)
-	template <class T> friend class MCMixinObjectHandle;
+	template <class T> friend class OXTMixinObjectHandle;
 #else
-	template <class T> friend MCObjectProxy<T>* MCMixinObjectHandle<T>::GetProxy() const;
+	template <class T> friend OXTObjectProxy<T>* OXTMixinObjectHandle<T>::GetProxy() const;
 #endif
-	mutable MCObjectProxyBase* m_weak_proxy;
+	mutable OXTObjectProxyBase* m_weak_proxy;
 
 	// MW-2011-07-21: For now, make this a uint4 as imageSrc references can make
 	//   it exceed 255 and wrap causing much much badness for the likes of rTree.
 	uint32_t opened;
 
 	// MW-2012-02-14: [[ FontRefs ]] The object's concrete font.
-	MCFontRef m_font;
+	OXTFontRef m_font;
 
 	// MW-2012-02-16: [[ LogFonts ]] The object's logical font attrs.
-	MCObjectFontAttrs *m_font_attrs;
+	OXTObjectFontAttrs *m_font_attrs;
     
-    MCDeletedObjectPool *m_pool;
+    OXTDeletedObjectPool *m_pool;
 
 	static uint1 dashlist[2];
 	static uint1 dotlist[2];
 	static int1 dashoffset;
-	static MCRectangle selrect;
+	static OXTRectangle selrect;
 	static int2 startx;
 	static int2 starty;
 	static uint1 menudepth;
 
 	// The menu that an object has while CS_MENU_ATTACHED is set in its state (attachedmenu.h)
-	static MCAttachedMenu *s_attached_menu;
-	friend class MCAttachedMenuStack;
+	static OXTAttachedMenu *s_attached_menu;
+	friend class OXTAttachedMenuStack;
 
-	static MCColor maccolors[MAC_NCOLORS];
+	static OXTColor maccolors[MAC_NCOLORS];
 
 	// MW-2012-02-17: [[ LogFonts ]] We store the last loaded font index for
 	//   the object being serialized. This is because the fonttable comes
@@ -379,34 +379,34 @@ protected:
 	//   requires parentScript resolution.
 	static bool s_loaded_parent_script_reference;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
-	static MCObjectPropertyTable kModePropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
+	static OXTObjectPropertyTable kModePropertyTable;
 
 	// The native layer associated with this object
-	MCNativeLayer* m_native_layer;
+	OXTNativeLayer* m_native_layer;
 	
 public:
     
-	MCObject();
-	MCObject(const MCObject &oref);
-	virtual ~MCObject();
+	OXTObject();
+	OXTObject(const OXTObject &oref);
+	virtual ~OXTObject();
     
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
-    virtual const MCObjectPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTObjectPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
 	
-	virtual bool visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor);
-    virtual bool visit_self(MCObjectVisitor *p_visitor) = 0;
-	virtual bool visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor);
+	virtual bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor) = 0;
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor);
 
 	virtual IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	virtual IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	virtual IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
 	virtual IO_stat load(IO_handle stream, uint32_t version);
-	virtual IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	virtual IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 
 	// What an object brings along of others when it is written on its own (pickle): a card
 	// has the groups and controls that are on it
@@ -422,10 +422,10 @@ public:
 	virtual Boolean kfocusnext(Boolean top);
 	virtual Boolean kfocusprev(Boolean bottom);
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
-	virtual void mfocustake(MCControl *target);
+	virtual void mfocustake(OXTControl *target);
 	virtual void munfocus();
 	virtual void mdrag(void);
 	virtual Boolean mdown(uint2 which);
@@ -433,10 +433,10 @@ public:
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
 	
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 	virtual uint2 gettransient() const;
-	virtual void applyrect(const MCRectangle &nrect);
-	void setrect(const MCRectangle &p_rect);
+	virtual void applyrect(const OXTRectangle &nrect);
+	void setrect(const OXTRectangle &p_rect);
 
 	// MW-2011-11-23: [[ Array Chunk Props ]] Add 'effective' param to arrayprop access.
 	virtual void select();
@@ -454,15 +454,15 @@ public:
     
 	// [[ C++11 ]] MSVC doesn't support typename here while other compilers require it
 #ifdef _MSC_VER
-	virtual MCObjectProxy<MCStack>::Handle getstack();
+	virtual OXTObjectProxy<OXTStack>::Handle getstack();
 #else
-	virtual typename MCObjectProxy<MCStack>::Handle getstack();
+	virtual typename OXTObjectProxy<OXTStack>::Handle getstack();
 #endif
 
 	// MW-2011-02-27: [[ Bug 9412 ]] If pass_from is non-nil it means the message is passing from that
     //   object and should continue to be passed if not handled. If it is nil, then the message should
     //   not be passed on.
-	virtual Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *pass_from);
+	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from);
 	virtual void closemenu(Boolean kfocus, Boolean disarm);
 	virtual void recompute();
 	
@@ -476,10 +476,10 @@ public:
     virtual void visibilitychanged(bool p_visible);
 	
 	// IM-2015-12-11: [[ Native Widgets ]] Informs the object that its rect has changed
-	virtual void geometrychanged(const MCRectangle &p_rect);
+	virtual void geometrychanged(const OXTRectangle &p_rect);
 
 	// IM-2016-01-19: [[ NativeWidgets ]] Informs the object that its visible area has changed.
-	virtual void viewportgeometrychanged(const MCRectangle &p_rect);
+	virtual void viewportgeometrychanged(const OXTRectangle &p_rect);
 	
 	// IM-2016-09-20: [[ Bug 16965 ]] Inform the object that the stack view transform has changed.
 	virtual void OnViewTransformChanged();
@@ -496,25 +496,25 @@ public:
 	virtual void OnDetach();
     
 	// MW-2011-09-20: [[ Collision ]] Compute the shape of the object's mask.
-	virtual bool lockshape(MCObjectShape& r_shape);
-	virtual void unlockshape(MCObjectShape& shape);
+	virtual bool lockshape(OXTObjectShape& r_shape);
+	virtual void unlockshape(OXTObjectShape& shape);
 
 	// MW-2012-02-14: [[ FontRefs ]] Remap any fonts this object uses as font related property has changed.
     // Set force to true to recompute even if it looks like nothing needs updated
-	virtual bool recomputefonts(MCFontRef parent_font, bool force = false);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force = false);
 
 	// MW-2012-02-14: [[ FontRefs ]] Returns the current concrete fontref of the object.
-	MCFontRef getfontref(void) const { return m_font; }
+	OXTFontRef getfontref(void) const { return m_font; }
 
     
     // (ES_NOT_FOUND: a handler deleted the object and passed the message)
-    Exec_stat sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRef p_prop_name, MCValueRef& r_value);
-    Exec_stat sendsetprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCValueRef p_value);
+    Exec_stat sendgetprop(OXTExecContext& ctxt, OXTNameRef p_set_name, OXTNameRef p_prop_name, OXTValueRef& r_value);
+    Exec_stat sendsetprop(OXTExecContext& ctxt, OXTNameRef set_name, OXTNameRef prop_name, OXTValueRef p_value);
     
-    virtual bool getprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue& r_value);
-	virtual bool setprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue p_value);
-	virtual bool getcustomprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCProperListRef p_path, MCExecValue& r_value);
-	virtual bool setcustomprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCProperListRef p_path, MCExecValue p_value);
+    virtual bool getprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue& r_value);
+	virtual bool setprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue p_value);
+	virtual bool getcustomprop(OXTExecContext& ctxt, OXTNameRef set_name, OXTNameRef prop_name, OXTProperListRef p_path, OXTExecValue& r_value);
+	virtual bool setcustomprop(OXTExecContext& ctxt, OXTNameRef set_name, OXTNameRef prop_name, OXTProperListRef p_path, OXTExecValue p_value);
     
 	// MW-2012-05-28: [[ Value Prop Accessors ]] These methods allow access to object props
 	//   via direct types. Appropriate type coercion will be performed, with errors thrown as
@@ -522,60 +522,60 @@ public:
 	//   The methods return no value since they will 'Throw()' if an error occurs - check
 	//   ctxt.HasError() on return to ensure things are okay.
 	//   Note that these functions will clobber the ctxt's EP.
-	void getboolprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool& r_value);
-	void getintprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t& r_value);
-	void getuintprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t& r_value);
-	void getdoubleprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double& r_value);
-	void getnumberprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCNumberRef& r_value);
-	void getstringprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCStringRef& r_value);
-	void getarrayprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCArrayRef& r_value);
-	void getvariantprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCValueRef& r_value);
-    void getdataprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCDataRef& r_value);
-    void getpointprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCPoint& r_point);
+	void getboolprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool& r_value);
+	void getintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t& r_value);
+	void getuintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t& r_value);
+	void getdoubleprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double& r_value);
+	void getnumberprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTNumberRef& r_value);
+	void getstringprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTStringRef& r_value);
+	void getarrayprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTArrayRef& r_value);
+	void getvariantprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTValueRef& r_value);
+    void getdataprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTDataRef& r_value);
+    void getpointprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTPoint& r_point);
 	//
-	void setboolprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool r_value);
-	void setintprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t r_value);
-	void setuintprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t r_value);
-	void setdoubleprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double r_value);
-	void setnumberprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCNumberRef r_value);
-	void setstringprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCStringRef r_value);
-	void setarrayprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCArrayRef r_value);
-    void setvariantprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCValueRef r_value);
-    void setdataprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, MCDataRef r_value);
-    void setpointprop(MCExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, const MCPoint& p_point);
+	void setboolprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool r_value);
+	void setintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t r_value);
+	void setuintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t r_value);
+	void setdoubleprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double r_value);
+	void setnumberprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTNumberRef r_value);
+	void setstringprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTStringRef r_value);
+	void setarrayprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTArrayRef r_value);
+    void setvariantprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTValueRef r_value);
+    void setdataprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTDataRef r_value);
+    void setpointprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, const OXTPoint& p_point);
 
-	const MCRectangle &getrect() const;
-    virtual MCRectangle getrectangle(bool p_effective) const;
+	const OXTRectangle &getrect() const;
+    virtual OXTRectangle getrectangle(bool p_effective) const;
 
 	// MW-2012-06-08: [[ Relayer ]] Move a control within this container (if card or group) so that
 	//   'source' is before 'target'.
-	virtual void relayercontrol(MCControl *source, MCControl *target);
-	virtual void relayercontrol_remove(MCControl *control);
-	virtual void relayercontrol_insert(MCControl *control, MCControl *target);
+	virtual void relayercontrol(OXTControl *source, OXTControl *target);
+	virtual void relayercontrol_remove(OXTControl *control);
+	virtual void relayercontrol_insert(OXTControl *control, OXTControl *target);
 
 	// Put the object at another place among the controls of the card (the layer). False if it can't
 	// go there, as nothing but a control can.
-	virtual bool setlayer(MCCard *p_card, uint2 p_layer);
+	virtual bool setlayer(OXTCard *p_card, uint2 p_layer);
 
-	// What the parent of a control does when the control comes to it (MCControl::attach) and when
-	// it is deleted (MCControl::del): a card, a group, or a stack, which has what is on no card.
+	// What the parent of a control does when the control comes to it (OXTControl::attach) and when
+	// it is deleted (OXTControl::del): a card, a group, or a stack, which has what is on no card.
 	// dropcontrol is false if a handler of what this sends has deleted the control already
-	virtual void takecontrol(MCControl *p_control);
-	virtual bool dropcontrol(MCControl *p_control);
+	virtual void takecontrol(OXTControl *p_control);
+	virtual bool dropcontrol(OXTControl *p_control);
 
 	// Draw a card or a control into a picture of its own (snapshot()).
-	virtual void drawsnapshot(MCDC *dc, const MCRectangle& p_rect);
+	virtual void drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect);
 
 	bool GetNativeView(void *&r_view);
 	bool SetNativeView(void *p_view);
 	
 	// Gets the current native layer (if any) associated with this object
-	MCNativeLayer* getNativeLayer() const;
+	OXTNativeLayer* getNativeLayer() const;
 	
 	// IM-2016-04-26: [[ WindowsPlayer ]] Retrieve the rect of the native view attached to the object.
-	virtual MCRectangle GetNativeViewRect(const MCRectangle &p_object_rect);
+	virtual OXTRectangle GetNativeViewRect(const OXTRectangle &p_object_rect);
 	
-	MCNameRef getdefaultpropsetname(void);
+	OXTNameRef getdefaultpropsetname(void);
 
     
 	uint4 getid() const
@@ -594,21 +594,21 @@ public:
 	// Returns true if the object has not been named.
 	bool isunnamed(void) const
 	{
-		return MCNameIsEmpty(getname());
+		return OXTNameIsEmpty(getname());
 	}
 
 	// Returns the name of the object.
-	MCNameRef getname(void) const
+	OXTNameRef getname(void) const
 	{
 		return *_name;
 	}
 
 	// Tests to see if the object has the given name, interpreting unnamed as
 	// the empty string.
-	bool hasname(MCNameRef p_other_name);
+	bool hasname(OXTNameRef p_other_name);
 
 	// Set the object's name, interpreting the empty string as unnamed.
-	void setname(MCNameRef new_name);
+	void setname(OXTNameRef new_name);
 	void setname_cstring(const char *p_new_name);
 
 	uint32_t getopened() const
@@ -627,11 +627,11 @@ public:
 	{
 		return flags;
 	}
-	MCStringRef _getscript(void)
+	OXTStringRef _getscript(void)
 	{
 		return m_script . GetText();
 	}
-	MCHandlerlist *gethandlers(void)
+	OXTHandlerlist *gethandlers(void)
 	{
 		return m_script . GetHandlers();
 	}
@@ -657,7 +657,7 @@ public:
 		return (flags & F_DISABLED) != 0;
 	}
 
-	Exec_stat setsprop(Properties which, MCStringRef p_string);
+	Exec_stat setsprop(Properties which, OXTStringRef p_string);
 
 	void help();
 
@@ -669,7 +669,7 @@ public:
 	bool isselectable(bool p_only_object = false) const;
 	uint1 getborderwidth(void) {return borderwidth;}
 
-	MCObject *getparent() const
+	OXTObject *getparent() const
 	{
         if (parent)
             return parent;
@@ -693,14 +693,14 @@ public:
 		
 		// (A clip that has deleted the stack that it is in)
 		if (isdeleted() && getscriptdepth() == 0)
-			MCDeletedObjectsOnObjectNoLongerInUse();
+			OXTDeletedObjectsOnObjectNoLongerInUse();
 	}
 	
-	void setparent(MCObject *newparent)
+	void setparent(OXTObject *newparent)
 	{
 		parent = newparent;
 	}
-	MCCard *getcard(uint4 cid = 0);
+	OXTCard *getcard(uint4 cid = 0);
 	Window getw();
 
 	// IMAGE OVERHAUL
@@ -712,13 +712,13 @@ public:
 	}
 	// MW-2009-01-29: [[ Inherited parentScripts ]]
 	// Returns the current parentScript attached to this stack. If there
-	// is no parentScript, it returns NULL - note that this is an MCParentScript,
-	// not an MCParentScriptUse.
-	MCParentScript *getparentscript(void) const;
+	// is no parentScript, it returns NULL - note that this is an OXTParentScript,
+	// not an OXTParentScriptUse.
+	OXTParentScript *getparentscript(void) const;
     
     // Set the parentScript of the object at load time of it (used by the script
     // only stack loader).
-    bool setparentscript_onload(uint32_t p_id, MCNameRef p_stack);
+    bool setparentscript_onload(uint32_t p_id, OXTNameRef p_stack);
 
 	// MW-2009-01-28: [[ Inherited parentScripts ]]
 	// This method returns false if there was not enough memory to complete the
@@ -728,8 +728,8 @@ public:
 	// MW-2009-02-02: [[ Improved image search ]]
 	// This method searches for the image with the given id, taking into account
 	// the containment and behavior hierarchy of this object.
-	MCImage *resolveimageid(uint4 image_id);
-	MCImage *resolveimagename(MCStringRef name);
+	OXTImage *resolveimageid(uint4 image_id);
+	OXTImage *resolveimagename(OXTStringRef name);
 	
 	// IM-2015-12-07: [[ ObjectVisibility ]]
 	// Returns the visibility of the object. If effective is true then only returns true if the parent (and its parent, etc.) is also visible.
@@ -742,35 +742,35 @@ public:
 	Boolean resizeparent();
 	// (OXT-Beyond: with past_patterns, as if neither the object nor its owners
 	// had a pattern)
-	Boolean getforecolor(uint2 di, Boolean reversed, Boolean hilite, MCColor &c,
-	                     MCPatternRef &r_pattern, int2 &x, int2 &y, MCContextType dc_type,
-                         MCObject *o, bool selected = false, bool past_patterns = false);
+	Boolean getforecolor(uint2 di, Boolean reversed, Boolean hilite, OXTColor &c,
+	                     OXTPatternRef &r_pattern, int2 &x, int2 &y, OXTContextType dc_type,
+                         OXTObject *o, bool selected = false, bool past_patterns = false);
 	// OXT-Beyond: the background and words of the list an option menu or a
 	// combo box shows, where the usual colours could not be read (object.cpp)
-	bool getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor &r_fore);
+	bool getmenulistcolors(OXTContextType dc_type, OXTColor &r_back, OXTColor &r_fore);
 	// OXT-Beyond: the words of a field or button with no colour from its
 	// own up to its stack, drawn black on a light background in the dark
 	// appearance, as LiveCode Community drew them (object.cpp)
-	void getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words);
-	bool getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner = nil, bool p_others = false);
-	bool getbehindcolor(MCContextType p_type, MCColor &r_back, bool *r_from_owner = nil, bool p_others = false);
+	void getlegacywords(uint2 p_di, OXTContextType p_type, OXTColor &x_words);
+	bool getwordsbackcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner = nil, bool p_others = false);
+	bool getbehindcolor(OXTContextType p_type, OXTColor &r_back, bool *r_from_owner = nil, bool p_others = false);
 	// OXT-Beyond: black or white for words that could not be read in a
 	// window that takes a colour from the stack that owns its own, on a Mac
 	// (object.cpp)
-	bool getreadablewords(uint2 p_di, MCContextType p_type, const MCColor *p_theme_words, MCColor &r_words);
-	MCObject *getcolorsource(uint2 p_di, bool &r_from_owner);
-	void setforeground(MCDC *dc, uint2 di, Boolean rev, Boolean hilite = False, bool selected = false);
-	Boolean setcolor(uint2 index, const MCString &eptr);
-	Boolean setcolors(const MCString &data);
-	Boolean setpattern(uint2 newpixmap, MCStringRef);
-	Boolean setpatterns(MCStringRef data);
+	bool getreadablewords(uint2 p_di, OXTContextType p_type, const OXTColor *p_theme_words, OXTColor &r_words);
+	OXTObject *getcolorsource(uint2 p_di, bool &r_from_owner);
+	void setforeground(OXTDC *dc, uint2 di, Boolean rev, Boolean hilite = False, bool selected = false);
+	Boolean setcolor(uint2 index, const OXTString &eptr);
+	Boolean setcolors(const OXTString &data);
+	Boolean setpattern(uint2 newpixmap, OXTStringRef);
+	Boolean setpatterns(OXTStringRef data);
 	Boolean getcindex(uint2 di, uint2 &i);
 	uint2 createcindex(uint2 di);
 	void destroycindex(uint2 di, uint2 i);
 	Boolean getpindex(uint2 di, uint2 &i);
 	uint2 createpindex(uint2 di);
 	void destroypindex(uint2 di, uint2 i);
-	MCColor *getcolors(void) {return colors;}
+	OXTColor *getcolors(void) {return colors;}
 	void allowmessages(Boolean allow);
 
 	// MW-2012-02-21: [[ FieldExport ]] This method returns the effective pixel
@@ -779,15 +779,15 @@ public:
 	
 	// MW-2012-02-17: [[ LogFonts ]] Method to set the font-attrs - used to
 	//   set the dispatcher attrs and by the HC import code.
-	void setfontattrs(MCStringRef textfont, uint2 textsize, uint2 textstyle);
+	void setfontattrs(OXTStringRef textfont, uint2 textsize, uint2 textstyle);
 
 	// MW-2012-02-17: [[ LogFonts ]] Fetch the (effective) font attrs for the
 	//   object.
-	uint32_t getfontattsnew(MCNameRef& fname, uint2& fsize, uint2& fstyle);
-	//void getfontattsnew(MCStringRef& fname, uint2& fsize, uint2& fstyle);
+	uint32_t getfontattsnew(OXTNameRef& fname, uint2& fsize, uint2& fstyle);
+	//void getfontattsnew(OXTStringRef& fname, uint2& fsize, uint2& fstyle);
 
 	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textFont setting. 
-	MCNameRef gettextfont(void);
+	OXTNameRef gettextfont(void);
 	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textHeight setting.
 	uint2 gettextheight(void);
 	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textSize setting.
@@ -807,94 +807,94 @@ public:
 		return m_script . IsKnownToHear(p_flag);
 	}
 	// Sends p_message if it has. ES_NORMAL if not
-	Exec_stat conditionalmessage(uint32_t p_flag, MCNameRef p_message);
+	Exec_stat conditionalmessage(uint32_t p_flag, OXTNameRef p_message);
 	
 	// MW-2009-08-26: Refactored method for dispatch - used by externals API.
 	// OXT-Beyond: p_change_default false leaves the default stack as it is,
-	//   as a command's message does (HyperCard's doMenu, MCLegacyExecDoMenu)
-	Exec_stat dispatch(Handler_type type, MCNameRef name, MCParameter *params, bool p_change_default = true);
+	//   as a command's message does (HyperCard's doMenu, OXTLegacyExecDoMenu)
+	Exec_stat dispatch(Handler_type type, OXTNameRef name, OXTParameter *params, bool p_change_default = true);
 
-	Exec_stat message(MCNameRef name, MCParameter *p = NULL, Boolean changedefault = True, Boolean send = False, Boolean p_force = False);
-	Exec_stat message_with_valueref_args(MCNameRef name, MCValueRef v1);
-	Exec_stat message_with_valueref_args(MCNameRef name, MCValueRef v1, MCValueRef v2);
-    Exec_stat message_with_valueref_args(MCNameRef name, MCValueRef v1, MCValueRef v2, MCValueRef v3);
-    Exec_stat message_with_valueref_args(MCNameRef name, MCValueRef v1, MCValueRef v2, MCValueRef v3, MCValueRef v4);
-	Exec_stat message_with_args(MCNameRef name, int4 v1);
-	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2);
-	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3);
-	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3, int4 v4);
+	Exec_stat message(OXTNameRef name, OXTParameter *p = NULL, Boolean changedefault = True, Boolean send = False, Boolean p_force = False);
+	Exec_stat message_with_valueref_args(OXTNameRef name, OXTValueRef v1);
+	Exec_stat message_with_valueref_args(OXTNameRef name, OXTValueRef v1, OXTValueRef v2);
+    Exec_stat message_with_valueref_args(OXTNameRef name, OXTValueRef v1, OXTValueRef v2, OXTValueRef v3);
+    Exec_stat message_with_valueref_args(OXTNameRef name, OXTValueRef v1, OXTValueRef v2, OXTValueRef v3, OXTValueRef v4);
+	Exec_stat message_with_args(OXTNameRef name, int4 v1);
+	Exec_stat message_with_args(OXTNameRef name, int4 v1, int4 v2);
+	Exec_stat message_with_args(OXTNameRef name, int4 v1, int4 v2, int4 v3);
+	Exec_stat message_with_args(OXTNameRef name, int4 v1, int4 v2, int4 v3, int4 v4);
 	
-	// MCUncaughtErrorSendDialog
+	// OXTUncaughtErrorSendDialog
 	void senderror();
-	void sendmessage(Handler_type htype, MCNameRef mess, Boolean handled);
+	void sendmessage(Handler_type htype, OXTNameRef mess, Boolean handled);
 	
 	// New method for returning the various 'names' of an object. This should really
-	// return an 'MCValueRef' at some point, but as it stands that causes issues.
-	bool names(Properties which, MCValueRef& r_name);
-    bool getnameproperty(Properties which, uint32_t p_part_id, MCValueRef& r_name_val);
+	// return an 'OXTValueRef' at some point, but as it stands that causes issues.
+	bool names(Properties which, OXTValueRef& r_name);
+    bool getnameproperty(Properties which, uint32_t p_part_id, OXTValueRef& r_name_val);
     
 	// Compiles the script of this object if that was not done yet. False if there is
-	// a mistake in it, which report tells (MCObjectScript::Compile)
+	// a mistake in it, which report tells (OXTObjectScript::Compile)
 	bool parsescript(bool report)
 	{
 		return m_script . Compile(report);
 	}
-	void drawshadow(MCDC *dc, const MCRectangle &drect, int2 soffset);
-	void draw3d(MCDC *dc, const MCRectangle &drect,
+	void drawshadow(OXTDC *dc, const OXTRectangle &drect, int2 soffset);
+	void draw3d(OXTDC *dc, const OXTRectangle &drect,
 	            Etch style, uint2 bwidth);
-	void drawborder(MCDC *dc, const MCRectangle &drect, uint2 bwidth);
-	void positionrel(const MCRectangle &dptr, Object_pos xpos, Object_pos ypos);
-    void drawmarquee(MCContext *p_context, const MCRectangle &p_rect);
+	void drawborder(OXTDC *dc, const OXTRectangle &drect, uint2 bwidth);
+	void positionrel(const OXTRectangle &dptr, Object_pos xpos, Object_pos ypos);
+    void drawmarquee(OXTContext *p_context, const OXTRectangle &p_rect);
     
     // SN-2014-04-16 [[ Bug 12078 ]] Buttons and tooltip label are not drawn in the text direction
-    void drawdirectionaltext(MCDC *dc, int2 sx, int2 sy, MCStringRef p_string, MCFontRef font);
+    void drawdirectionaltext(OXTDC *dc, int2 sx, int2 sy, OXTStringRef p_string, OXTFontRef font);
 
 	// If r_parse_errors is given and the script doesn't parse, it receives
 	// the parse errors, which are otherwise suppressed.
-	Exec_stat domess(MCStringRef sptr, MCParameter *args = nil, bool p_ignore_errors = true, MCStringRef *r_parse_errors = nil);
+	Exec_stat domess(OXTStringRef sptr, OXTParameter *args = nil, bool p_ignore_errors = true, OXTStringRef *r_parse_errors = nil);
     
-	void eval(MCExecContext& ctxt, MCStringRef p_script, MCValueRef& r_value);
+	void eval(OXTExecContext& ctxt, OXTStringRef p_script, OXTValueRef& r_value);
 	// MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
-    void editscript(MCStringRef p_at = nil);
+    void editscript(OXTStringRef p_at = nil);
 
 	// Whether the stack is the menu of this object, open or not
-	virtual bool hasmenu(MCStack *p_stack);
+	virtual bool hasmenu(OXTStack *p_stack);
 	void alloccolors();
 
-    bool handlesmessage(MCNameRef p_message);
-	bool hashandler(Handler_type p_type, MCNameRef name)
+    bool handlesmessage(OXTNameRef p_message);
+	bool hashandler(Handler_type p_type, OXTNameRef name)
 	{
 		return findhandler(p_type, name) != nullptr;
 	}
-	MCHandler *findhandler(Handler_type p_type, MCNameRef name)
+	OXTHandler *findhandler(Handler_type p_type, OXTNameRef name)
 	{
 		return m_script . Find(p_type, name);
 	}
 
-	Exec_stat exechandler(MCHandler *p_handler, MCParameter *p_params);
+	Exec_stat exechandler(OXTHandler *p_handler, OXTParameter *p_params);
 
 	// MW-2008-10-28: [[ ParentScripts ]] This method executes the given handler
 	//   in 'parent' execution context.
 	// MW-2009-01-28: [[ Inherited parentScripts ]] The context parameter indicates
 	//   which parentScript we are currently executing inside.
-	Exec_stat execparenthandler(MCHandler *p_handler, MCParameter *p_params, MCParentScriptUse *p_parentscript, MCObject *p_parentscript_object);
+	Exec_stat execparenthandler(OXTHandler *p_handler, OXTParameter *p_params, OXTParentScriptUse *p_parentscript, OXTObject *p_parentscript_object);
 
 	// MW-2009-01-29: [[ Bug ]] Cards and stack parentScripts don't work.
 	// This method attempts to handle the given message in this object, invoking
 	// parentScripts as appropriate.
-	Exec_stat handleself(Handler_type type, MCNameRef message, MCParameter* parameters);
+	Exec_stat handleself(Handler_type type, OXTNameRef message, OXTParameter* parameters);
 
 	// MW-2012-08-08: [[ BeforeAfter ]] Execute a handler in a parentscript of the given
 	//   type.
-	Exec_stat handleparent(Handler_type type, MCNameRef message, MCParameter* parameters);
+	Exec_stat handleparent(Handler_type type, OXTNameRef message, OXTParameter* parameters);
 
 	// IM-2013-07-24: [[ ResIndependence ]] Add scale factor to allow taking high-res snapshots
 	// When there is no bitmap because it could not be made (too big, or out
 	// of memory) rather than because the area is empty, r_failed is true.
-	MCImageBitmap *snapshot(const MCRectangle *rect, const MCPoint *size, MCGFloat p_scale_factor, bool with_effects, bool *r_failed = nullptr);
+	OXTImageBitmap *snapshot(const OXTRectangle *rect, const OXTPoint *size, OXTGFloat p_scale_factor, bool with_effects, bool *r_failed = nullptr);
 
 	// MW-2011-09-20: [[ Collision ]] Check to see if the two objects touch (exactly).
-	bool intersects(MCObject *other, uint32_t threshold);
+	bool intersects(OXTObject *other, uint32_t threshold);
 	
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Returns true if the object needs to save a
 	//   font record. (Called by the font table visitor - so public).
@@ -909,44 +909,44 @@ public:
 
 	// AL-2014-02-14: [[ UnicodeFileFormat ]] If 'include_legacy' is set then 2.7, 5.5 and 7.0 versions
 	//   of the objects will be included.
-	static MCPickleContext *startpickling(bool include_legacy);
-	static void continuepickling(MCPickleContext *p_context, MCObject *p_object, uint4 p_part);
-	static void pickle(MCObject *p_object, uint4 p_part, MCDataRef& r_string);
-	static void stoppickling(MCPickleContext *p_context, MCDataRef& r_string);
-	static MCObject *unpickle(MCDataRef p_data, MCStack *p_stack);
+	static OXTPickleContext *startpickling(bool include_legacy);
+	static void continuepickling(OXTPickleContext *p_context, OXTObject *p_object, uint4 p_part);
+	static void pickle(OXTObject *p_object, uint4 p_part, OXTDataRef& r_string);
+	static void stoppickling(OXTPickleContext *p_context, OXTDataRef& r_string);
+	static OXTObject *unpickle(OXTDataRef p_data, OXTStack *p_stack);
 	
 	// in DLList overrides
-	MCObject *next()
+	OXTObject *next()
 	{
-		return (MCObject *)MCDLlist::next();
+		return (OXTObject *)OXTDLlist::next();
 	}
-	MCObject *prev()
+	OXTObject *prev()
 	{
-		return (MCObject *)MCDLlist::prev();
+		return (OXTObject *)OXTDLlist::prev();
 	}
-	void totop(MCObject *&list)
+	void totop(OXTObject *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCObject *&list)
+	void insertto(OXTObject *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCObject *&list)
+	void appendto(OXTObject *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCObject *node)
+	void append(OXTObject *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCObject *node)
+	void splitat(OXTObject *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCObject *remove(MCObject *&list)
+	OXTObject *remove(OXTObject *&list)
 	{
-		return (MCObject *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTObject *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
 	// MM-2012-09-05: [[ Property Listener ]]
@@ -958,7 +958,7 @@ public:
 	void unlisten(void)
 	{
 		m_listening = false;
-		m_properties_changed = kMCPropertyChangedMessageTypeNone;
+		m_properties_changed = kOXTPropertyChangedMessageTypeNone;
 	}
 	
 	void signallisteners(Properties which);
@@ -970,14 +970,14 @@ public:
     
 	uint8_t propertieschanged(void)
 	{
-		if (m_properties_changed != kMCPropertyChangedMessageTypeNone)
+		if (m_properties_changed != kOXTPropertyChangedMessageTypeNone)
 		{
 			uint8_t t_properties_changed;
 			t_properties_changed = m_properties_changed;
-			m_properties_changed = kMCPropertyChangedMessageTypeNone;
+			m_properties_changed = kOXTPropertyChangedMessageTypeNone;
 			return t_properties_changed;
 		}
-		return kMCPropertyChangedMessageTypeNone;
+		return kOXTPropertyChangedMessageTypeNone;
 	}	
 
 	virtual void scheduledelete(bool p_is_child = false);
@@ -997,7 +997,7 @@ public:
 
 	// IM-2013-02-11 image change notification (used by button icons, field images, etc.)
 	// returns true if the referenced image is still in use by this object
-	virtual bool imagechanged(MCImage *p_image, bool p_deleting)
+	virtual bool imagechanged(OXTImage *p_image, bool p_deleting)
 	{
         return false;
     }
@@ -1012,11 +1012,11 @@ public:
         return m_script . IsBehavior();
     }
     
-    MCRectangle measuretext(MCStringRef p_text, bool p_is_unicode);
+    OXTRectangle measuretext(OXTStringRef p_text, bool p_is_unicode);
     
     // Copy the font which should be used for this object. This will map/unmap
     // as appropriate.
-    void copyfont(MCFontRef& r_font);
+    void copyfont(OXTFontRef& r_font);
     
 	// IM-2016-07-06: [[ Bug 17690 ]] Return the minimum stack file version that can fully
 	//   encode this object and its properties.
@@ -1034,334 +1034,334 @@ public:
     
     // This accessor is used by the widget event manager to trigger tooltip
     // display for widgets.
-    MCStringRef gettooltip(void) {return tooltip;}
+    OXTStringRef gettooltip(void) {return tooltip;}
     
     // Returns true if this object is an ancestor *control* of p_object
     //  in the parent chain.
-    bool isancestorof(MCObject *p_object);
+    bool isancestorof(OXTObject *p_object);
     
     // Reinstate the weak proxy object (used after an object is deleted, but is
     // in the undo queue).
-    void ensure_weak_proxy(void) { if (m_weak_proxy == nullptr) m_weak_proxy = new MCObjectProxyBase(this); }
+    void ensure_weak_proxy(void) { if (m_weak_proxy == nullptr) m_weak_proxy = new OXTObjectProxyBase(this); }
     
     ////////// PROPERTY SUPPORT METHODS
 
 	void Redraw(void);
 
-	bool GetPixel(MCExecContext& ctxt, Properties which, bool effective, uinteger_t& r_pixel);
-	void SetPixel(MCExecContext& ctxt, Properties which, uinteger_t pixel);
+	bool GetPixel(OXTExecContext& ctxt, Properties which, bool effective, uinteger_t& r_pixel);
+	void SetPixel(OXTExecContext& ctxt, Properties which, uinteger_t pixel);
 
-	bool GetColor(MCExecContext& ctxt, Properties which, bool effective, MCInterfaceNamedColor& r_color, bool recursive = false);
-	void SetColor(MCExecContext& ctxt, int index, const MCInterfaceNamedColor& p_color);
-	bool GetColors(MCExecContext& ctxt, bool effective, MCStringRef& r_colors);
+	bool GetColor(OXTExecContext& ctxt, Properties which, bool effective, OXTInterfaceNamedColor& r_color, bool recursive = false);
+	void SetColor(OXTExecContext& ctxt, int index, const OXTInterfaceNamedColor& p_color);
+	bool GetColors(OXTExecContext& ctxt, bool effective, OXTStringRef& r_colors);
 
-	bool GetPattern(MCExecContext& ctxt, Properties which, bool effective, uint4*& r_pattern);
-	void SetPattern(MCExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_id);
-	bool GetPatterns(MCExecContext& ctxt, bool effective, MCStringRef& r_patterns);
+	bool GetPattern(OXTExecContext& ctxt, Properties which, bool effective, uint4*& r_pattern);
+	void SetPattern(OXTExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_id);
+	bool GetPatterns(OXTExecContext& ctxt, bool effective, OXTStringRef& r_patterns);
 
-	void SetRectProp(MCExecContext& ctxt, bool effective, MCRectangle p_rect);
-	void GetRectPoint(MCExecContext& ctxt, bool effective, Properties which, MCPoint &r_point);
-	void SetRectPoint(MCExecContext& ctxt, bool effective, Properties which, MCPoint point);
-	void GetRectValue(MCExecContext& ctxt, bool effective, Properties which, integer_t& r_value);
-	void SetRectValue(MCExecContext& ctxt, bool effective, Properties which, integer_t value);
+	void SetRectProp(OXTExecContext& ctxt, bool effective, OXTRectangle p_rect);
+	void GetRectPoint(OXTExecContext& ctxt, bool effective, Properties which, OXTPoint &r_point);
+	void SetRectPoint(OXTExecContext& ctxt, bool effective, Properties which, OXTPoint point);
+	void GetRectValue(OXTExecContext& ctxt, bool effective, Properties which, integer_t& r_value);
+	void SetRectValue(OXTExecContext& ctxt, bool effective, Properties which, integer_t value);
 
 	bool TextPropertyMapFont();
 	void TextPropertyUnmapFont(bool p_unmap);
 	
-    void GetCardIds(MCExecContext& ctxt, MCCard *p_cards, bool p_all, uint32_t p_id, uindex_t& r_count, uinteger_t*& r_ids);
-    void GetCardNames(MCExecContext& ctxt, MCCard *p_cards, bool p_all, uint32_t p_id, uindex_t& r_count, MCStringRef*& r_names);
+    void GetCardIds(OXTExecContext& ctxt, OXTCard *p_cards, bool p_all, uint32_t p_id, uindex_t& r_count, uinteger_t*& r_ids);
+    void GetCardNames(OXTExecContext& ctxt, OXTCard *p_cards, bool p_all, uint32_t p_id, uindex_t& r_count, OXTStringRef*& r_names);
     
-    void DoGetProperties(MCExecContext& ctxt, uint32_t part, bool p_effective, MCArrayRef& r_props);
+    void DoGetProperties(OXTExecContext& ctxt, uint32_t part, bool p_effective, OXTArrayRef& r_props);
     
 	////////// PROPERTY ACCESSORS
 	
-	void GetId(MCExecContext& ctxt, uint32_t& r_id);
-	virtual void SetId(MCExecContext& ctxt, uint32_t id);
-	void GetAbbrevId(MCExecContext& ctxt, MCStringRef& r_abbrev_id);
-	void GetLongName(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r_long_name);
-	void GetLongId(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r_long_id);
-	void GetName(MCExecContext& ctxt, MCStringRef& r_name);
-	virtual void SetName(MCExecContext& ctxt, MCStringRef name);
-	void GetAbbrevName(MCExecContext& ctxt, MCStringRef& r_abbrev_name);
-	void GetShortName(MCExecContext& ctxt, MCStringRef& r_short_name);
+	void GetId(OXTExecContext& ctxt, uint32_t& r_id);
+	virtual void SetId(OXTExecContext& ctxt, uint32_t id);
+	void GetAbbrevId(OXTExecContext& ctxt, OXTStringRef& r_abbrev_id);
+	void GetLongName(OXTExecContext& ctxt, uint32_t p_part_id, OXTStringRef& r_long_name);
+	void GetLongId(OXTExecContext& ctxt, uint32_t p_part_id, OXTStringRef& r_long_id);
+	void GetName(OXTExecContext& ctxt, OXTStringRef& r_name);
+	virtual void SetName(OXTExecContext& ctxt, OXTStringRef name);
+	void GetAbbrevName(OXTExecContext& ctxt, OXTStringRef& r_abbrev_name);
+	void GetShortName(OXTExecContext& ctxt, OXTStringRef& r_short_name);
 	
-	void GetAltId(MCExecContext& ctxt, uinteger_t& r_alt_id);
-	void SetAltId(MCExecContext& ctxt, uinteger_t alt_id);
+	void GetAltId(OXTExecContext& ctxt, uinteger_t& r_alt_id);
+	void SetAltId(OXTExecContext& ctxt, uinteger_t alt_id);
 
-	void GetLayer(MCExecContext& ctxt, uint32_t part, MCInterfaceLayer& r_layer);
-	void SetLayer(MCExecContext& ctxt, uint32_t part, const MCInterfaceLayer& p_layer);
+	void GetLayer(OXTExecContext& ctxt, uint32_t part, OXTInterfaceLayer& r_layer);
+	void SetLayer(OXTExecContext& ctxt, uint32_t part, const OXTInterfaceLayer& p_layer);
 
-	void GetScript(MCExecContext& ctxt, MCStringRef& r_script);
-	void SetScript(MCExecContext& ctxt, MCStringRef new_script);
-	void GetParentScript(MCExecContext& ctxt, MCStringRef& r_p_script);
-	void SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_script);
-	void GetNumber(MCExecContext& ctxt, uint32_t part, uinteger_t& r_number);
-	void GetEffectiveForePixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetForePixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetForePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveBackPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetBackPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetBackPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveHilitePixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetHilitePixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetHilitePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveBorderPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetBorderPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetBorderPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveTopPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetTopPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetTopPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveBottomPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetBottomPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetBottomPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveShadowPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetShadowPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetShadowPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	void GetEffectiveFocusPixel(MCExecContext& ctxt, uinteger_t& r_pixel);
-	void GetFocusPixel(MCExecContext& ctxt, uinteger_t*& r_pixel);
-	virtual void SetFocusPixel(MCExecContext& ctxt, uinteger_t* pixel);
+	void GetScript(OXTExecContext& ctxt, OXTStringRef& r_script);
+	void SetScript(OXTExecContext& ctxt, OXTStringRef new_script);
+	void GetParentScript(OXTExecContext& ctxt, OXTStringRef& r_p_script);
+	void SetParentScript(OXTExecContext& ctxt, OXTStringRef new_parent_script);
+	void GetNumber(OXTExecContext& ctxt, uint32_t part, uinteger_t& r_number);
+	void GetEffectiveForePixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetForePixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveBackPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetBackPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveHilitePixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetHilitePixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveBorderPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetBorderPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveTopPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetTopPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveBottomPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetBottomPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveShadowPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetShadowPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	void GetEffectiveFocusPixel(OXTExecContext& ctxt, uinteger_t& r_pixel);
+	void GetFocusPixel(OXTExecContext& ctxt, uinteger_t*& r_pixel);
+	virtual void SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel);
 
-	void GetPenBackColor(MCExecContext& ctxt, MCValueRef& r_value);
-	void SetPenBackColor(MCExecContext& ctxt, MCValueRef r_value);
-	void GetBrushBackColor(MCExecContext& ctxt, MCValueRef& r_value);
-	void SetBrushBackColor(MCExecContext& ctxt, MCValueRef r_value);
-	void GetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void SetPenPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void SetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern);
+	void GetPenBackColor(OXTExecContext& ctxt, OXTValueRef& r_value);
+	void SetPenBackColor(OXTExecContext& ctxt, OXTValueRef r_value);
+	void GetBrushBackColor(OXTExecContext& ctxt, OXTValueRef& r_value);
+	void SetBrushBackColor(OXTExecContext& ctxt, OXTValueRef r_value);
+	void GetPenPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void SetPenPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetBrushPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void SetBrushPattern(OXTExecContext& ctxt, uinteger_t* pattern);
 
-	void GetForeColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveForeColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetBackColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveBackColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveBorderColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetTopColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetTopColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveTopColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetBottomColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetBottomColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveBottomColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetShadowColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetShadowColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveShadowColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetFocusColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	virtual void SetFocusColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	void GetEffectiveFocusColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
+	void GetForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveBorderColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetTopColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveTopColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetBottomColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveBottomColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetShadowColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveShadowColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetFocusColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	virtual void SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	void GetEffectiveFocusColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
 
-	void GetColors(MCExecContext& ctxt, MCStringRef& r_colors);
-	void SetColors(MCExecContext& ctxt, MCStringRef colors);
-	void GetEffectiveColors(MCExecContext& ctxt, MCStringRef& r_colors);
+	void GetColors(OXTExecContext& ctxt, OXTStringRef& r_colors);
+	void SetColors(OXTExecContext& ctxt, OXTStringRef colors);
+	void GetEffectiveColors(OXTExecContext& ctxt, OXTStringRef& r_colors);
 
-	void GetForePattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetForePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveForePattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetBackPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetBackPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveBackPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetHilitePattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetHilitePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveHilitePattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetBorderPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetBorderPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveBorderPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetTopPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetTopPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveTopPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetBottomPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetBottomPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveBottomPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetShadowPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetShadowPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveShadowPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	void GetFocusPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-	virtual void SetFocusPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	void GetEffectiveFocusPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetForePattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveForePattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetBackPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveBackPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetHilitePattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveHilitePattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetBorderPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveBorderPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetTopPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetTopPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveTopPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetBottomPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveBottomPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetShadowPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveShadowPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	void GetFocusPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+	virtual void SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	void GetEffectiveFocusPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
 
-	void GetPatterns(MCExecContext& ctxt, MCStringRef& r_patterns);
-	void SetPatterns(MCExecContext& ctxt, MCStringRef patterns);
-	void GetEffectivePatterns(MCExecContext& ctxt, MCStringRef& r_patterns);
+	void GetPatterns(OXTExecContext& ctxt, OXTStringRef& r_patterns);
+	void SetPatterns(OXTExecContext& ctxt, OXTStringRef patterns);
+	void GetEffectivePatterns(OXTExecContext& ctxt, OXTStringRef& r_patterns);
 
-	void GetLockLocation(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetLockLocation(MCExecContext& ctxt, bool setting);
+	void GetLockLocation(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetLockLocation(OXTExecContext& ctxt, bool setting);
 
-	void GetTextHeight(MCExecContext& ctxt, uinteger_t*& r_height);
-	virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
-	void GetEffectiveTextHeight(MCExecContext& ctxt, uinteger_t& r_height);
-	void GetTextAlign(MCExecContext& ctxt, intenum_t*& r_align);
-	void SetTextAlign(MCExecContext& ctxt, intenum_t* align);
-	void GetEffectiveTextAlign(MCExecContext& ctxt, intenum_t& r_align);
-	void GetTextFont(MCExecContext& ctxt, MCStringRef& r_font);
-	virtual void SetTextFont(MCExecContext& ctxt, MCStringRef font);
-	void GetEffectiveTextFont(MCExecContext& ctxt, MCStringRef& r_font);
-	void GetTextSize(MCExecContext& ctxt, uinteger_t*& r_size);
-	virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* size);
-	void GetEffectiveTextSize(MCExecContext& ctxt, uinteger_t& r_size);
-	void GetTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle& r_style);
-	virtual void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-	void GetEffectiveTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle& r_style);
+	void GetTextHeight(OXTExecContext& ctxt, uinteger_t*& r_height);
+	virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
+	void GetEffectiveTextHeight(OXTExecContext& ctxt, uinteger_t& r_height);
+	void GetTextAlign(OXTExecContext& ctxt, intenum_t*& r_align);
+	void SetTextAlign(OXTExecContext& ctxt, intenum_t* align);
+	void GetEffectiveTextAlign(OXTExecContext& ctxt, intenum_t& r_align);
+	void GetTextFont(OXTExecContext& ctxt, OXTStringRef& r_font);
+	virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font);
+	void GetEffectiveTextFont(OXTExecContext& ctxt, OXTStringRef& r_font);
+	void GetTextSize(OXTExecContext& ctxt, uinteger_t*& r_size);
+	virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
+	void GetEffectiveTextSize(OXTExecContext& ctxt, uinteger_t& r_size);
+	void GetTextStyle(OXTExecContext& ctxt, OXTInterfaceTextStyle& r_style);
+	virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+	void GetEffectiveTextStyle(OXTExecContext& ctxt, OXTInterfaceTextStyle& r_style);
 
-	void GetShowBorder(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-	void GetShowFocusBorder(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetShowFocusBorder(MCExecContext& ctxt, bool setting);
+	void GetShowBorder(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+	void GetShowFocusBorder(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetShowFocusBorder(OXTExecContext& ctxt, bool setting);
 
-	void GetBorderWidth(MCExecContext& ctxt, uinteger_t& r_width);
-	virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
-	void GetOpaque(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetOpaque(MCExecContext& ctxt, bool setting);
-	void GetShadow(MCExecContext& ctxt, MCInterfaceShadow& r_shadow);
-	virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
-	void GetShadowOffset(MCExecContext& ctxt, integer_t& r_offset);
+	void GetBorderWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+	virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
+	void GetOpaque(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetOpaque(OXTExecContext& ctxt, bool setting);
+	void GetShadow(OXTExecContext& ctxt, OXTInterfaceShadow& r_shadow);
+	virtual void SetShadow(OXTExecContext& ctxt, const OXTInterfaceShadow& p_shadow);
+	void GetShadowOffset(OXTExecContext& ctxt, integer_t& r_offset);
 	// (OXT-Beyond: virtual, as SetShadow is, for fields)
-	virtual void SetShadowOffset(MCExecContext& ctxt, integer_t offset);
-	void Get3D(MCExecContext& ctxt, bool& r_setting);
-	virtual void Set3D(MCExecContext& ctxt, bool setting);
+	virtual void SetShadowOffset(OXTExecContext& ctxt, integer_t offset);
+	void Get3D(OXTExecContext& ctxt, bool& r_setting);
+	virtual void Set3D(OXTExecContext& ctxt, bool setting);
 
-	void GetVisible(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	virtual void SetVisible(MCExecContext& ctxt, uint32_t part, bool setting);
-    void GetEffectiveVisible(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	void GetInvisible(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	virtual void SetInvisible(MCExecContext& ctxt, uint32_t part, bool setting);
-    void GetEffectiveInvisible(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	void GetEnabled(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	virtual void SetEnabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	void GetDisabled(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	virtual void SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	void GetSelected(MCExecContext& ctxt, bool& r_setting);
-	void SetSelected(MCExecContext& ctxt, bool setting);
-	void GetTraversalOn(MCExecContext& ctxt, bool& r_setting);
-	void SetTraversalOn(MCExecContext& ctxt, bool setting);
+	void GetVisible(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	virtual void SetVisible(OXTExecContext& ctxt, uint32_t part, bool setting);
+    void GetEffectiveVisible(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	void GetInvisible(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	virtual void SetInvisible(OXTExecContext& ctxt, uint32_t part, bool setting);
+    void GetEffectiveInvisible(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	void GetEnabled(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	virtual void SetEnabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	void GetDisabled(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	virtual void SetDisabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	void GetSelected(OXTExecContext& ctxt, bool& r_setting);
+	void SetSelected(OXTExecContext& ctxt, bool setting);
+	void GetTraversalOn(OXTExecContext& ctxt, bool& r_setting);
+	void SetTraversalOn(OXTExecContext& ctxt, bool setting);
 
-	void GetOwner(MCExecContext& ctxt, MCStringRef& r_owner);
-	void GetShortOwner(MCExecContext& ctxt, MCStringRef& r_owner);
-	void GetAbbrevOwner(MCExecContext& ctxt, MCStringRef& r_owner);
-	void GetLongOwner(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r_owner);
+	void GetOwner(OXTExecContext& ctxt, OXTStringRef& r_owner);
+	void GetShortOwner(OXTExecContext& ctxt, OXTStringRef& r_owner);
+	void GetAbbrevOwner(OXTExecContext& ctxt, OXTStringRef& r_owner);
+	void GetLongOwner(OXTExecContext& ctxt, uint32_t p_part_id, OXTStringRef& r_owner);
 
-	void GetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_props);
-	void SetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef props);
-    void GetEffectiveProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_props);
-	void GetCustomPropertySet(MCExecContext& ctxt, MCStringRef& r_propset);
-	void SetCustomPropertySet(MCExecContext& ctxt, MCStringRef propset);
-	void GetCustomPropertySets(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_propsets);
-	void SetCustomPropertySets(MCExecContext& ctxt, uindex_t p_count, MCStringRef* propsets);
+	void GetProperties(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_props);
+	void SetProperties(OXTExecContext& ctxt, uint32_t part, OXTArrayRef props);
+    void GetEffectiveProperties(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_props);
+	void GetCustomPropertySet(OXTExecContext& ctxt, OXTStringRef& r_propset);
+	void SetCustomPropertySet(OXTExecContext& ctxt, OXTStringRef propset);
+	void GetCustomPropertySets(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_propsets);
+	void SetCustomPropertySets(OXTExecContext& ctxt, uindex_t p_count, OXTStringRef* propsets);
     
-	void GetInk(MCExecContext& ctxt, intenum_t& r_ink);
-	virtual void SetInk(MCExecContext& ctxt, intenum_t ink);
-	void GetCantSelect(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetCantSelect(MCExecContext& ctxt, bool setting);
-	void GetEffectiveCantSelect(MCExecContext& ctxt, bool& r_setting);
-	void GetBlendLevel(MCExecContext& ctxt, uinteger_t& r_level);
-	virtual void SetBlendLevel(MCExecContext& ctxt, uinteger_t level);
+	void GetInk(OXTExecContext& ctxt, intenum_t& r_ink);
+	virtual void SetInk(OXTExecContext& ctxt, intenum_t ink);
+	void GetCantSelect(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetCantSelect(OXTExecContext& ctxt, bool setting);
+	void GetEffectiveCantSelect(OXTExecContext& ctxt, bool& r_setting);
+	void GetBlendLevel(OXTExecContext& ctxt, uinteger_t& r_level);
+	virtual void SetBlendLevel(OXTExecContext& ctxt, uinteger_t level);
 
-	void GetLocation(MCExecContext& ctxt, MCPoint& r_location);
-	void SetLocation(MCExecContext& ctxt, MCPoint location);
-	void GetEffectiveLocation(MCExecContext& ctxt, MCPoint& r_location);
-	void SetEffectiveLocation(MCExecContext& ctxt, MCPoint location);
+	void GetLocation(OXTExecContext& ctxt, OXTPoint& r_location);
+	void SetLocation(OXTExecContext& ctxt, OXTPoint location);
+	void GetEffectiveLocation(OXTExecContext& ctxt, OXTPoint& r_location);
+	void SetEffectiveLocation(OXTExecContext& ctxt, OXTPoint location);
 
-	void GetLeft(MCExecContext& ctxt, integer_t& r_value);
-	void SetLeft(MCExecContext& ctxt, integer_t value);
-	void GetEffectiveLeft(MCExecContext& ctxt, integer_t& r_value);
-	void SetEffectiveLeft(MCExecContext& ctxt, integer_t value);
-	void GetRight(MCExecContext& ctxt, integer_t& r_value);
-	void SetRight(MCExecContext& ctxt, integer_t value);
-	void GetEffectiveRight(MCExecContext& ctxt, integer_t& r_value);
-	void SetEffectiveRight(MCExecContext& ctxt, integer_t value);
-	void GetTop(MCExecContext& ctxt, integer_t& r_value);
-	void SetTop(MCExecContext& ctxt, integer_t value);
-	void GetEffectiveTop(MCExecContext& ctxt, integer_t& r_value);
-	void SetEffectiveTop(MCExecContext& ctxt, integer_t value);
-	void GetBottom(MCExecContext& ctxt, integer_t& r_value);
-	void SetBottom(MCExecContext& ctxt, integer_t value);
-	void GetEffectiveBottom(MCExecContext& ctxt, integer_t& r_value);
-	void SetEffectiveBottom(MCExecContext& ctxt, integer_t value);
+	void GetLeft(OXTExecContext& ctxt, integer_t& r_value);
+	void SetLeft(OXTExecContext& ctxt, integer_t value);
+	void GetEffectiveLeft(OXTExecContext& ctxt, integer_t& r_value);
+	void SetEffectiveLeft(OXTExecContext& ctxt, integer_t value);
+	void GetRight(OXTExecContext& ctxt, integer_t& r_value);
+	void SetRight(OXTExecContext& ctxt, integer_t value);
+	void GetEffectiveRight(OXTExecContext& ctxt, integer_t& r_value);
+	void SetEffectiveRight(OXTExecContext& ctxt, integer_t value);
+	void GetTop(OXTExecContext& ctxt, integer_t& r_value);
+	void SetTop(OXTExecContext& ctxt, integer_t value);
+	void GetEffectiveTop(OXTExecContext& ctxt, integer_t& r_value);
+	void SetEffectiveTop(OXTExecContext& ctxt, integer_t value);
+	void GetBottom(OXTExecContext& ctxt, integer_t& r_value);
+	void SetBottom(OXTExecContext& ctxt, integer_t value);
+	void GetEffectiveBottom(OXTExecContext& ctxt, integer_t& r_value);
+	void SetEffectiveBottom(OXTExecContext& ctxt, integer_t value);
 
-	void GetTopLeft(MCExecContext& ctxt, MCPoint& r_value);
-	void SetTopLeft(MCExecContext& ctxt, MCPoint value);
-	void GetEffectiveTopLeft(MCExecContext& ctxt, MCPoint& r_value);
-	void SetEffectiveTopLeft(MCExecContext& ctxt, MCPoint value);
-	void GetTopRight(MCExecContext& ctxt, MCPoint& r_value);
-	void SetTopRight(MCExecContext& ctxt, MCPoint value);
-	void GetEffectiveTopRight(MCExecContext& ctxt, MCPoint& r_value);
-	void SetEffectiveTopRight(MCExecContext& ctxt, MCPoint value);
-	void GetBottomLeft(MCExecContext& ctxt, MCPoint& r_value);
-	void SetBottomLeft(MCExecContext& ctxt, MCPoint value);
-	void GetEffectiveBottomLeft(MCExecContext& ctxt, MCPoint& r_value);
-	void SetEffectiveBottomLeft(MCExecContext& ctxt, MCPoint value);
-	void GetBottomRight(MCExecContext& ctxt, MCPoint& r_value);
-	void SetBottomRight(MCExecContext& ctxt, MCPoint value);
-	void GetEffectiveBottomRight(MCExecContext& ctxt, MCPoint& r_value);
-	void SetEffectiveBottomRight(MCExecContext& ctxt, MCPoint value);
+	void GetTopLeft(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetTopLeft(OXTExecContext& ctxt, OXTPoint value);
+	void GetEffectiveTopLeft(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetEffectiveTopLeft(OXTExecContext& ctxt, OXTPoint value);
+	void GetTopRight(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetTopRight(OXTExecContext& ctxt, OXTPoint value);
+	void GetEffectiveTopRight(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetEffectiveTopRight(OXTExecContext& ctxt, OXTPoint value);
+	void GetBottomLeft(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetBottomLeft(OXTExecContext& ctxt, OXTPoint value);
+	void GetEffectiveBottomLeft(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetEffectiveBottomLeft(OXTExecContext& ctxt, OXTPoint value);
+	void GetBottomRight(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetBottomRight(OXTExecContext& ctxt, OXTPoint value);
+	void GetEffectiveBottomRight(OXTExecContext& ctxt, OXTPoint& r_value);
+	void SetEffectiveBottomRight(OXTExecContext& ctxt, OXTPoint value);
 
-	void GetWidth(MCExecContext& ctxt, uinteger_t& r_value);
-	virtual void SetWidth(MCExecContext& ctxt, uinteger_t value);
-	void GetEffectiveWidth(MCExecContext& ctxt, uinteger_t& r_value);
-	virtual void SetEffectiveWidth(MCExecContext& ctxt, uinteger_t value);
-	void GetHeight(MCExecContext& ctxt, uinteger_t& r_value);
-	virtual void SetHeight(MCExecContext& ctxt, uinteger_t value);
-	void GetEffectiveHeight(MCExecContext& ctxt, uinteger_t& r_value);
-	virtual void SetEffectiveHeight(MCExecContext& ctxt, uinteger_t value);
+	void GetWidth(OXTExecContext& ctxt, uinteger_t& r_value);
+	virtual void SetWidth(OXTExecContext& ctxt, uinteger_t value);
+	void GetEffectiveWidth(OXTExecContext& ctxt, uinteger_t& r_value);
+	virtual void SetEffectiveWidth(OXTExecContext& ctxt, uinteger_t value);
+	void GetHeight(OXTExecContext& ctxt, uinteger_t& r_value);
+	virtual void SetHeight(OXTExecContext& ctxt, uinteger_t value);
+	void GetEffectiveHeight(OXTExecContext& ctxt, uinteger_t& r_value);
+	virtual void SetEffectiveHeight(OXTExecContext& ctxt, uinteger_t value);
 
-	void GetRectangle(MCExecContext& ctxt, MCRectangle& r_rect);
-	virtual void SetRectangle(MCExecContext& ctxt, MCRectangle p_rect);
-	void GetEffectiveRectangle(MCExecContext& ctxt, MCRectangle& r_rect);
-	virtual void SetEffectiveRectangle(MCExecContext& ctxt, MCRectangle p_rect);
+	void GetRectangle(OXTExecContext& ctxt, OXTRectangle& r_rect);
+	virtual void SetRectangle(OXTExecContext& ctxt, OXTRectangle p_rect);
+	void GetEffectiveRectangle(OXTExecContext& ctxt, OXTRectangle& r_rect);
+	virtual void SetEffectiveRectangle(OXTExecContext& ctxt, OXTRectangle p_rect);
 
-	void GetEncoding(MCExecContext& ctxt, intenum_t& r_encoding);
+	void GetEncoding(OXTExecContext& ctxt, intenum_t& r_encoding);
 
     // OXT-Beyond: whether the current custom property set holds a property
     // of this name (objectpropsets.cpp)
-    bool hascustomprop(MCNameRef p_name);
+    bool hascustomprop(OXTNameRef p_name);
 
-    void GetCustomKeys(MCExecContext& ctxt, MCStringRef& r_string);
-    void SetCustomKeys(MCExecContext& ctxt, MCStringRef p_string);
-    void GetCustomProperties(MCExecContext& ctxt, MCValueRef &r_array);
-    void SetCustomProperties(MCExecContext& ctxt, MCValueRef p_array);
+    void GetCustomKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
+    void SetCustomKeys(OXTExecContext& ctxt, OXTStringRef p_string);
+    void GetCustomProperties(OXTExecContext& ctxt, OXTValueRef &r_array);
+    void SetCustomProperties(OXTExecContext& ctxt, OXTValueRef p_array);
     
-    void GetTheme(MCExecContext& ctxt, intenum_t& r_theme);
-    virtual void SetTheme(MCExecContext& ctxt, intenum_t  p_theme);
-    void GetEffectiveTheme(MCExecContext& ctxt, intenum_t& r_theme);
+    void GetTheme(OXTExecContext& ctxt, intenum_t& r_theme);
+    virtual void SetTheme(OXTExecContext& ctxt, intenum_t  p_theme);
+    void GetEffectiveTheme(OXTExecContext& ctxt, intenum_t& r_theme);
     
-    void GetThemeControlType(MCExecContext& ctxt, intenum_t& r_type);
-    void SetThemeControlType(MCExecContext& ctxt, intenum_t  p_type);
-    void GetEffectiveThemeControlType(MCExecContext& ctxt, intenum_t& r_type);
+    void GetThemeControlType(OXTExecContext& ctxt, intenum_t& r_type);
+    void SetThemeControlType(OXTExecContext& ctxt, intenum_t  p_type);
+    void GetEffectiveThemeControlType(OXTExecContext& ctxt, intenum_t& r_type);
     
-    void GetScriptStatus(MCExecContext& ctxt, intenum_t& r_status);
+    void GetScriptStatus(OXTExecContext& ctxt, intenum_t& r_status);
     
 	////////// ARRAY PROPS
     
-    void GetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool& r_element);
-    void SetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool p_element);
-    void GetCustomKeysElement(MCExecContext& ctxt, MCNameRef p_index, MCStringRef& r_string);
-    void GetCustomPropertiesElement(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_array);
-    void SetCustomKeysElement(MCExecContext& ctxt, MCNameRef p_index, MCStringRef p_string);
-    void SetCustomPropertiesElement(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_array);
+    void GetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool& r_element);
+    void SetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool p_element);
+    void GetCustomKeysElement(OXTExecContext& ctxt, OXTNameRef p_index, OXTStringRef& r_string);
+    void GetCustomPropertiesElement(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_array);
+    void SetCustomKeysElement(OXTExecContext& ctxt, OXTNameRef p_index, OXTStringRef p_string);
+    void SetCustomPropertiesElement(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_array);
     
     ////////// REFLECTIVE PROPS
     
-    void GetRevAvailableHandlers(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_handlers);
-    void GetEffectiveRevAvailableHandlers(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_handlers);
-    void GetRevAvailableVariables(MCExecContext& ctxt, MCNameRef p_key, MCStringRef& r_variables);
-    void GetRevAvailableVariablesNonArray(MCExecContext& ctxt, MCStringRef& r_variables);
-    void GetRevScriptDescription(MCExecContext& ctxt, MCValueRef& r_status);
-    void GetEffectiveRevScriptDescription(MCExecContext& ctxt, MCValueRef& r_handlers);
-    void GetRevBehaviorUses(MCExecContext& ctxt, MCArrayRef& r_objects);
+    void GetRevAvailableHandlers(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_handlers);
+    void GetEffectiveRevAvailableHandlers(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_handlers);
+    void GetRevAvailableVariables(OXTExecContext& ctxt, OXTNameRef p_key, OXTStringRef& r_variables);
+    void GetRevAvailableVariablesNonArray(OXTExecContext& ctxt, OXTStringRef& r_variables);
+    void GetRevScriptDescription(OXTExecContext& ctxt, OXTValueRef& r_status);
+    void GetEffectiveRevScriptDescription(OXTExecContext& ctxt, OXTValueRef& r_handlers);
+    void GetRevBehaviorUses(OXTExecContext& ctxt, OXTArrayRef& r_objects);
     
 //////////
 			
-    MCRectangle measuretext(const MCString& p_text, bool p_is_unicode);
+    OXTRectangle measuretext(const OXTString& p_text, bool p_is_unicode);
     
     // Object pool instance variable manipulation
-    MCDeletedObjectPool *getdeletedobjectpool(void) const { return m_pool; }
-    void setdeletedobjectpool(MCDeletedObjectPool *pool) { m_pool = pool; }
+    OXTDeletedObjectPool *getdeletedobjectpool(void) const { return m_pool; }
+    void setdeletedobjectpool(OXTDeletedObjectPool *pool) { m_pool = pool; }
 	// True once a script has deleted the object. It stays in memory for a while
-	// (MCDeletedObjectsDrainPool), but it is nowhere any more, no message comes
+	// (OXTDeletedObjectsDrainPool), but it is nowhere any more, no message comes
 	// to it, and there can be no handle to it.
 	bool isdeleted(void) const { return m_weak_proxy == nullptr; }
 
@@ -1372,16 +1372,16 @@ public:
     // auto-conversion between MC???Handle types is not possible so there needs
     // to be an easy mechanism to get an object handle as a specific type.
     template <class T>
-    typename MCObjectProxy<T>::Handle GetHandleAs()
+    typename OXTObjectProxy<T>::Handle GetHandleAs()
     {
         // Checked cast to the requested type
-        T* t_object = MCObjectCast<T> (this);
-        return t_object->MCMixinObjectHandle<T>::GetHandle();
+        T* t_object = OXTObjectCast<T> (this);
+        return t_object->OXTMixinObjectHandle<T>::GetHandle();
     }
 
 protected:
-    IO_stat defaultextendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
-	IO_stat defaultextendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_remaining);
+    IO_stat defaultextendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat defaultextendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_remaining);
 	
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] These are the new propset pickle routines. If
 	//   sfv < 7000 then the legacy ones are used; otherwise new ones are.
@@ -1389,38 +1389,38 @@ protected:
 	IO_stat savepropsets(IO_handle stream, uint32_t p_version);
 	
 	// MW-2012-02-16: [[ LogFonts ]] Load the font attrs with the given index.
-	//   This method is protected as MCStack needs to call it to resolve its
+	//   This method is protected as OXTStack needs to call it to resolve its
 	//   font attrs after the font table loads.
 	void loadfontattrs(uint2 index);
 	
-	void setscript(MCStringRef p_script)
+	void setscript(OXTStringRef p_script)
 	{
 		m_script . SetText(p_script);
 	}
 	void setscript_cstring(const char *script)
 	{
-		MCAutoStringRef t_script;
-		/* UNCHECKED */ MCStringCreateWithCString(script, &t_script);
+		OXTAutoStringRef t_script;
+		/* UNCHECKED */ OXTStringCreateWithCString(script, &t_script);
 		setscript(*t_script);
 	}
 
     // FG-2014-11-11: [[ Better theming ]] Fetch the control type/state for theming purposes
-    virtual MCPlatformControlType getcontroltype();
-    virtual MCPlatformControlPart getcontrolsubpart();
-    virtual MCPlatformControlState getcontrolstate();
-    bool getthemeselectorsforprop(Properties, MCPlatformControlType&, MCPlatformControlPart&, MCPlatformControlState&, MCPlatformThemeProperty&, MCPlatformThemePropertyType&);
+    virtual OXTPlatformControlType getcontroltype();
+    virtual OXTPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlState getcontrolstate();
+    bool getthemeselectorsforprop(Properties, OXTPlatformControlType&, OXTPlatformControlPart&, OXTPlatformControlState&, OXTPlatformThemeProperty&, OXTPlatformThemePropertyType&);
     
     // Returns the effective theme for this object
-    MCInterfaceTheme gettheme() const;
+    OXTInterfaceTheme gettheme() const;
     
 private:
-	bool clonepropsets(MCObjectPropertySet*& r_new_props) const;
+	bool clonepropsets(OXTObjectPropertySet*& r_new_props) const;
 	void deletepropsets(void);
 
 	// Find the propset with the given name.
-	bool findpropset(MCNameRef name, bool p_empty_is_default, MCObjectPropertySet*& r_set);
+	bool findpropset(OXTNameRef name, bool p_empty_is_default, OXTObjectPropertySet*& r_set);
 	// Find the propset with the given name, creating it if necessary.
-	/* CAN FAIL */ bool ensurepropset(MCNameRef name, bool p_empty_is_default, MCObjectPropertySet*& r_set);
+	/* CAN FAIL */ bool ensurepropset(OXTNameRef name, bool p_empty_is_default, OXTObjectPropertySet*& r_set);
 	
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] These are all the legacy propset pickle routines.
 	//   If sfv >= 7000, then they are written out more directly.
@@ -1430,17 +1430,17 @@ private:
 	IO_stat savepropsets_legacy(IO_handle stream);
 	IO_stat loadunnamedpropset_legacy(IO_handle stream);
 	IO_stat saveunnamedpropset_legacy(IO_handle stream);
-	IO_stat loadarraypropsets_legacy(MCObjectInputStream& stream);
-	IO_stat savearraypropsets_legacy(MCObjectOutputStream& stream);
+	IO_stat loadarraypropsets_legacy(OXTObjectInputStream& stream);
+	IO_stat savearraypropsets_legacy(OXTObjectOutputStream& stream);
 
 	// MW-2012-02-16: [[ LogFonts ]] Copy the font attrs from the other object.
-	void copyfontattrs(const MCObject& other);
+	void copyfontattrs(const OXTObject& other);
 	// MW-2012-02-16: [[ LogFonts ]] Clear the object's font attrs.
 	void clearfontattrs(void);
 	// MW-2012-02-17: [[ LogFonts ]] Fetch the index for the object's logical font.
 	uint2 savefontattrs(uint32_t p_version);
 	// MW-2012-02-16: [[ LogFonts ]] Set the font attrs to the given values.
-	void setfontattrs(uint32_t which, MCNameRef textfont, uint2 textsize, uint2 textstyle);
+	void setfontattrs(uint32_t which, OXTNameRef textfont, uint2 textsize, uint2 textstyle);
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Returns true if the object has any one of
 	//   textFont/textSize/textStyle set.
@@ -1452,7 +1452,7 @@ private:
     bool inheritfont() const;
 
 	// MW-2013-03-06: [[ Bug 10695 ]] New method used by resolveimage* - if name is nil, then id search.
-	MCImage *resolveimage(MCStringRef name, uint4 image_id);
+	OXTImage *resolveimage(OXTStringRef name, uint4 image_id);
 
 	// MW-2012-02-14: [[ FontRefs ]] Called by open/close to map/unmap the concrete font.
 	// MW-2013-08-23: [[ MeasureText ]] Made private as external uses of them can be
@@ -1460,22 +1460,22 @@ private:
 	bool mapfont(bool recursive = false);
 	void unmapfont(void);
 
-	friend class MCObjectProxyBase;
-	friend class MCEncryptedStack;
+	friend class OXTObjectProxyBase;
+	friend class OXTEncryptedStack;
 };
 
-class MCObjectList : public MCDLlist
+class OXTObjectList : public OXTDLlist
 {
 protected:
-	MCObject *object;
+	OXTObject *object;
 	Boolean removed;
 public:
-	MCObjectList(MCObject *optr)
+	OXTObjectList(OXTObject *optr)
 	{
 		object = optr;
 		removed = False;
 	}
-	MCObject *getobject()
+	OXTObject *getobject()
 	{
 		return object;
 	}
@@ -1487,46 +1487,46 @@ public:
 	{
 		removed = r;
 	}
-	MCObjectList *next()
+	OXTObjectList *next()
 	{
-		return (MCObjectList *)MCDLlist::next();
+		return (OXTObjectList *)OXTDLlist::next();
 	}
-	MCObjectList *prev()
+	OXTObjectList *prev()
 	{
-		return (MCObjectList *)MCDLlist::prev();
+		return (OXTObjectList *)OXTDLlist::prev();
 	}
-	void insertto(MCObjectList *&list)
+	void insertto(OXTObjectList *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCObjectList *&list)
+	void appendto(OXTObjectList *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCObjectList *remove(MCObjectList *&list)
+	OXTObjectList *remove(OXTObjectList *&list)
 	{
-		return (MCObjectList *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTObjectList *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 };
 
 
-// Utility function for safe(-ish) casting from an MCObject to a derived class
+// Utility function for safe(-ish) casting from an OXTObject to a derived class
 // without using RTTI.
 template <typename T>
-inline T* MCObjectCast(MCObject* p_object)
+inline T* OXTObjectCast(OXTObject* p_object)
 {
     if (p_object == nil)
         return nil;
     
     // Check that the object's type matches the (static) type of the desired
     // type. This will break horribly if the desired type has derived types...
-    MCAssert(p_object->gettype() == Chunk_term(T::kObjectType));
+    OXTAssert(p_object->gettype() == Chunk_term(T::kObjectType));
     return static_cast<T*> (p_object);
 }
 
-// Casting to an MCObject* is always safe
+// Casting to an OXTObject* is always safe
 template <>
-inline MCObject* MCObjectCast<MCObject>(MCObject* p_object)
+inline OXTObject* OXTObjectCast<OXTObject>(OXTObject* p_object)
 {
     return p_object;
 }
@@ -1535,105 +1535,105 @@ inline MCObject* MCObjectCast<MCObject>(MCObject* p_object)
  * Always allocate this on the stack, e.g.:
  *
  *    {
- *        MCObjectExecutionLock obj_lock {obj};
+ *        OXTObjectExecutionLock obj_lock {obj};
  *        // ... do stuff
  *    }
  *
  * OXT-Beyond: the object stays in memory for that long, also when it is
- * deleted meanwhile (MCDeletedObjectIsInUse). A clip can be, with its stack,
+ * deleted meanwhile (OXTDeletedObjectIsInUse). A clip can be, with its stack,
  * by a handler of its own. No handle leads to it then, so this holds none: the
  * lock would never go.
  */
-class MCObjectExecutionLock
+class OXTObjectExecutionLock
 {
-    MCObject *m_object;
+    OXTObject *m_object;
 public:
-    explicit MCObjectExecutionLock(MCObject* p_object) : m_object(p_object)
+    explicit OXTObjectExecutionLock(OXTObject* p_object) : m_object(p_object)
     {
         m_object->lockforexecution();
     }
-    ~MCObjectExecutionLock()
+    ~OXTObjectExecutionLock()
     {
         m_object->unlockforexecution();
     }
-    MCObjectExecutionLock(const MCObjectExecutionLock&) = delete;
-    MCObjectExecutionLock& operator=(const MCObjectExecutionLock&) = delete;
+    OXTObjectExecutionLock(const OXTObjectExecutionLock&) = delete;
+    OXTObjectExecutionLock& operator=(const OXTObjectExecutionLock&) = delete;
 };
 
 /* Object handle class that incorporates a part ID, allowing objects
  * to be disambiguated with respect to which card they are on.
- * Basically the same as an MCObjectPtr except for weakly referencing
+ * Basically the same as an OXTObjectPtr except for weakly referencing
  * its target object. */
-class MCObjectPartHandle: public MCObjectHandle
+class OXTObjectPartHandle: public OXTObjectHandle
 {
     /* TODO[C++11] uint32_t m_part_id = 0; */
     uint32_t m_part_id;
 public:
     /* TODO[2017-04-27] These constructors should be constexpr */
-    /* TODO[C++11] constexpr MCObjectPartHandle() = default; */
-    MCObjectPartHandle() : MCObjectHandle(), m_part_id(0) {}
-    MCObjectPartHandle(decltype(nullptr))
-      : MCObjectHandle(nullptr), m_part_id(0) {}
+    /* TODO[C++11] constexpr OXTObjectPartHandle() = default; */
+    OXTObjectPartHandle() : OXTObjectHandle(), m_part_id(0) {}
+    OXTObjectPartHandle(decltype(nullptr))
+      : OXTObjectHandle(nullptr), m_part_id(0) {}
 
-    /* TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default; */
-    MCObjectPartHandle(const MCObjectPartHandle& other)
-      : MCObjectHandle(other), m_part_id(other.m_part_id) {}
-    /* TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult; */
-    MCObjectPartHandle(MCObjectPartHandle&& other)
-      : MCObjectHandle(nullptr), m_part_id(0)
+    /* TODO[C++11] OXTObjectPartHandle(const OXTObjectPartHandle&) = default; */
+    OXTObjectPartHandle(const OXTObjectPartHandle& other)
+      : OXTObjectHandle(other), m_part_id(other.m_part_id) {}
+    /* TODO[C++11] OXTObjectPartHandle(OXTObjectPartHandle&& other) = deafult; */
+    OXTObjectPartHandle(OXTObjectPartHandle&& other)
+      : OXTObjectHandle(nullptr), m_part_id(0)
     {
         using std::swap;
         swap(*this, other);
     }
 
-    MCObjectPartHandle(MCObject* p_object, uint32_t p_part_id = 0)
-      : MCObjectHandle(p_object), m_part_id(p_part_id) {}
-    MCObjectPartHandle(const MCObjectPtr& p_ptr)
-      : MCObjectHandle(p_ptr.object), m_part_id(p_ptr.part_id) {}
+    OXTObjectPartHandle(OXTObject* p_object, uint32_t p_part_id = 0)
+      : OXTObjectHandle(p_object), m_part_id(p_part_id) {}
+    OXTObjectPartHandle(const OXTObjectPtr& p_ptr)
+      : OXTObjectHandle(p_ptr.object), m_part_id(p_ptr.part_id) {}
 
-    /* TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default; */
-    MCObjectPartHandle& operator=(const MCObjectPartHandle& other)
+    /* TODO[C++11] OXTObjectPartHandle& operator=(const OXTObjectPartHandle&) = default; */
+    OXTObjectPartHandle& operator=(const OXTObjectPartHandle& other)
     {
-        MCObjectHandle::operator=(other);
+        OXTObjectHandle::operator=(other);
         m_part_id = other.m_part_id;
         return *this;
     }
-    /* TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default; */
-    MCObjectPartHandle& operator=(MCObjectPartHandle&& other)
+    /* TODO[C++11] OXTObjectPartHandle& operator=(OXTObjectPartHandle&&) = default; */
+    OXTObjectPartHandle& operator=(OXTObjectPartHandle&& other)
     {
-        MCObjectHandle::operator=(std::move(other));
+        OXTObjectHandle::operator=(std::move(other));
         m_part_id = other.m_part_id;
         return *this;
     }
 
-    MCObjectPartHandle& operator=(decltype(nullptr))
+    OXTObjectPartHandle& operator=(decltype(nullptr))
     {
-        MCObjectHandle::operator=(nullptr);
+        OXTObjectHandle::operator=(nullptr);
         m_part_id = 0;
         return *this;
     }
-    MCObjectPartHandle& operator=(const MCObjectPtr& p_ptr)
+    OXTObjectPartHandle& operator=(const OXTObjectPtr& p_ptr)
     {
-        MCObjectHandle::operator=(p_ptr.object);
+        OXTObjectHandle::operator=(p_ptr.object);
         m_part_id = p_ptr.part_id;
         return *this;
     }
 
     uint32_t getPart() const { return m_part_id; }
-    MCObjectPtr getObjectPtr() const
+    OXTObjectPtr getObjectPtr() const
     {
         if (IsValid())
-            return MCObjectPtr(Get(), getPart());
+            return OXTObjectPtr(Get(), getPart());
         else
-            return MCObjectPtr(nullptr, 0);
+            return OXTObjectPtr(nullptr, 0);
     }
 
-    friend void swap(MCObjectPartHandle& x_left, MCObjectPartHandle& x_right)
+    friend void swap(OXTObjectPartHandle& x_left, OXTObjectPartHandle& x_right)
     {
         using std::swap;
         swap(x_left.m_part_id, x_right.m_part_id);
-        swap(static_cast<MCObjectHandle&>(x_left),
-             static_cast<MCObjectHandle&>(x_right));
+        swap(static_cast<OXTObjectHandle&>(x_left),
+             static_cast<OXTObjectHandle&>(x_right));
     }
 };
 
@@ -1647,7 +1647,7 @@ public:
 // An object that something keeps already is not kept twice, and the others are
 // noted outside the stack of the engine: a handler that sends a message to
 // itself takes no more of the recursionLimit for this than a pointer each time.
-class MCObjectKeeper
+class OXTObjectKeeper
 {
 public:
 	// What becomes of an object that is deleted while it is kept
@@ -1663,24 +1663,24 @@ public:
 		kIsFreed,
 	};
 
-	explicit MCObjectKeeper(MCObject *p_object, Deleted p_deleted = kStays)
+	explicit OXTObjectKeeper(OXTObject *p_object, Deleted p_deleted = kStays)
 		: m_kept(nullptr)
 	{
 		keep(p_object, p_deleted);
 	}
 
-	~MCObjectKeeper(void);
+	~OXTObjectKeeper(void);
 
 	// One more object, until this keeper goes. (nullptr is none)
-	void keep(MCObject *p_object, Deleted p_deleted = kStays);
+	void keep(OXTObject *p_object, Deleted p_deleted = kStays);
 
 private:
-	MCObjectKeeper(const MCObjectKeeper&);
-	MCObjectKeeper& operator=(const MCObjectKeeper&);
+	OXTObjectKeeper(const OXTObjectKeeper&);
+	OXTObjectKeeper& operator=(const OXTObjectKeeper&);
 
 	struct Kept
 	{
-		MCObject *object;
+		OXTObject *object;
 		void *cookie;
 		Deleted deleted;
 		Kept *next;
@@ -1695,14 +1695,14 @@ private:
 // the same handler, which deleted the object once more, and so on: up to the
 // recursionLimit, and in the web engine, which reaches the browser's limit before
 // that, up to its end.)
-class MCObjectDeletion
+class OXTObjectDeletion
 {
 public:
-	explicit MCObjectDeletion(MCObject *p_object);
-	~MCObjectDeletion(void);
+	explicit OXTObjectDeletion(OXTObject *p_object);
+	~OXTObjectDeletion(void);
 
 	// Sends the object a message, unless a deletion that this one is in has.
-	void message(MCNameRef p_message);
+	void message(OXTNameRef p_message);
 
 	// Whether it is this deletion that takes the object from where it is. (A control
 	// that is selected, or has the focus, gets one more message while it is taken away.
@@ -1711,31 +1711,31 @@ public:
 
 	// The same question for what goes to others, like the messages to the groups
 	// of a card. Always true for an object that is not being deleted.
-	static bool sends(MCObject *p_object, MCNameRef p_message);
+	static bool sends(OXTObject *p_object, OXTNameRef p_message);
 
 private:
-	MCObjectDeletion(const MCObjectDeletion&);
-	MCObjectDeletion& operator=(const MCObjectDeletion&);
+	OXTObjectDeletion(const OXTObjectDeletion&);
+	OXTObjectDeletion& operator=(const OXTObjectDeletion&);
 
-	bool hassent(MCNameRef p_message) const;
+	bool hassent(OXTNameRef p_message) const;
 
 	enum { kMaxMessages = 4 };
 
-	MCObject *m_object;
-	MCNameRef m_sent[kMaxMessages];
+	OXTObject *m_object;
+	OXTNameRef m_sent[kMaxMessages];
 	uindex_t m_count;
 	bool m_takes;
-	MCObjectDeletion *m_outer;
-	static MCObjectDeletion *s_innermost;
+	OXTObjectDeletion *m_outer;
+	static OXTObjectDeletion *s_innermost;
 };
 
 // The same for what an object is on: its groups, its card and its stack. A
 // message keeps these as well, as it was one of them that sent it, often, and
 // that goes on after it.
-class MCOwnersKeeper : public MCObjectKeeper
+class OXTOwnersKeeper : public OXTObjectKeeper
 {
 public:
-	explicit MCOwnersKeeper(MCObject *p_object);
+	explicit OXTOwnersKeeper(OXTObject *p_object);
 };
 
 #endif

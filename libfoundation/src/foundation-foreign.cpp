@@ -35,41 +35,41 @@
  */
 
 /* The fundamental bool type - this is considered to be 1 byte in size. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCBoolTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTBoolTypeInfo;
 
 /* The fundamental sized integer types */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUInt8TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSInt8TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUInt16TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSInt16TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUInt32TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSInt32TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUInt64TypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSInt64TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUInt8TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSInt8TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUInt16TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSInt16TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUInt32TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSInt32TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUInt64TypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSInt64TypeInfo;
 
 /* The fundamental binary floating-point types. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCFloatTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCDoubleTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTFloatTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTDoubleTypeInfo;
 
 /* The size_t and ssize_t types which are architecture / platform dependent. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUIntSizeTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSIntSizeTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUIntSizeTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSIntSizeTypeInfo;
 
 /* The uintptr_t and intptr_t types which are architecture / platform
  * dependent. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUIntPtrTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSIntPtrTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUIntPtrTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSIntPtrTypeInfo;
 
 /* The fundamental unmanaged pointer type (equivalent to void * in C). This
  * uses the initialize and defined members of a foreign value description to 
  * provide an element of safety against nullptr vs non-nullptr. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCPointerTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTPointerTypeInfo;
 
 /* The natural int and float types are 32-bit wide on 32-bit processors and
  * 64-bit wide on 64-bit processors. */
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCNaturalUIntTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCNaturalSIntTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCNaturalFloatTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTNaturalUIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTNaturalSIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTNaturalFloatTypeInfo;
 
 /* C Types
  *
@@ -78,70 +78,70 @@ MC_DLLEXPORT_DEF MCTypeInfoRef kMCNaturalFloatTypeInfo;
  * type for CBool as (in theory) it could be any length, and not just a byte.
  */
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCBoolTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCCharTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCUCharTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCSCharTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCUShortTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCSShortTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCUIntTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCSIntTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCULongTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCSLongTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCULongLongTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCCSLongLongTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCBoolTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCCharTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCUCharTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCSCharTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCUShortTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCSShortTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCUIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCSIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCULongTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCSLongTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCULongLongTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTCSLongLongTypeInfo;
 
 // The uinteger_t and integer_t types, which are engine dependent
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUIntTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUIntTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSIntTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignBoolTypeInfo() { return kMCBoolTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignBoolTypeInfo() { return kOXTBoolTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUInt8TypeInfo() { return kMCUInt8TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSInt8TypeInfo() { return kMCSInt8TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUInt16TypeInfo() { return kMCUInt16TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSInt16TypeInfo() { return kMCSInt16TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUInt32TypeInfo() { return kMCUInt32TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSInt32TypeInfo() { return kMCSInt32TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUInt64TypeInfo() { return kMCUInt64TypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSInt64TypeInfo() { return kMCSInt64TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUInt8TypeInfo() { return kOXTUInt8TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSInt8TypeInfo() { return kOXTSInt8TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUInt16TypeInfo() { return kOXTUInt16TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSInt16TypeInfo() { return kOXTSInt16TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUInt32TypeInfo() { return kOXTUInt32TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSInt32TypeInfo() { return kOXTSInt32TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUInt64TypeInfo() { return kOXTUInt64TypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSInt64TypeInfo() { return kOXTSInt64TypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignFloatTypeInfo() { return kMCFloatTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignDoubleTypeInfo() { return kMCDoubleTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignFloatTypeInfo() { return kOXTFloatTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignDoubleTypeInfo() { return kOXTDoubleTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignPointerTypeInfo() { return kMCPointerTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignPointerTypeInfo() { return kOXTPointerTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUIntSizeTypeInfo() { return kMCUIntSizeTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSIntSizeTypeInfo() { return kMCSIntSizeTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUIntSizeTypeInfo() { return kOXTUIntSizeTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSIntSizeTypeInfo() { return kOXTSIntSizeTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUIntPtrTypeInfo() { return kMCUIntPtrTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSIntPtrTypeInfo() { return kMCSIntPtrTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUIntPtrTypeInfo() { return kOXTUIntPtrTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSIntPtrTypeInfo() { return kOXTSIntPtrTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignNaturalUIntTypeInfo() { return kMCNaturalUIntTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignNaturalSIntTypeInfo() { return kMCNaturalSIntTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignNaturalFloatTypeInfo() { return kMCNaturalFloatTypeInfo; }
-
-/**/
-
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCBoolTypeInfo() { return kMCCBoolTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCCharTypeInfo() { return kMCCSCharTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCUCharTypeInfo() { return kMCCUCharTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCSCharTypeInfo() { return kMCCSCharTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCUShortTypeInfo() { return kMCCUShortTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCSShortTypeInfo() { return kMCCSShortTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCUIntTypeInfo() { return kMCCUIntTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCSIntTypeInfo() { return kMCCSIntTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCULongTypeInfo() { return kMCCULongTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCSLongTypeInfo() { return kMCCSLongTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCULongLongTypeInfo() { return kMCCULongLongTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignCSLongLongTypeInfo() { return kMCCSLongLongTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignNaturalUIntTypeInfo() { return kOXTNaturalUIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignNaturalSIntTypeInfo() { return kOXTNaturalSIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignNaturalFloatTypeInfo() { return kOXTNaturalFloatTypeInfo; }
 
 /**/
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignUIntTypeInfo() { return kMCUIntTypeInfo; }
-MC_DLLEXPORT_DEF MCTypeInfoRef MCForeignSIntTypeInfo() { return kMCSIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCBoolTypeInfo() { return kOXTCBoolTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCCharTypeInfo() { return kOXTCSCharTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCUCharTypeInfo() { return kOXTCUCharTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCSCharTypeInfo() { return kOXTCSCharTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCUShortTypeInfo() { return kOXTCUShortTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCSShortTypeInfo() { return kOXTCSShortTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCUIntTypeInfo() { return kOXTCUIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCSIntTypeInfo() { return kOXTCSIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCULongTypeInfo() { return kOXTCULongTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCSLongTypeInfo() { return kOXTCSLongTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCULongLongTypeInfo() { return kOXTCULongLongTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignCSLongLongTypeInfo() { return kOXTCSLongLongTypeInfo; }
+
+/**/
+
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignUIntTypeInfo() { return kOXTUIntTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTForeignSIntTypeInfo() { return kOXTSIntTypeInfo; }
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -186,11 +186,11 @@ struct compute_primitive_type<
                   sizeof(CType) != 4 || sizeof(CType) != 8,
                   "Unsupported signed integer size");
     static constexpr auto value =
-        sizeof(CType) == 1 ? kMCForeignPrimitiveTypeSInt8 :
-        sizeof(CType) == 2 ? kMCForeignPrimitiveTypeSInt16 :
-        sizeof(CType) == 4 ? kMCForeignPrimitiveTypeSInt32 :
-        sizeof(CType) == 8 ? kMCForeignPrimitiveTypeSInt64 :
-        kMCForeignPrimitiveTypeVoid;
+        sizeof(CType) == 1 ? kOXTForeignPrimitiveTypeSInt8 :
+        sizeof(CType) == 2 ? kOXTForeignPrimitiveTypeSInt16 :
+        sizeof(CType) == 4 ? kOXTForeignPrimitiveTypeSInt32 :
+        sizeof(CType) == 8 ? kOXTForeignPrimitiveTypeSInt64 :
+        kOXTForeignPrimitiveTypeVoid;
 };
 
 template <typename CType>
@@ -203,149 +203,149 @@ struct compute_primitive_type<
                   sizeof(CType) != 4 || sizeof(CType) != 8,
                   "Unsupported unsigned integer size");
     static constexpr auto value =
-        sizeof(CType) == 1 ? kMCForeignPrimitiveTypeUInt8 :
-        sizeof(CType) == 2 ? kMCForeignPrimitiveTypeUInt16 :
-        sizeof(CType) == 4 ? kMCForeignPrimitiveTypeUInt32 :
-        sizeof(CType) == 8 ? kMCForeignPrimitiveTypeUInt64 :
-        kMCForeignPrimitiveTypeVoid;
+        sizeof(CType) == 1 ? kOXTForeignPrimitiveTypeUInt8 :
+        sizeof(CType) == 2 ? kOXTForeignPrimitiveTypeUInt16 :
+        sizeof(CType) == 4 ? kOXTForeignPrimitiveTypeUInt32 :
+        sizeof(CType) == 8 ? kOXTForeignPrimitiveTypeUInt64 :
+        kOXTForeignPrimitiveTypeVoid;
 };
 
 template <> struct compute_primitive_type<float>
 {
-    static constexpr auto value = kMCForeignPrimitiveTypeFloat32;
+    static constexpr auto value = kOXTForeignPrimitiveTypeFloat32;
 };
 
 template <> struct compute_primitive_type<double>
 {
-    static constexpr auto value = kMCForeignPrimitiveTypeFloat64;
+    static constexpr auto value = kOXTForeignPrimitiveTypeFloat64;
 };
 
 template<typename CType>
 struct numeric_type_desc_t {
     using c_type = CType;
     static constexpr auto primitive_type = compute_primitive_type<CType>::value;
-    static constexpr MCTypeInfoRef& base_type_info() { return kMCNullTypeInfo; }
+    static constexpr OXTTypeInfoRef& base_type_info() { return kOXTNullTypeInfo; }
     static constexpr auto is_optional = false;
     static constexpr auto is_bridgable = true;
-    using bridge_type = MCNumberRef;
-    static constexpr MCTypeInfoRef& bridge_type_info() { return kMCNumberTypeInfo; }
+    using bridge_type = OXTNumberRef;
+    static constexpr OXTTypeInfoRef& bridge_type_info() { return kOXTNumberTypeInfo; }
 };
 
 template<typename CType>
 struct integral_type_desc_t: public numeric_type_desc_t<CType> {
-    static constexpr auto& hash_func = MCHashInt<CType>;
+    static constexpr auto& hash_func = OXTHashInt<CType>;
 };
 
 /**/
 
 struct bool_type_desc_t {
     using c_type = bool;
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypeBool;
-    static constexpr MCTypeInfoRef& base_type_info() { return kMCNullTypeInfo; }
-    static constexpr MCTypeInfoRef& type_info() { return kMCBoolTypeInfo; }
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypeBool;
+    static constexpr OXTTypeInfoRef& base_type_info() { return kOXTNullTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTBoolTypeInfo; }
     static constexpr auto is_optional = false;
     static constexpr auto is_bridgable = true;
-    using bridge_type = MCBooleanRef;
-    static constexpr MCTypeInfoRef& bridge_type_info() { return kMCBooleanTypeInfo; }
-    static constexpr auto& hash_func = MCHashBool;
+    using bridge_type = OXTBooleanRef;
+    static constexpr OXTTypeInfoRef& bridge_type_info() { return kOXTBooleanTypeInfo; }
+    static constexpr auto& hash_func = OXTHashBool;
     
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTUInt32TypeInfo; }
 };
 
 struct uint8_type_desc_t: public integral_type_desc_t<uint8_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUInt8TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUInt8TypeInfo; }
     static constexpr auto describe_format = "<foreign 8-bit unsigned integer %u>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTUInt32TypeInfo; }
 };
 struct sint8_type_desc_t: public integral_type_desc_t<int8_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSInt8TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSInt8TypeInfo; }
     static constexpr auto describe_format = "<foreign 8-bit signed integer %d>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTSInt32TypeInfo; }
 };
 struct uint16_type_desc_t: public integral_type_desc_t<uint16_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUInt16TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUInt16TypeInfo; }
     static constexpr auto describe_format = "<foreign 16-bit unsigned integer %u>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTUInt32TypeInfo; }
 };
 struct sint16_type_desc_t: public integral_type_desc_t<int16_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSInt16TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSInt16TypeInfo; }
     static constexpr auto describe_format = "<foreign 16-bit signed integer %d>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTSInt32TypeInfo; }
 };
 struct uint32_type_desc_t: public integral_type_desc_t<uint32_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUInt32TypeInfo; }
     static constexpr auto describe_format = "<foreign 32-bit unsigned integer %u>";
     static constexpr auto is_promotable = false;
 };
 struct sint32_type_desc_t: public integral_type_desc_t<int32_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSInt32TypeInfo; }
     static constexpr auto describe_format = "<foreign 32-bit signed integer %d>";
     static constexpr auto is_promotable = false;
 };
 struct uint64_type_desc_t: public integral_type_desc_t<uint64_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUInt64TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUInt64TypeInfo; }
     static constexpr auto describe_format = "<foreign 64-bit unsigned integer %llu>";
     static constexpr auto is_promotable = false;
 };
 struct sint64_type_desc_t: public integral_type_desc_t<int64_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSInt64TypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSInt64TypeInfo; }
     static constexpr auto describe_format = "<foreign 64-bit signed integer %lld>";
     static constexpr auto is_promotable = false;
 };
 
 struct float_type_desc_t: public numeric_type_desc_t<float> {
     using c_type = float;
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypeFloat32;
-    static constexpr MCTypeInfoRef& type_info() { return kMCFloatTypeInfo; }
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypeFloat32;
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTFloatTypeInfo; }
     static constexpr auto describe_format = "<foreign float %lg>";
-    static constexpr auto& hash_func = MCHashDouble;
+    static constexpr auto& hash_func = OXTHashDouble;
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCDoubleTypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTDoubleTypeInfo; }
 };
 struct double_type_desc_t: public numeric_type_desc_t<double> {
     using c_type = double;
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypeFloat64;
-    static constexpr MCTypeInfoRef& type_info() { return kMCDoubleTypeInfo; }
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypeFloat64;
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTDoubleTypeInfo; }
     static constexpr auto describe_format = "<foreign double %lg>";
-    static constexpr auto& hash_func = MCHashDouble;
+    static constexpr auto& hash_func = OXTHashDouble;
     static constexpr auto is_promotable = false;
 };
 
 struct pointer_type_desc_t {
     using c_type = void*;
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypePointer;
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypePointer;
     static constexpr auto is_optional = true;
     static constexpr auto is_bridgable = false;
-    static constexpr MCTypeInfoRef& type_info() { return kMCPointerTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTPointerTypeInfo; }
     static constexpr auto describe_format = "<foreign pointer %p>";
-    static constexpr MCTypeInfoRef& base_type_info() { return kMCNullTypeInfo; }
-    static constexpr auto& hash_func = MCHashPointer;
+    static constexpr OXTTypeInfoRef& base_type_info() { return kOXTNullTypeInfo; }
+    static constexpr auto& hash_func = OXTHashPointer;
     static constexpr auto is_promotable = false;
 };
 
 struct uintsize_type_desc_t: public integral_type_desc_t<size_t>  {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUIntSizeTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUIntSizeTypeInfo; }
     static constexpr auto describe_format = "<foreign unsigned size %zu>";
     static constexpr auto is_promotable = false;
 };
 struct sintsize_type_desc_t: public integral_type_desc_t<ssize_t>  {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSIntSizeTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSIntSizeTypeInfo; }
     static constexpr auto describe_format = "<foreign signed size %zd>";
     static constexpr auto is_promotable = false;
 };
 
 struct uintptr_type_desc_t: public integral_type_desc_t<uintptr_t>  {
-    static constexpr MCTypeInfoRef& type_info() { return kMCUIntPtrTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUIntPtrTypeInfo; }
     static constexpr auto describe_format = "<foreign unsigned intptr %zu>";
     static constexpr auto is_promotable = false;
 };
 struct sintptr_type_desc_t: public integral_type_desc_t<intptr_t>  {
-    static constexpr MCTypeInfoRef& type_info() { return kMCSIntPtrTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSIntPtrTypeInfo; }
     static constexpr auto describe_format = "<foreign signed intptr %zd>";
     static constexpr auto is_promotable = false;
 };
@@ -353,25 +353,25 @@ struct sintptr_type_desc_t: public integral_type_desc_t<intptr_t>  {
 /**/
 
 struct naturaluint_type_desc_t: public integral_type_desc_t<natural_uint_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCNaturalUIntTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTNaturalUIntTypeInfo; }
     static constexpr auto describe_format = "<foreign natural unsigned integer %zu>";
     static constexpr auto is_promotable = false;
 };
 
 struct naturalsint_type_desc_t: public integral_type_desc_t<natural_sint_t> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCNaturalSIntTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTNaturalSIntTypeInfo; }
     static constexpr auto describe_format = "<foreign natural signed integer %zd>";
     static constexpr auto is_promotable = false;
 };
 
 #if defined(__32_BIT__)
 struct naturalfloat_type_desc_t: public float_type_desc_t {
-    static constexpr MCTypeInfoRef& type_info() { return kMCNaturalFloatTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTNaturalFloatTypeInfo; }
     static constexpr auto describe_format = "<foreign natural float %lg>";
 };
 #elif defined(__64_BIT__)
 struct naturalfloat_type_desc_t: public double_type_desc_t {
-    static constexpr MCTypeInfoRef& type_info() { return kMCNaturalFloatTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTNaturalFloatTypeInfo; }
     static constexpr auto describe_format = "<foreign natural float %lg>";
 };
 #endif
@@ -381,65 +381,65 @@ struct naturalfloat_type_desc_t: public double_type_desc_t {
 
 struct cbool_type_desc_t: public bool_type_desc_t
 {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCBoolTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCBoolTypeInfo; }
 };
 struct cchar_type_desc_t: public integral_type_desc_t<char> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCCharTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCCharTypeInfo; }
     static constexpr auto describe_format = "<foreign c char '%c'>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTSInt32TypeInfo; }
 };
 struct cuchar_type_desc_t: public integral_type_desc_t<unsigned char> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCUCharTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCUCharTypeInfo; }
     static constexpr auto describe_format = "<foreign c unsigned char %u>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTUInt32TypeInfo; }
 };
 struct cschar_type_desc_t: public integral_type_desc_t<signed char> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCSCharTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCSCharTypeInfo; }
     static constexpr auto describe_format = "<foreign c signed char %d>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTSInt32TypeInfo; }
 };
 struct cushort_type_desc_t: public integral_type_desc_t<unsigned short> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCUShortTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCUShortTypeInfo; }
     static constexpr auto describe_format = "<foreign c unsigned short %u>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCUInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTUInt32TypeInfo; }
 };
 struct csshort_type_desc_t: public integral_type_desc_t<signed short> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCSShortTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCSShortTypeInfo; }
     static constexpr auto describe_format = "<foreign c signed short %d>";
     static constexpr auto is_promotable = true;
-    static constexpr MCTypeInfoRef& promoted_type_info() { return kMCSInt32TypeInfo; }
+    static constexpr OXTTypeInfoRef& promoted_type_info() { return kOXTSInt32TypeInfo; }
 };
 struct cuint_type_desc_t: public integral_type_desc_t<unsigned int> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCUIntTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCUIntTypeInfo; }
     static constexpr auto describe_format = "<foreign c unsigned int %u>";
     static constexpr auto is_promotable = false;
 };
 struct csint_type_desc_t: public integral_type_desc_t<signed int> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCSIntTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCSIntTypeInfo; }
     static constexpr auto describe_format = "<foreign c signed int %d>";
     static constexpr auto is_promotable = false;
 };
 struct culong_type_desc_t: public integral_type_desc_t<unsigned long> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCULongTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCULongTypeInfo; }
     static constexpr auto describe_format = "<foreign c unsigned long %lu>";
     static constexpr auto is_promotable = false;
 };
 struct cslong_type_desc_t: public integral_type_desc_t<long> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCSLongTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCSLongTypeInfo; }
     static constexpr auto describe_format = "<foreign c signed long %ld>";
     static constexpr auto is_promotable = false;
 };
 struct culonglong_type_desc_t: public integral_type_desc_t<unsigned long long> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCULongLongTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCULongLongTypeInfo; }
     static constexpr auto describe_format = "<foreign c unsigned long long %llu>";
     static constexpr auto is_promotable = false;
 };
 struct cslonglong_type_desc_t: public integral_type_desc_t<long long> {
-    static constexpr MCTypeInfoRef& type_info() { return kMCCSLongLongTypeInfo; }
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTCSLongLongTypeInfo; }
     static constexpr auto describe_format = "<foreign c signed long long %lld>";
     static constexpr auto is_promotable = false;
 };
@@ -447,92 +447,92 @@ struct cslonglong_type_desc_t: public integral_type_desc_t<long long> {
 struct uint_type_desc_t: public integral_type_desc_t<uinteger_t> {
     static_assert(UINTEGER_MAX == UINT32_MAX,
                   "Unsupported size for uinteger_t");
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypeUInt32;
-    static constexpr MCTypeInfoRef& type_info() { return kMCUIntTypeInfo; }
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypeUInt32;
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTUIntTypeInfo; }
     static constexpr auto describe_format = "<foreign unsigned integer %u>";
     static constexpr auto is_promotable = false;
 };
 struct sint_type_desc_t: public integral_type_desc_t<integer_t> {
     static_assert(INTEGER_MAX == INT32_MAX,
                   "Unsupported size for integer_t");
-    static constexpr auto primitive_type = kMCForeignPrimitiveTypeSInt32;
-    static constexpr MCTypeInfoRef& type_info() { return kMCSIntTypeInfo; }
+    static constexpr auto primitive_type = kOXTForeignPrimitiveTypeSInt32;
+    static constexpr OXTTypeInfoRef& type_info() { return kOXTSIntTypeInfo; }
     static constexpr auto describe_format = "<foreign signed integer %d>";
-    static constexpr auto& hash_func = MCHashInteger;
+    static constexpr auto& hash_func = OXTHashInteger;
     static constexpr auto is_promotable = false;
 };
 
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCForeignImportErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCForeignExportErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCForeignAggregateExportErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTForeignImportErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTForeignExportErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTForeignAggregateExportErrorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCForeignValueCreate(MCTypeInfoRef p_typeinfo, void *p_contents, MCForeignValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTForeignValueCreate(OXTTypeInfoRef p_typeinfo, void *p_contents, OXTForeignValueRef& r_value)
 {
-    MCAssert(MCTypeInfoIsNamed(p_typeinfo) || MCTypeInfoIsForeign(p_typeinfo));
+    OXTAssert(OXTTypeInfoIsNamed(p_typeinfo) || OXTTypeInfoIsForeign(p_typeinfo));
     
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(p_typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(p_typeinfo);
     
-    __MCForeignValue *t_value;
-    if (!__MCValueCreateExtended(kMCValueTypeCodeForeignValue,
+    __OXTForeignValue *t_value;
+    if (!__OXTValueCreateExtended(kOXTValueTypeCodeForeignValue,
                                  t_resolved_typeinfo -> foreign . descriptor . size,
                                  t_value))
         return false;
     
     if (!t_resolved_typeinfo->foreign.descriptor.copy(&t_resolved_typeinfo->foreign.descriptor, p_contents, t_value + 1))
     {
-        MCMemoryDelete(t_value);
+        OXTMemoryDelete(t_value);
         return false;
     }
     
-    t_value -> typeinfo = MCValueRetain(p_typeinfo);
+    t_value -> typeinfo = OXTValueRetain(p_typeinfo);
     
     r_value = t_value;
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCForeignValueCreateAndRelease(MCTypeInfoRef p_typeinfo, void *p_contents, MCForeignValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTForeignValueCreateAndRelease(OXTTypeInfoRef p_typeinfo, void *p_contents, OXTForeignValueRef& r_value)
 {
-    MCAssert(MCTypeInfoIsNamed(p_typeinfo) || MCTypeInfoIsForeign(p_typeinfo));
+    OXTAssert(OXTTypeInfoIsNamed(p_typeinfo) || OXTTypeInfoIsForeign(p_typeinfo));
     
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(p_typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(p_typeinfo);
     
-    __MCForeignValue *t_value;
-    if (!__MCValueCreateExtended(kMCValueTypeCodeForeignValue,
+    __OXTForeignValue *t_value;
+    if (!__OXTValueCreateExtended(kOXTValueTypeCodeForeignValue,
                                  t_resolved_typeinfo -> foreign . descriptor . size,
                                  t_value))
         return false;
     
     if (!t_resolved_typeinfo->foreign.descriptor.move(&t_resolved_typeinfo->foreign.descriptor, p_contents, t_value + 1))
     {
-        MCMemoryDelete(t_value);
+        OXTMemoryDelete(t_value);
         return false;
     }
     
-    t_value -> typeinfo = MCValueRetain(p_typeinfo);
+    t_value -> typeinfo = OXTValueRetain(p_typeinfo);
     
     r_value = t_value;
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCForeignValueExport(MCTypeInfoRef p_typeinfo, MCValueRef p_value, MCForeignValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTForeignValueExport(OXTTypeInfoRef p_typeinfo, OXTValueRef p_value, OXTForeignValueRef& r_value)
 {
-    MCAssert(MCTypeInfoIsNamed(p_typeinfo) || MCTypeInfoIsForeign(p_typeinfo));
+    OXTAssert(OXTTypeInfoIsNamed(p_typeinfo) || OXTTypeInfoIsForeign(p_typeinfo));
     
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(p_typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(p_typeinfo);
     
-    __MCForeignValue *t_value;
-    if (!__MCValueCreateExtended(kMCValueTypeCodeForeignValue,
+    __OXTForeignValue *t_value;
+    if (!__OXTValueCreateExtended(kOXTValueTypeCodeForeignValue,
                                  t_resolved_typeinfo -> foreign . descriptor . size,
                                  t_value))
         return false;
@@ -540,39 +540,39 @@ bool MCForeignValueExport(MCTypeInfoRef p_typeinfo, MCValueRef p_value, MCForeig
     if (t_resolved_typeinfo->foreign.descriptor.doexport == nil ||
         !t_resolved_typeinfo->foreign.descriptor.doexport(&t_resolved_typeinfo->foreign.descriptor, p_value, false, t_value + 1))
     {
-        MCMemoryDelete(t_value);
+        OXTMemoryDelete(t_value);
         return false;
     }
     
-    t_value -> typeinfo = MCValueRetain(p_typeinfo);
+    t_value -> typeinfo = OXTValueRetain(p_typeinfo);
     
     r_value = t_value;
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-void *MCForeignValueGetContentsPtr(MCValueRef self)
+OXT_DLLEXPORT_DEF
+void *OXTForeignValueGetContentsPtr(OXTValueRef self)
 {
-    return ((__MCForeignValue *)self) + 1;
+    return ((__OXTForeignValue *)self) + 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCForeignValueDestroy(__MCForeignValue *self)
+void __OXTForeignValueDestroy(__OXTForeignValue *self)
 {
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(self -> typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(self -> typeinfo);
     
     t_resolved_typeinfo->foreign.descriptor.finalize(self + 1);
 	
-	MCValueRelease(self -> typeinfo);
+	OXTValueRelease(self -> typeinfo);
 }
 
-hash_t __MCForeignValueHash(__MCForeignValue *self)
+hash_t __OXTForeignValueHash(__OXTForeignValue *self)
 {
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(self -> typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(self -> typeinfo);
     
     hash_t t_hash;
     if (!t_resolved_typeinfo->foreign.descriptor.hash(&t_resolved_typeinfo->foreign.descriptor, self + 1, t_hash))
@@ -580,10 +580,10 @@ hash_t __MCForeignValueHash(__MCForeignValue *self)
     return t_hash;
 }
 
-bool __MCForeignValueIsEqualTo(__MCForeignValue *self, __MCForeignValue *other_self)
+bool __OXTForeignValueIsEqualTo(__OXTForeignValue *self, __OXTForeignValue *other_self)
 {
-    MCTypeInfoRef t_resolved_typeinfo;
-    t_resolved_typeinfo = __MCTypeInfoResolve(self -> typeinfo);
+    OXTTypeInfoRef t_resolved_typeinfo;
+    t_resolved_typeinfo = __OXTTypeInfoResolve(self -> typeinfo);
     
     bool t_result;
     if (!t_resolved_typeinfo->foreign.descriptor.equal(&t_resolved_typeinfo->foreign.descriptor, self + 1, other_self + 1, t_result))
@@ -592,31 +592,31 @@ bool __MCForeignValueIsEqualTo(__MCForeignValue *self, __MCForeignValue *other_s
     return t_result;
 }
 
-bool __MCForeignValueCopyDescription(__MCForeignValue *self, MCStringRef& r_description)
+bool __OXTForeignValueCopyDescription(__OXTForeignValue *self, OXTStringRef& r_description)
 {
-	MCTypeInfoRef t_resolved_typeinfo;
-	t_resolved_typeinfo = __MCTypeInfoResolve(self->typeinfo);
+	OXTTypeInfoRef t_resolved_typeinfo;
+	t_resolved_typeinfo = __OXTTypeInfoResolve(self->typeinfo);
 
-	bool (*t_describe_func)(const MCForeignTypeDescriptor*, void *, MCStringRef &);
+	bool (*t_describe_func)(const OXTForeignTypeDescriptor*, void *, OXTStringRef &);
 	t_describe_func = t_resolved_typeinfo->foreign.descriptor.describe;
 
 	if (NULL != t_describe_func)
 		return t_describe_func (&t_resolved_typeinfo->foreign.descriptor,
-                                MCForeignValueGetContentsPtr (self),
+                                OXTForeignValueGetContentsPtr (self),
 		                        r_description);
 	else
-		return MCStringFormat(r_description, "<foreign: %p>", self);
+		return OXTStringFormat(r_description, "<foreign: %p>", self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 template <typename OverflowedType>
 static bool
-__throw_numeric_overflow(MCTypeInfoRef p_error)
+__throw_numeric_overflow(OXTTypeInfoRef p_error)
 {
-    return MCErrorCreateAndThrow(p_error,
+    return OXTErrorCreateAndThrow(p_error,
                                  "type", OverflowedType::type_info(),
-                                 "reason", MCSTR("numeric overflow"),
+                                 "reason", OXTSTR("numeric overflow"),
                                  nil);
 }
 
@@ -640,9 +640,9 @@ namespace /* anonymous */ {
 template<typename TypeDesc>
 struct Describe
 {
-    static bool describe(typename TypeDesc::c_type p_value, MCStringRef& r_description)
+    static bool describe(typename TypeDesc::c_type p_value, OXTStringRef& r_description)
     {
-        return MCStringFormat(r_description, TypeDesc::describe_format, p_value);
+        return OXTStringFormat(r_description, TypeDesc::describe_format, p_value);
     }
 };
 
@@ -697,40 +697,40 @@ bool defined(void *contents)
 }
 
 template <typename TypeDesc>
-bool equal(const MCForeignTypeDescriptor* desc, void *left, void *right, bool& r_equal)
+bool equal(const OXTForeignTypeDescriptor* desc, void *left, void *right, bool& r_equal)
 {
     r_equal = *static_cast<typename TypeDesc::c_type *>(left) == *static_cast<typename TypeDesc::c_type *>(right);
     return true;
 }
 
 template <typename TypeDesc>
-bool copy(const MCForeignTypeDescriptor* desc, void *from, void *to)
+bool copy(const OXTForeignTypeDescriptor* desc, void *from, void *to)
 {
     *static_cast<typename TypeDesc::c_type *>(to) = *static_cast<typename TypeDesc::c_type *>(from);
     return true;
 }
 
 template <typename TypeDesc>
-bool move(const MCForeignTypeDescriptor* desc, void *from, void *to)
+bool move(const OXTForeignTypeDescriptor* desc, void *from, void *to)
 {
     return copy<TypeDesc>(desc, from, to);
 }
 
 template <typename TypeDesc>
-bool hash(const MCForeignTypeDescriptor* desc, void *value, hash_t& r_hash)
+bool hash(const OXTForeignTypeDescriptor* desc, void *value, hash_t& r_hash)
 {
     r_hash = TypeDesc::hash_func(*static_cast<typename TypeDesc::c_type *>(value));
     return true;
 }
 
 template <typename TypeDesc>
-bool describe(const MCForeignTypeDescriptor* desc, void *contents, MCStringRef& r_string)
+bool describe(const OXTForeignTypeDescriptor* desc, void *contents, OXTStringRef& r_string)
 {
     return Describe<TypeDesc>::describe(*static_cast<typename TypeDesc::c_type *>(contents), r_string);
 }
 
 template <typename TypeDesc>
-bool doexport(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_release, void *contents)
+bool doexport(const OXTForeignTypeDescriptor* desc, OXTValueRef p_value, bool p_release, void *contents)
 {
     static_assert(TypeDesc::is_bridgable, "This type is not bridgable");
     
@@ -742,14 +742,14 @@ bool doexport(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_re
     
     if (p_release)
     {
-        MCValueRelease(p_value);
+        OXTValueRelease(p_value);
     }
     
     return true;
 }
 
 template <typename TypeDesc>
-bool doimport(const MCForeignTypeDescriptor* desc, void *contents, bool p_release, MCValueRef& r_value)
+bool doimport(const OXTForeignTypeDescriptor* desc, void *contents, bool p_release, OXTValueRef& r_value)
 {
     static_assert(TypeDesc::is_bridgable, "This type is not bridgable");
     return DoImport<TypeDesc>::doimport(*static_cast<typename TypeDesc::c_type *>(contents),
@@ -771,18 +771,18 @@ void promote(void *contents)
 template <>
 struct Describe<bool_type_desc_t>
 {
-    static bool describe(bool p_value, MCStringRef& r_string)
+    static bool describe(bool p_value, OXTStringRef& r_string)
     {
-        return MCStringFormat(r_string, p_value ? "<foreign bool true>" : "<foreign bool false>");
+        return OXTStringFormat(r_string, p_value ? "<foreign bool true>" : "<foreign bool false>");
     }
 };
 
 template <>
 struct DoImport<bool_type_desc_t>
 {
-    static bool doimport(bool p_value, MCBooleanRef& r_boxed_value)
+    static bool doimport(bool p_value, OXTBooleanRef& r_boxed_value)
     {
-        r_boxed_value = MCValueRetain(p_value ? kMCTrue : kMCFalse);
+        r_boxed_value = OXTValueRetain(p_value ? kOXTTrue : kOXTFalse);
         return true;
     }
 };
@@ -790,9 +790,9 @@ struct DoImport<bool_type_desc_t>
 template <>
 struct DoExport<bool_type_desc_t>
 {
-    static bool doexport(MCValueRef p_boxed_value, bool& r_value)
+    static bool doexport(OXTValueRef p_boxed_value, bool& r_value)
     {
-        r_value = (p_boxed_value == kMCTrue);
+        r_value = (p_boxed_value == kOXTTrue);
         return true;
     }
 };
@@ -802,18 +802,18 @@ struct DoExport<bool_type_desc_t>
 template <>
 struct Describe<cbool_type_desc_t>
 {
-    static bool describe(bool p_value, MCStringRef& r_string)
+    static bool describe(bool p_value, OXTStringRef& r_string)
     {
-        return MCStringFormat(r_string, p_value ? "<foreign c bool true>" : "<foreign c bool false>");
+        return OXTStringFormat(r_string, p_value ? "<foreign c bool true>" : "<foreign c bool false>");
     }
 };
 
 template <>
 struct DoImport<cbool_type_desc_t>
 {
-    static bool doimport(bool p_value, MCBooleanRef& r_boxed_value)
+    static bool doimport(bool p_value, OXTBooleanRef& r_boxed_value)
     {
-        r_boxed_value = MCValueRetain(p_value ? kMCTrue : kMCFalse);
+        r_boxed_value = OXTValueRetain(p_value ? kOXTTrue : kOXTFalse);
         return true;
     }
 };
@@ -821,9 +821,9 @@ struct DoImport<cbool_type_desc_t>
 template <>
 struct DoExport<cbool_type_desc_t>
 {
-    static bool doexport(MCValueRef p_boxed_value, bool& r_value)
+    static bool doexport(OXTValueRef p_boxed_value, bool& r_value)
     {
-        r_value = (p_boxed_value == kMCTrue);
+        r_value = (p_boxed_value == kOXTTrue);
         return true;
     }
 };
@@ -836,9 +836,9 @@ template <typename RealType>
 struct DoExport<
     RealType, typename std::enable_if<std::is_floating_point<typename RealType::c_type>::value>::type>
 {
-    static bool doexport(MCNumberRef p_boxed_value, typename RealType::c_type& r_value)
+    static bool doexport(OXTNumberRef p_boxed_value, typename RealType::c_type& r_value)
     {
-        r_value = typename RealType::c_type(MCNumberFetchAsReal(p_boxed_value));
+        r_value = typename RealType::c_type(OXTNumberFetchAsReal(p_boxed_value));
         return true;
     }
 };
@@ -847,9 +847,9 @@ template <typename RealType>
 struct DoImport<
     RealType, typename std::enable_if<std::is_floating_point<typename RealType::c_type>::value>::type>
 {
-    static bool doimport(typename RealType::c_type& p_value, MCNumberRef& r_boxed_value)
+    static bool doimport(typename RealType::c_type& p_value, OXTNumberRef& r_boxed_value)
     {
-        return MCNumberCreateWithReal(p_value, r_boxed_value);
+        return OXTNumberCreateWithReal(p_value, r_boxed_value);
     }
 };
 
@@ -869,10 +869,10 @@ template <typename IntType>
 struct DoExport<
     IntType, typename std::enable_if<std::is_integral<typename IntType::c_type>::value>::type>
 {
-    static bool doexport(MCNumberRef p_boxed_value, typename IntType::c_type& r_value)
+    static bool doexport(OXTNumberRef p_boxed_value, typename IntType::c_type& r_value)
     {
         // Fetch the number as a double
-        double t_value = MCNumberFetchAsReal(p_boxed_value);
+        double t_value = OXTNumberFetchAsReal(p_boxed_value);
 
         // First check that the value is within the contiguous integer range
         // of doubles. If that succeeds, then check it fits within the target
@@ -882,7 +882,7 @@ struct DoExport<
             t_value < double(std::numeric_limits<typename IntType::c_type>::min()) ||
             t_value > double(std::numeric_limits<typename IntType::c_type>::max()))
         {
-            return __throw_numeric_overflow<IntType>(kMCForeignExportErrorTypeInfo);
+            return __throw_numeric_overflow<IntType>(kOXTForeignExportErrorTypeInfo);
         }
 
         r_value = typename IntType::c_type(t_value);
@@ -896,20 +896,20 @@ struct DoImport<
     IntType, typename std::enable_if<std::is_integral<typename IntType::c_type>::value &&
                                      std::is_signed<typename IntType::c_type>::value>::type>
 {
-    static bool doimport(typename IntType::c_type p_value, MCNumberRef& r_boxed_value)
+    static bool doimport(typename IntType::c_type p_value, OXTNumberRef& r_boxed_value)
     {
         if (p_value >= INTEGER_MIN && p_value <= INTEGER_MAX)
         {
-            return MCNumberCreateWithInteger(integer_t(p_value), r_boxed_value);
+            return OXTNumberCreateWithInteger(integer_t(p_value), r_boxed_value);
         }
         else if (p_value >= DBL_INT_MIN &&
                  p_value <= (DBL_INT_MAX))
         {
-            return MCNumberCreateWithReal(double(p_value), r_boxed_value);
+            return OXTNumberCreateWithReal(double(p_value), r_boxed_value);
         }
         else
         {
-            return __throw_numeric_overflow<IntType>(kMCForeignImportErrorTypeInfo);
+            return __throw_numeric_overflow<IntType>(kOXTForeignImportErrorTypeInfo);
         }
     }
 };
@@ -919,19 +919,19 @@ struct DoImport<
     UIntType, typename std::enable_if<std::is_integral<typename UIntType::c_type>::value &&
                                       std::is_unsigned<typename UIntType::c_type>::value>::type>
 {
-    static bool doimport(typename UIntType::c_type p_value, MCNumberRef& r_boxed_value)
+    static bool doimport(typename UIntType::c_type p_value, OXTNumberRef& r_boxed_value)
     {
         if (p_value <= UINTEGER_MAX)
         {
-            return MCNumberCreateWithUnsignedInteger(uinteger_t(p_value), r_boxed_value);
+            return OXTNumberCreateWithUnsignedInteger(uinteger_t(p_value), r_boxed_value);
         }
         else if (p_value <= (1ULL << std::numeric_limits<double>::digits))
         {
-            return MCNumberCreateWithReal(double(p_value), r_boxed_value);
+            return OXTNumberCreateWithReal(double(p_value), r_boxed_value);
         }
         else
         {
-            return __throw_numeric_overflow<UIntType>(kMCForeignImportErrorTypeInfo);
+            return __throw_numeric_overflow<UIntType>(kOXTForeignImportErrorTypeInfo);
         }
     }
 };
@@ -963,16 +963,16 @@ class DescriptorBuilder {
 public:
     static bool create(const char *p_name)
     {
-        MCTypeInfoRef& destination = TypeDesc::type_info();
+        OXTTypeInfoRef& destination = TypeDesc::type_info();
 
-        MCForeignPrimitiveType primitive =
+        OXTForeignPrimitiveType primitive =
             TypeDesc::primitive_type;
 
         /* TODO[C++17] Some of the fields in here are left empty, and
          * are filled in by calling setup_optional() and
          * setup_bridge().  We could use constexpr if instead (see
          * below). */
-        MCForeignTypeDescriptor d = {
+        OXTForeignTypeDescriptor d = {
             sizeof(typename TypeDesc::c_type),
             TypeDesc::base_type_info(),
             nullptr, /* bridgetype */
@@ -996,14 +996,14 @@ public:
         setup_bridge<TypeDesc>(d);
         setup_promote<TypeDesc>(d);
 
-        MCAutoStringRef t_name_string;
-        if (!MCStringCreateWithCString(p_name, &t_name_string))
+        OXTAutoStringRef t_name_string;
+        if (!OXTStringCreateWithCString(p_name, &t_name_string))
             return false;
-        MCNewAutoNameRef t_name_name;
-        if (!MCNameCreate(*t_name_string, &t_name_name))
+        OXTNewAutoNameRef t_name_name;
+        if (!OXTNameCreate(*t_name_string, &t_name_name))
             return false;
 
-        if (!MCNamedForeignTypeInfoCreate(*t_name_name, &d, destination))
+        if (!OXTNamedForeignTypeInfoCreate(*t_name_name, &d, destination))
             return false;
 
         return true;
@@ -1023,7 +1023,7 @@ private:
     template <typename OptionalType,
               typename std::enable_if<
                   OptionalType::is_optional, int>::type = 0>
-    static void setup_optional(MCForeignTypeDescriptor& d)
+    static void setup_optional(OXTForeignTypeDescriptor& d)
     {
         d.initialize = initialize<OptionalType>;
         d.defined = defined<OptionalType>;
@@ -1032,7 +1032,7 @@ private:
     template <typename RequiredType,
               typename std::enable_if<
                   !RequiredType::is_optional, int>::type = 0>
-    static void setup_optional(MCForeignTypeDescriptor& d)
+    static void setup_optional(OXTForeignTypeDescriptor& d)
     {
         d.initialize = nullptr;
         d.defined = nullptr;
@@ -1043,7 +1043,7 @@ private:
     template <typename BridgableType,
               typename std::enable_if<
                   BridgableType::is_bridgable, int>::type = 0>
-    static void setup_bridge(MCForeignTypeDescriptor& d)
+    static void setup_bridge(OXTForeignTypeDescriptor& d)
     {
         d.bridgetype = BridgableType::bridge_type_info();
         d.doimport = doimport<BridgableType>;
@@ -1053,9 +1053,9 @@ private:
     template <typename UnbridgeableType,
               typename std::enable_if<
                   !UnbridgeableType::is_bridgable, int>::type = 0>
-    static void setup_bridge(MCForeignTypeDescriptor& d)
+    static void setup_bridge(OXTForeignTypeDescriptor& d)
     {
-        d.bridgetype = kMCNullTypeInfo;
+        d.bridgetype = kOXTNullTypeInfo;
         d.doimport = nullptr;
         d.doexport = nullptr;
     }
@@ -1065,7 +1065,7 @@ private:
     template <typename PromotableType,
               typename std::enable_if<
                   PromotableType::is_promotable, int>::type = 0>
-    static void setup_promote(MCForeignTypeDescriptor& d)
+    static void setup_promote(OXTForeignTypeDescriptor& d)
     {
         d.promotedtype = PromotableType::promoted_type_info();
         d.promote = promote<PromotableType>;
@@ -1074,9 +1074,9 @@ private:
     template <typename UnpromotableType,
               typename std::enable_if<
                   !UnpromotableType::is_promotable, int>::type = 0>
-    static void setup_promote(MCForeignTypeDescriptor& d)
+    static void setup_promote(OXTForeignTypeDescriptor& d)
     {
-        d.promotedtype = kMCNullTypeInfo;
+        d.promotedtype = kOXTNullTypeInfo;
         d.promote = nullptr;
     }
 };
@@ -1085,69 +1085,69 @@ private:
 
 /* ---------------------------------------------------------------- */
 
-static bool _aggregate_query_prim_type(MCForeignPrimitiveType p_type, MCTypeInfoRef& r_typeinfo, size_t& r_size, size_t& r_alignment)
+static bool _aggregate_query_prim_type(OXTForeignPrimitiveType p_type, OXTTypeInfoRef& r_typeinfo, size_t& r_size, size_t& r_alignment)
 {
     switch(p_type)
     {
-        case kMCForeignPrimitiveTypeVoid:
-            MCUnreachableReturn(false);
-        case kMCForeignPrimitiveTypeBool:
-            r_typeinfo = kMCBoolTypeInfo;
+        case kOXTForeignPrimitiveTypeVoid:
+            OXTUnreachableReturn(false);
+        case kOXTForeignPrimitiveTypeBool:
+            r_typeinfo = kOXTBoolTypeInfo;
             r_size = sizeof(uint8_t);
             r_alignment = alignof(uint8_t);
             break;
-        case kMCForeignPrimitiveTypeUInt8:
-            r_typeinfo = kMCUInt8TypeInfo;
+        case kOXTForeignPrimitiveTypeUInt8:
+            r_typeinfo = kOXTUInt8TypeInfo;
             r_size = sizeof(uint8_t);
             r_alignment = alignof(uint8_t);
             break;
-        case kMCForeignPrimitiveTypeSInt8:
-            r_typeinfo = kMCSInt8TypeInfo;
+        case kOXTForeignPrimitiveTypeSInt8:
+            r_typeinfo = kOXTSInt8TypeInfo;
             r_size = sizeof(int8_t);
             r_alignment = alignof(int8_t);
             break;
-        case kMCForeignPrimitiveTypeUInt16:
-            r_typeinfo = kMCUInt16TypeInfo;
+        case kOXTForeignPrimitiveTypeUInt16:
+            r_typeinfo = kOXTUInt16TypeInfo;
             r_size = sizeof(uint16_t);
             r_alignment = alignof(uint16_t);
             break;
-        case kMCForeignPrimitiveTypeSInt16:
-            r_typeinfo = kMCSInt16TypeInfo;
+        case kOXTForeignPrimitiveTypeSInt16:
+            r_typeinfo = kOXTSInt16TypeInfo;
             r_size = sizeof(int16_t);
             r_alignment = alignof(int16_t);
             break;
-        case kMCForeignPrimitiveTypeUInt32:
-            r_typeinfo = kMCUInt32TypeInfo;
+        case kOXTForeignPrimitiveTypeUInt32:
+            r_typeinfo = kOXTUInt32TypeInfo;
             r_size = sizeof(uint32_t);
             r_alignment = alignof(uint32_t);
             break;
-        case kMCForeignPrimitiveTypeSInt32:
-            r_typeinfo = kMCSInt32TypeInfo;
+        case kOXTForeignPrimitiveTypeSInt32:
+            r_typeinfo = kOXTSInt32TypeInfo;
             r_size = sizeof(int32_t);
             r_alignment = alignof(int32_t);
             break;
-        case kMCForeignPrimitiveTypeUInt64:
-            r_typeinfo = kMCUInt64TypeInfo;
+        case kOXTForeignPrimitiveTypeUInt64:
+            r_typeinfo = kOXTUInt64TypeInfo;
             r_size = sizeof(uint64_t);
             r_alignment = alignof(uint64_t);
             break;
-        case kMCForeignPrimitiveTypeSInt64:
-            r_typeinfo = kMCSInt64TypeInfo;
+        case kOXTForeignPrimitiveTypeSInt64:
+            r_typeinfo = kOXTSInt64TypeInfo;
             r_size = sizeof(int64_t);
             r_alignment = alignof(int64_t);
             break;
-        case kMCForeignPrimitiveTypeFloat32:
-            r_typeinfo = kMCFloatTypeInfo;
+        case kOXTForeignPrimitiveTypeFloat32:
+            r_typeinfo = kOXTFloatTypeInfo;
             r_size = sizeof(float);
             r_alignment = alignof(float);
             break;
-        case kMCForeignPrimitiveTypeFloat64:
-            r_typeinfo = kMCDoubleTypeInfo;
+        case kOXTForeignPrimitiveTypeFloat64:
+            r_typeinfo = kOXTDoubleTypeInfo;
             r_size = sizeof(double);
             r_alignment = alignof(double);
             break;
-        case kMCForeignPrimitiveTypePointer:
-            r_typeinfo = kMCPointerTypeInfo;
+        case kOXTForeignPrimitiveTypePointer:
+            r_typeinfo = kOXTPointerTypeInfo;
             r_size = sizeof(void*);
             r_alignment = alignof(void*);
             break;
@@ -1165,41 +1165,41 @@ static void _aggregate_finalize(void *contents)
 {
 }
 
-static bool _aggregate_move(const MCForeignTypeDescriptor* desc, void *source, void *target)
+static bool _aggregate_move(const OXTForeignTypeDescriptor* desc, void *source, void *target)
 {
     memcpy(target, source, desc->size);
     return true;
 }
 
-static bool _aggregate_copy(const MCForeignTypeDescriptor* desc, void *source, void *target)
+static bool _aggregate_copy(const OXTForeignTypeDescriptor* desc, void *source, void *target)
 {
     memmove(target, source, desc->size);
     return true;
 }
 
-static bool _aggregate_equal(const MCForeignTypeDescriptor* desc, void *left, void *right, bool& r_equal)
+static bool _aggregate_equal(const OXTForeignTypeDescriptor* desc, void *left, void *right, bool& r_equal)
 {
     r_equal = (memcmp(left, right, desc->size) == 0);
     return true;
 }
 
-static bool _aggregate_hash(const MCForeignTypeDescriptor* desc, void *contents, hash_t& r_hash)
+static bool _aggregate_hash(const OXTForeignTypeDescriptor* desc, void *contents, hash_t& r_hash)
 {
-    r_hash = MCHashBytes(contents, desc->size);
+    r_hash = OXTHashBytes(contents, desc->size);
     return true;
 }
 
-static bool _aggregate_describe(const MCForeignTypeDescriptor* desc, void *contents, MCStringRef& r_desc)
+static bool _aggregate_describe(const OXTForeignTypeDescriptor* desc, void *contents, OXTStringRef& r_desc)
 {
-    return MCStringFormat(r_desc, "<foreign aggregate>");
+    return OXTStringFormat(r_desc, "<foreign aggregate>");
 }
 
-static bool _aggregate_import(const MCForeignTypeDescriptor* desc, void *contents, bool p_release, MCValueRef& r_value)
+static bool _aggregate_import(const OXTForeignTypeDescriptor* desc, void *contents, bool p_release, OXTValueRef& r_value)
 {
-    MCAssert(!p_release);
+    OXTAssert(!p_release);
     
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
     {
         return false;
     }
@@ -1208,19 +1208,19 @@ static bool _aggregate_import(const MCForeignTypeDescriptor* desc, void *content
     
     for(uindex_t i = 0; i < desc->layout_size; i++)
     {
-        MCTypeInfoRef t_field_type = nullptr;
+        OXTTypeInfoRef t_field_type = nullptr;
         size_t t_size = 0, t_align = 0;
         if (!_aggregate_query_prim_type(desc->layout[i], t_field_type, t_size, t_align))
         {
-            MCUnreachableReturn(false);
+            OXTUnreachableReturn(false);
         }
         
         t_ptr = (void*)(((uintptr_t)t_ptr + (t_align - 1)) & ~(t_align - 1));
         
-        const MCForeignTypeDescriptor *t_field_desc = MCForeignTypeInfoGetDescriptor(t_field_type);
+        const OXTForeignTypeDescriptor *t_field_desc = OXTForeignTypeInfoGetDescriptor(t_field_type);
         
-        MCAutoValueRef t_field;
-        if (t_field_desc->bridgetype != kMCNullTypeInfo)
+        OXTAutoValueRef t_field;
+        if (t_field_desc->bridgetype != kOXTNullTypeInfo)
         {
             if (!t_field_desc->doimport(t_field_desc, t_ptr, false, &t_field))
             {
@@ -1232,18 +1232,18 @@ static bool _aggregate_import(const MCForeignTypeDescriptor* desc, void *content
             if (t_field_desc->defined != nullptr &&
                 !t_field_desc->defined(t_ptr))
             {
-                t_field = kMCNull;
+                t_field = kOXTNull;
             }
             else
             {
-                if (!MCForeignValueCreate(t_field_type, t_ptr, (MCForeignValueRef&)&t_field))
+                if (!OXTForeignValueCreate(t_field_type, t_ptr, (OXTForeignValueRef&)&t_field))
                 {
                     return false;
                 }
             }
         }
         
-        if (!MCProperListPushElementOntoBack(*t_list, *t_field))
+        if (!OXTProperListPushElementOntoBack(*t_list, *t_field))
         {
             return false;
         }
@@ -1261,13 +1261,13 @@ static bool _aggregate_import(const MCForeignTypeDescriptor* desc, void *content
     return true;
 }
 
-static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_release, void *contents)
+static bool _aggregate_export(const OXTForeignTypeDescriptor* desc, OXTValueRef p_value, bool p_release, void *contents)
 {
-    MCAssert(!p_release);
+    OXTAssert(!p_release);
 
-    MCProperListRef t_list = static_cast<MCProperListRef>(p_value);
+    OXTProperListRef t_list = static_cast<OXTProperListRef>(p_value);
     
-    if (MCProperListGetLength(t_list) != desc->layout_size)
+    if (OXTProperListGetLength(t_list) != desc->layout_size)
     {
         return false;
     }
@@ -1275,10 +1275,10 @@ static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_
     void *t_ptr = contents;
     for(uindex_t i = 0; i < desc->layout_size; i++)
     {
-        MCValueRef t_element = MCProperListFetchElementAtIndex(t_list, i);
-        MCTypeInfoRef t_element_type = MCValueGetTypeInfo(t_element);
+        OXTValueRef t_element = OXTProperListFetchElementAtIndex(t_list, i);
+        OXTTypeInfoRef t_element_type = OXTValueGetTypeInfo(t_element);
         
-        MCTypeInfoRef t_field_type = nullptr;
+        OXTTypeInfoRef t_field_type = nullptr;
         size_t t_size = 0, t_align = 0;
         if (!_aggregate_query_prim_type(desc->layout[i], t_field_type, t_size, t_align))
         {
@@ -1289,18 +1289,18 @@ static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_
         
         if (t_element_type == t_field_type)
         {
-            memcpy(t_ptr, MCForeignValueGetContentsPtr(t_element), t_size);
+            memcpy(t_ptr, OXTForeignValueGetContentsPtr(t_element), t_size);
         }
         else
         {
             bool t_success = true;
             
-            const MCForeignTypeDescriptor *t_field_desc = MCForeignTypeInfoGetDescriptor(t_field_type);
+            const OXTForeignTypeDescriptor *t_field_desc = OXTForeignTypeInfoGetDescriptor(t_field_type);
             if (t_element_type == t_field_desc->bridgetype)
             {
-                if (t_element_type == kMCNullTypeInfo)
+                if (t_element_type == kOXTNullTypeInfo)
                 {
-                     MCMemoryClear(t_ptr, t_size);
+                     OXTMemoryClear(t_ptr, t_size);
                 }
                 else
                 {
@@ -1310,13 +1310,13 @@ static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_
                     }
                 }
             }
-            else if (MCTypeInfoIsForeign(t_element_type))
+            else if (OXTTypeInfoIsForeign(t_element_type))
             {
-                const MCForeignTypeDescriptor *t_element_desc = MCForeignTypeInfoGetDescriptor(t_element_type);
+                const OXTForeignTypeDescriptor *t_element_desc = OXTForeignTypeInfoGetDescriptor(t_element_type);
                 if (t_element_desc->bridgetype == t_field_desc->bridgetype)
                 {
-                    MCAutoValueRef t_pivot;
-                    if (!t_element_desc->doimport(t_element_desc, MCForeignValueGetContentsPtr(t_element), false, &t_pivot))
+                    OXTAutoValueRef t_pivot;
+                    if (!t_element_desc->doimport(t_element_desc, OXTForeignValueGetContentsPtr(t_element), false, &t_pivot))
                     {
                         t_success = false;
                     }
@@ -1337,24 +1337,24 @@ static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_
             
             if (!t_success)
             {
-                MCAutoErrorRef t_error;
-                MCAutoStringRef t_reason;
-                if (!MCErrorCatch(&t_error))
+                OXTAutoErrorRef t_error;
+                OXTAutoStringRef t_reason;
+                if (!OXTErrorCatch(&t_error))
                 {
-                    t_reason = MCSTR("type mismatch");
+                    t_reason = OXTSTR("type mismatch");
                 }
                 else
                 {
-                    t_reason = MCErrorGetMessage(*t_error);
+                    t_reason = OXTErrorGetMessage(*t_error);
                 }
                 
-                MCAutoNumberRef t_field_index;
-                if (!MCNumberCreateWithInteger(i + 1, &t_field_index))
+                OXTAutoNumberRef t_field_index;
+                if (!OXTNumberCreateWithInteger(i + 1, &t_field_index))
                 {
                     return false;
                 }
                 
-                return MCErrorCreateAndThrow(kMCForeignAggregateExportErrorTypeInfo,
+                return OXTErrorCreateAndThrow(kOXTForeignAggregateExportErrorTypeInfo,
                                              "field", *t_field_index,
                                              "reason", *t_reason,
                                              nil);
@@ -1367,20 +1367,20 @@ static bool _aggregate_export(const MCForeignTypeDescriptor* desc, MCValueRef p_
     return true;
 }
 
-static bool _aggregate_compute(MCStringRef p_binding, MCForeignPrimitiveType* p_type, size_t& r_size)
+static bool _aggregate_compute(OXTStringRef p_binding, OXTForeignPrimitiveType* p_type, size_t& r_size)
 {
     size_t t_offset = 0;
-    for(uindex_t i = 0; i < MCStringGetLength(p_binding); i++)
+    for(uindex_t i = 0; i < OXTStringGetLength(p_binding); i++)
     {
         size_t t_size, t_align;
-        MCForeignPrimitiveType t_prim_type;
+        OXTForeignPrimitiveType t_prim_type;
 #define FORMAT(Char, Type) \
             case Char: \
                 t_align = alignof(Type##_type_desc_t::c_type); \
                 t_size = sizeof(Type##_type_desc_t::c_type); \
                 t_prim_type = Type##_type_desc_t::primitive_type; \
                 break;
-        switch(MCStringGetCharAtIndex(p_binding, i))
+        switch(OXTStringGetCharAtIndex(p_binding, i))
         {
                 FORMAT('a', cbool)
                 FORMAT('b', cchar)
@@ -1430,13 +1430,13 @@ static bool _aggregate_compute(MCStringRef p_binding, MCForeignPrimitiveType* p_
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCAggregateTypeInfo(MCStringRef p_binding, MCTypeInfoRef& r_typeinfo)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTAggregateTypeInfo(OXTStringRef p_binding, OXTTypeInfoRef& r_typeinfo)
 {
-    MCForeignTypeDescriptor d;
+    OXTForeignTypeDescriptor d;
     
-    MCAutoArray<MCForeignPrimitiveType> t_layout;
-    if (!t_layout.Resize(MCStringGetLength(p_binding)))
+    OXTAutoArray<OXTForeignPrimitiveType> t_layout;
+    if (!t_layout.Resize(OXTStringGetLength(p_binding)))
     {
         return false;
     }
@@ -1447,10 +1447,10 @@ bool MCAggregateTypeInfo(MCStringRef p_binding, MCTypeInfoRef& r_typeinfo)
     }
 
     d.layout = t_layout.Ptr();
-    d.layout_size = MCStringGetLength(p_binding);
-    d.basetype = kMCNullTypeInfo;
-    d.bridgetype = kMCProperListTypeInfo;
-    d.promotedtype = kMCNullTypeInfo;
+    d.layout_size = OXTStringGetLength(p_binding);
+    d.basetype = kOXTNullTypeInfo;
+    d.bridgetype = kOXTProperListTypeInfo;
+    d.promotedtype = kOXTNullTypeInfo;
     d.initialize = nullptr;
     d.finalize = _aggregate_finalize;
     d.defined = nullptr;
@@ -1463,12 +1463,12 @@ bool MCAggregateTypeInfo(MCStringRef p_binding, MCTypeInfoRef& r_typeinfo)
     d.describe = _aggregate_describe;
     d.promote = nullptr;
     
-    return MCForeignTypeInfoCreate(&d, r_typeinfo);
+    return OXTForeignTypeInfoCreate(&d, r_typeinfo);
 }
 
 /* ---------------------------------------------------------------- */
 
-bool __MCForeignValueInitialize(void)
+bool __OXTForeignValueInitialize(void)
 {
     /* We must initialized uint32, sint32 and double first as they are used as
      * promotions. */
@@ -1509,55 +1509,55 @@ bool __MCForeignValueInitialize(void)
 
     /* ---------- */
 
-    if (!MCNamedErrorTypeInfoCreate (MCNAME("livecode.lang.ForeignTypeImportError"), MCNAME("runtime"), MCSTR("error importing foreign '%{type}' value: %{reason}"), kMCForeignImportErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate (OXTNAME("livecode.lang.ForeignTypeImportError"), OXTNAME("runtime"), OXTSTR("error importing foreign '%{type}' value: %{reason}"), kOXTForeignImportErrorTypeInfo))
         return false;
-    if (!MCNamedErrorTypeInfoCreate (MCNAME("livecode.lang.ForeignTypeExportError"), MCNAME("runtime"), MCSTR("error exporting foreign '%{type}' value: %{reason}"), kMCForeignExportErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate (OXTNAME("livecode.lang.ForeignTypeExportError"), OXTNAME("runtime"), OXTSTR("error exporting foreign '%{type}' value: %{reason}"), kOXTForeignExportErrorTypeInfo))
         return false;
-    if (!MCNamedErrorTypeInfoCreate (MCNAME("livecode.lang.ForeignAggregateExportError"), MCNAME("runtime"), MCSTR("error exporting aggregate field %{field}: %{reason}"), kMCForeignAggregateExportErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate (OXTNAME("livecode.lang.ForeignAggregateExportError"), OXTNAME("runtime"), OXTSTR("error exporting aggregate field %{field}: %{reason}"), kOXTForeignAggregateExportErrorTypeInfo))
         return false;
 
     return true;
 }
 
-void __MCForeignValueFinalize(void)
+void __OXTForeignValueFinalize(void)
 {
-    MCValueRelease(kMCBoolTypeInfo);
-    MCValueRelease(kMCUInt8TypeInfo);
-    MCValueRelease(kMCSInt8TypeInfo);
-    MCValueRelease(kMCUInt16TypeInfo);
-    MCValueRelease(kMCSInt16TypeInfo);
-    MCValueRelease(kMCUInt32TypeInfo);
-    MCValueRelease(kMCSInt32TypeInfo);
-    MCValueRelease(kMCUInt64TypeInfo);
-    MCValueRelease(kMCSInt64TypeInfo);
-    MCValueRelease(kMCFloatTypeInfo);
-    MCValueRelease(kMCDoubleTypeInfo);
-	MCValueRelease(kMCUIntSizeTypeInfo);
-	MCValueRelease(kMCSIntSizeTypeInfo);
-	MCValueRelease(kMCUIntPtrTypeInfo);
-	MCValueRelease(kMCSIntPtrTypeInfo);
-    MCValueRelease(kMCPointerTypeInfo);
-	MCValueRelease(kMCNaturalUIntTypeInfo);
-	MCValueRelease(kMCNaturalSIntTypeInfo);
-    MCValueRelease(kMCNaturalFloatTypeInfo);
+    OXTValueRelease(kOXTBoolTypeInfo);
+    OXTValueRelease(kOXTUInt8TypeInfo);
+    OXTValueRelease(kOXTSInt8TypeInfo);
+    OXTValueRelease(kOXTUInt16TypeInfo);
+    OXTValueRelease(kOXTSInt16TypeInfo);
+    OXTValueRelease(kOXTUInt32TypeInfo);
+    OXTValueRelease(kOXTSInt32TypeInfo);
+    OXTValueRelease(kOXTUInt64TypeInfo);
+    OXTValueRelease(kOXTSInt64TypeInfo);
+    OXTValueRelease(kOXTFloatTypeInfo);
+    OXTValueRelease(kOXTDoubleTypeInfo);
+	OXTValueRelease(kOXTUIntSizeTypeInfo);
+	OXTValueRelease(kOXTSIntSizeTypeInfo);
+	OXTValueRelease(kOXTUIntPtrTypeInfo);
+	OXTValueRelease(kOXTSIntPtrTypeInfo);
+    OXTValueRelease(kOXTPointerTypeInfo);
+	OXTValueRelease(kOXTNaturalUIntTypeInfo);
+	OXTValueRelease(kOXTNaturalSIntTypeInfo);
+    OXTValueRelease(kOXTNaturalFloatTypeInfo);
     
-	MCValueRelease(kMCCCharTypeInfo);
-	MCValueRelease(kMCCUCharTypeInfo);
-	MCValueRelease(kMCCSCharTypeInfo);
-	MCValueRelease(kMCCUShortTypeInfo);
-	MCValueRelease(kMCCSShortTypeInfo);
-	MCValueRelease(kMCCUIntTypeInfo);
-	MCValueRelease(kMCCSIntTypeInfo);
-	MCValueRelease(kMCCULongTypeInfo);
-	MCValueRelease(kMCCSLongTypeInfo);
-	MCValueRelease(kMCCULongLongTypeInfo);
-	MCValueRelease(kMCCSLongLongTypeInfo);
+	OXTValueRelease(kOXTCCharTypeInfo);
+	OXTValueRelease(kOXTCUCharTypeInfo);
+	OXTValueRelease(kOXTCSCharTypeInfo);
+	OXTValueRelease(kOXTCUShortTypeInfo);
+	OXTValueRelease(kOXTCSShortTypeInfo);
+	OXTValueRelease(kOXTCUIntTypeInfo);
+	OXTValueRelease(kOXTCSIntTypeInfo);
+	OXTValueRelease(kOXTCULongTypeInfo);
+	OXTValueRelease(kOXTCSLongTypeInfo);
+	OXTValueRelease(kOXTCULongLongTypeInfo);
+	OXTValueRelease(kOXTCSLongLongTypeInfo);
     
-    MCValueRelease(kMCUIntTypeInfo);
-    MCValueRelease(kMCSIntTypeInfo);
+    OXTValueRelease(kOXTUIntTypeInfo);
+    OXTValueRelease(kOXTSIntTypeInfo);
 
-	MCValueRelease (kMCForeignImportErrorTypeInfo);
-	MCValueRelease (kMCForeignExportErrorTypeInfo);
+	OXTValueRelease (kOXTForeignImportErrorTypeInfo);
+	OXTValueRelease (kOXTForeignExportErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

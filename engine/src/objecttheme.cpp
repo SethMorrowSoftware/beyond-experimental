@@ -37,52 +37,52 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // What the theme has to know of an object: which control of the system it looks like, which part
 // of one it is, and what state that is in.
 
-MCPlatformControlType MCObject::getcontroltype()
+OXTPlatformControlType OXTObject::getcontroltype()
 {
     return m_theme_type;
 }
 
-MCPlatformControlPart MCObject::getcontrolsubpart()
+OXTPlatformControlPart OXTObject::getcontrolsubpart()
 {
-    return kMCPlatformControlPartNone;
+    return kOXTPlatformControlPartNone;
 }
 
-MCPlatformControlState MCObject::getcontrolstate()
+OXTPlatformControlState OXTObject::getcontrolstate()
 {
-    int t_state = kMCPlatformControlStateNormal;
+    int t_state = kOXTPlatformControlStateNormal;
     
     if (flags & F_DISABLED)
-        t_state |= kMCPlatformControlStateDisabled;
+        t_state |= kOXTPlatformControlStateDisabled;
     
-    if (getstack() && MCInputGetMouseStack() == getstack() && getstack()->getcurcard() == getcard())
+    if (getstack() && OXTInputGetMouseStack() == getstack() && getstack()->getcurcard() == getcard())
     {
-        if (MCInputGetMouseX() <= rect.x && rect.x+rect.width < MCInputGetMouseX()
-            && MCInputGetMouseY() <= rect.y && rect.y+rect.height < MCInputGetMouseY())
-            t_state |= kMCPlatformControlStateMouseOver;
+        if (OXTInputGetMouseX() <= rect.x && rect.x+rect.width < OXTInputGetMouseX()
+            && OXTInputGetMouseY() <= rect.y && rect.y+rect.height < OXTInputGetMouseY())
+            t_state |= kOXTPlatformControlStateMouseOver;
         
         if (getstack()->getcurcard()->getmousecontrol() == this)
-            t_state |= kMCPlatformControlStateMouseFocus;
+            t_state |= kOXTPlatformControlStateMouseFocus;
     }
     
     if (getstack() && getstack()->getcurcard() == getcard() && getstack()->state & CS_KFOCUSED)
-        t_state |= kMCPlatformControlStateWindowActive;
+        t_state |= kOXTPlatformControlStateWindowActive;
     
     // Remain in backwards-compatible mode if requested
     intenum_t t_theme = gettheme();
-    if (t_theme == kMCInterfaceThemeLegacy)
-        t_state |= kMCPlatformControlStateCompatibility;
+    if (t_theme == kOXTInterfaceThemeLegacy)
+        t_state |= kOXTPlatformControlStateCompatibility;
     
-    return MCPlatformControlState(t_state);
+    return OXTPlatformControlState(t_state);
 }
 
-bool MCObject::getthemeselectorsforprop(Properties which, MCPlatformControlType& r_type, MCPlatformControlPart& r_part, MCPlatformControlState& r_state, MCPlatformThemeProperty& r_prop, MCPlatformThemePropertyType& r_proptype)
+bool OXTObject::getthemeselectorsforprop(Properties which, OXTPlatformControlType& r_type, OXTPlatformControlPart& r_part, OXTPlatformControlState& r_state, OXTPlatformThemeProperty& r_prop, OXTPlatformThemePropertyType& r_proptype)
 {
     // Get the theming selectors for this object
-    MCPlatformControlType t_type;
-    MCPlatformControlPart t_part;
-    MCPlatformControlState t_state;
-    MCPlatformThemeProperty t_prop;
-    MCPlatformThemePropertyType t_proptype;
+    OXTPlatformControlType t_type;
+    OXTPlatformControlPart t_part;
+    OXTPlatformControlState t_state;
+    OXTPlatformThemeProperty t_prop;
+    OXTPlatformThemePropertyType t_proptype;
     t_type = getcontroltype();
     t_part = getcontrolsubpart();
     t_state = getcontrolstate();
@@ -92,59 +92,59 @@ bool MCObject::getthemeselectorsforprop(Properties which, MCPlatformControlType&
     {
         case P_FORE_PIXEL:
         case P_FORE_COLOR:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyTextColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyTextColor;
             break;
             
         case P_BACK_PIXEL:
         case P_BACK_COLOR:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyBackgroundColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyBackgroundColor;
             break;
             
         case P_HILITE_PIXEL:
         case P_HILITE_COLOR:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyBackgroundColor;
-            t_state = MCPlatformControlState(t_state | kMCPlatformControlStateSelected);
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyBackgroundColor;
+            t_state = OXTPlatformControlState(t_state | kOXTPlatformControlStateSelected);
             break;
             
         case P_FOCUS_COLOR:
         case P_FOCUS_PIXEL:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyFocusColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyFocusColor;
             break;
             
         case P_BORDER_COLOR:
         case P_BORDER_PIXEL:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyBorderColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyBorderColor;
             break;
             
         case P_SHADOW_COLOR:
         case P_SHADOW_PIXEL:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyShadowColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyShadowColor;
             break;
             
         case P_TOP_COLOR:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyTopEdgeColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyTopEdgeColor;
             break;
             
         case P_BOTTOM_COLOR:
-            t_proptype = kMCPlatformThemePropertyTypeColor;
-            t_prop = kMCPlatformThemePropertyBottomEdgeColor;
+            t_proptype = kOXTPlatformThemePropertyTypeColor;
+            t_prop = kOXTPlatformThemePropertyBottomEdgeColor;
             break;
             
         case P_TEXT_FONT:
-            t_proptype = kMCPlatformThemePropertyTypeFont;
-            t_prop = kMCPlatformThemePropertyTextFont;
+            t_proptype = kOXTPlatformThemePropertyTypeFont;
+            t_prop = kOXTPlatformThemePropertyTextFont;
             break;
             
         case P_TEXT_SIZE:
-            t_proptype = kMCPlatformThemePropertyTypeInteger;
-            t_prop = kMCPlatformThemePropertyTextSize;
+            t_proptype = kOXTPlatformThemePropertyTypeInteger;
+            t_prop = kOXTPlatformThemePropertyTextSize;
             break;
             
         default:
@@ -160,14 +160,14 @@ bool MCObject::getthemeselectorsforprop(Properties which, MCPlatformControlType&
     return true;
 }
 
-MCInterfaceTheme MCObject::gettheme() const
+OXTInterfaceTheme OXTObject::gettheme() const
 {
-    if (m_theme != kMCInterfaceThemeEmpty)
+    if (m_theme != kOXTInterfaceThemeEmpty)
         return m_theme;
     else if (parent)
         return parent->gettheme();
     else
-        return kMCInterfaceThemeNative;
+        return kOXTInterfaceThemeNative;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

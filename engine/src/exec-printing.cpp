@@ -51,7 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecSetTypeElementInfo _kMCPrintingPrinterFeaturesElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTPrintingPrinterFeaturesElementInfo[] =
 {
 	{ "collate", PRINTER_FEATURE_COLLATE_BIT },
 	{ "copies", PRINTER_FEATURE_COPIES_BIT },
@@ -59,16 +59,16 @@ static MCExecSetTypeElementInfo _kMCPrintingPrinterFeaturesElementInfo[] =
 	{ "duplex", PRINTER_FEATURE_DUPLEX_BIT },
 };
 
-static MCExecSetTypeInfo _kMCPrintingPrinterFeaturesTypeInfo =
+static OXTExecSetTypeInfo _kOXTPrintingPrinterFeaturesTypeInfo =
 {
 	"Printing.PrinterFeatures",
-	sizeof(_kMCPrintingPrinterFeaturesElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCPrintingPrinterFeaturesElementInfo
+	sizeof(_kOXTPrintingPrinterFeaturesElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTPrintingPrinterFeaturesElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPrintingPrinterOrientationElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPrintingPrinterOrientationElementInfo[] =
 {
 	{ "portrait", PRINTER_ORIENTATION_PORTRAIT, false },
 	{ "reverse portrait", PRINTER_ORIENTATION_REVERSE_PORTRAIT, false },
@@ -76,91 +76,91 @@ static MCExecEnumTypeElementInfo _kMCPrintingPrinterOrientationElementInfo[] =
 	{ "reverse landscape", PRINTER_ORIENTATION_REVERSE_LANDSCAPE, false },
 };
 
-static MCExecEnumTypeInfo _kMCPrintingPrinterOrientationTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPrintingPrinterOrientationTypeInfo =
 {
 	"Printing.PrinterOrientation",
-	sizeof(_kMCPrintingPrinterOrientationElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPrintingPrinterOrientationElementInfo
+	sizeof(_kOXTPrintingPrinterOrientationElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPrintingPrinterOrientationElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPrintingDuplexJobElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPrintingDuplexJobElementInfo[] =
 {
 	{ "none", PRINTER_DUPLEX_MODE_SIMPLEX, false },
 	{ "short edge", PRINTER_DUPLEX_MODE_SHORT_EDGE, false },
 	{ "long edge", PRINTER_DUPLEX_MODE_LONG_EDGE, false },
 };
 
-static MCExecEnumTypeInfo _kMCPrintingPrintJobDuplexTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPrintingPrintJobDuplexTypeInfo =
 {
 	"Printing.PrintJobDuplex",
-	sizeof(_kMCPrintingDuplexJobElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPrintingDuplexJobElementInfo
+	sizeof(_kOXTPrintingDuplexJobElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPrintingDuplexJobElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPrintingPrinterLinkTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPrintingPrinterLinkTypeElementInfo[] =
 {
-	{ "", kMCPrinterLinkUnspecified, false },
-	{ "anchor", kMCPrinterLinkAnchor, false },
-	{ "url", kMCPrinterLinkURI, false },
+	{ "", kOXTPrinterLinkUnspecified, false },
+	{ "anchor", kOXTPrinterLinkAnchor, false },
+	{ "url", kOXTPrinterLinkURI, false },
 };
 
-static MCExecEnumTypeInfo _kMCPrintingPrinterLinkTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPrintingPrinterLinkTypeInfo =
 {
 	"Printing.PrinterLinkType",
-	sizeof(_kMCPrintingPrinterLinkTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPrintingPrinterLinkTypeElementInfo
+	sizeof(_kOXTPrintingPrinterLinkTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPrintingPrinterLinkTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPrintingPrinterBookmarkInitialStateTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPrintingPrinterBookmarkInitialStateTypeElementInfo[] =
 {
 	{ "open", 0, false },
 	{ "closed", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCPrintingPrinterBookmarkInitialStateTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPrintingPrinterBookmarkInitialStateTypeInfo =
 {
 	"Printing.PrinterBookmarkInitialState",
-	sizeof(_kMCPrintingPrinterBookmarkInitialStateTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPrintingPrinterBookmarkInitialStateTypeElementInfo
+	sizeof(_kOXTPrintingPrinterBookmarkInitialStateTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPrintingPrinterBookmarkInitialStateTypeElementInfo
 };
 
 //////////
 
-struct MCPrintingPrintDeviceOutput
+struct OXTPrintingPrintDeviceOutput
 {
-	MCPrinterOutputType type;
-	MCStringRef location;
+	OXTPrinterOutputType type;
+	OXTStringRef location;
 };
 
-static void MCPrintingPrintDeviceOutputParse(MCExecContext& ctxt, MCStringRef p_input, MCPrintingPrintDeviceOutput *r_output)
+static void OXTPrintingPrintDeviceOutputParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTPrintingPrintDeviceOutput *r_output)
 {
-	if (MCStringIsEqualToCString(p_input, "preview", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_input, "preview", kOXTCompareCaseless))
 	{
 		r_output -> type = PRINTER_OUTPUT_PREVIEW;
 		r_output -> location = nil;
 		return;
 	}
 	
-	if (MCStringIsEqualToCString(p_input, "device", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_input, "device", kOXTCompareCaseless))
 	{
 		r_output -> type = PRINTER_OUTPUT_DEVICE;
 		r_output -> location = nil;
 		return;
 	}
 	
-	MCAutoStringRef t_head, t_tail;
-	if (MCStringDivideAtChar(p_input, ':', kMCCompareExact, &t_head, &t_tail))
+	OXTAutoStringRef t_head, t_tail;
+	if (OXTStringDivideAtChar(p_input, ':', kOXTCompareExact, &t_head, &t_tail))
 	{
-		if (MCStringIsEqualToCString(*t_head, "file", kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(*t_head, "file", kOXTCompareCaseless))
 		{
 			r_output -> type = PRINTER_OUTPUT_FILE;
-			r_output -> location = MCValueRetain(*t_tail);
+			r_output -> location = OXTValueRetain(*t_tail);
 			return;
 		}
 		
@@ -171,74 +171,74 @@ static void MCPrintingPrintDeviceOutputParse(MCExecContext& ctxt, MCStringRef p_
 	ctxt . Throw();
 }
 
-static void MCPrintingPrintDeviceOutputFormat(MCExecContext& ctxt, const MCPrintingPrintDeviceOutput *p_input, MCStringRef& r_output)
+static void OXTPrintingPrintDeviceOutputFormat(OXTExecContext& ctxt, const OXTPrintingPrintDeviceOutput *p_input, OXTStringRef& r_output)
 {
 	switch(p_input -> type)
 	{
 		case PRINTER_OUTPUT_DEVICE:
-			if (MCStringCreateWithCString("device", r_output))
+			if (OXTStringCreateWithCString("device", r_output))
 				return;
 			break;
 		case PRINTER_OUTPUT_PREVIEW:
-			if (MCStringCreateWithCString("preview", r_output))
+			if (OXTStringCreateWithCString("preview", r_output))
 				return;
 			break;
 		case PRINTER_OUTPUT_SYSTEM:
-			if (MCStringCreateWithCString("system", r_output))
+			if (OXTStringCreateWithCString("system", r_output))
 				return;
 			break;
 		case PRINTER_OUTPUT_FILE:
-			if (MCStringFormat(r_output, "file:%@", p_input -> location))
+			if (OXTStringFormat(r_output, "file:%@", p_input -> location))
 				return;
 			break;
 		default:
-			MCAssert(false);
+			OXTAssert(false);
 			break;
 	}
 	
 	ctxt . Throw();
 }
 
-static void MCPrintingPrintDeviceOutputFree(MCExecContext& ctxt, MCPrintingPrintDeviceOutput *p_input)
+static void OXTPrintingPrintDeviceOutputFree(OXTExecContext& ctxt, OXTPrintingPrintDeviceOutput *p_input)
 {
-	MCValueRelease(p_input -> location);
+	OXTValueRelease(p_input -> location);
 }
 
-static MCExecCustomTypeInfo _kMCPrintingPrintDeviceOutputTypeInfo =
+static OXTExecCustomTypeInfo _kOXTPrintingPrintDeviceOutputTypeInfo =
 {
 	"Printer.PrintDeviceOutput",
-	sizeof(MCPrintingPrintDeviceOutput),
-	(void *)MCPrintingPrintDeviceOutputParse,
-	(void *)MCPrintingPrintDeviceOutputFormat,
-	(void *)MCPrintingPrintDeviceOutputFree,
+	sizeof(OXTPrintingPrintDeviceOutput),
+	(void *)OXTPrintingPrintDeviceOutputParse,
+	(void *)OXTPrintingPrintDeviceOutputFormat,
+	(void *)OXTPrintingPrintDeviceOutputFree,
 };
 
 //////////
 
-struct MCPrintingPrinterPageRange
+struct OXTPrintingPrinterPageRange
 {
-	MCPrinterPageRangeCount count;
-	MCInterval *ranges;
+	OXTPrinterPageRangeCount count;
+	OXTInterval *ranges;
 };
 
-static void MCPrintingPrinterPageRangeParse(MCExecContext& ctxt, MCStringRef p_input, MCPrintingPrinterPageRange& r_output)
+static void OXTPrintingPrinterPageRangeParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTPrintingPrinterPageRange& r_output)
 {
-	if (MCStringIsEqualToCString(p_input, "all", kMCCompareCaseless) ||
-		MCStringIsEmpty(p_input))
+	if (OXTStringIsEqualToCString(p_input, "all", kOXTCompareCaseless) ||
+		OXTStringIsEmpty(p_input))
 	{
 		r_output . count = PRINTER_PAGE_RANGE_ALL;
 		r_output . ranges = nil;
 		return;
 	}
 	
-	if (MCStringIsEqualToCString(p_input, "current", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_input, "current", kOXTCompareCaseless))
 	{
 		r_output . count = PRINTER_PAGE_RANGE_CURRENT;
 		r_output . ranges = nil;
 		return;
 	}
 	
-	if (MCStringIsEqualToCString(p_input, "selection", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(p_input, "selection", kOXTCompareCaseless))
 	{
 		r_output . count = PRINTER_PAGE_RANGE_SELECTION;
 		r_output . ranges = nil;
@@ -248,41 +248,41 @@ static void MCPrintingPrinterPageRangeParse(MCExecContext& ctxt, MCStringRef p_i
 	bool t_error;
 	t_error = false;
 	
-	MCInterval *t_ranges;
+	OXTInterval *t_ranges;
 	int t_range_count;
 	t_ranges = NULL;
 	///////////////////////////////////////////
 	uindex_t t_pos = 0;
 	uindex_t t_comma, t_dash;
 	t_range_count = 0;
-	while (t_pos != MCStringGetLength(p_input) && !t_error)
+	while (t_pos != OXTStringGetLength(p_input) && !t_error)
 	{
 		// OXT-Beyond: "x-3" is taken as "-3" is, from 0. The number that "x"
 		// does not give was whatever was in memory.
 		int t_from = 0, t_to = 0;
 		bool t_found_comma;
-		t_found_comma = MCStringFirstIndexOfChar(p_input, ',', t_pos, kMCCompareExact, t_comma);
+		t_found_comma = OXTStringFirstIndexOfChar(p_input, ',', t_pos, kOXTCompareExact, t_comma);
 		if (t_found_comma)
 		{
-			if (MCStringSubstringContains(p_input, MCRangeMakeMinMax(t_pos, t_comma), MCSTR("-"), kMCCompareExact))
+			if (OXTStringSubstringContains(p_input, OXTRangeMakeMinMax(t_pos, t_comma), OXTSTR("-"), kOXTCompareExact))
 			{
-				/* UNCHECKED */ MCStringFirstIndexOfChar(p_input, '-', t_pos, kMCCompareExact, t_dash);
+				/* UNCHECKED */ OXTStringFirstIndexOfChar(p_input, '-', t_pos, kOXTCompareExact, t_dash);
 
-				MCAutoStringRef t_substring_from;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, t_dash), &t_substring_from);
+				OXTAutoStringRef t_substring_from;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, t_dash), &t_substring_from);
 				t_error = !ctxt . ConvertToInteger(*t_substring_from, t_from);
 				t_pos = t_dash + 1;
 
-				MCAutoStringRef t_substring_to;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, t_comma), &t_substring_to);
+				OXTAutoStringRef t_substring_to;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, t_comma), &t_substring_to);
 				t_error = !ctxt . ConvertToInteger(*t_substring_to, t_to);
 				t_pos = t_comma;
 			}
 			//case of no dash found before comma
 			else
 			{
-				MCAutoStringRef t_substring;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, t_comma), &t_substring);
+				OXTAutoStringRef t_substring;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, t_comma), &t_substring);
 				t_error = !ctxt . ConvertToInteger(*t_substring, t_from);
 				t_to = t_from;
 				t_pos = t_comma;
@@ -292,41 +292,41 @@ static void MCPrintingPrinterPageRangeParse(MCExecContext& ctxt, MCStringRef p_i
 		else
 		{
 			//case dash found after t_pos
-			if (MCStringSubstringContains(p_input, MCRangeMakeMinMax(t_pos, MCStringGetLength(p_input)), MCSTR("-"), kMCCompareExact))
+			if (OXTStringSubstringContains(p_input, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(p_input)), OXTSTR("-"), kOXTCompareExact))
 			{
-				/* UNCHECKED */ MCStringFirstIndexOfChar(p_input, '-', t_pos, kMCCompareExact, t_dash);
+				/* UNCHECKED */ OXTStringFirstIndexOfChar(p_input, '-', t_pos, kOXTCompareExact, t_dash);
 
-				MCAutoStringRef t_substring_from;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, t_dash), &t_substring_from);
+				OXTAutoStringRef t_substring_from;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, t_dash), &t_substring_from);
 				t_error =  !ctxt . ConvertToInteger(*t_substring_from, t_from);
 				t_pos = t_dash + 1;
 
-				MCAutoStringRef t_substring_to;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, MCStringGetLength(p_input)), &t_substring_to);
+				OXTAutoStringRef t_substring_to;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(p_input)), &t_substring_to);
 				t_error = !ctxt . ConvertToInteger(*t_substring_to, t_to);
-				t_pos = MCStringGetLength(p_input);
+				t_pos = OXTStringGetLength(p_input);
 			}
 			//case no dash after t_pos
 			else
 			{
-				MCAutoStringRef t_substring;
-				/* UNCHECKED */ MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_pos, MCStringGetLength(p_input)), &t_substring);
+				OXTAutoStringRef t_substring;
+				/* UNCHECKED */ OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(p_input)), &t_substring);
 				t_error = !ctxt . ConvertToInteger(*t_substring, t_from);
 				t_to = t_from;
 				// OXT-Beyond: the end of the list, not the comma before this
 				// number, from which it was read again, for ever ("1,2")
-				t_pos = MCStringGetLength(p_input);
+				t_pos = OXTStringGetLength(p_input);
 			}
 		}
 
 		if (!t_error)
 		{
-			MCU_disjointrangeinclude(t_ranges, t_range_count, t_from, t_to);
+			OXTU_disjointrangeinclude(t_ranges, t_range_count, t_from, t_to);
 			
 			//t_pos index should contain a comma, or t_pos equals the length of the p_input string 
-			if (MCStringGetNativeCharAtIndex(p_input, t_pos) == ',')
+			if (OXTStringGetNativeCharAtIndex(p_input, t_pos) == ',')
 				t_pos = t_comma + 1;
-			else if (t_pos != MCStringGetLength(p_input))
+			else if (t_pos != OXTStringGetLength(p_input))
 				t_error = true;
 		}
 	}
@@ -339,50 +339,50 @@ static void MCPrintingPrinterPageRangeParse(MCExecContext& ctxt, MCStringRef p_i
 	}
 	
     if (t_ranges != nil)
-        MCMemoryDeallocate(t_ranges);
+        OXTMemoryDeallocate(t_ranges);
     
 	ctxt . LegacyThrow(EE_PROPERTY_BADPRINTPROP);
 }
 
-static void MCPrintingPrinterPageRangeFormat(MCExecContext& ctxt, const MCPrintingPrinterPageRange& p_input, MCStringRef& r_output)
+static void OXTPrintingPrinterPageRangeFormat(OXTExecContext& ctxt, const OXTPrintingPrinterPageRange& p_input, OXTStringRef& r_output)
 {
 	switch(p_input . count)
 	{
 		case PRINTER_PAGE_RANGE_CURRENT:
-			if (MCStringCreateWithCString("current", r_output))
+			if (OXTStringCreateWithCString("current", r_output))
 				return;
 			break;
 		case PRINTER_PAGE_RANGE_SELECTION:
-			if (MCStringCreateWithCString("selection", r_output))
+			if (OXTStringCreateWithCString("selection", r_output))
 				return;
 			break;
 		case PRINTER_PAGE_RANGE_ALL:
-			if (MCStringCreateWithCString("all", r_output))
+			if (OXTStringCreateWithCString("all", r_output))
 				return;
 			break;
 		default:
 		{
-			const MCInterval *t_ranges;
-			t_ranges = MCPrintingGetPrinter() -> GetJobRanges();
+			const OXTInterval *t_ranges;
+			t_ranges = OXTPrintingGetPrinter() -> GetJobRanges();
 
-            MCAutoListRef t_list;
-            if (!MCListCreateMutable(',', &t_list))
+            OXTAutoListRef t_list;
+            if (!OXTListCreateMutable(',', &t_list))
                 break;
             for (index_t i = 0; i < p_input . count; ++i)
             {
                 if (t_ranges[i].from == t_ranges[i].to)
                 {
-                    if (!MCListAppendFormat(*t_list, "%d", t_ranges[i].from))
+                    if (!OXTListAppendFormat(*t_list, "%d", t_ranges[i].from))
                         break;
                 }
                 else
                 {
-                    if (!MCListAppendFormat(*t_list, "%d-%d",
+                    if (!OXTListAppendFormat(*t_list, "%d-%d",
                                             t_ranges[i].from, t_ranges[i].to))
                         break;
                 }
             }
-            if (MCListCopyAsString(*t_list, r_output))
+            if (OXTListCopyAsString(*t_list, r_output))
                 return;
 		}
 		break;
@@ -391,49 +391,49 @@ static void MCPrintingPrinterPageRangeFormat(MCExecContext& ctxt, const MCPrinti
 	ctxt . Throw();
 }
 
-static void MCPrintingPrinterPageRangeFree(MCExecContext& ctxt, MCPrintingPrinterPageRange& p_input)
+static void OXTPrintingPrinterPageRangeFree(OXTExecContext& ctxt, OXTPrintingPrinterPageRange& p_input)
 {
-	MCMemoryDeleteArray(p_input . ranges);
+	OXTMemoryDeleteArray(p_input . ranges);
 }
 
-static MCExecCustomTypeInfo _kMCPrintingPrinterPageRangeTypeInfo =
+static OXTExecCustomTypeInfo _kOXTPrintingPrinterPageRangeTypeInfo =
 {
 	"Printing.PrinterPageRange",
-	sizeof(MCPrintingPrinterPageRange),
-	(void *)MCPrintingPrinterPageRangeParse,
-	(void *)MCPrintingPrinterPageRangeFormat,
-	(void *)MCPrintingPrinterPageRangeFree,
+	sizeof(OXTPrintingPrinterPageRange),
+	(void *)OXTPrintingPrinterPageRangeParse,
+	(void *)OXTPrintingPrinterPageRangeFormat,
+	(void *)OXTPrintingPrinterPageRangeFree,
 };
 
 //////////
 
-MCExecSetTypeInfo *kMCPrintingPrinterFeaturesTypeInfo = &_kMCPrintingPrinterFeaturesTypeInfo;
-MCExecEnumTypeInfo *kMCPrintingPrinterOrientationTypeInfo = &_kMCPrintingPrinterOrientationTypeInfo;
-MCExecEnumTypeInfo *kMCPrintingPrintJobDuplexTypeInfo = &_kMCPrintingPrintJobDuplexTypeInfo;
-MCExecEnumTypeInfo *kMCPrintingPrinterLinkTypeInfo = &_kMCPrintingPrinterLinkTypeInfo;
-MCExecEnumTypeInfo *kMCPrintingPrinterBookmarkInitialStateTypeInfo = &_kMCPrintingPrinterBookmarkInitialStateTypeInfo;
-MCExecCustomTypeInfo *kMCPrintingPrintDeviceOutputTypeInfo = &_kMCPrintingPrintDeviceOutputTypeInfo;
-MCExecCustomTypeInfo *kMCPrintingPrinterPageRangeTypeInfo = &_kMCPrintingPrinterPageRangeTypeInfo;
+OXTExecSetTypeInfo *kOXTPrintingPrinterFeaturesTypeInfo = &_kOXTPrintingPrinterFeaturesTypeInfo;
+OXTExecEnumTypeInfo *kOXTPrintingPrinterOrientationTypeInfo = &_kOXTPrintingPrinterOrientationTypeInfo;
+OXTExecEnumTypeInfo *kOXTPrintingPrintJobDuplexTypeInfo = &_kOXTPrintingPrintJobDuplexTypeInfo;
+OXTExecEnumTypeInfo *kOXTPrintingPrinterLinkTypeInfo = &_kOXTPrintingPrinterLinkTypeInfo;
+OXTExecEnumTypeInfo *kOXTPrintingPrinterBookmarkInitialStateTypeInfo = &_kOXTPrintingPrinterBookmarkInitialStateTypeInfo;
+OXTExecCustomTypeInfo *kOXTPrintingPrintDeviceOutputTypeInfo = &_kOXTPrintingPrintDeviceOutputTypeInfo;
+OXTExecCustomTypeInfo *kOXTPrintingPrinterPageRangeTypeInfo = &_kOXTPrintingPrinterPageRangeTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: the printer that scripts print with and ask about is the system's,
 // except from 'open printing to pdf' until that job ends, when it is a printer
 // that the job owns.
-static MCPrinter *s_system_printer = nil;
-static MCPrinter *s_job_printer = nil;
+static OXTPrinter *s_system_printer = nil;
+static OXTPrinter *s_job_printer = nil;
 
 // How many statements lay out cards at the moment, and the printers of the jobs that
 // ended meanwhile (a widget that the card opens can run a handler): they are deleted
 // when the last of these statements is done with them.
 static uindex_t s_layouts = 0;
-static std::vector<MCPrinter *> s_ended;
+static std::vector<OXTPrinter *> s_ended;
 
 // The system's printer is made when a script first needs it. It then asks the
 // default printer for its paper and what it can do, and Windows keeps a program
 // waiting for a printer of the network that is asleep. (The engine did this as it
 // started, also for an app that never prints.)
-MCPrinter *MCPrintingGetPrinter(void)
+OXTPrinter *OXTPrintingGetPrinter(void)
 {
 	if (s_job_printer != nil)
 		return s_job_printer;
@@ -441,7 +441,7 @@ MCPrinter *MCPrintingGetPrinter(void)
 	if (s_system_printer == nil)
 	{
 		// A handler may run while Windows waits, and has to find it here
-		s_system_printer = MCscreen -> createprinter();
+		s_system_printer = OXTscreen -> createprinter();
 		s_system_printer -> Initialize();
 	}
 
@@ -451,19 +451,19 @@ MCPrinter *MCPrintingGetPrinter(void)
 // Whether a script has needed one yet. Before that nothing is open and nothing is
 // set, so to close, cancel or reset the printing is no reason to ask for it: the
 // IDE closes the printing before it shows a script's error.
-static bool MCPrintingHasPrinter(void)
+static bool OXTPrintingHasPrinter(void)
 {
 	return s_job_printer != nil || s_system_printer != nil;
 }
 
-static void MCPrintingDeletePrinter(MCPrinter *p_printer)
+static void OXTPrintingDeletePrinter(OXTPrinter *p_printer)
 {
 	p_printer -> Finalize();
 	delete p_printer;
 }
 
 // If there is a job with a printer of its own, scripts print with the system's again
-static void MCPrintingDropJobPrinter(void)
+static void OXTPrintingDropJobPrinter(void)
 {
 	if (s_job_printer == nil)
 		return;
@@ -471,90 +471,90 @@ static void MCPrintingDropJobPrinter(void)
 	if (s_layouts > 0)
 		s_ended . push_back(s_job_printer);
 	else
-		MCPrintingDeletePrinter(s_job_printer);
+		OXTPrintingDeletePrinter(s_job_printer);
 	s_job_printer = nil;
 }
 
-static void MCPrintingDeleteEnded(void)
+static void OXTPrintingDeleteEnded(void)
 {
-	for (MCPrinter *t_printer : s_ended)
-		MCPrintingDeletePrinter(t_printer);
+	for (OXTPrinter *t_printer : s_ended)
+		OXTPrintingDeletePrinter(t_printer);
 	s_ended . clear();
 }
 
-void MCPrintingFinalize(void)
+void OXTPrintingFinalize(void)
 {
 	// A job is still open when a script quits before it closes the printing, also as a
 	// card is printed
 	s_layouts = 0;
-	MCPrintingDropJobPrinter();
-	MCPrintingDeleteEnded();
+	OXTPrintingDropJobPrinter();
+	OXTPrintingDeleteEnded();
 
 	if (s_system_printer != nil)
 	{
-		MCPrintingDeletePrinter(s_system_printer);
+		OXTPrintingDeletePrinter(s_system_printer);
 		s_system_printer = nil;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingExecCancelPrinting(MCExecContext& ctxt) 
+void OXTPrintingExecCancelPrinting(OXTExecContext& ctxt) 
 {
-	if (!MCPrintingHasPrinter())
+	if (!OXTPrintingHasPrinter())
 		return;
 
-	MCPrintingGetPrinter() -> Cancel();
-	MCPrintingDropJobPrinter();
+	OXTPrintingGetPrinter() -> Cancel();
+	OXTPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingExecResetPrinting(MCExecContext& ctxt)
+void OXTPrintingExecResetPrinting(OXTExecContext& ctxt)
 {
-	if (!MCPrintingHasPrinter())
+	if (!OXTPrintingHasPrinter())
 	{
 		// (the printer has its own settings when it is made)
 		ctxt . SetTheResultToEmpty();
 		return;
 	}
 
-	MCPrintingGetPrinter() -> Reset();
-	MCPrintingDropJobPrinter();
+	OXTPrintingGetPrinter() -> Reset();
+	OXTPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingExecPrintAnchor(MCExecContext& ctxt, MCStringRef p_name, MCPoint p_location)
+void OXTPrintingExecPrintAnchor(OXTExecContext& ctxt, OXTStringRef p_name, OXTPoint p_location)
 {
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 
-	MCPrintingGetPrinter() -> MakeAnchor(p_name, p_location . x, p_location . y);
+	OXTPrintingGetPrinter() -> MakeAnchor(p_name, p_location . x, p_location . y);
 }
 
-void MCPrintingExecPrintLink(MCExecContext& ctxt, int p_type, MCStringRef p_target, MCRectangle p_area)
+void OXTPrintingExecPrintLink(OXTExecContext& ctxt, int p_type, OXTStringRef p_target, OXTRectangle p_area)
 {
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 		
-	MCPrintingGetPrinter() -> MakeLink(p_target, p_area, (MCPrinterLinkType)p_type);
+	OXTPrintingGetPrinter() -> MakeLink(p_target, p_area, (OXTPrinterLinkType)p_type);
 }
 
-void MCPrintingExecPrintBookmark(MCExecContext& ctxt, MCStringRef p_title, MCPoint p_location, integer_t p_level, bool p_initially_closed)
+void OXTPrintingExecPrintBookmark(OXTExecContext& ctxt, OXTStringRef p_title, OXTPoint p_location, integer_t p_level, bool p_initially_closed)
 {
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 	
-	MCPrintingGetPrinter() -> MakeBookmark(p_title, p_location . x, p_location . y, p_level, p_initially_closed);
+	OXTPrintingGetPrinter() -> MakeBookmark(p_title, p_location . x, p_location . y, p_level, p_initially_closed);
 }
 
-void MCPrintingExecPrintUnicodeBookmark(MCExecContext& ctxt, MCDataRef p_title, MCPoint p_location, integer_t p_level, bool p_initially_closed)
+void OXTPrintingExecPrintUnicodeBookmark(OXTExecContext& ctxt, OXTDataRef p_title, OXTPoint p_location, integer_t p_level, bool p_initially_closed)
 {
-	MCAutoStringRef t_title_string;
-	if (MCStringDecode(p_title, kMCStringEncodingUTF16, false, &t_title_string))
+	OXTAutoStringRef t_title_string;
+	if (OXTStringDecode(p_title, kOXTStringEncodingUTF16, false, &t_title_string))
 	{
-		MCPrintingExecPrintBookmark(ctxt, *t_title_string, p_location, p_level, p_initially_closed);
+		OXTPrintingExecPrintBookmark(ctxt, *t_title_string, p_location, p_level, p_initially_closed);
 		return;
 	}
 	
@@ -563,7 +563,7 @@ void MCPrintingExecPrintUnicodeBookmark(MCExecContext& ctxt, MCDataRef p_title, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCPrintingBeginLayout(MCExecContext& ctxt, MCStack *p_stack)
+static bool OXTPrintingBeginLayout(OXTExecContext& ctxt, OXTStack *p_stack)
 {
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return false;
@@ -576,94 +576,94 @@ static bool MCPrintingBeginLayout(MCExecContext& ctxt, MCStack *p_stack)
 
 	ctxt . SetTheResultToEmpty();
 
-	MCU_watchcursor(ctxt . GetObject() -> getstack(), True);
+	OXTU_watchcursor(ctxt . GetObject() -> getstack(), True);
 
 	s_layouts++;
 	return true;
 }
 
-static void MCPrintingEndLayout(MCExecContext& ctxt)
+static void OXTPrintingEndLayout(OXTExecContext& ctxt)
 {
 	s_layouts--;
 	if (s_layouts == 0)
 	{
 		// (As when "close printing" was one of the things that happened meanwhile)
 		if (s_job_printer != nil && s_job_printer -> GetJobPageNumber() == -1)
-			MCPrintingDropJobPrinter();
-		MCPrintingDeleteEnded();
+			OXTPrintingDropJobPrinter();
+		OXTPrintingDeleteEnded();
 	}
 
 	// MW-2007-12-17: [[ Bug 266 ]] The watch cursor must be reset before we
 	//   return back to the caller.
-	MCU_unwatchcursor(ctxt . GetObject() -> getstack(), True);
+	OXTU_unwatchcursor(ctxt . GetObject() -> getstack(), True);
 }
 
 //////////
 
-void MCPrintingExecPrintBreak(MCExecContext& ctxt)
+void OXTPrintingExecPrintBreak(OXTExecContext& ctxt)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
+	if (!OXTPrintingBeginLayout(ctxt, OXTDefaultStackGet()))
 		return;
 		
-	MCPrintingGetPrinter() -> Break();
+	OXTPrintingGetPrinter() -> Break();
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_only_marked)
+void OXTPrintingExecPrintAllCards(OXTExecContext& ctxt, OXTStack *p_stack, bool p_only_marked)
 {
 	if (p_stack == nil)
-		p_stack = MCDefaultStackGet();
+		p_stack = OXTDefaultStackGet();
 
-	if (!MCPrintingBeginLayout(ctxt, p_stack))
+	if (!OXTPrintingBeginLayout(ctxt, p_stack))
 		return;
 		
-	MCPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, nil);
+	OXTPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, nil);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintRectOfAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_only_marked, MCPoint p_from, MCPoint p_to)
+void OXTPrintingExecPrintRectOfAllCards(OXTExecContext& ctxt, OXTStack *p_stack, bool p_only_marked, OXTPoint p_from, OXTPoint p_to)
 {
 	if (p_stack == nil)
-		p_stack = MCDefaultStackGet();
+		p_stack = OXTDefaultStackGet();
 		
-	if (!MCPrintingBeginLayout(ctxt, p_stack))
+	if (!OXTPrintingBeginLayout(ctxt, p_stack))
 		return;
 	
-	MCRectangle t_src_rect;
+	OXTRectangle t_src_rect;
 	t_src_rect . x = p_from . x;
 	t_src_rect . y = p_from . y;
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, &t_src_rect);
+	OXTPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, &t_src_rect);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintCard(MCExecContext& ctxt, MCCard *p_card)
+void OXTPrintingExecPrintCard(OXTExecContext& ctxt, OXTCard *p_card)
 {
 	if (p_card == nil)
-		p_card = MCDefaultStackGet() -> getcurcard();
+		p_card = OXTDefaultStackGet() -> getcurcard();
 
-	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
+	if (!OXTPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 		
-	MCPrintingGetPrinter() -> LayoutCard(p_card, nil);
+	OXTPrintingGetPrinter() -> LayoutCard(p_card, nil);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *p_card, MCPoint p_from, MCPoint p_to)
+void OXTPrintingExecPrintRectOfCard(OXTExecContext& ctxt, OXTCard *p_card, OXTPoint p_from, OXTPoint p_to)
 {
 	if (p_card == nil)
-		p_card = MCDefaultStackGet() -> getcurcard();
+		p_card = OXTDefaultStackGet() -> getcurcard();
 
-	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
+	if (!OXTPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 	
-	MCRectangle t_src_rect;
+	OXTRectangle t_src_rect;
 	t_src_rect . x = p_from . x;
 	t_src_rect . y = p_from . y;
     // SN-2014-11-03: [[ Bug 13913 ]] Use the correct coordinates
@@ -671,49 +671,49 @@ void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *p_card, MCPoint 
     t_src_rect . width = p_to . x - p_from . x;
     t_src_rect . height = p_to . y - p_from . y;
 	
-	MCPrintingGetPrinter() -> LayoutCard(p_card, &t_src_rect);
+	OXTPrintingGetPrinter() -> LayoutCard(p_card, &t_src_rect);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintSomeCards(MCExecContext& ctxt, integer_t p_count)
+void OXTPrintingExecPrintSomeCards(OXTExecContext& ctxt, integer_t p_count)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
+	if (!OXTPrintingBeginLayout(ctxt, OXTDefaultStackGet()))
 		return;
 
 	// (Fewer than none are none)
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCDefaultStackGet(), MCMax(p_count, 0), nil);
+	OXTPrintingGetPrinter() -> LayoutCardSequence(OXTDefaultStackGet(), OXTMax(p_count, 0), nil);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, MCPoint p_from, MCPoint p_to)
+void OXTPrintingExecPrintRectOfSomeCards(OXTExecContext& ctxt, integer_t p_count, OXTPoint p_from, OXTPoint p_to)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
+	if (!OXTPrintingBeginLayout(ctxt, OXTDefaultStackGet()))
 		return;
 	
-	MCRectangle t_src_rect;
+	OXTRectangle t_src_rect;
 	t_src_rect . x = p_from . x;
 	t_src_rect . y = p_from . y;
     // SN-2015-03-10: [[ Bug 14814 ]] Same fix as for
-    //  MCPrintingExecPrintRectOfCardIntoRect
+    //  OXTPrintingExecPrintRectOfCardIntoRect
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCDefaultStackGet(), MCMax(p_count, 0), &t_src_rect);
+	OXTPrintingGetPrinter() -> LayoutCardSequence(OXTDefaultStackGet(), OXTMax(p_count, 0), &t_src_rect);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCPoint p_src_from, MCPoint p_src_to, MCRectangle p_dst_rect)
+void OXTPrintingExecPrintRectOfCardIntoRect(OXTExecContext& ctxt, OXTCard *p_card, OXTPoint p_src_from, OXTPoint p_src_to, OXTRectangle p_dst_rect)
 {
 	if (p_card == nil)
-		p_card = MCDefaultStackGet() -> getcurcard();
+		p_card = OXTDefaultStackGet() -> getcurcard();
 		
-	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
+	if (!OXTPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 
-	MCRectangle t_src_rect;
+	OXTRectangle t_src_rect;
 	t_src_rect . x = p_src_from . x;
 	t_src_rect . y = p_src_from . y;
     // SN-2015-03-10: [[ Bug 14814 ]] Use p_src_to - p_src_from coordinates
@@ -721,22 +721,22 @@ void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *p_card, 
 	t_src_rect . width = p_src_to . x - p_src_from . x;
 	t_src_rect . height = p_src_to. y - p_src_from . y;
 	
-	MCPrintingGetPrinter() -> Render(p_card, t_src_rect, p_dst_rect);
+	OXTPrintingGetPrinter() -> Render(p_card, t_src_rect, p_dst_rect);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
-void MCPrintingExecPrintCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCRectangle p_dst_rect)
+void OXTPrintingExecPrintCardIntoRect(OXTExecContext& ctxt, OXTCard *p_card, OXTRectangle p_dst_rect)
 {
 	if (p_card == nil)
-		p_card = MCDefaultStackGet() -> getcurcard();
+		p_card = OXTDefaultStackGet() -> getcurcard();
 		
-	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
+	if (!OXTPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 
-	MCPrintingGetPrinter() -> Render(p_card, p_card -> getrect(), p_dst_rect);
+	OXTPrintingGetPrinter() -> Render(p_card, p_card -> getrect(), p_dst_rect);
 
-	MCPrintingEndLayout(ctxt);
+	OXTPrintingEndLayout(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -745,51 +745,51 @@ void MCPrintingExecPrintCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCRect
 // computed (a number, true or false, binary data) becomes the text that the
 // script would see, and an array, which has none, an empty one. (An option of
 // these kinds made the printing fail.)
-struct MCPrintingOptionsContext
+struct OXTPrintingOptionsContext
 {
-	MCExecContext *context;
-	MCArrayRef texts;
+	OXTExecContext *context;
+	OXTArrayRef texts;
 };
 
-static bool MCPrintingConvertOption(void *p_context, MCArrayRef p_options, MCNameRef p_key, MCValueRef p_value)
+static bool OXTPrintingConvertOption(void *p_context, OXTArrayRef p_options, OXTNameRef p_key, OXTValueRef p_value)
 {
-	MCPrintingOptionsContext *t_context;
-	t_context = static_cast<MCPrintingOptionsContext *>(p_context);
+	OXTPrintingOptionsContext *t_context;
+	t_context = static_cast<OXTPrintingOptionsContext *>(p_context);
 
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	return t_context -> context -> ConvertToString(p_value, &t_text) &&
-			MCArrayStoreValue(t_context -> texts, true, p_key, *t_text);
+			OXTArrayStoreValue(t_context -> texts, true, p_key, *t_text);
 }
 
-void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options)
+void OXTPrintingExecOpenPrintingToDestination(OXTExecContext& ctxt, OXTStringRef p_destination, OXTStringRef p_filename, OXTArrayRef p_options)
 {
-	MCAutoArrayRef t_options;
+	OXTAutoArrayRef t_options;
 	if (p_options != nil)
 	{
-		MCPrintingOptionsContext t_context;
+		OXTPrintingOptionsContext t_context;
 		t_context . context = &ctxt;
-		if (!MCArrayCreateMutable(&t_options))
+		if (!OXTArrayCreateMutable(&t_options))
 		{
 			ctxt . Throw();
 			return;
 		}
 		t_context . texts = *t_options;
-		if (!MCArrayApply(p_options, MCPrintingConvertOption, &t_context))
+		if (!OXTArrayApply(p_options, OXTPrintingConvertOption, &t_context))
 		{
 			ctxt . Throw();
 			return;
 		}
 	}
 
-	MCPrinter *t_printer = nil;
+	OXTPrinter *t_printer = nil;
 #if defined(__EMSCRIPTEN__)
 	// OXT-Beyond: a web standalone has no revpdfprinter library to load: its
 	// own printer writes the PDF (em-printer.cpp)
-	if (MCStringIsEqualToCString(p_destination, "pdf", kMCCompareCaseless))
-		/* UNCHECKED */ MCEmscriptenPDFPrinterCreate(p_filename, *t_options, t_printer);
+	if (OXTStringIsEqualToCString(p_destination, "pdf", kOXTCompareCaseless))
+		/* UNCHECKED */ OXTEmscriptenPDFPrinterCreate(p_filename, *t_options, t_printer);
 #endif
 
-	MCCustomPrinter *t_custom_printer = nil;
+	OXTCustomPrinter *t_custom_printer = nil;
 	if (t_printer == nil &&
 		MCCustomPrinterCreate(p_destination, p_filename, *t_options, t_custom_printer))
 		t_printer = t_custom_printer;
@@ -804,30 +804,30 @@ void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_
 	// stayed empty, as nothing could close that job any more)
 	while (s_job_printer != nil && s_job_printer -> GetJobPageNumber() != -1)
 		s_job_printer -> Close();
-	MCPrintingDropJobPrinter();
+	OXTPrintingDropJobPrinter();
 
 	s_job_printer = t_printer;
-	MCPrintingExecOpenPrinting(ctxt);
+	OXTPrintingExecOpenPrinting(ctxt);
 }
 
-void MCPrintingExecOpenPrinting(MCExecContext& ctxt)
+void OXTPrintingExecOpenPrinting(OXTExecContext& ctxt)
 {
 	if (ctxt . EnsurePrintingIsAllowed())
-		MCPrintingGetPrinter() ->Open(false);
+		OXTPrintingGetPrinter() ->Open(false);
 }
 
-void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet)
+void OXTPrintingExecOpenPrintingWithDialog(OXTExecContext& ctxt, bool p_as_sheet)
 {
-	MCAutoStringRef t_result;
-	if (MCPrintingGetPrinter()->ChoosePrinter(p_as_sheet, &t_result))
+	OXTAutoStringRef t_result;
+	if (OXTPrintingGetPrinter()->ChoosePrinter(p_as_sheet, &t_result))
 	{
         // PM-2014-11-04: [[ Bug 13915 ]] Make sure we do not print if user cancels        
-        if (MCStringGetLength(*t_result) > 0)
-            ctxt.SetTheResultToValue(MCN_cancel);
+        if (OXTStringGetLength(*t_result) > 0)
+            ctxt.SetTheResultToValue(OXTN_cancel);
         else
         {
             ctxt.SetTheResultToEmpty();
-            MCPrintingExecOpenPrinting(ctxt);
+            OXTPrintingExecOpenPrinting(ctxt);
         }
 
 		return;
@@ -838,13 +838,13 @@ void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingExecClosePrinting(MCExecContext& ctxt)
+void OXTPrintingExecClosePrinting(OXTExecContext& ctxt)
 {
-	if (!MCPrintingHasPrinter())
+	if (!OXTPrintingHasPrinter())
 		return;
 
-	MCPrintingGetPrinter() -> Close();
-	// OXT-Beyond: 'open printing' nests (MCPrinter counts the opens), so the
+	OXTPrintingGetPrinter() -> Close();
+	// OXT-Beyond: 'open printing' nests (OXTPrinter counts the opens), so the
 	// 'close printing' that answers an inner 'open printing' only steps the
 	// count down. A PDF (or other destination) printer is the job itself:
 	// dropping it there threw the job away before its file was written, with
@@ -854,23 +854,23 @@ void MCPrintingExecClosePrinting(MCExecContext& ctxt)
 	// that ends the job (GetJobPageNumber is -1 once no job is open) gives
 	// the destination printer back.
 	if (s_job_printer != nil && s_job_printer -> GetJobPageNumber() == -1)
-		MCPrintingDropJobPrinter();
+		OXTPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet)
+void OXTPrintingExecAnswerPageSetup(OXTExecContext &ctxt, bool p_is_sheet)
 {
-	if (!MCSecureModeCanAccessPrinter())
+	if (!OXTSecureModeCanAccessPrinter())
 	{
 		ctxt.LegacyThrow(EE_PRINT_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_result;
-	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	OXTAutoStringRef t_result;
+	if (OXTInterfaceWindowSettings() . system_print_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
-		if (!MCPrintingGetPrinter()->ChoosePaper(p_is_sheet, &t_result))
+		if (!OXTPrintingGetPrinter()->ChoosePaper(p_is_sheet, &t_result))
 		{
 			ctxt.Throw();
 			return;
@@ -878,33 +878,33 @@ void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet)
 	}
 	else
 	{
-		MCDialogExecCustomAnswerDialog(ctxt, MCN_page_setup_dialog, MCN_pagesetup, p_is_sheet, nil, 0, &t_result);
+		OXTDialogExecCustomAnswerDialog(ctxt, OXTN_page_setup_dialog, OXTN_pagesetup, p_is_sheet, nil, 0, &t_result);
 		if (ctxt.HasError())
 			return;
 	}
 
 	ctxt.SetItToValue(*t_result);
 
-	if (MCStringGetLength(*t_result) > 0)
-		ctxt.SetTheResultToValue(MCN_cancel);
+	if (OXTStringGetLength(*t_result) > 0)
+		ctxt.SetTheResultToValue(OXTN_cancel);
 	else
 		ctxt.SetTheResultToEmpty();
 }
 
 //////////
 
-void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
+void OXTPrintingExecAnswerPrinter(OXTExecContext &ctxt, bool p_is_sheet)
 {
-	if (!MCSecureModeCanAccessPrinter())
+	if (!OXTSecureModeCanAccessPrinter())
 	{
 		ctxt.LegacyThrow(EE_PRINT_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_result;
-	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	OXTAutoStringRef t_result;
+	if (OXTInterfaceWindowSettings() . system_print_selector && OXTscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
-		if (!MCPrintingGetPrinter()->ChoosePrinter(p_is_sheet, &t_result))
+		if (!OXTPrintingGetPrinter()->ChoosePrinter(p_is_sheet, &t_result))
 		{
 			ctxt.Throw();
 			return;
@@ -912,7 +912,7 @@ void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
 	}
 	else
 	{
-		MCDialogExecCustomAnswerDialog(ctxt, MCN_print_dialog, MCN_printer,
+		OXTDialogExecCustomAnswerDialog(ctxt, OXTN_print_dialog, OXTN_printer,
 			p_is_sheet, nil, 0, &t_result);
 		if (ctxt.HasError())
 			return;
@@ -920,33 +920,33 @@ void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
 
 	ctxt.SetItToValue(*t_result);
 
-	if (MCStringGetLength(*t_result) > 0)
-		ctxt.SetTheResultToValue(MCN_cancel);
+	if (OXTStringGetLength(*t_result) > 0)
+		ctxt.SetTheResultToValue(OXTN_cancel);
 	else
 		ctxt.SetTheResultToEmpty();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingGetPrintDeviceFeatures(MCExecContext& ctxt, unsigned int& r_features)
+void OXTPrintingGetPrintDeviceFeatures(OXTExecContext& ctxt, unsigned int& r_features)
 {
-	r_features = MCPrintingGetPrinter() -> GetDeviceFeatures();
+	r_features = OXTPrintingGetPrinter() -> GetDeviceFeatures();
 }
 
-void MCPrintingSetPrintDeviceOutput(MCExecContext& ctxt, const MCPrintingPrintDeviceOutput& p_output)
+void OXTPrintingSetPrintDeviceOutput(OXTExecContext& ctxt, const OXTPrintingPrintDeviceOutput& p_output)
 {
-	MCPrintingGetPrinter() -> SetDeviceOutput(p_output . type, p_output . location);
+	OXTPrintingGetPrinter() -> SetDeviceOutput(p_output . type, p_output . location);
 }
 
-void MCPrintingGetPrintDeviceOutput(MCExecContext& ctxt, MCPrintingPrintDeviceOutput& r_output)
+void OXTPrintingGetPrintDeviceOutput(OXTExecContext& ctxt, OXTPrintingPrintDeviceOutput& r_output)
 {
-	MCPrinterOutputType t_output_type;
-	t_output_type = MCPrintingGetPrinter() -> GetDeviceOutputType();
+	OXTPrinterOutputType t_output_type;
+	t_output_type = OXTPrintingGetPrinter() -> GetDeviceOutputType();
 	
 	if (t_output_type == PRINTER_OUTPUT_FILE)
 	{
         // SN-2014-12-22: [[ Bug 14278 ]] Output location now stored as a UTF-8 string.
-		if (!MCStringCreateWithBytes((byte_t*)MCPrintingGetPrinter() -> GetDeviceOutputLocation(), strlen(MCPrintingGetPrinter()->GetDeviceOutputLocation()), kMCStringEncodingUTF8, false, r_output . location))
+		if (!OXTStringCreateWithBytes((byte_t*)OXTPrintingGetPrinter() -> GetDeviceOutputLocation(), strlen(OXTPrintingGetPrinter()->GetDeviceOutputLocation()), kOXTStringEncodingUTF8, false, r_output . location))
 		{
 			ctxt . Throw();
 			return;
@@ -958,31 +958,31 @@ void MCPrintingGetPrintDeviceOutput(MCExecContext& ctxt, MCPrintingPrintDeviceOu
 	r_output . type = t_output_type;
 }
 
-void MCPrintingSetPrintPageOrientation(MCExecContext& ctxt, int p_orientation)
+void OXTPrintingSetPrintPageOrientation(OXTExecContext& ctxt, int p_orientation)
 {
-	MCPrintingGetPrinter() -> SetPageOrientation((MCPrinterOrientation)p_orientation);
+	OXTPrintingGetPrinter() -> SetPageOrientation((OXTPrinterOrientation)p_orientation);
 }
 
-void MCPrintingGetPrintPageOrientation(MCExecContext& ctxt, int& r_orientation)
+void OXTPrintingGetPrintPageOrientation(OXTExecContext& ctxt, int& r_orientation)
 {
-	r_orientation = (int)MCPrintingGetPrinter() -> GetPageOrientation();
+	r_orientation = (int)OXTPrintingGetPrinter() -> GetPageOrientation();
 }
 
-void MCPrintingSetPrintJobRanges(MCExecContext& ctxt, const MCPrintingPrinterPageRange& p_ranges)
+void OXTPrintingSetPrintJobRanges(OXTExecContext& ctxt, const OXTPrintingPrinterPageRange& p_ranges)
 {
-	MCPrintingGetPrinter() -> SetJobRanges(p_ranges . count, p_ranges . ranges);
+	OXTPrintingGetPrinter() -> SetJobRanges(p_ranges . count, p_ranges . ranges);
 }
 
-void MCPrintingGetPrintJobRanges(MCExecContext& ctxt, MCPrintingPrinterPageRange& r_ranges)
+void OXTPrintingGetPrintJobRanges(OXTExecContext& ctxt, OXTPrintingPrinterPageRange& r_ranges)
 {
-	MCPrinterPageRangeCount t_count;
-	t_count = MCPrintingGetPrinter() -> GetJobRangeCount();
+	OXTPrinterPageRangeCount t_count;
+	t_count = OXTPrintingGetPrinter() -> GetJobRangeCount();
 	
 	if (t_count > 0)
 	{
-		if (MCMemoryNewArray(t_count, r_ranges . ranges))
+		if (OXTMemoryNewArray(t_count, r_ranges . ranges))
 		{
-			MCMemoryCopy(r_ranges . ranges, MCPrintingGetPrinter() -> GetJobRanges(), sizeof(MCInterval) * t_count);
+			OXTMemoryCopy(r_ranges . ranges, OXTPrintingGetPrinter() -> GetJobRanges(), sizeof(OXTInterval) * t_count);
 			r_ranges . count = t_count;
 			return;
 		}
@@ -1000,190 +1000,190 @@ void MCPrintingGetPrintJobRanges(MCExecContext& ctxt, MCPrintingPrinterPageRange
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingSetPrintPageSize(MCExecContext& ctxt, integer_t p_value[2])
+void OXTPrintingSetPrintPageSize(OXTExecContext& ctxt, integer_t p_value[2])
 {
-	MCPrintingGetPrinter() -> SetPageSize(p_value[0], p_value[1]);
+	OXTPrintingGetPrinter() -> SetPageSize(p_value[0], p_value[1]);
 }
 
-void MCPrintingGetPrintPageSize(MCExecContext& ctxt, integer_t r_value[2])
+void OXTPrintingGetPrintPageSize(OXTExecContext& ctxt, integer_t r_value[2])
 {
-	r_value[0] = MCPrintingGetPrinter()->GetPageWidth();
-	r_value[1] = MCPrintingGetPrinter()->GetPageHeight();
+	r_value[0] = OXTPrintingGetPrinter()->GetPageWidth();
+	r_value[1] = OXTPrintingGetPrinter()->GetPageHeight();
 }
 
-void MCPrintingSetPrintPageScale(MCExecContext& ctxt, double p_value)
+void OXTPrintingSetPrintPageScale(OXTExecContext& ctxt, double p_value)
 {
-	MCPrintingGetPrinter() -> SetPageScale(p_value);
+	OXTPrintingGetPrinter() -> SetPageScale(p_value);
 }
 
-void MCPrintingGetPrintPageScale(MCExecContext& ctxt, double &r_value)
+void OXTPrintingGetPrintPageScale(OXTExecContext& ctxt, double &r_value)
 {
-	r_value = MCPrintingGetPrinter() -> GetPageScale();
+	r_value = OXTPrintingGetPrinter() -> GetPageScale();
 }
 
-void MCPrintingGetPrintPageRectangle(MCExecContext& ctxt, MCRectangle &r_value)
+void OXTPrintingGetPrintPageRectangle(OXTExecContext& ctxt, OXTRectangle &r_value)
 {
-	r_value = MCPrintingGetPrinter() -> GetPageRectangle();
+	r_value = OXTPrintingGetPrinter() -> GetPageRectangle();
 }
 
-void MCPrintingGetPrintJobName(MCExecContext& ctxt, MCStringRef &r_value)
+void OXTPrintingGetPrintJobName(OXTExecContext& ctxt, OXTStringRef &r_value)
 {
-	MCStringRef t_name;
-	t_name = MCPrintingGetPrinter() -> GetJobName();
-	r_value = MCValueRetain(t_name != nil ? t_name : kMCEmptyString);
+	OXTStringRef t_name;
+	t_name = OXTPrintingGetPrinter() -> GetJobName();
+	r_value = OXTValueRetain(t_name != nil ? t_name : kOXTEmptyString);
 }
 
-void MCPrintingSetPrintJobName(MCExecContext& ctxt, MCStringRef p_value)
+void OXTPrintingSetPrintJobName(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCPrintingGetPrinter() -> SetJobName(p_value);
+	OXTPrintingGetPrinter() -> SetJobName(p_value);
 }
 
-void MCPrintingGetPrintJobCopies(MCExecContext& ctxt, integer_t &r_value)
+void OXTPrintingGetPrintJobCopies(OXTExecContext& ctxt, integer_t &r_value)
 {
-	r_value = MCPrintingGetPrinter() -> GetJobCopies();
+	r_value = OXTPrintingGetPrinter() -> GetJobCopies();
 }
 
-void MCPrintingSetPrintJobCopies(MCExecContext& ctxt, integer_t p_value)
+void OXTPrintingSetPrintJobCopies(OXTExecContext& ctxt, integer_t p_value)
 {
-	MCPrintingGetPrinter() -> SetJobCopies(p_value);
+	OXTPrintingGetPrinter() -> SetJobCopies(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingGetPrintJobCollate(MCExecContext& ctxt, bool &r_value)
+void OXTPrintingGetPrintJobCollate(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCPrintingGetPrinter() -> GetJobCollate();
+	r_value = OXTPrintingGetPrinter() -> GetJobCollate();
 }
 
-void MCPrintingSetPrintJobCollate(MCExecContext& ctxt, bool p_value)
+void OXTPrintingSetPrintJobCollate(OXTExecContext& ctxt, bool p_value)
 {
-	MCPrintingGetPrinter() -> SetJobCollate(p_value);
+	OXTPrintingGetPrinter() -> SetJobCollate(p_value);
 }
 
-void MCPrintingGetPrintJobColor(MCExecContext& ctxt, bool &r_value)
+void OXTPrintingGetPrintJobColor(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCPrintingGetPrinter() -> GetJobColor();
+	r_value = OXTPrintingGetPrinter() -> GetJobColor();
 }
 
-void MCPrintingSetPrintJobColor(MCExecContext& ctxt, bool p_value)
+void OXTPrintingSetPrintJobColor(OXTExecContext& ctxt, bool p_value)
 {
-	MCPrintingGetPrinter() -> SetJobColor(p_value);
+	OXTPrintingGetPrinter() -> SetJobColor(p_value);
 }
 
 // SN-2014-09-17: [[ Bug 13467 ]] When -1 is returned by the printer, we should get empty instead
-void MCPrintingGetPrintJobPage(MCExecContext& ctxt, integer_t *&r_value)
+void OXTPrintingGetPrintJobPage(OXTExecContext& ctxt, integer_t *&r_value)
 {
     integer_t t_value;
-	t_value = MCPrintingGetPrinter() -> GetJobPageNumber();
+	t_value = OXTPrintingGetPrinter() -> GetJobPageNumber();
     if (t_value == -1)
         r_value = nil;
     else
         *r_value = t_value;
 }
 
-void MCPrintingGetPrintJobDuplex(MCExecContext& ctxt, intenum_t &r_value)
+void OXTPrintingGetPrintJobDuplex(OXTExecContext& ctxt, intenum_t &r_value)
 {
-	r_value = (integer_t)MCPrintingGetPrinter() -> GetJobDuplex();
+	r_value = (integer_t)OXTPrintingGetPrinter() -> GetJobDuplex();
 }
 
-void MCPrintingSetPrintJobDuplex(MCExecContext& ctxt, intenum_t p_value)
+void OXTPrintingSetPrintJobDuplex(OXTExecContext& ctxt, intenum_t p_value)
 {
-	MCPrintingGetPrinter() -> SetJobDuplex((MCPrinterDuplexMode)p_value);
+	OXTPrintingGetPrinter() -> SetJobDuplex((OXTPrinterDuplexMode)p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingGetPrintDeviceRectangle(MCExecContext& ctxt, MCRectangle &r_rectangle)
+void OXTPrintingGetPrintDeviceRectangle(OXTExecContext& ctxt, OXTRectangle &r_rectangle)
 {
-	r_rectangle = MCPrintingGetPrinter() -> GetDeviceRectangle();
+	r_rectangle = OXTPrintingGetPrinter() -> GetDeviceRectangle();
 }
 
-void MCPrintingGetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef &r_settings)
+void OXTPrintingGetPrintDeviceSettings(OXTExecContext& ctxt, OXTDataRef &r_settings)
 {
-	if (MCPrintingGetPrinter() -> CopyDeviceSettings(r_settings))
+	if (OXTPrintingGetPrinter() -> CopyDeviceSettings(r_settings))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCPrintingSetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef p_settings)
+void OXTPrintingSetPrintDeviceSettings(OXTExecContext& ctxt, OXTDataRef p_settings)
 {
-	MCPrintingGetPrinter() -> SetDeviceSettings(p_settings);
+	OXTPrintingGetPrinter() -> SetDeviceSettings(p_settings);
 }
 
-void MCPrintingGetPrintDeviceName(MCExecContext& ctxt, MCStringRef &r_name)
+void OXTPrintingGetPrintDeviceName(OXTExecContext& ctxt, OXTStringRef &r_name)
 {
-	if (MCPrintingGetPrinter() -> CopyDeviceName(r_name))
+	if (OXTPrintingGetPrinter() -> CopyDeviceName(r_name))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCPrintingSetPrintDeviceName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTPrintingSetPrintDeviceName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
-	MCPrintingGetPrinter() -> SetDeviceName(p_name);
+	OXTPrintingGetPrinter() -> SetDeviceName(p_name);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingGetPrintCardBorders(MCExecContext& ctxt, bool &r_card_borders)
+void OXTPrintingGetPrintCardBorders(OXTExecContext& ctxt, bool &r_card_borders)
 {
-	r_card_borders = MCPrintingGetPrinter() -> GetLayoutShowBorders();
+	r_card_borders = OXTPrintingGetPrinter() -> GetLayoutShowBorders();
 }
 
-void MCPrintingSetPrintCardBorders(MCExecContext& ctxt, bool p_card_borders)
+void OXTPrintingSetPrintCardBorders(OXTExecContext& ctxt, bool p_card_borders)
 {
-	MCPrintingGetPrinter() -> SetLayoutShowBorders(p_card_borders);
+	OXTPrintingGetPrinter() -> SetLayoutShowBorders(p_card_borders);
 }
 
-void MCPrintingGetPrintGutters(MCExecContext& ctxt, integer_t r_gutters[2])
+void OXTPrintingGetPrintGutters(OXTExecContext& ctxt, integer_t r_gutters[2])
 {
-	r_gutters[0] = MCPrintingGetPrinter() -> GetLayoutRowSpacing();
-	r_gutters[1] = MCPrintingGetPrinter() -> GetLayoutColumnSpacing();
+	r_gutters[0] = OXTPrintingGetPrinter() -> GetLayoutRowSpacing();
+	r_gutters[1] = OXTPrintingGetPrinter() -> GetLayoutColumnSpacing();
 }
 
-void MCPrintingSetPrintGutters(MCExecContext& ctxt, integer_t p_gutters[2])
+void OXTPrintingSetPrintGutters(OXTExecContext& ctxt, integer_t p_gutters[2])
 {
-	MCPrintingGetPrinter() -> SetLayoutSpacing(p_gutters[0], p_gutters[1]);
+	OXTPrintingGetPrinter() -> SetLayoutSpacing(p_gutters[0], p_gutters[1]);
 }
 
-void MCPrintingGetPrintMargins(MCExecContext& ctxt, integer_t r_margins[4])
+void OXTPrintingGetPrintMargins(OXTExecContext& ctxt, integer_t r_margins[4])
 {
-	r_margins[0] = MCPrintingGetPrinter() -> GetPageLeftMargin();
-	r_margins[1] = MCPrintingGetPrinter() -> GetPageTopMargin();
-	r_margins[2] = MCPrintingGetPrinter() -> GetPageRightMargin();
-	r_margins[3] = MCPrintingGetPrinter() -> GetPageBottomMargin();
+	r_margins[0] = OXTPrintingGetPrinter() -> GetPageLeftMargin();
+	r_margins[1] = OXTPrintingGetPrinter() -> GetPageTopMargin();
+	r_margins[2] = OXTPrintingGetPrinter() -> GetPageRightMargin();
+	r_margins[3] = OXTPrintingGetPrinter() -> GetPageBottomMargin();
 }
 
-void MCPrintingSetPrintMargins(MCExecContext& ctxt, integer_t p_margins[4])
+void OXTPrintingSetPrintMargins(OXTExecContext& ctxt, integer_t p_margins[4])
 {
-	MCPrintingGetPrinter() -> SetPageMargins(p_margins[0], p_margins[1], p_margins[2], p_margins[3]);
+	OXTPrintingGetPrinter() -> SetPageMargins(p_margins[0], p_margins[1], p_margins[2], p_margins[3]);
 }
 
-void MCPrintingGetPrintRowsFirst(MCExecContext& ctxt, bool &r_rows_first)
+void OXTPrintingGetPrintRowsFirst(OXTExecContext& ctxt, bool &r_rows_first)
 {
-	r_rows_first = MCPrintingGetPrinter() -> GetLayoutRowsFirst();
+	r_rows_first = OXTPrintingGetPrinter() -> GetLayoutRowsFirst();
 }
 
-void MCPrintingSetPrintRowsFirst(MCExecContext& ctxt, bool p_rows_first)
+void OXTPrintingSetPrintRowsFirst(OXTExecContext& ctxt, bool p_rows_first)
 {
-	MCPrintingGetPrinter() -> SetLayoutRowsFirst(p_rows_first);
+	OXTPrintingGetPrinter() -> SetLayoutRowsFirst(p_rows_first);
 }
 
-void MCPrintingGetPrintScale(MCExecContext& ctxt, double &r_scale)
+void OXTPrintingGetPrintScale(OXTExecContext& ctxt, double &r_scale)
 {
 	// MW-2007-09-10: [[ Bug 5343 ]] Without this we get a crash :oD
-	r_scale = MCPrintingGetPrinter() -> GetLayoutScale();
+	r_scale = OXTPrintingGetPrinter() -> GetLayoutScale();
 }
 
-void MCPrintingSetPrintScale(MCExecContext& ctxt, double p_scale)
+void OXTPrintingSetPrintScale(OXTExecContext& ctxt, double p_scale)
 {
-	MCPrintingGetPrinter() -> SetLayoutScale(p_scale);
+	OXTPrintingGetPrinter() -> SetLayoutScale(p_scale);
 }
 
-void MCPrintingGetPrintRotated(MCExecContext& ctxt, bool &r_rotated)
+void OXTPrintingGetPrintRotated(OXTExecContext& ctxt, bool &r_rotated)
 {
-	switch(MCPrintingGetPrinter() -> GetPageOrientation())
+	switch(OXTPrintingGetPrinter() -> GetPageOrientation())
 	{
 	case PRINTER_ORIENTATION_PORTRAIT:
 	case PRINTER_ORIENTATION_REVERSE_PORTRAIT:
@@ -1196,48 +1196,48 @@ void MCPrintingGetPrintRotated(MCExecContext& ctxt, bool &r_rotated)
 	}
 }
 
-void MCPrintingSetPrintRotated(MCExecContext& ctxt, bool p_rotated)
+void OXTPrintingSetPrintRotated(OXTExecContext& ctxt, bool p_rotated)
 {
-	MCPrintingGetPrinter() -> SetPageOrientation(p_rotated ? PRINTER_ORIENTATION_LANDSCAPE : PRINTER_ORIENTATION_PORTRAIT);	
+	OXTPrintingGetPrinter() -> SetPageOrientation(p_rotated ? PRINTER_ORIENTATION_LANDSCAPE : PRINTER_ORIENTATION_PORTRAIT);	
 }
 
-void MCPrintingGetPrintCommand(MCExecContext& ctxt, MCStringRef &r_command)
+void OXTPrintingGetPrintCommand(OXTExecContext& ctxt, OXTStringRef &r_command)
 {	
-	if (MCPrintingGetPrinter() -> GetDeviceCommand() == NULL)
-		r_command = (MCStringRef)MCValueRetain(kMCEmptyString);
-	else if (!MCStringCreateWithBytes((const byte_t *)MCPrintingGetPrinter() -> GetDeviceCommand(), strlen(MCPrintingGetPrinter() -> GetDeviceCommand()), kMCStringEncodingUTF8, false, r_command))
+	if (OXTPrintingGetPrinter() -> GetDeviceCommand() == NULL)
+		r_command = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+	else if (!OXTStringCreateWithBytes((const byte_t *)OXTPrintingGetPrinter() -> GetDeviceCommand(), strlen(OXTPrintingGetPrinter() -> GetDeviceCommand()), kOXTStringEncodingUTF8, false, r_command))
 		ctxt . Throw();
 }
 
-void MCPrintingSetPrintCommand(MCExecContext& ctxt, MCStringRef p_command)
+void OXTPrintingSetPrintCommand(OXTExecContext& ctxt, OXTStringRef p_command)
 {
-	MCPrintingGetPrinter() -> SetDeviceCommand(p_command);
+	OXTPrintingGetPrinter() -> SetDeviceCommand(p_command);
 }
 
-void MCPrintingGetPrintFontTable(MCExecContext& ctxt, MCStringRef &r_table)
+void OXTPrintingGetPrintFontTable(OXTExecContext& ctxt, OXTStringRef &r_table)
 {
 	// OK-2008-11-25: [[Bug 7475]] Null check needed to avoid crash
 	const char *t_device_font_table;
-	t_device_font_table = MCPrintingGetPrinter() -> GetDeviceFontTable();
+	t_device_font_table = OXTPrintingGetPrinter() -> GetDeviceFontTable();
 	if (t_device_font_table == NULL)
-		r_table = (MCStringRef)MCValueRetain(kMCEmptyString);
-	else if (!MCStringCreateWithCString(t_device_font_table, r_table))
+		r_table = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+	else if (!OXTStringCreateWithCString(t_device_font_table, r_table))
 		ctxt . Throw();
 }
 
-void MCPrintingSetPrintFontTable(MCExecContext& ctxt, MCStringRef p_table)
+void OXTPrintingSetPrintFontTable(OXTExecContext& ctxt, OXTStringRef p_table)
 {
-	MCPrintingGetPrinter() -> SetDeviceFontTable(p_table);
+	OXTPrintingGetPrinter() -> SetDeviceFontTable(p_table);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrintingGetPrinterNames(MCExecContext& ctxt, MCStringRef &r_names)
+void OXTPrintingGetPrinterNames(OXTExecContext& ctxt, OXTStringRef &r_names)
 {
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 
-	if (MCscreen -> listprinters(r_names))
+	if (OXTscreen -> listprinters(r_names))
 		return;
 
 	ctxt . Throw();

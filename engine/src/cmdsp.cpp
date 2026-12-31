@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "graphics_util.h"
 
-MCPrint::MCPrint()
+OXTPrint::OXTPrint()
 {
 	mode = PM_CARD;
 	target = NULL;
@@ -53,7 +53,7 @@ MCPrint::MCPrint()
 	bookmark_closed = false;
 }
 
-MCPrint::~MCPrint()
+OXTPrint::~OXTPrint()
 {
 	delete target;
 	delete from;
@@ -72,7 +72,7 @@ MCPrint::~MCPrint()
 //   print anchor <name> at <position>
 //   print link to <anchor or url> with rect[angle] <rect>
 //
-Parse_stat MCPrint::parse(MCScriptPoint &sp)
+Parse_stat OXTPrint::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -233,10 +233,10 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 			}
 			else if (te->which == SO_CARD)
 			{
-				MCScriptPoint oldsp(sp);
+				OXTScriptPoint oldsp(sp);
 				sp.backup();
-				target = new (nothrow) MCChunk(False);
-				MCErrorsLocked t_locked;
+				target = new (nothrow) OXTChunk(False);
+				OXTErrorsLocked t_locked;
 				if (target->parse(sp, False) != PS_NORMAL)
 				{
 					sp = oldsp;
@@ -252,7 +252,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 	if ((mode != PM_CARD && sp . skip_token(SP_FACTOR, TT_OF) == PS_NORMAL) ||
 		(mode == PM_CARD && !single && target == NULL))
 	{
-		target = new (nothrow) MCChunk(False);
+		target = new (nothrow) OXTChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_PRINT_BADTARGET);
@@ -291,9 +291,9 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-bool MCPrint::evaluate_src_rect(MCExecContext& ctxt, MCPoint& r_from, MCPoint& r_to)
+bool OXTPrint::evaluate_src_rect(OXTExecContext& ctxt, OXTPoint& r_from, OXTPoint& r_to)
 {
-    MCPoint t_from, t_to;
+    OXTPoint t_from, t_to;
     if (!ctxt . EvalExprAsPoint(from, EE_PRINT_CANTGETCOORD, t_from))
         return false;
 
@@ -306,51 +306,51 @@ bool MCPrint::evaluate_src_rect(MCExecContext& ctxt, MCPoint& r_from, MCPoint& r
     return true;
 }
 
-void MCPrint::exec_ctxt(MCExecContext &ctxt)
+void OXTPrint::exec_ctxt(OXTExecContext &ctxt)
 {
 	if (mode == PM_ANCHOR)
     {
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
         if (!ctxt . EvalExprAsStringRef(from, EE_DO_BADEXP, &t_name))
             return;
 		
-		MCPoint t_location;
+		OXTPoint t_location;
         if (!ctxt . EvalExprAsPoint(rect, EE_PRINTANCHOR_BADLOCATION, t_location))
             return;
 
-		MCPrintingExecPrintAnchor(ctxt, *t_name, t_location);
+		OXTPrintingExecPrintAnchor(ctxt, *t_name, t_location);
 	}
 	else if (mode == PM_LINK || mode == PM_LINK_ANCHOR || mode == PM_LINK_URL)
 	{
-		MCPrinterLinkType t_type;
+		OXTPrinterLinkType t_type;
 		if (mode == PM_LINK_ANCHOR)
-			t_type = kMCPrinterLinkAnchor;
+			t_type = kOXTPrinterLinkAnchor;
 		else if (mode == PM_LINK_URL)
-			t_type = kMCPrinterLinkURI;
+			t_type = kOXTPrinterLinkURI;
 		else
-            t_type = kMCPrinterLinkUnspecified;
+            t_type = kOXTPrinterLinkUnspecified;
 
-		MCAutoStringRef t_target;
+		OXTAutoStringRef t_target;
         if (!ctxt . EvalExprAsStringRef(to, EE_PRINTLINK_BADDEST, &t_target))
             return;
 
-		MCRectangle t_area;
+		OXTRectangle t_area;
         if (!ctxt . EvalExprAsRectangle(rect, EE_PRINTLINK_BADAREA, t_area))
             return;
 
-		MCPrintingExecPrintLink(ctxt, (int)t_type, *t_target, t_area);
+		OXTPrintingExecPrintLink(ctxt, (int)t_type, *t_target, t_area);
 	}
 	else if (mode == PM_BOOKMARK || mode == PM_UNICODE_BOOKMARK)
     {
-		MCAutoValueRef t_title;
+		OXTAutoValueRef t_title;
         if (mode != PM_UNICODE_BOOKMARK)
         {
-            if (!ctxt . EvalExprAsStringRef(from, EE_PRINTBOOKMARK_BADTITLE, (MCStringRef&)&t_title))
+            if (!ctxt . EvalExprAsStringRef(from, EE_PRINTBOOKMARK_BADTITLE, (OXTStringRef&)&t_title))
                 return;
         }
         else
         {
-            if (!ctxt . EvalExprAsDataRef(from, EE_PRINTBOOKMARK_BADTITLE, (MCDataRef&)&t_title))
+            if (!ctxt . EvalExprAsDataRef(from, EE_PRINTBOOKMARK_BADTITLE, (OXTDataRef&)&t_title))
                 return;
         }
 
@@ -358,10 +358,10 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
         if (!ctxt . EvalOptionalExprAsUInt(to, 0, EE_PRINTBOOKMARK_BADLEVEL, t_level))
             return;
 
-		MCPoint t_location;
+		OXTPoint t_location;
         t_location . x = t_location . y = 0;
 
-        MCPoint *t_location_ptr;
+        OXTPoint *t_location_ptr;
         t_location_ptr = &t_location;
         if (!ctxt . EvalOptionalExprAsPoint(rect, t_location_ptr, EE_PRINTBOOKMARK_BADAT, t_location_ptr))
             return;
@@ -370,13 +370,13 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 		t_initially_closed = false;
 		if (initial_state != nil)
 		{
-            MCAutoStringRef t_state;
+            OXTAutoStringRef t_state;
             if (!ctxt . EvalExprAsStringRef(initial_state, EE_PRINTBOOKMARK_BADINITIAL, &t_state))
                 return;
 
-            if (MCStringIsEqualToCString(*t_state, "closed", kMCCompareExact))
+            if (OXTStringIsEqualToCString(*t_state, "closed", kOXTCompareExact))
 				t_initially_closed = true;
-            else if (MCStringIsEqualToCString(*t_state, "open", kMCCompareExact))
+            else if (OXTStringIsEqualToCString(*t_state, "open", kOXTCompareExact))
 				t_initially_closed = false;
 			else
 			{
@@ -389,21 +389,21 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 
 
 		if (mode != PM_UNICODE_BOOKMARK)
-            MCPrintingExecPrintBookmark(ctxt, (MCStringRef)*t_title, t_location, t_level, t_initially_closed);
+            OXTPrintingExecPrintBookmark(ctxt, (OXTStringRef)*t_title, t_location, t_level, t_initially_closed);
 		else
-            MCPrintingExecPrintUnicodeBookmark(ctxt, (MCDataRef)*t_title, t_location, t_level, t_initially_closed);
+            OXTPrintingExecPrintUnicodeBookmark(ctxt, (OXTDataRef)*t_title, t_location, t_level, t_initially_closed);
 	}
 	else if (mode == PM_BREAK)
 	{
-		MCPrintingExecPrintBreak(ctxt);
+		OXTPrintingExecPrintBreak(ctxt);
 	}
 	else if (mode == PM_MARKED || mode == PM_ALL)
 	{
-		MCStack *t_stack;
+		OXTStack *t_stack;
 		t_stack = nil;
 		if (target != nil)
 		{
-			MCObject *optr;
+			OXTObject *optr;
 			uint32_t parid;
             if (!target -> getobj(ctxt, optr, parid, True)
                     || optr -> gettype() != CT_STACK)
@@ -412,11 +412,11 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
                 return;
 			}
 
-			t_stack = (MCStack *)optr;
+			t_stack = (OXTStack *)optr;
 		}
 
-		MCPoint t_area_from, t_area_to;
-		MCObjectHandle t_there(t_stack);
+		OXTPoint t_area_from, t_area_to;
+		OXTObjectHandle t_there(t_stack);
 		if (from != nil &&
                 !evaluate_src_rect(ctxt, t_area_from, t_area_to))
             return;
@@ -424,13 +424,13 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 			return;
 
 		if (from == nil)
-			MCPrintingExecPrintAllCards(ctxt, t_stack, mode == PM_MARKED);
+			OXTPrintingExecPrintAllCards(ctxt, t_stack, mode == PM_MARKED);
 		else
-			MCPrintingExecPrintRectOfAllCards(ctxt, t_stack, mode == PM_MARKED, t_area_from, t_area_to);
+			OXTPrintingExecPrintRectOfAllCards(ctxt, t_stack, mode == PM_MARKED, t_area_from, t_area_to);
 	}
 	else if (mode == PM_CARD)
 	{
-		MCObject *t_object;
+		OXTObject *t_object;
 		if (target != NULL)
 		{
 			uint32_t parid;
@@ -446,10 +446,10 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 			}
 		}
 		else
-			t_object = MCDefaultStackGet() -> getcurcard();
+			t_object = OXTDefaultStackGet() -> getcurcard();
 
-		MCPoint t_from, t_to;
-		MCObjectHandle t_there(t_object);
+		OXTPoint t_from, t_to;
+		OXTObjectHandle t_there(t_object);
 		if (from != nil &&
                 !evaluate_src_rect(ctxt, t_from, t_to))
             return;
@@ -459,28 +459,28 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 		if (t_object -> gettype() == CT_STACK)
 		{
 			if (from == nil)
-				MCPrintingExecPrintAllCards(ctxt, (MCStack *)t_object, mode == PM_MARKED);
+				OXTPrintingExecPrintAllCards(ctxt, (OXTStack *)t_object, mode == PM_MARKED);
 			else
-				MCPrintingExecPrintRectOfAllCards(ctxt, (MCStack *)t_object, mode == PM_MARKED, t_from, t_to);
+				OXTPrintingExecPrintRectOfAllCards(ctxt, (OXTStack *)t_object, mode == PM_MARKED, t_from, t_to);
 		}
 		else if (rect == nil)
 		{
 			if (from == nil)
-				MCPrintingExecPrintCard(ctxt, (MCCard *)t_object);
+				OXTPrintingExecPrintCard(ctxt, (OXTCard *)t_object);
 			else
-				MCPrintingExecPrintRectOfCard(ctxt, (MCCard *)t_object, t_from, t_to);
+				OXTPrintingExecPrintRectOfCard(ctxt, (OXTCard *)t_object, t_from, t_to);
 		}
 		else
 		{
-            MCRectangle t_dst_area;
+            OXTRectangle t_dst_area;
             if (!ctxt . EvalExprAsRectangle(rect, EE_PRINT_CANTGETRECT, t_dst_area) ||
                 !ctxt . EnsureObjectIsThere(t_there, EE_PRINT_NOTARGET))
                 return;
 
 			if (from == nil)
-				MCPrintingExecPrintCardIntoRect(ctxt, (MCCard *)t_object, t_dst_area);
+				OXTPrintingExecPrintCardIntoRect(ctxt, (OXTCard *)t_object, t_dst_area);
 			else
-				MCPrintingExecPrintRectOfCardIntoRect(ctxt, (MCCard *)t_object, t_from, t_to, t_dst_area);
+				OXTPrintingExecPrintRectOfCardIntoRect(ctxt, (OXTCard *)t_object, t_from, t_to, t_dst_area);
 		}
 	}
 	else if (mode == PM_SOME)
@@ -489,14 +489,14 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
         if (!ctxt . EvalExprAsInt(target, EE_PRINT_CANTGETCOUNT, t_count))
             return;
 
-		MCPoint t_from, t_to;
+		OXTPoint t_from, t_to;
 		if (from != nil &&
             !evaluate_src_rect(ctxt, t_from, t_to))
             return;
 
 		if (from == nil)
-			MCPrintingExecPrintSomeCards(ctxt, t_count);
+			OXTPrintingExecPrintSomeCards(ctxt, t_count);
 		else
-			MCPrintingExecPrintRectOfSomeCards(ctxt, t_count, t_from, t_to);
+			OXTPrintingExecPrintRectOfSomeCards(ctxt, t_count, t_from, t_to);
     }
 }

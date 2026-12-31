@@ -166,28 +166,28 @@ class TheWindowsCollectionKey(unittest.TestCase):
         self.src = read('libgraphics', 'src', 'directwrite-skia.cpp')
 
     def test_every_key_is_new(self):
-        self.assertIn('struct MCGDWFontCollectionKey\n{\n\tuint64_t serial;\n\tMCProperListRef files;\n};', self.src)
-        start = self.src.index('bool MCGDWSetFontFiles(MCProperListRef p_files)')
+        self.assertIn('struct OXTGDWFontCollectionKey\n{\n\tuint64_t serial;\n\tOXTProperListRef files;\n};', self.src)
+        start = self.src.index('bool OXTGDWSetFontFiles(OXTProperListRef p_files)')
         body = self.src[start:self.src.index('\n}\n', start)]
-        self.assertIn('MCMemoryClear(&t_key, sizeof(t_key));', body)
+        self.assertIn('OXTMemoryClear(&t_key, sizeof(t_key));', body)
         self.assertIn('t_key.serial = ++s_collection_serial;', body)
         self.assertIn('CreateCustomFontCollection(s_DWFontCollectionLoader, &t_key, sizeof(t_key), &t_new_collection)',
                       body)
         # never the address of the list alone
-        self.assertNotIn('&p_files, sizeof(MCProperListRef)', self.src)
+        self.assertNotIn('&p_files, sizeof(OXTProperListRef)', self.src)
 
     def test_the_loader_reads_the_key(self):
-        start = self.src.index('STDMETHODIMP MCGDWFontCollectionLoader::CreateEnumeratorFromKey(')
+        start = self.src.index('STDMETHODIMP OXTGDWFontCollectionLoader::CreateEnumeratorFromKey(')
         body = self.src[start:self.src.index('\n}\n', start)]
-        self.assertIn('collectionKeySize != sizeof(MCGDWFontCollectionKey)', body)
+        self.assertIn('collectionKeySize != sizeof(OXTGDWFontCollectionKey)', body)
         self.assertIn('return E_INVALIDARG;', body)
-        self.assertIn('static_cast<MCGDWFontCollectionKey const*>(collectionKey)->files', body)
+        self.assertIn('static_cast<OXTGDWFontCollectionKey const*>(collectionKey)->files', body)
 
 
 class TheWindowsPlainWeight(unittest.TestCase):
     """Plain text asks DirectWrite for the regular weight, not 500.
 
-    The engine's plain weight is MCFW_MEDIUM (5), which w32flst.cpp's
+    The engine's plain weight is OXTFW_MEDIUM (5), which w32flst.cpp's
     weighttable puts in the LOGFONT as FW_MEDIUM. Up to 0.2.7 the
     DirectWrite text format was made with that weight, so with Source Code
     Pro Medium loaded (the IDE loads all fourteen faces) plain code was
@@ -198,7 +198,7 @@ class TheWindowsPlainWeight(unittest.TestCase):
 
     def setUp(self):
         self.src = read('libgraphics', 'src', 'directwrite-skia.cpp')
-        start = self.src.index('static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_size)')
+        start = self.src.index('static IDWriteTextFormat* OXTGDWTextFormatFromHFONT(HFONT p_hfont, OXTGFloat p_size)')
         self.body = self.src[start:self.src.index('\n}\n', start)]
 
     def test_the_engine_plain_weight_is_fw_medium(self):
@@ -211,7 +211,7 @@ class TheWindowsPlainWeight(unittest.TestCase):
         table = table[:table.index('};')]
         weights = re.findall(r'FW_[A-Z]+', table)
         self.assertEqual(weights[5], 'FW_MEDIUM')
-        self.assertIn('logfont.lfWeight = weighttable[MCF_getweightint(style)];', flst)
+        self.assertIn('logfont.lfWeight = weighttable[OXTF_getweightint(style)];', flst)
 
     def test_plain_asks_for_the_regular_weight(self):
         mapping = ('\tif (t_font_weight == DWRITE_FONT_WEIGHT_MEDIUM)\n'
@@ -242,7 +242,7 @@ class TheWindowsPlainWeight(unittest.TestCase):
 class TheWindowsFaceWidth(unittest.TestCase):
     """A condensed or expanded face whose GDI family is its DirectWrite
     family: a LOGFONT has no width, so the width goes beside the HFONT
-    (MCGFontSetPlatformFaceStretch, #671), DirectWrite lays the text out at
+    (OXTGFontSetPlatformFaceStretch, #671), DirectWrite lays the text out at
     it, and GDI printing (engine/src/w32printer-drawing.cpp) draws at the
     width the layout measured, not at the family's normal width. Every other
     font prints as before."""
@@ -251,8 +251,8 @@ class TheWindowsFaceWidth(unittest.TestCase):
         self.dw = read('libgraphics', 'src', 'directwrite-skia.cpp')
         self.flst = read('engine', 'src', 'w32flst.cpp')
         self.printer = read('engine', 'src', 'w32printer-drawing.cpp')
-        self.helper = self.function('static HFONT MCGDIFontAtMeasuredWidth(')
-        self.text = self.function('static void MCGDIDrawText(')
+        self.helper = self.function('static HFONT OXTGDIFontAtMeasuredWidth(')
+        self.text = self.function('static void OXTGDIDrawText(')
         start = self.printer.index('case MARK_TYPE_TEXT:')
         self.case = self.printer[start:self.printer.index('case MARK_TYPE_RECTANGLE:', start)]
 
@@ -261,31 +261,31 @@ class TheWindowsFaceWidth(unittest.TestCase):
         return self.printer[start:self.printer.index('\n}\n', start)]
 
     def test_the_engine_records_and_forgets_the_width(self):
-        self.assertIn('MCGFontSetPlatformFaceStretch(newfont, t_face_stretch);', self.flst)
-        unmake = self.flst[self.flst.index('void MCWindowsFonts::unmake('):]
+        self.assertIn('OXTGFontSetPlatformFaceStretch(newfont, t_face_stretch);', self.flst)
+        unmake = self.flst[self.flst.index('void OXTWindowsFonts::unmake('):]
         unmake = unmake[:unmake.index('\n}\n')]
-        self.assertLess(unmake.index('MCGFontSetPlatformFaceStretch(p_font.fid, 5);'),
+        self.assertLess(unmake.index('OXTGFontSetPlatformFaceStretch(p_font.fid, 5);'),
                         unmake.index('DeleteObject('))
 
     def test_directwrite_asks_for_the_width(self):
-        start = self.dw.index('static IDWriteTextFormat* MCGDWTextFormatFromHFONT(')
+        start = self.dw.index('static IDWriteTextFormat* OXTGDWTextFormatFromHFONT(')
         body = self.dw[start:self.dw.index('\n}\n', start)]
         self.assertIn('s_DWFaceStretches->find(p_hfont)', body)
-        self.assertIn('int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)', self.dw)
+        self.assertIn('int32_t OXTGFontGetPlatformFaceStretch(void *p_hfont)', self.dw)
 
     def test_printing_draws_at_the_measured_width(self):
         # only for a font with a width of its own: every other font as before
-        self.assertIn('if (MCGFontGetPlatformFaceStretch(MCFontGetFontStruct(p_font) -> fid) == 5)\n\t\treturn nil;',
+        self.assertIn('if (OXTGFontGetPlatformFaceStretch(OXTFontGetFontStruct(p_font) -> fid) == 5)\n\t\treturn nil;',
                       self.helper)
         # the width the layout measured, over the width GDI would draw
-        self.assertIn('MCFontMeasureTextFloat(p_font, p_text', self.helper)
+        self.assertIn('OXTFontMeasureTextFloat(p_font, p_text', self.helper)
         self.assertIn('GetTextExtentPoint32W(p_dc', self.helper)
         self.assertIn('t_logfont . lfWidth = t_width;', self.helper)
         # chosen before the text is drawn, and deleted after
-        self.assertLess(self.text.index('MCGDIFontAtMeasuredWidth(p_dc'), self.text.index('TextOutW('))
+        self.assertLess(self.text.index('OXTGDIFontAtMeasuredWidth(p_dc'), self.text.index('TextOutW('))
         self.assertLess(self.text.index('TextOutA('), self.text.index('DeleteObject(t_width_font)'))
         # and every text of a page is drawn there
-        self.assertIn('MCGDIDrawText(t_dc, p_mark);', self.case)
+        self.assertIn('OXTGDIDrawText(t_dc, p_mark);', self.case)
         self.assertNotIn('TextOut', self.case)
 
 

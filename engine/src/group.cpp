@@ -64,12 +64,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 
-uint2 MCGroup::labeloffset = 6;
+uint2 OXTGroup::labeloffset = 6;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGroup::MCGroup() :
-  MCControl(),
+OXTGroup::OXTGroup() :
+  OXTControl(),
   controls(NULL),
   kfocused(NULL),
   oldkfocused(NULL),
@@ -78,9 +78,9 @@ MCGroup::MCGroup() :
   hscrollbar(NULL),
   scrollx(0),
   scrolly(0),
-  scrollbarwidth(MCscrollbarwidth),
-  label(MCValueRetain(kMCEmptyString)),
-  minrect(MCU_make_rect(0, 0, 0, 0)),
+  scrollbarwidth(OXTscrollbarwidth),
+  label(OXTValueRetain(kOXTEmptyString)),
+  minrect(OXTU_make_rect(0, 0, 0, 0)),
   number(MAXUINT2),
   mgrabbed(False),
   m_updates_locked(false),
@@ -91,8 +91,8 @@ MCGroup::MCGroup() :
     leftmargin = rightmargin = topmargin = bottommargin = defaultmargin;
 }
 
-MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
-  MCControl(gref),
+OXTGroup::OXTGroup(const OXTGroup &gref, bool p_copy_ids) :
+  OXTControl(gref),
   controls(NULL),
   kfocused(NULL),
   oldkfocused(NULL),
@@ -102,7 +102,7 @@ MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
   scrollx(gref.scrollx),
   scrolly(gref.scrolly),
   scrollbarwidth(gref.scrollbarwidth),
-  label(MCValueRetain(gref.label)),
+  label(OXTValueRetain(gref.label)),
   minrect(gref.minrect),
   number(MAXUINT2),
   mgrabbed(False),
@@ -112,16 +112,16 @@ MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
     // Copy the controls
 	if (gref.controls != NULL)
 	{
-		MCControl *optr = gref.controls;
+		OXTControl *optr = gref.controls;
 		do
 		{
 			// MW-2011-08-08: If we need to copy ids, then we must use 'doclone'
 			//   and set id appropriately.
-			MCControl *newcontrol;
+			OXTControl *newcontrol;
 			if (optr -> gettype() == CT_GROUP && p_copy_ids)
 			{
-				MCGroup *t_group;
-				t_group = (MCGroup *)optr;
+				OXTGroup *t_group;
+				t_group = (OXTGroup *)optr;
 				newcontrol = t_group -> doclone(False, OP_NONE, true, false);
 			}
 			else
@@ -140,7 +140,7 @@ MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
     // Copy the vertical scrollbar
 	if (gref.vscrollbar != NULL)
 	{
-		vscrollbar = new (nothrow) MCScrollbar(*gref.vscrollbar);
+		vscrollbar = new (nothrow) OXTScrollbar(*gref.vscrollbar);
 		vscrollbar->setparent(this);
 		vscrollbar->allowmessages(False);
 		vscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
@@ -150,7 +150,7 @@ MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
     // Copy the horizontal scrollbar
 	if (gref.hscrollbar != NULL)
 	{
-		hscrollbar = new (nothrow) MCScrollbar(*gref.hscrollbar);
+		hscrollbar = new (nothrow) OXTScrollbar(*gref.hscrollbar);
 		hscrollbar->setparent(this);
 		hscrollbar->allowmessages(False);
 		hscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
@@ -158,12 +158,12 @@ MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) :
 	}
 }
 
-MCGroup::~MCGroup()
+OXTGroup::~OXTGroup()
 {
-	MCValueRelease(label);
+	OXTValueRelease(label);
 	while (controls != NULL)
 	{
-		MCControl *cptr = controls->remove
+		OXTControl *cptr = controls->remove
 		                  (controls);
 		delete cptr;
 	}
@@ -171,29 +171,29 @@ MCGroup::~MCGroup()
 	delete hscrollbar;
 }
 
-Chunk_term MCGroup::gettype() const
+Chunk_term OXTGroup::gettype() const
 {
 	return CT_GROUP;
 }
 
-const char *MCGroup::gettypestring()
+const char *OXTGroup::gettypestring()
 {
-	return MCgroupstring;
+	return OXTgroupstring;
 }
 
-bool MCGroup::visit_self(MCObjectVisitor* p_visitor)
+bool OXTGroup::visit_self(OXTObjectVisitor* p_visitor)
 {
 	return p_visitor -> OnGroup(this);
 }
 
-bool MCGroup::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor)
+bool OXTGroup::visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor)
 {
 	bool t_continue;
 	t_continue = true;
 
 	if (t_continue && controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			t_continue = cptr -> visit(p_options, p_part, p_visitor);
@@ -205,12 +205,12 @@ bool MCGroup::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, 
 	return t_continue;
 }
 
-void MCGroup::toolchanged(Tool p_new_tool)
+void OXTGroup::toolchanged(Tool p_new_tool)
 {
-	MCControl::toolchanged(p_new_tool);
+	OXTControl::toolchanged(p_new_tool);
 	if (controls != nil)
 	{
-		MCControl *t_ctrl;
+		OXTControl *t_ctrl;
 		t_ctrl = controls;
 		do
 		{
@@ -221,12 +221,12 @@ void MCGroup::toolchanged(Tool p_new_tool)
 	}
 }
 
-void MCGroup::OnViewTransformChanged()
+void OXTGroup::OnViewTransformChanged()
 {
-	MCControl::OnViewTransformChanged();
+	OXTControl::OnViewTransformChanged();
 	if (controls != nil)
 	{
-		MCControl *t_ctrl;
+		OXTControl *t_ctrl;
 		t_ctrl = controls;
 		do
 		{
@@ -237,12 +237,12 @@ void MCGroup::OnViewTransformChanged()
 	}
 }
 
-void MCGroup::OnAttach()
+void OXTGroup::OnAttach()
 {
-	MCControl::OnAttach();
+	OXTControl::OnAttach();
 	if (controls != nil)
 	{
-		MCControl *t_ctrl;
+		OXTControl *t_ctrl;
 		t_ctrl = controls;
 		do
 		{
@@ -253,11 +253,11 @@ void MCGroup::OnAttach()
 	}
 }
 
-void MCGroup::OnDetach()
+void OXTGroup::OnDetach()
 {
 	if (controls != nil)
 	{
-		MCControl *t_ctrl;
+		OXTControl *t_ctrl;
 		t_ctrl = controls;
 		do
 		{
@@ -266,38 +266,38 @@ void MCGroup::OnDetach()
 		}
 		while (t_ctrl != controls);
 	}
-	MCControl::OnDetach();
+	OXTControl::OnDetach();
 }
 
-MCRectangle MCGroup::getviewportgeometry()
+OXTRectangle OXTGroup::getviewportgeometry()
 {
-	MCRectangle t_viewport;
+	OXTRectangle t_viewport;
 	t_viewport = getrect();
 
-	MCObject *t_parent;
+	OXTObject *t_parent;
 	t_parent = getparent();
 	if (t_parent != nil && t_parent->gettype() == CT_GROUP)
-		t_viewport = MCU_intersect_rect(t_viewport, ((MCGroup*)t_parent)->getviewportgeometry());
+		t_viewport = OXTU_intersect_rect(t_viewport, ((OXTGroup*)t_parent)->getviewportgeometry());
 
 	return t_viewport;
 }
 
-void MCGroup::geometrychanged(const MCRectangle &p_rect)
+void OXTGroup::geometrychanged(const OXTRectangle &p_rect)
 {
-	MCControl::geometrychanged(p_rect);
+	OXTControl::geometrychanged(p_rect);
 	viewportgeometrychanged(getviewportgeometry());
 }
 
-void MCGroup::viewportgeometrychanged(const MCRectangle &p_rect)
+void OXTGroup::viewportgeometrychanged(const OXTRectangle &p_rect)
 {
-    MCControl::viewportgeometrychanged(p_rect);
+    OXTControl::viewportgeometrychanged(p_rect);
 
-	MCRectangle t_viewport;
-	t_viewport = MCU_intersect_rect(p_rect, getrect());
+	OXTRectangle t_viewport;
+	t_viewport = OXTU_intersect_rect(p_rect, getrect());
 
 	if (controls != nil)
 	{
-		MCControl *t_control = controls;
+		OXTControl *t_control = controls;
 		do
 		{
 			t_control->viewportgeometrychanged(t_viewport);
@@ -307,14 +307,14 @@ void MCGroup::viewportgeometrychanged(const MCRectangle &p_rect)
 	}
 }
 
-void MCGroup::open()
+void OXTGroup::open()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
-	MCControl::open();
+	OXTControl::open();
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			// (A shared group that relayer has put in here may have been on another card)
@@ -344,14 +344,14 @@ void MCGroup::open()
 	}
 }
 
-void MCGroup::close()
+void OXTGroup::close()
 {
 	if (!opened)
 		return;
-	MCSelectedObjectsClosing t_closing;
+	OXTSelectedObjectsClosing t_closing;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->close();
@@ -363,10 +363,10 @@ void MCGroup::close()
 		vscrollbar->close();
 	if (hscrollbar != NULL)
 		hscrollbar->close();
-	MCControl::close();
+	OXTControl::close();
 }
 
-void MCGroup::kfocus()
+void OXTGroup::kfocus()
 {
 	if (!(state & CS_KFOCUSED))
 	{
@@ -379,14 +379,14 @@ void MCGroup::kfocus()
 		else
 		{
 			// (A handler of what this sends may delete the group)
-			MCObjectKeeper t_keeper(this);
+			OXTObjectKeeper t_keeper(this);
 			if (!kfocusnext(True) && !isdeleted())
 				getcard()->kfocusnext(False);
 		}
 	}
 }
 
-Boolean MCGroup::kfocusnext(Boolean top)
+Boolean OXTGroup::kfocusnext(Boolean top)
 {
 	if ((state & CS_KFOCUSED && flags & F_TAB_GROUP_BEHAVIOR)
 	        || !(flags & F_TRAVERSAL_ON) || !(flags & F_VISIBLE || showinvisible()))
@@ -396,7 +396,7 @@ Boolean MCGroup::kfocusnext(Boolean top)
 		kfocused = newkfocused;
 		return True;
 	}
-	MCControl *startptr;
+	OXTControl *startptr;
 	if (top || kfocused == NULL)
 		startptr = controls;
 	else
@@ -404,12 +404,12 @@ Boolean MCGroup::kfocusnext(Boolean top)
 	return movefocus(startptr, true, top);
 }
 
-Boolean MCGroup::kfocusprev(Boolean bottom)
+Boolean OXTGroup::kfocusprev(Boolean bottom)
 {
 	if ((state & CS_KFOCUSED && flags & F_TAB_GROUP_BEHAVIOR)
 	        || !(flags & F_TRAVERSAL_ON) || !(flags & F_VISIBLE || showinvisible()))
 		return False;
-	MCControl *startptr = NULL;
+	OXTControl *startptr = NULL;
 	// MW-2005-07-18: [[Bug 2923]] Crash when tabbing backwards
 	//   This is caused by calling 'prev' on a potentially NULL pointer.
 	if (bottom || kfocused == NULL)
@@ -419,25 +419,25 @@ Boolean MCGroup::kfocusprev(Boolean bottom)
 	return movefocus(startptr, false, bottom);
 }
 
-bool MCGroup::holds(const MCControlHandle& p_control) const
+bool OXTGroup::holds(const OXTControlHandle& p_control) const
 {
 	return p_control.IsValid() && p_control->getparent() == this;
 }
 
-bool MCGroup::losefocus(void)
+bool OXTGroup::losefocus(void)
 {
-	MCControl *t_control = kfocused;
+	OXTControl *t_control = kfocused;
 	kfocused = NULL;
 	t_control->kunfocus();
 	return kfocused == NULL;
 }
 
-MCControl *MCGroup::getfocustarget(MCControl *p_control)
+OXTControl *OXTGroup::getfocustarget(OXTControl *p_control)
 {
 	while (p_control->gettype() == CT_GROUP)
 	{
-		MCGroup *t_group = static_cast<MCGroup *>(p_control);
-		MCControl *t_next = t_group->kfocused != NULL ? t_group->kfocused : t_group->oldkfocused;
+		OXTGroup *t_group = static_cast<OXTGroup *>(p_control);
+		OXTControl *t_next = t_group->kfocused != NULL ? t_group->kfocused : t_group->oldkfocused;
 		if (t_next == NULL)
 			break;
 		p_control = t_next;
@@ -445,10 +445,10 @@ MCControl *MCGroup::getfocustarget(MCControl *p_control)
 	return p_control;
 }
 
-Boolean MCGroup::givefocus(const MCControlHandle& p_control, bool p_forward)
+Boolean OXTGroup::givefocus(const OXTControlHandle& p_control, bool p_forward)
 {
 	// (A handler may ungroup the group. The control is on the card itself then)
-	MCControlHandle t_target(getfocustarget(p_control));
+	OXTControlHandle t_target(getfocustarget(p_control));
 	if (holds(p_control))
 	{
 		if (kfocused == NULL)
@@ -479,15 +479,15 @@ Boolean MCGroup::givefocus(const MCControlHandle& p_control, bool p_forward)
 	return True;
 }
 
-Boolean MCGroup::movefocus(MCControl *p_start, bool p_forward, Boolean p_from_end)
+Boolean OXTGroup::movefocus(OXTControl *p_start, bool p_forward, Boolean p_from_end)
 {
-	MCObjectKeeper t_keeper(this);
-	MCControlHandle t_control(p_start);
+	OXTObjectKeeper t_keeper(this);
+	OXTControlHandle t_control(p_start);
 	while (holds(t_control))
 	{
 		// (Only a group that has the keyboard sends something for this question, and it
 		// may be gone then)
-		MCControlHandle t_after(p_forward ? t_control->next() : t_control->prev());
+		OXTControlHandle t_after(p_forward ? t_control->next() : t_control->prev());
 		bool t_was_last = t_control.IsBoundTo(p_forward ? controls->prev() : controls);
 		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
 		if (t_takes && t_control.IsValid())
@@ -507,7 +507,7 @@ Boolean MCGroup::movefocus(MCControl *p_start, bool p_forward, Boolean p_from_en
 	}
 	if (state & CS_KFOCUSED && kfocused != NULL)
 	{
-		MCControlHandle t_left(kfocused);
+		OXTControlHandle t_left(kfocused);
 		if (!losefocus())
 			return True;
 		kfocused = holds(t_left) ? t_left.Get() : NULL;
@@ -515,13 +515,13 @@ Boolean MCGroup::movefocus(MCControl *p_start, bool p_forward, Boolean p_from_en
 	return False;
 }
 
-void MCGroup::kunfocus()
+void OXTGroup::kunfocus()
 {
 	if (kfocused != NULL)
 	{
 		// (A handler of what this sends may delete the control, or the group)
-		MCObjectKeeper t_keeper(this);
-		MCControlHandle t_left(kfocused);
+		OXTObjectKeeper t_keeper(this);
+		OXTControlHandle t_left(kfocused);
 		if (!losefocus())
 			return;
 		oldkfocused = holds(t_left) ? t_left.Get() : NULL;
@@ -531,19 +531,19 @@ void MCGroup::kunfocus()
 	state &= ~CS_KFOCUSED;
 }
 
-Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTGroup::kdown(OXTStringRef p_string, KeySym key)
 {
 	if (kfocused == NULL)
 		kfocused = oldkfocused;
 	if (kfocused == NULL)
 		return False;
 	// (A handler of what these send may delete the control, or the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (flags & F_TAB_GROUP_BEHAVIOR)
 		switch (key)
 		{
 		case XK_Tab:
-			if (MCInputGetModifiers() & MS_SHIFT)
+			if (OXTInputGetModifiers() & MS_SHIFT)
 				getcard()->kfocusprev(False);
 			else
 				getcard()->kfocusnext(False);
@@ -564,8 +564,8 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		default:
 			newkfocused = kfocused;
-			MCControlHandle oldfocused(kfocused);
-			if (MCKeptControl(kfocused)->kdown(p_string, key))
+			OXTControlHandle oldfocused(kfocused);
+			if (OXTKeptControl(kfocused)->kdown(p_string, key))
 			{
 				if (holds(oldfocused))
 					radio(0, oldfocused);
@@ -575,17 +575,17 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 			newkfocused = NULL;
 			return False;
 		}
-	return MCKeptControl(kfocused)->kdown(p_string, key);
+	return OXTKeptControl(kfocused)->kdown(p_string, key);
 }
 
-Boolean MCGroup::kup(MCStringRef p_string, KeySym key)
+Boolean OXTGroup::kup(OXTStringRef p_string, KeySym key)
 {
 	if (kfocused == NULL)
 		return False;
-	return MCKeptControl(kfocused)->kup(p_string, key);
+	return OXTKeptControl(kfocused)->kup(p_string, key);
 }
 
-void MCGroup::mdrag(void)
+void OXTGroup::mdrag(void)
 {
 	if (!mgrabbed)
 		return;
@@ -599,25 +599,25 @@ void MCGroup::mdrag(void)
 
 	if (mfocused.IsValid())
 	{
-		MCKeptControl(mfocused) -> mdrag();
+		OXTKeptControl(mfocused) -> mdrag();
 	}
 	else
 	{
-		message(MCM_drag_start);
-		MCDragDropSetCandidate(this);
+		message(OXTM_drag_start);
+		OXTDragDropSetCandidate(this);
 	}
 }
 
-// Tells the controls of the group where the pointer is, as MCCard::mfocus_control() does with
+// Tells the controls of the group where the pointer is, as OXTCard::mfocus_control() does with
 // those of the card. A handler of what this sends may delete the control or the group, or take
 // the control out of the group.
-bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
+bool OXTGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
     if (controls == nil)
         return false;
     
-    MCObjectKeeper t_keeper(this);
-    MCControlHandle tptr(controls->prev());
+    OXTObjectKeeper t_keeper(this);
+    OXTControlHandle tptr(controls->prev());
     
     // One was gone when it had been told
     bool t_is_gone = false;
@@ -630,7 +630,7 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
         // Check if any group's child is selected and focused
         if (p_check_selected && tptr -> gettype() == CT_GROUP)
         {
-            if (tptr.GetAs<MCGroup>() -> mfocus_control(x, y, true))
+            if (tptr.GetAs<OXTGroup>() -> mfocus_control(x, y, true))
             {
                 if (!tptr.IsValid())
                     tptr = nil;
@@ -650,11 +650,11 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
             // Make sure we still call mfocus as it updates the control's stored
             // mouse coordinates
             if (t_focused)
-                MCKeptControl(tptr) -> mfocus(x, y);
+                OXTKeptControl(tptr) -> mfocus(x, y);
         }
         else
         {
-            t_focused = MCKeptControl(tptr) -> mfocus(x, y);
+            t_focused = OXTKeptControl(tptr) -> mfocus(x, y);
         }
         
         // (When the group is gone, its card looks for another one, if none had the pointer)
@@ -670,9 +670,9 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
             
             if (newfocused && mfocused.IsValid())
             {
-                MCControl *oldfocused = mfocused;
+                OXTControl *oldfocused = mfocused;
                 mfocused = tptr;
-                MCKeptControl(oldfocused)->munfocus();
+                OXTKeptControl(oldfocused)->munfocus();
                 
                 // (A handler of mouseLeave may delete the group)
                 if (isdeleted())
@@ -687,17 +687,17 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
 #ifdef WIDGETS_HANDLE_DND
                 mfocused -> gettype() != CT_WIDGET)
 #else
-                (MCDragDropIsTarget() ||
+                (OXTDragDropIsTarget() ||
                  mfocused -> gettype() != CT_WIDGET))
 #endif
             {
-                MCKeptControl(mfocused)->enter();
+                OXTKeptControl(mfocused)->enter();
                 
                 // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
                 //   ... and now lets make sure it doesn't crash!
                 //   Here mfocused can be NULL if a control was deleted in mfocused -> enter()
                 if (!isdeleted() && mfocused.IsValid())
-                    MCKeptControl(mfocused)->mfocus(x, y);
+                    OXTKeptControl(mfocused)->mfocus(x, y);
             }
             return true;
         }
@@ -707,15 +707,15 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
         {
             // Use the group's munfocus method if the group has an mfocused control.
             if (mfocused -> gettype() != CT_GROUP
-                || mfocused.GetAs<MCGroup>() -> getmfocused() != nil)
+                || mfocused.GetAs<OXTGroup>() -> getmfocused() != nil)
             {
-                MCControl *oldfocused = mfocused;
+                OXTControl *oldfocused = mfocused;
                 mfocused = nullptr;
-                MCKeptControl(oldfocused)->munfocus();
+                OXTKeptControl(oldfocused)->munfocus();
             }
             else
             {
-                mfocused.GetAs<MCGroup>() -> clearmfocus();
+                mfocused.GetAs<OXTGroup>() -> clearmfocus();
                 mfocused = nil;
             }
         }
@@ -740,13 +740,13 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
     return false;
 }
 
-Boolean MCGroup::mfocus(int2 x, int2 y)
+Boolean OXTGroup::mfocus(int2 x, int2 y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mfocus(x, y);
+		return OXTObject::mfocus(x, y);
 	if (!(flags & F_VISIBLE || showinvisible()))
 	{
 		mfocused = nullptr;
@@ -754,20 +754,20 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 		return False;
 	}
 	if (state & CS_MOVE)
-		return MCControl::mfocus(x, y);
+		return OXTControl::mfocus(x, y);
 	else
 		if (getstate(CS_GRAB))
-			return MCControl::mfocus(x, y);
+			return OXTControl::mfocus(x, y);
 	mx = x;
 	my = y;
 
 	// (A handler of what this sends may delete the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	Tool tool = getstack()->gettool(this);
 	if (tool == T_BROWSE || tool == T_POINTER || tool == T_HELP)
 	{
-		if (mgrabbed && mfocused.IsValid() && MCKeptControl(mfocused)->mfocus(x, y))
+		if (mgrabbed && mfocused.IsValid() && OXTKeptControl(mfocused)->mfocus(x, y))
 			return True;
 		mgrabbed = False;
 		if (isdeleted())
@@ -776,12 +776,12 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 		{
 			if (mfocused.IsValid())
 			{
-				MCKeptControl(mfocused)->munfocus();
+				OXTKeptControl(mfocused)->munfocus();
 				mfocused = nullptr;
 			}
 			return True;
 		}
-		bool t_is_over = MCControl::mfocus(x, y);
+		bool t_is_over = OXTControl::mfocus(x, y);
 		if (isdeleted())
 			return False;
 		if (t_is_over)
@@ -798,68 +798,68 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 		else
 			if (mfocused.IsValid())
 			{
-				MCControl *oldfocused = mfocused;
+				OXTControl *oldfocused = mfocused;
 				mfocused = nullptr;
-				MCKeptControl(oldfocused)->munfocus();
+				OXTKeptControl(oldfocused)->munfocus();
 			}
 	}
 	else
-		return MCControl::mfocus(x, y);
+		return OXTControl::mfocus(x, y);
 	return False;
 }
 
-void MCGroup::munfocus()
+void OXTGroup::munfocus()
 {
 	// (A handler of mouseLeave may delete the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	mgrabbed = False;
 	if (mfocused.IsValid())
 	{
-		MCControl *oldfocused = mfocused;
+		OXTControl *oldfocused = mfocused;
 		mfocused = nullptr;
 		// IM-2013-08-07: [[ Bug 10671 ]] Release grabbed controls when removing focus
 		state &= ~CS_GRAB;
-		MCKeptControl(oldfocused)->munfocus();
+		OXTKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
 		mfocused = nullptr;
-		message(MCM_mouse_leave);
+		message(OXTM_mouse_leave);
 	}
 	state &= ~(CS_MFOCUSED | CS_HSCROLL | CS_VSCROLL);
 }
 
 // MW-2012-03-01: [[ Bug 10045 ]] Clear the mfocus setting of the group without dispatching
-//   'mouse_leave'. This is called by MCCard::mfocus() to stop mouseLeave being sent twice.
-void MCGroup::clearmfocus(void)
+//   'mouse_leave'. This is called by OXTCard::mfocus() to stop mouseLeave being sent twice.
+void OXTGroup::clearmfocus(void)
 {
 	mgrabbed = False;
 	mfocused = nil;
 	state &= ~(CS_MFOCUSED | CS_HSCROLL | CS_VSCROLL);
 }
 
-void MCGroup::dropmfocus(void)
+void OXTGroup::dropmfocus(void)
 {
 	if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
-		mfocused.GetAs<MCGroup>()->dropmfocus();
+		mfocused.GetAs<OXTGroup>()->dropmfocus();
 	clearmfocus();
 }
 
-void MCGroup::holdmfocus(MCControl *p_control)
+void OXTGroup::holdmfocus(OXTControl *p_control)
 {
 	if (!mfocused.IsBoundTo(p_control))
 	{
 		if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
-			mfocused.GetAs<MCGroup>()->dropmfocus();
+			mfocused.GetAs<OXTGroup>()->dropmfocus();
 		mfocused = p_control;
 	}
 	mgrabbed = True;
 }
 
-Boolean MCGroup::mdown(uint2 which)
+Boolean OXTGroup::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
+		return OXTObject::mdown(which);
 
 	Tool tool = getstack()->gettool(this);
 	
@@ -868,7 +868,7 @@ Boolean MCGroup::mdown(uint2 which)
     if (tool == T_BROWSE && sbdown(which, hscrollbar, vscrollbar))
         return True;
     
-    if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
+    if (tool == T_POINTER && (!mfocused.IsValid() || !OXTInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -878,7 +878,7 @@ Boolean MCGroup::mdown(uint2 which)
 			start(True);
 		}
 		else
-			message_with_args(MCM_mouse_down, which);
+			message_with_args(OXTM_mouse_down, which);
 		return True;
 	}
     
@@ -886,7 +886,7 @@ Boolean MCGroup::mdown(uint2 which)
 		return False;
 
 	// (A handler of what this sends may delete the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	
 	// MW-2012-03-15: [[ Bug 10074 ]] If a control's mdown() handler hides the group
@@ -897,7 +897,7 @@ Boolean MCGroup::mdown(uint2 which)
 	t_handled = false;
 	
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->mdown(which))
+	if (!mfocused.IsValid() || !OXTKeptControl(mfocused)->mdown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -908,10 +908,10 @@ Boolean MCGroup::mdown(uint2 which)
 	return t_handled;
 }
 
-Boolean MCGroup::mup(uint2 which, bool p_release)
+Boolean OXTGroup::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 	if (state & CS_GRAB)
 	{
 		state &= ~(CS_GRAB | CS_MFOCUSED);
@@ -925,15 +925,15 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 		// The grab ends and there is no control to hand the release to.
 		// (Nor is there when a handler of mouseMove deletes it)
 		if (mfocused.IsValid())
-			MCKeptControl(mfocused)->mfocus(mx, my);
+			OXTKeptControl(mfocused)->mfocus(mx, my);
 		if (!mfocused.IsValid())
 			return True;
-		return MCKeptControl(mfocused)->mup(which, p_release);
+		return OXTKeptControl(mfocused)->mup(which, p_release);
 	}
 	if (sbup(which, hscrollbar, vscrollbar))
 		return True;
 	Tool tool = getstack()->gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !OXTInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -944,22 +944,22 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 		}
 		else
             if (p_release)
-                message_with_args(MCM_mouse_release, which);
+                message_with_args(OXTM_mouse_release, which);
             else
-                message_with_args(MCM_mouse_up, which);
+                message_with_args(OXTM_mouse_up, which);
 		return True;
 	}
 	// (A handler of what this sends may delete the group, or the control)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	state &= ~CS_MFOCUSED;
 	newkfocused = mfocused;
-	MCControlHandle oldfocused = mfocused;
+	OXTControlHandle oldfocused = mfocused;
 	// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
     // PM-2018-09-21: [[ Bug 9711 ]] Ensure right-clicking on a grouped radio button does not change the hilite of the group
 	if (tool != T_POINTER && which == Button1)
 		radio(0, oldfocused);
 	mgrabbed = False;
-	if (!mfocused.IsValid() || MCKeptControl(mfocused)->mup(which, p_release))
+	if (!mfocused.IsValid() || OXTKeptControl(mfocused)->mup(which, p_release))
 	{
 		newkfocused = NULL;
 		// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
@@ -973,15 +973,15 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 
 
 // MW-2010-10-15: [[ Bug 9055 ]] Restructured to mimic mdown behavior in pointer tool mode.
-Boolean MCGroup::doubledown(uint2 which)
+Boolean OXTGroup::doubledown(uint2 which)
 {
 	if (sbdoubledown(which, hscrollbar, vscrollbar))
 		return True;
 
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !OXTInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
-		message_with_args(MCM_mouse_double_down, which);
+		message_with_args(OXTM_mouse_double_down, which);
 		return True;
 	}
 
@@ -989,10 +989,10 @@ Boolean MCGroup::doubledown(uint2 which)
 		return False;
 
 	// (A handler of what this sends may delete the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->doubledown(which))
+	if (!mfocused.IsValid() || !OXTKeptControl(mfocused)->doubledown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -1002,35 +1002,35 @@ Boolean MCGroup::doubledown(uint2 which)
 }
 
 // MW-2010-10-15: [[ Bug 9055 ]] Restructured to mimic mup behavior in pointer tool mode.
-Boolean MCGroup::doubleup(uint2 which)
+Boolean OXTGroup::doubleup(uint2 which)
 {
 	if (sbdoubleup(which, hscrollbar, vscrollbar))
 		return True;
 	
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !OXTInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
-		message_with_args(MCM_mouse_double_up, which);
+		message_with_args(OXTM_mouse_double_up, which);
 		return True;
 	}
 
 	mgrabbed = False;
 	state &= ~CS_MFOCUSED;
-	if (!mfocused.IsValid() || MCKeptControl(mfocused) -> doubleup(which))
+	if (!mfocused.IsValid() || OXTKeptControl(mfocused) -> doubleup(which))
 		return True;
 
 	return False;
 }
 
-uint2 MCGroup::gettransient(void) const
+uint2 OXTGroup::gettransient(void) const
 {
 	// OVERRIDE - groups do not have a transient focus border
 	return 0;
 }
 
-void MCGroup::applyrect(const MCRectangle &nrect)
+void OXTGroup::applyrect(const OXTRectangle &nrect)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	bool t_size_changed;
 	t_size_changed = nrect . width != rect . width || nrect . height != rect . height;
@@ -1065,10 +1065,10 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 			 * their relative location. */
 			rect = nrect;
 			
-			MCControl *cptr = controls;
+			OXTControl *cptr = controls;
 			do
 			{
-				MCRectangle trect = cptr->getrect();
+				OXTRectangle trect = cptr->getrect();
 				trect.x -= dx;
 				trect.y -= dy;
 				cptr->setrect(trect);
@@ -1103,26 +1103,26 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 		 * sanely be done with it.  Attempting to handle an error (for
 		 * example) causes an engine hang. */
 		setstate(True, CS_SENDING_RESIZE);
-		/* UNCHECKED */ conditionalmessage(HH_RESIZE_CONTROL, MCM_resize_control);
+		/* UNCHECKED */ conditionalmessage(HH_RESIZE_CONTROL, OXTM_resize_control);
 		setstate(False, CS_SENDING_RESIZE);
 	}
 }
 
-void MCGroup::removereferences()
+void OXTGroup::removereferences()
 {
-    if (MCMenusGetMenubar() == this)
+    if (OXTMenusGetMenubar() == this)
     {
-        MCMenusSetMenubar(nil);
-        MCscreen->updatemenubar(True);
+        OXTMenusSetMenubar(nil);
+        OXTscreen->updatemenubar(True);
     }
-    if (MCMenusGetDefaultMenubar() == this)
+    if (OXTMenusGetDefaultMenubar() == this)
     {
-        MCMenusSetDefaultMenubar(nil);
-        MCscreen->updatemenubar(True);
+        OXTMenusSetDefaultMenubar(nil);
+        OXTscreen->updatemenubar(True);
     }
     if (controls != NULL)
     {
-        MCControl *t_control;
+        OXTControl *t_control;
         t_control = controls;
         do
         {   t_control -> removereferences();
@@ -1131,23 +1131,23 @@ void MCGroup::removereferences()
         while(t_control != controls);
     }
     
-    MCObject::removereferences();
+    OXTObject::removereferences();
 }
 
-bool MCGroup::isdeletable(bool p_check_flag)
+bool OXTGroup::isdeletable(bool p_check_flag)
 {
     if (!parent || getscriptdepth() != 0 ||
         (p_check_flag && getflag(F_G_CANT_DELETE)))
     {
-        MCAutoValueRef t_long_name;
+        OXTAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
-        MCeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
+        OXTeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
         return false;
     }
     
     if (controls != NULL)
     {
-        MCControl *t_control = controls;
+        OXTControl *t_control = controls;
         do
         {
             if (!t_control->isdeletable(p_check_flag))
@@ -1161,21 +1161,21 @@ bool MCGroup::isdeletable(bool p_check_flag)
     return true;
 }
 
-Boolean MCGroup::del(bool p_check_flag)
+Boolean OXTGroup::del(bool p_check_flag)
 {
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
 	// (A handler of what this sends may delete the group itself)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	endediting();
 	if (isdeleted())
 		return False;
 	
-	return MCControl::del(p_check_flag);
+	return OXTControl::del(p_check_flag);
 }
 
-void MCGroup::endediting(void)
+void OXTGroup::endediting(void)
 {
 	getstack()->stopeditof(this);
 }
@@ -1183,28 +1183,28 @@ void MCGroup::endediting(void)
 // A shared group is on more cards than its parent, and that need not be the
 // one that is open (when it was just placed onto another). But this is the one
 // to close it, and none of them may keep it.
-void MCGroup::leavecards(void)
+void OXTGroup::leavecards(void)
 {
 	// (What closes with them sends selectedObjectChanged when all of this is done)
-	MCSelectedObjectsClosing t_closing;
-	MCStack *t_stack = getstack();
+	OXTSelectedObjectsClosing t_closing;
+	OXTStack *t_stack = getstack();
 	if (isshared())
 	{
 		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
 			setparent(t_stack->getcurcard());
-		t_stack->removefromcards(this, parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
+		t_stack->removefromcards(this, parent->gettype() == CT_CARD ? parent.GetAs<OXTCard>() : nullptr);
 	}
 	// (The same goes for those that are in it)
 	t_stack->removecontentsfromcards(this);
 }
 
-void MCGroup::recompute()
+void OXTGroup::recompute()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->recompute();
@@ -1214,11 +1214,11 @@ void MCGroup::recompute()
 	}
 }
 
-Boolean MCGroup::kfocusset(MCControl *target)
+Boolean OXTGroup::kfocusset(OXTControl *target)
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if (cptr->kfocusset(target))
@@ -1235,15 +1235,15 @@ Boolean MCGroup::kfocusset(MCControl *target)
 }
 
 
-MCControl *MCGroup::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTGroup::clone(Boolean attach, Object_pos p, bool invisible)
 {
 	return doclone(attach, p, false, invisible);
 }
 
-MCControl *MCGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool invisible)
+OXTControl *OXTGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool invisible)
 {
-	MCGroup *newgroup;
-	newgroup = new (nothrow) MCGroup(*this, p_copy_ids);
+	OXTGroup *newgroup;
+	newgroup = new (nothrow) OXTGroup(*this, p_copy_ids);
 
 	if (attach)
 		newgroup->attachnew(p, invisible);
@@ -1251,26 +1251,26 @@ MCControl *MCGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool 
 	return newgroup;
 }
 
-void MCGroup::attachnew(Object_pos p, bool invisible)
+void OXTGroup::attachnew(Object_pos p, bool invisible)
 {
-	MCObjectKeeper t_keeper(this);
-	MCStackHandle t_stack = getstack();
+	OXTObjectKeeper t_keeper(this);
+	OXTStackHandle t_stack = getstack();
 	attach(p, invisible);
 	if (t_stack.IsValid())
-		t_stack->getcard()->message(MCM_new_background);
+		t_stack->getcard()->message(OXTM_new_background);
 }
 
-// MW-2011-08-09: This is called by MCControl::attach to ensure that all the
+// MW-2011-08-09: This is called by OXTControl::attach to ensure that all the
 //   children of the group have non-zero ids.
-void MCGroup::ensureids(void)
+void OXTGroup::ensureids(void)
 {
 	if (controls == NULL)
 		return;
 
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = getstack();
 
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = controls;
 	do
 	{
@@ -1278,24 +1278,24 @@ void MCGroup::ensureids(void)
 			t_control -> setid(t_stack -> newid());
 
 		if (t_control -> gettype() == CT_GROUP)
-			static_cast<MCGroup *>(t_control) -> ensureids();
+			static_cast<OXTGroup *>(t_control) -> ensureids();
 
 		t_control = t_control -> next();
 	}
 	while(t_control != controls);
 }
 
-MCControl *MCGroup::findnum(Chunk_term type, uint2 &num)
+OXTControl *OXTGroup::findnum(Chunk_term type, uint2 &num)
 {
 	if (type == CT_GROUP || type == CT_LAYER)
 		if (num-- == 0)
 			return this;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
-			MCControl *foundobj;
+			OXTControl *foundobj;
 			if ((foundobj = cptr->findnum(type, num)) != NULL)
 				return foundobj;
 			cptr = cptr->next();
@@ -1305,17 +1305,17 @@ MCControl *MCGroup::findnum(Chunk_term type, uint2 &num)
 	return NULL;
 }
 
-MCControl *MCGroup::findname(Chunk_term type, MCNameRef p_name)
+OXTControl *OXTGroup::findname(Chunk_term type, OXTNameRef p_name)
 {
 	if (type == CT_GROUP || type == CT_LAYER)
-		if (MCU_matchname(p_name, CT_GROUP, getname()))
+		if (OXTU_matchname(p_name, CT_GROUP, getname()))
 			return this;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
-			MCControl *foundobj;
+			OXTControl *foundobj;
 			if ((foundobj = cptr->findname(type, p_name)) != NULL)
 				return foundobj;
 			cptr = cptr->next();
@@ -1326,7 +1326,7 @@ MCControl *MCGroup::findname(Chunk_term type, MCNameRef p_name)
 }
 
 
-MCControl *MCGroup::findid(Chunk_term type, uint4 inid, Boolean alt)
+OXTControl *OXTGroup::findid(Chunk_term type, uint4 inid, Boolean alt)
 {
 	if ((type == CT_GROUP || type == CT_LAYER)
 	    && (inid == obj_id || (alt && inid == altid)))
@@ -1334,10 +1334,10 @@ MCControl *MCGroup::findid(Chunk_term type, uint4 inid, Boolean alt)
 
 	if (controls != NULL && (alt || type == CT_IMAGE))
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
-			MCControl *foundobj;
+			OXTControl *foundobj;
 			if ((foundobj = cptr->findid(type, inid, alt)) != NULL)
 				return foundobj;
 			cptr = cptr->next();
@@ -1347,7 +1347,7 @@ MCControl *MCGroup::findid(Chunk_term type, uint4 inid, Boolean alt)
 	return NULL;
 }
 
-Boolean MCGroup::count(Chunk_term type, MCObject *stop, uint2 &num)
+Boolean OXTGroup::count(Chunk_term type, OXTObject *stop, uint2 &num)
 {
 	if (type == CT_CARD)
 	{
@@ -1362,7 +1362,7 @@ Boolean MCGroup::count(Chunk_term type, MCObject *stop, uint2 &num)
 		return True;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if (cptr->count(type, stop, num))
@@ -1374,27 +1374,27 @@ Boolean MCGroup::count(Chunk_term type, MCObject *stop, uint2 &num)
 	return False;
 }
 
-Boolean MCGroup::maskrect(const MCRectangle &srect)
+Boolean OXTGroup::maskrect(const OXTRectangle &srect)
 {
 	if (!(flags & F_VISIBLE || showinvisible()))
 		return False;
-	if (MCControl::maskrect(srect))
+	if (OXTControl::maskrect(srect))
 	{
 		if (flags & F_VSCROLLBAR)
 		{
-			MCRectangle vrect = MCU_intersect_rect(vscrollbar->getrect(), srect);
+			OXTRectangle vrect = OXTU_intersect_rect(vscrollbar->getrect(), srect);
 			if (vrect.width != 0 && vrect.height != 0)
 				return True;
 		}
 		if (flags & F_HSCROLLBAR)
 		{
-			MCRectangle hrect = MCU_intersect_rect(hscrollbar->getrect(), srect);
+			OXTRectangle hrect = OXTU_intersect_rect(hscrollbar->getrect(), srect);
 			if (hrect.width != 0 && hrect.height != 0)
 				return True;
 		}
 		if (controls != NULL)
 		{
-			MCControl *cptr = controls;
+			OXTControl *cptr = controls;
 			do
 			{
 				if (cptr->maskrect(srect))
@@ -1412,11 +1412,11 @@ Boolean MCGroup::maskrect(const MCRectangle &srect)
 	return False;
 }
 
-void MCGroup::installaccels(MCStack *stack)
+void OXTGroup::installaccels(OXTStack *stack)
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->installaccels(stack);
@@ -1426,11 +1426,11 @@ void MCGroup::installaccels(MCStack *stack)
 	}
 }
 
-void MCGroup::removeaccels(MCStack *stack)
+void OXTGroup::removeaccels(OXTStack *stack)
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->removeaccels(stack);
@@ -1440,15 +1440,15 @@ void MCGroup::removeaccels(MCStack *stack)
 	}
 }
 
-MCCdata *MCGroup::getdata(uint4 cardid, Boolean clone)
+OXTCdata *OXTGroup::getdata(uint4 cardid, Boolean clone)
 {
-	MCCdata *data = NULL;
+	OXTCdata *data = NULL;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
-			MCCdata *dptr = cptr->getdata(cardid, clone);
+			OXTCdata *dptr = cptr->getdata(cardid, clone);
 			if (dptr != NULL)
 				dptr->appendto(data);
 			cptr = cptr->next();
@@ -1458,11 +1458,11 @@ MCCdata *MCGroup::getdata(uint4 cardid, Boolean clone)
 	return data;
 }
 
-void MCGroup::replacedata(MCCdata *&data, uint4 cardid)
+void OXTGroup::replacedata(OXTCdata *&data, uint4 cardid)
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->replacedata(data, cardid);
@@ -1472,11 +1472,11 @@ void MCGroup::replacedata(MCCdata *&data, uint4 cardid)
 	}
 }
 
-void MCGroup::compactdata()
+void OXTGroup::compactdata()
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->compactdata();
@@ -1486,13 +1486,13 @@ void MCGroup::compactdata()
 	}
 }
 
-void MCGroup::resetfontindex(MCStack *oldstack)
+void OXTGroup::resetfontindex(OXTStack *oldstack)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->resetfontindex(oldstack);
@@ -1500,10 +1500,10 @@ void MCGroup::resetfontindex(MCStack *oldstack)
 		}
 		while (cptr != controls);
 	}
-	MCControl::resetfontindex(oldstack);
+	OXTControl::resetfontindex(oldstack);
 }
 
-Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
+Exec_stat OXTGroup::hscroll(int4 offset, Boolean doredraw)
 {
 	int4 oldx = scrollx;
 	scrollx += offset;
@@ -1512,7 +1512,7 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 	//   relevant scrollbar is showing or unboundedHScroll is false.
 	if ((getflag(F_HSCROLLBAR) || !getflag(F_UNBOUNDED_HSCROLL)))
 	{
-		MCRectangle grect = getgrect();
+		OXTRectangle grect = getgrect();
 		if (scrollx < 0 || minrect.width < grect.width)
 			scrollx = 0;
 		else if (scrollx > minrect.width - grect.width)
@@ -1521,10 +1521,10 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 	offset = scrollx - oldx;
 	if (offset == 0 || controls == NULL)
 		return ES_NORMAL;
-	MCControl *cptr = controls;
+	OXTControl *cptr = controls;
 	do
 	{
-		MCRectangle crect = cptr->getrect();
+		OXTRectangle crect = cptr->getrect();
 		crect.x -= offset;
 		if (opened)
 			cptr->dirtyhandles();
@@ -1541,11 +1541,11 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return MCScrollMessagesScrolled(this, scrollx);
+		return OXTScrollMessagesScrolled(this, scrollx);
 	return ES_NORMAL;
 }
 
-Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
+Exec_stat OXTGroup::vscroll(int4 offset, Boolean doredraw)
 {
 	int4 oldy = scrolly;
 	scrolly += offset;
@@ -1554,7 +1554,7 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 	//   relevant scrollbar is showing or unboundedVScroll is false.
 	if (getflag(F_VSCROLLBAR) || !getflag(F_UNBOUNDED_VSCROLL))
 	{
-		MCRectangle grect = getgrect();
+		OXTRectangle grect = getgrect();
 		if (scrolly < 0 || minrect.height < grect.height)
 			scrolly = 0;
 		else if (scrolly > minrect.height - grect.height)
@@ -1563,10 +1563,10 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 	offset = scrolly - oldy;
 	if (offset == 0 || controls == NULL)
 		return ES_NORMAL;
-	MCControl *cptr = controls;
+	OXTControl *cptr = controls;
 	do
 	{
-		MCRectangle crect = cptr->getrect();
+		OXTRectangle crect = cptr->getrect();
 		crect.y -= offset;
 		if (opened)
 			cptr->dirtyhandles();
@@ -1583,16 +1583,16 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return MCScrollMessagesScrolled(this, scrolly);
+		return OXTScrollMessagesScrolled(this, scrolly);
 	return ES_NORMAL;
 }
 
-void MCGroup::readscrollbars()
+void OXTGroup::readscrollbars()
 {
 	// OXT-Beyond: a handler of scrollbarDrag can delete the group
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	real8 pos;
 	if (flags & F_HSCROLLBAR)
@@ -1607,49 +1607,49 @@ void MCGroup::readscrollbars()
 	}
 }
 
-void MCGroup::resetscrollbars(Boolean move)
+void OXTGroup::resetscrollbars(Boolean move)
 {
 	if (!(flags & F_SCROLLBAR) && minrect.width == 0)
 		return;
-	MCRectangle grect = getgrect();
+	OXTRectangle grect = getgrect();
 	if (flags & F_SHOW_BORDER)
-		grect = MCU_reduce_rect(grect, -borderwidth);
+		grect = OXTU_reduce_rect(grect, -borderwidth);
 	uint2 fheight = fontheight == 0 ? 8 : fontheight;
 
 	if (flags & F_HSCROLLBAR)
 	{
-		scrollx = MCU_max(0, grect.x - minrect.x);
+		scrollx = OXTU_max(0, grect.x - minrect.x);
 		if (move)
 			hscrollbar->movethumb(scrollx);
 		else
 			hscrollbar->setthumb(scrollx, grect.width, fheight, scrollx
-			                     + MCU_max(grect.width,
+			                     + OXTU_max(grect.width,
 			                               minrect.x + minrect.width - grect.x));
 	}
 	if (flags & F_VSCROLLBAR)
 	{
-		scrolly = MCU_max(0, grect.y - minrect.y);
+		scrolly = OXTU_max(0, grect.y - minrect.y);
 		if (move)
 			vscrollbar->movethumb(scrolly);
 		else
 			vscrollbar->setthumb(scrolly, grect.height, fheight, scrolly
-			                     + MCU_max(grect.height,
+			                     + OXTU_max(grect.height,
 			                               minrect.y + minrect.height - grect.y));
 	}
 }
 
-void MCGroup::setsbrects()
+void OXTGroup::setsbrects()
 {
-	MCRectangle grect = rect;
+	OXTRectangle grect = rect;
 	if (flags & F_SHOW_BORDER)
-		grect = MCU_reduce_rect(grect, borderwidth);
+		grect = OXTU_reduce_rect(grect, borderwidth);
 	if (flags & F_SHOW_NAME)
 	{
 		// MW-2012-03-16: [[ Bug ]] Make sure we have a font to use to
 		//   calculate the label height.
 		// MW-2013-08-22: [[ MeasureText ]] Update to use new object method.
-		MCRectangle t_font_metrics;
-		t_font_metrics = measuretext(kMCEmptyString, false);
+		OXTRectangle t_font_metrics;
+		t_font_metrics = measuretext(kOXTEmptyString, false);
 		
 		int32_t fheight;
 		fheight = t_font_metrics . height;
@@ -1658,7 +1658,7 @@ void MCGroup::setsbrects()
 	}
 	if (flags & F_HSCROLLBAR)
 	{
-		MCRectangle trect = grect;
+		OXTRectangle trect = grect;
 		trect.y += trect.height - scrollbarwidth;
 		trect.height = scrollbarwidth;
 		if (flags & F_VSCROLLBAR)
@@ -1667,7 +1667,7 @@ void MCGroup::setsbrects()
 	}
 	if (flags & F_VSCROLLBAR)
 	{
-		MCRectangle trect = grect;
+		OXTRectangle trect = grect;
 		trect.x += trect.width - scrollbarwidth;
 		trect.width = scrollbarwidth;
 		if (flags & F_HSCROLLBAR)
@@ -1677,12 +1677,12 @@ void MCGroup::setsbrects()
 	resetscrollbars(False);
 }
 
-MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term otype, Chunk_term ptype)
+OXTControl *OXTGroup::getchild(Chunk_term etype, OXTStringRef p_expression, Chunk_term otype, Chunk_term ptype)
 {
 	if (otype < CT_GROUP || controls == NULL)
 		return NULL;
 
-	MCControl *cptr = controls;
+	OXTControl *cptr = controls;
 	uint2 num = 0;
 
 	switch (etype)
@@ -1716,7 +1716,7 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 			num >>= 1;
 			break;
 		case CT_ANY:
-			num = MCU_any(num);
+			num = OXTU_any(num);
 			break;
 		default:
 			break;
@@ -1724,10 +1724,10 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 		break;
 	case CT_ID:
 		uint4 tofindid;
-		if (MCU_stoui4(p_expression, tofindid))
+		if (OXTU_stoui4(p_expression, tofindid))
 			do
 			{
-				MCControl *foundobj;
+				OXTControl *foundobj;
 				if ((foundobj = cptr->findid(otype, tofindid, True)) != NULL)
 					return foundobj;
 				cptr = cptr->next();
@@ -1735,7 +1735,7 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 			while (cptr != controls);
 		return NULL;
 	case CT_EXPRESSION:
-		if (MCU_stoui2(p_expression, num))
+		if (OXTU_stoui2(p_expression, num))
 		{
 			if (num < 1)
 				return NULL;
@@ -1745,9 +1745,9 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 		{
 			do
 			{
-				MCControl *foundobj;
-				MCNewAutoNameRef t_name;
-				/* UNCHECKED */ MCNameCreate(p_expression, &t_name);
+				OXTControl *foundobj;
+				OXTNewAutoNameRef t_name;
+				/* UNCHECKED */ OXTNameCreate(p_expression, &t_name);
 				if ((foundobj = cptr->findname(otype, *t_name)) != NULL)
 					return foundobj;
 				cptr = cptr->next();
@@ -1757,12 +1757,12 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 		}
 		break;
 	default:
-		//    fprintf(stderr, "MCGroup: didn't have child type %d\n", etype);
+		//    fprintf(stderr, "OXTGroup: didn't have child type %d\n", etype);
 		return NULL;
 	}
 	do
 	{
-		MCControl *foundobj;
+		OXTControl *foundobj;
 		if ((foundobj = cptr->findnum(otype, num)) != NULL)
 			return foundobj;
 		cptr = cptr->next();
@@ -1771,9 +1771,9 @@ MCControl *MCGroup::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_t
 	return NULL;
 }
 
-MCControl *MCGroup::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_object_type)
+OXTControl *OXTGroup::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_object_type)
 {
-    MCControl *cptr = controls;
+    OXTControl *cptr = controls;
     if (cptr == nil)
         return nil;
     
@@ -1810,7 +1810,7 @@ MCControl *MCGroup::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_ob
                 num >>= 1;
                 break;
             case CT_ANY:
-                num = MCU_any(num);
+                num = OXTU_any(num);
                 break;
             default:
                 break;
@@ -1821,7 +1821,7 @@ MCControl *MCGroup::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_ob
     }
 	do
 	{
-		MCControl *foundobj;
+		OXTControl *foundobj;
 		if ((foundobj = cptr->findnum(p_object_type, num)) != NULL)
 			return foundobj;
 		cptr = cptr->next();
@@ -1830,14 +1830,14 @@ MCControl *MCGroup::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_ob
 	return nil;
 }
 
-MCControl *MCGroup::getchildbyid(uinteger_t p_id, Chunk_term p_object_type)
+OXTControl *OXTGroup::getchildbyid(uinteger_t p_id, Chunk_term p_object_type)
 {
-    MCControl *cptr = controls;
+    OXTControl *cptr = controls;
     if (cptr == nil)
         return nil;
     do
     {
-        MCControl *foundobj;
+        OXTControl *foundobj;
         if ((foundobj = cptr->findid(p_object_type, p_id, True)) != nil)
             return foundobj;
         cptr = cptr->next();
@@ -1846,14 +1846,14 @@ MCControl *MCGroup::getchildbyid(uinteger_t p_id, Chunk_term p_object_type)
     return nil;
 }
 
-MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
+OXTControl *OXTGroup::getchildbyname(OXTNameRef p_name, Chunk_term p_object_type)
 {
-    MCControl *cptr = controls;
+    OXTControl *cptr = controls;
     if (cptr == nil)
         return nil;
     
     uint2 t_num = 0;
-    if (MCU_stoui2(MCNameGetString(p_name), t_num))
+    if (OXTU_stoui2(OXTNameGetString(p_name), t_num))
     {
         if (t_num < 1)
             return nil;
@@ -1861,7 +1861,7 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
         
         do
         {
-            MCControl *foundobj;
+            OXTControl *foundobj;
             if ((foundobj = cptr->findnum(p_object_type, t_num)) != nil)
                 return foundobj;
             cptr = cptr->next();
@@ -1872,7 +1872,7 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
     
     do
     {
-        MCControl *foundobj;
+        OXTControl *foundobj;
         if ((foundobj = cptr->findname(p_object_type, p_name)) != NULL)
             return foundobj;
         cptr = cptr->next();
@@ -1881,11 +1881,11 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
     return nil;
 }
 
-void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
+void OXTGroup::makegroup(OXTControl *newcontrols, OXTObject *newparent)
 {
 	// (The stack that the group was ungrouped in may be gone)
-	MCStack *t_stack = newparent->getstack();
-	MCStack *t_old_stack = parent ? parent->getstack() : nullptr;
+	OXTStack *t_stack = newparent->getstack();
+	OXTStack *t_old_stack = parent ? parent->getstack() : nullptr;
 	if (t_old_stack != t_stack)
 	{
 		if (t_old_stack != nullptr)
@@ -1903,7 +1903,7 @@ void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 	// (Another card that it was on may show it)
 	if (opened && controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			while (cptr->getopened() < opened)
@@ -1918,36 +1918,36 @@ void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 		getcard()->relayer(this, number);
 }
 
-MCGroup *MCGroup::s_ungrouped = NULL;
+OXTGroup *OXTGroup::s_ungrouped = NULL;
 
-void MCGroup::initializeungrouped(void)
+void OXTGroup::initializeungrouped(void)
 {
 	s_ungrouped = NULL;
 }
 
-void MCGroup::deleteungrouped(void)
+void OXTGroup::deleteungrouped(void)
 {
 	while (s_ungrouped != NULL)
 	{
-		MCControl *gptr = s_ungrouped->remove(s_ungrouped);
+		OXTControl *gptr = s_ungrouped->remove(s_ungrouped);
 		gptr->removereferences();
 		delete gptr;
 	}
 }
 
-MCGroup *MCGroup::takeungroupedornew(void)
+OXTGroup *OXTGroup::takeungroupedornew(void)
 {
 	if (s_ungrouped == NULL)
-		return (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
-	return (MCGroup *)s_ungrouped->remove(s_ungrouped);
+		return (OXTGroup *)OXTTemplatesGetGroup()->clone(False, OP_NONE, false);
+	return (OXTGroup *)s_ungrouped->remove(s_ungrouped);
 }
 
-MCControl *MCGroup::takefirstcontrol(void)
+OXTControl *OXTGroup::takefirstcontrol(void)
 {
 	if (controls == NULL)
 		return NULL;
 
-	MCControl *t_control = controls->remove(controls);
+	OXTControl *t_control = controls->remove(controls);
 	if (t_control == mfocused)
 	{
 		mfocused = nullptr;
@@ -1965,14 +1965,14 @@ MCControl *MCGroup::takefirstcontrol(void)
 	return t_control;
 }
 
-void MCGroup::keepasungrouped(void)
+void OXTGroup::keepasungrouped(void)
 {
 	insertto(s_ungrouped);
 }
 
-bool MCGroup::isungrouped(void)
+bool OXTGroup::isungrouped(void)
 {
-	MCGroup *t_group = s_ungrouped;
+	OXTGroup *t_group = s_ungrouped;
 	if (t_group != NULL)
 		do
 		{
@@ -1984,7 +1984,7 @@ bool MCGroup::isungrouped(void)
 	return false;
 }
 
-bool MCGroup::takefromungrouped(void)
+bool OXTGroup::takefromungrouped(void)
 {
 	if (!isungrouped())
 		return false;
@@ -1992,19 +1992,19 @@ bool MCGroup::takefromungrouped(void)
 	return true;
 }
 
-void MCGroup::rejoinstack(void)
+void OXTGroup::rejoinstack(void)
 {
 	if (takefromungrouped())
 		getstack()->appendcontrol(this);
 }
 
-void MCGroup::setcontrols(MCControl *newcontrols)
+void OXTGroup::setcontrols(OXTControl *newcontrols)
 {
 	controls = newcontrols;
 	if (controls != NULL)
 	{
 		rejoinstack();
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->setparent(this);
@@ -2023,7 +2023,7 @@ void MCGroup::setcontrols(MCControl *newcontrols)
 //   card can be simultaneously open. This results in any shared groups and their
 //   controls having opened > 1. Thus, when we append a new control we need to
 //   make sure it, also, is opened the appropriate number of times.
-void MCGroup::appendcontrol(MCControl *newcontrol)
+void OXTGroup::appendcontrol(OXTControl *newcontrol)
 {
 	rejoinstack();
 	newcontrol->appendto(controls);
@@ -2042,11 +2042,11 @@ void MCGroup::appendcontrol(MCControl *newcontrol)
 	}
 }
 
-void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
+void OXTGroup::removecontrol(OXTControl *cptr, Boolean cf)
 {
 	cptr = cptr->remove(controls);
 	// (A handler of selectedObjectChanged may delete the group)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (opened)
 	{
 		cptr->close();
@@ -2063,12 +2063,12 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 		layer_redrawrect(cptr -> geteffectiverect());
 }
 
-void MCGroup::takecontrol(MCControl *p_control)
+void OXTGroup::takecontrol(OXTControl *p_control)
 {
 	appendcontrol(p_control);
 }
 
-bool MCGroup::dropcontrol(MCControl *p_control)
+bool OXTGroup::dropcontrol(OXTControl *p_control)
 {
 	removecontrol(p_control, True);
 	if (p_control->isdeleted())
@@ -2077,7 +2077,7 @@ bool MCGroup::dropcontrol(MCControl *p_control)
 	return true;
 }
 
-void MCGroup::clearfocus(MCControl *cptr)
+void OXTGroup::clearfocus(OXTControl *cptr)
 {
 	if (cptr == mfocused)
 	{
@@ -2101,30 +2101,30 @@ void MCGroup::clearfocus(MCControl *cptr)
 		kfocused = NULL;
         state &= ~CS_KFOCUSED;
 		if (parent -> gettype() == CT_CARD)
-			parent.GetAs<MCCard>()->erasefocus(this);
+			parent.GetAs<OXTCard>()->erasefocus(this);
 		else
-			parent.GetAs<MCGroup>()->clearfocus(this);
+			parent.GetAs<OXTGroup>()->clearfocus(this);
 	}
 }
 
-void MCGroup::radio(uint4 parid, MCControl *focused)
+void OXTGroup::radio(uint4 parid, OXTControl *focused)
 {
 	if (flags & F_RADIO_BEHAVIOR && focused != NULL && controls != NULL)
 	{
 		if (focused->gettype() == CT_BUTTON)
 		{
-			MCButton *bptr = (MCButton *)focused;
+			OXTButton *bptr = (OXTButton *)focused;
 			if (bptr->getstyle() == F_RADIO
                 && (!bptr->gethilite(parid).isFalse()
 			            || (bptr->getstate(CS_MFOCUSED)
-			                && MCU_point_in_rect(bptr->getrect(), mx, my))))
+			                && OXTU_point_in_rect(bptr->getrect(), mx, my))))
 			{
-				MCControl *cptr = controls;
+				OXTControl *cptr = controls;
 				do
 				{
 					if (cptr != focused && cptr->gettype() == CT_BUTTON)
 					{
-						bptr = (MCButton *)cptr;
+						bptr = (OXTButton *)cptr;
 						// MH-2007-03-20: [[ Bug 3664 ]] Hiliting a radio button unhilites all other buttons in the group if radioBehavior is set to true.
 						if (bptr -> getstyle() == F_RADIO)
 							bptr->resethilite(parid, False);
@@ -2137,16 +2137,16 @@ void MCGroup::radio(uint4 parid, MCControl *focused)
 	}
 }
 
-MCButton *MCGroup::gethilitedbutton(uint4 parid)
+OXTButton *OXTGroup::gethilitedbutton(uint4 parid)
 {
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if (cptr->gettype() == CT_BUTTON)
 			{
-				MCButton *bptr = (MCButton *)cptr;
+				OXTButton *bptr = (OXTButton *)cptr;
 				if (!(mgrabbed == True && cptr == mfocused)
                     && !bptr->gethilite(parid).isFalse())
 					return bptr;
@@ -2158,11 +2158,11 @@ MCButton *MCGroup::gethilitedbutton(uint4 parid)
 	return NULL;
 }
 
-void MCGroup::drawselection(MCDC *p_context, const MCRectangle& p_dirty)
+void OXTGroup::drawselection(OXTDC *p_context, const OXTRectangle& p_dirty)
 {
-    MCAssert(getopened() != 0 && (getflag(F_VISIBLE) || showinvisible()));
+    OXTAssert(getopened() != 0 && (getflag(F_VISIBLE) || showinvisible()));
     
-    MCControl *t_control = controls;
+    OXTControl *t_control = controls;
     if (t_control == nil)
         return;
     
@@ -2181,14 +2181,14 @@ void MCGroup::drawselection(MCDC *p_context, const MCRectangle& p_dirty)
     
     if (getselected())
     {
-        MCControl::drawselection(p_context, p_dirty);
+        OXTControl::drawselection(p_context, p_dirty);
     }
 }
 
-void MCGroup::dirtyhandles(void)
+void OXTGroup::dirtyhandles(void)
 {
 	// An object in the group can have handles of its own.
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = controls;
 	if (t_control != nil)
 		do
@@ -2198,7 +2198,7 @@ void MCGroup::dirtyhandles(void)
 		}
 		while(t_control != controls);
 
-	MCControl::dirtyhandles();
+	OXTControl::dirtyhandles();
 }
 
 //-----------------------------------------------------------------------------
@@ -2213,9 +2213,9 @@ void MCGroup::dirtyhandles(void)
 //     fill with background
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTGroup::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 
 	if (!p_isolated)
@@ -2248,9 +2248,9 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	bool t_is_opaque;
 	t_is_opaque = false;
 
-	if (MCThemeGetCurrent() != NULL &&
+	if (OXTThemeGetCurrent() != NULL &&
 		getstack() -> hasmenubar() && hasname(getstack() -> getmenubar()) &&
-		MCThemeGetCurrent() -> drawmenubarbackground(dc, dirty, getrect(), MCMenusGetMenubar() == this))
+		OXTThemeGetCurrent() -> drawmenubarbackground(dc, dirty, getrect(), OXTMenusGetMenubar() == this))
 	{
 		// MW-2009-06-14: Vista menu backgrounds are assumed opaque
 		t_is_opaque = true;
@@ -2258,10 +2258,10 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	else if (flags & F_OPAQUE)
 	{
 		uint2 i;
-		if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
+		if (OXTThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 		        !getcindex(DI_BACK, i) && !getpindex(DI_BACK, i) &&
 		        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-		        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
+		        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
 		{
 			// MW-2009-06-14: It appears that themed group borders are never opaque
 			//   but this needs to be verified on the different platforms.
@@ -2269,8 +2269,8 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 		else
 		{
-			if (MCThemeGetCurrent() == NULL || !getstack() -> ismetal() ||
-				!MCThemeGetCurrent() -> drawmetalbackground(dc, dirty, rect, this))
+			if (OXTThemeGetCurrent() == NULL || !getstack() -> ismetal() ||
+				!OXTThemeGetCurrent() -> drawmetalbackground(dc, dirty, rect, this))
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
@@ -2293,14 +2293,14 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	// MW-2011-10-03: If we are rendering a scrolling layer, we don't clip further. (Previously
 	//   we would clip to the 'minrect' in this case, but sometimes that isn't in sync with
 	//   what we want to draw).
-	MCRectangle drect;
+	OXTRectangle drect;
 	if (!t_is_content)
-		drect = MCU_intersect_rect(dirty, getgrect());
+		drect = OXTU_intersect_rect(dirty, getgrect());
 	else
 		drect = dirty;
 	if (drect.width != 0 && drect.height != 0 && controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			// IM-2014-06-11: [[ Bug 12557 ]] Use common control redraw method
@@ -2314,21 +2314,21 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (t_is_opaque)
 		dc -> changeopaque(t_was_opaque);
 
-	drect = MCU_intersect_rect(dirty, rect);
+	drect = OXTU_intersect_rect(dirty, rect);
 	
 	dc->save();
 	dc->cliprect(drect);
 
 	if (flags & F_HSCROLLBAR)
 	{
-		MCRectangle hrect = MCU_intersect_rect(hscrollbar->getrect(), drect);
+		OXTRectangle hrect = OXTU_intersect_rect(hscrollbar->getrect(), drect);
 		if (hrect.width != 0 && hrect.height != 0)
 			hscrollbar->draw(dc, hrect, false, false);
 	}
 
 	if (flags & F_VSCROLLBAR)
 	{
-		MCRectangle vrect = MCU_intersect_rect(vscrollbar->getrect(), drect);
+		OXTRectangle vrect = OXTU_intersect_rect(vscrollbar->getrect(), drect);
 		if (vrect.width != 0 && vrect.height != 0)
 			vscrollbar->draw(dc, vrect, false, false);
 	}
@@ -2345,32 +2345,32 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	}
 }
 
-void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawframe)
+void OXTGroup::drawthemegroup(OXTDC *dc, const OXTRectangle &dirty, Boolean drawframe)
 {
-	MCRectangle trect = rect;
-	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
+	OXTRectangle trect = rect;
+	if (OXTThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
-		Boolean showtextlabel = flags & F_SHOW_NAME && (!isunnamed() || !MCStringIsEmpty(label));
-		MCRectangle textrect;
-		MCStringRef t_label;
-		MCWidgetInfo winfo;
+		Boolean showtextlabel = flags & F_SHOW_NAME && (!isunnamed() || !OXTStringIsEmpty(label));
+		OXTRectangle textrect;
+		OXTStringRef t_label;
+		OXTWidgetInfo winfo;
 		int32_t fascent;
 		winfo.type = WTHEME_TYPE_GROUP_FRAME;
 		getwidgetthemeinfo(winfo);
 		if (showtextlabel)
 		{
-			fascent = MCFontGetAscent(m_font);
+			fascent = OXTFontGetAscent(m_font);
 			textrect.x = rect.x + labeloffset + borderwidth;
 			textrect.y = rect.y + (borderwidth >> 1) - 2;
-			textrect.height = fascent + MCFontGetDescent(m_font);
-			if (!MCStringIsEmpty(label))
+			textrect.height = fascent + OXTFontGetDescent(m_font);
+			if (!OXTStringIsEmpty(label))
 				t_label = label;
 			else
-				t_label = MCNameGetString(getname());
+				t_label = OXTNameGetString(getname());
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            textrect.width = MCFontMeasureText(m_font, t_label, getstack() -> getdevicetransform()) + 4;
+            textrect.width = OXTFontMeasureText(m_font, t_label, getstack() -> getdevicetransform()) + 4;
 			//exclude text area from widget drawing region for those themes that draw text on top of frame.
 			winfo.datatype = WTHEME_DATA_RECT;
 			winfo.data = &textrect;
@@ -2382,51 +2382,51 @@ void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawfra
 		else
 			winfo.type = parent->gettype() == CT_GROUP && parent->getflag(F_SHOW_BORDER) ?  WTHEME_TYPE_SECONDARYGROUP_FRAME: WTHEME_TYPE_GROUP_FRAME;
 		if (!(flags & F_OPAQUE && drawframe))
-			MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
+			OXTThemeGetCurrent()->drawwidget(dc, winfo, trect);
 		if (showtextlabel && drawframe)
 		{
 			setforeground(dc, DI_FORE, False);
-            dc -> drawtext(textrect.x + 2, textrect.y + fascent, t_label, m_font, false, kMCDrawTextNoBreak);
+            dc -> drawtext(textrect.x + 2, textrect.y + fascent, t_label, m_font, false, kOXTDrawTextNoBreak);
 		}
 	}
 }
 
-void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
+void OXTGroup::drawbord(OXTDC *dc, const OXTRectangle &dirty)
 {
-	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
+	if (OXTThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
 		drawthemegroup(dc, rect,True);
 	}
 	else
 	{
-		MCRectangle trect = rect;
+		OXTRectangle trect = rect;
 		if (flags & F_SHOW_NAME && (!isunnamed() || label != NULL))
 		{
 			int32_t fascent, fdescent;
-			fascent = MCFontGetAscent(m_font);
-			fdescent = MCFontGetDescent(m_font);
+			fascent = OXTFontGetAscent(m_font);
+			fdescent = OXTFontGetDescent(m_font);
 
 			trect.y += fascent >> 1;
 			trect.height -= fascent >> 1;
-			MCRectangle textrect;
+			OXTRectangle textrect;
 			textrect.x = rect.x + labeloffset + borderwidth;
 			textrect.y = rect.y + (borderwidth >> 1) - 2;
 			textrect.height = fascent + fdescent;
 
-			MCStringRef t_label;
-			if (!MCStringIsEmpty(label))
+			OXTStringRef t_label;
+			if (!OXTStringIsEmpty(label))
 				t_label = label;
 			else
-				t_label = MCNameGetString(getname());
+				t_label = OXTNameGetString(getname());
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            textrect.width = MCFontMeasureText(m_font, t_label, getstack() -> getdevicetransform()) + 4;
+            textrect.width = OXTFontMeasureText(m_font, t_label, getstack() -> getdevicetransform()) + 4;
 
 			if (flags & F_SHOW_BORDER)
 			{
 				uint2 halfwidth = borderwidth >> 1;
-				MCPoint p[6];
+				OXTPoint p[6];
 				p[0].x = textrect.x;
 				p[1].x = p[2].x = trect.x;
 				p[3].x = p[4].x = trect.x + trect.width - halfwidth - 1;
@@ -2475,7 +2475,7 @@ void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 					}
 					if (flags & F_3D)
 						setforeground(dc, DI_BOTTOM, True);
-					MCLineSegment s[5];
+					OXTLineSegment s[5];
 					s[0].x1 = textrect.x;
 					s[0].x2 = s[1].x1 = s[1].x2 = trect.x + halfwidth;
 					s[0].y1 = s[0].y2 = s[1].y1 = s[4].y1 = s[4].y2= trect.y + halfwidth;
@@ -2505,7 +2505,7 @@ void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 				}
 			}
 			setforeground(dc, DI_FORE, False);
-            dc -> drawtext(textrect.x + 2, textrect.y + fascent, t_label, m_font, false, kMCDrawTextNoBreak);
+            dc -> drawtext(textrect.x + 2, textrect.y + fascent, t_label, m_font, false, kOXTDrawTextNoBreak);
 		}
 		else
 		{
@@ -2523,29 +2523,29 @@ void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 //  Redraw Management
 //-----------------------------------------------------------------------------
 
-MCObject *MCGroup::hittest(int32_t x, int32_t y)
+OXTObject *OXTGroup::hittest(int32_t x, int32_t y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return nil;
 	
 	// If not inside the groups bounds, do nothing.
-	MCRectangle srect;
-	MCU_set_rect(srect, x, y, 1, 1);
-	if (!MCControl::maskrect(srect))
+	OXTRectangle srect;
+	OXTU_set_rect(srect, x, y, 1, 1);
+	if (!OXTControl::maskrect(srect))
 		return nil;
 	
 	// If inside a controls bounds, return that.
 	if (controls != nil)
 	{
-		MCControl *t_control;
+		OXTControl *t_control;
 		t_control = controls -> prev();
 		do
 		{
 			// MW-2011-09-28: [[ Bug 9620 ]] We should return the result of the hittest
 			//   rather than the control we are hittesting, since if it is a group it
 			//   might be a descendent that is hit.
-			MCObject *t_hit_control;
+			OXTObject *t_hit_control;
 			t_hit_control = t_control -> hittest(x, y);
 			if (t_hit_control != nil)
 				return t_hit_control;
@@ -2563,23 +2563,23 @@ MCObject *MCGroup::hittest(int32_t x, int32_t y)
 }
 
 // MW-2012-02-14: [[ Fonts ]] Recompute the font inheritence hierarchy.
-bool MCGroup::recomputefonts(MCFontRef p_parent_font, bool p_force)
+bool OXTGroup::recomputefonts(OXTFontRef p_parent_font, bool p_force)
 {
 	// First update the font referenced by the group object.
-	if (!MCObject::recomputefonts(p_parent_font, p_force))
+	if (!OXTObject::recomputefonts(p_parent_font, p_force))
 		return false;
 
 	// The group's font only has an effect in isolation if the group is
 	// showing a label.
 	bool t_changed;
-	t_changed = (flags & F_SHOW_NAME && (!isunnamed() || !MCStringIsEmpty(label)));
+	t_changed = (flags & F_SHOW_NAME && (!isunnamed() || !OXTStringIsEmpty(label)));
 
 	// Now loop through all controls owned by the group and update
 	// those.
 
 	if (controls != NULL)
 	{
-		MCControl *t_control;
+		OXTControl *t_control;
 		t_control = controls;
 		do
 		{
@@ -2594,7 +2594,7 @@ bool MCGroup::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	return t_changed;
 }
 
-void MCGroup::relayercontrol(MCControl *p_source, MCControl *p_target)
+void OXTGroup::relayercontrol(OXTControl *p_source, OXTControl *p_target)
 {
 	if (p_source == p_target)
 		return;
@@ -2617,7 +2617,7 @@ void MCGroup::relayercontrol(MCControl *p_source, MCControl *p_target)
 	p_source->layerchanged();
 }
 
-void MCGroup::relayercontrol_remove(MCControl *p_control)
+void OXTGroup::relayercontrol_remove(OXTControl *p_control)
 {
 	p_control -> remove(controls);
 
@@ -2629,7 +2629,7 @@ void MCGroup::relayercontrol_remove(MCControl *p_control)
 		
 }
 
-void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
+void OXTGroup::relayercontrol_insert(OXTControl *p_control, OXTControl *p_target)
 {
 	rejoinstack();
 	p_control -> setparent(this);
@@ -2648,9 +2648,9 @@ void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	p_control->layerchanged();
 }
 
-bool MCGroup::getNativeContainerLayer(MCNativeLayer *&r_layer)
+bool OXTGroup::getNativeContainerLayer(OXTNativeLayer *&r_layer)
 {
-	if (getNativeLayer() == nil && !MCCardGetHost() -> CreateNativeContainer(this))
+	if (getNativeLayer() == nil && !OXTCardGetHost() -> CreateNativeContainer(this))
 		return false;
 
 	r_layer = getNativeLayer();
@@ -2658,13 +2658,13 @@ bool MCGroup::getNativeContainerLayer(MCNativeLayer *&r_layer)
 	return true;
 }
 
-void MCGroup::scheduledelete(bool p_is_child)
+void OXTGroup::scheduledelete(bool p_is_child)
 {
-    MCControl::scheduledelete(p_is_child);
+    OXTControl::scheduledelete(p_is_child);
     
 	if (controls != NULL)
 	{
-		MCControl *t_control;
+		OXTControl *t_control;
 		t_control = controls;
 		do
 		{   t_control -> scheduledelete(true);
@@ -2675,12 +2675,12 @@ void MCGroup::scheduledelete(bool p_is_child)
 }
 
 // Only unadorned groups are opaque
-bool MCGroup::layer_computeopaque(void)
+bool OXTGroup::layer_computeopaque(void)
 {
 	return getflag(F_OPAQUE) && !getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER);
 }
 
-bool MCGroup::layer_computeunadorned(void)
+bool OXTGroup::layer_computeunadorned(void)
 {
 	// A group is unadorned if it has no scrollbars, no border and doesn't show a name.
 	if (getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER))

@@ -24,10 +24,10 @@ controls that hold them (tools/ci/ui-tour.livecodescript):
   menu bar's Group and Edit Group, Preferences' check boxes); on a dark GTK
   theme it all but vanished. On a background the theme makes dark it is
   drawn once, halfway from the background to white
-  (engine/src/buttondraw.cpp, MCButtonDisabledInkOnDarkTheme). A background
+  (engine/src/buttondraw.cpp, OXTButtonDisabledInkOnDarkTheme). A background
   of a user's own colour keeps the etched label.
 - Windows' dark mode drew an option menu and a combo box as plain boxes,
-  with no arrow (engine/src/w32-theme-dark.cpp, MCWin32ThemeDrawDarkMenuButton).
+  with no arrow (engine/src/w32-theme-dark.cpp, OXTWin32ThemeDrawDarkMenuButton).
 - From macOS 11 a hilited standard button is a light grey in the light
   appearance, and its label was forced white on it (the Dictionary's
   "xTalk Script"); before macOS 11 it glowed blue, and a default button
@@ -85,11 +85,11 @@ class TheDisabledLabel(unittest.TestCase):
         self.source = read('engine', 'src', 'buttondraw.cpp')
 
     def test_the_ink(self):
-        ink = c_function(self.source, 'MCButtonDisabledInkOnDarkTheme')
+        ink = c_function(self.source, 'OXTButtonDisabledInkOnDarkTheme')
         # a colour or pattern of the button's own, or of an object it
         # inherits from, keeps the etched label
         self.assertIn('t_object -> getcindex(DI_BACK, t_index) || t_object -> getpindex(DI_BACK, t_index)', ink)
-        self.assertIn('t_object != MCdispatcher; t_object = t_object -> getparent()', ink)
+        self.assertIn('t_object != OXTdispatcher; t_object = t_object -> getparent()', ink)
         self.assertIn('p_button -> getforecolor(DI_BACK, False, False, t_back', ink)
         self.assertIn('if (t_luma >= 32768)', ink)
         for part in ('red', 'green', 'blue'):
@@ -99,13 +99,13 @@ class TheDisabledLabel(unittest.TestCase):
                         ink.index('getcindex'))
 
     def test_the_label_uses_it(self):
-        draw = c_function(self.source, 'MCButton::draw')
-        decided = ('t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95\n'
-                   '\t\t\t                  && MCButtonDisabledInkOnDarkTheme(this, dc, t_disabled_ink);')
+        draw = c_function(self.source, 'OXTButton::draw')
+        decided = ('t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && OXTThemeGetLook() == LF_WIN95\n'
+                   '\t\t\t                  && OXTButtonDisabledInkOnDarkTheme(this, dc, t_disabled_ink);')
         self.assertIn(decided, draw)
         flat = ('if (t_flat_disabled)\n'
                 '\t\t\t\t\tdc -> setforeground(t_disabled_ink);\n'
-                '\t\t\t\telse if ((flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95)\n'
+                '\t\t\t\telse if ((flags & F_DISABLED) != 0 && !t_themed_menu && OXTThemeGetLook() == LF_WIN95)\n'
                 '\t\t\t\t{\n'
                 '\t\t\t\t\tdrawlabel(dc, floorf(sx + 1 + loff), floorf(sy + 1 + loff),')
         self.assertIn(flat, draw)
@@ -130,14 +130,14 @@ class TheArrow(unittest.TestCase):
     def test_it_is_drawn(self):
         dark = read('engine', 'src', 'w32-theme-dark.cpp')
         self.assertIn('case WTHEME_TYPE_OPTIONBUTTON:\n\tcase WTHEME_TYPE_COMBO:\n'
-                      '\t\treturn MCWin32ThemeDrawDarkMenuButton;', c_function(dark, 'MCWin32ThemeFindDarkDrawing'))
-        button = c_function(dark, 'MCWin32ThemeDrawDarkMenuButton')
+                      '\t\treturn OXTWin32ThemeDrawDarkMenuButton;', c_function(dark, 'OXTWin32ThemeFindDarkDrawing'))
+        button = c_function(dark, 'OXTWin32ThemeDrawDarkMenuButton')
         # in the middle of what the label keeps free for it
-        self.assertIn('t_free = MCMax(p_rect . height - 2, 0);', button)
-        self.assertIn('t_free = kMCWin32ThemeOptionMenuArrowWidth;', button)
-        self.assertIn('case WTHEME_METRIC_OPTIONBUTTONARROWSIZE:\n\t\treturn kMCWin32ThemeOptionMenuArrowWidth;',
-                      c_function(read('engine', 'src', 'w32theme.cpp'), 'MCNativeTheme::getmetric'))
-        self.assertIn('kMCWin32ThemeDown, 4, MCWin32ThemeIsDisabled(p_info) ? 0x70 : 0xC8);', button)
+        self.assertIn('t_free = OXTMax(p_rect . height - 2, 0);', button)
+        self.assertIn('t_free = kOXTWin32ThemeOptionMenuArrowWidth;', button)
+        self.assertIn('case WTHEME_METRIC_OPTIONBUTTONARROWSIZE:\n\t\treturn kOXTWin32ThemeOptionMenuArrowWidth;',
+                      c_function(read('engine', 'src', 'w32theme.cpp'), 'OXTNativeTheme::getmetric'))
+        self.assertIn('kOXTWin32ThemeDown, 4, OXTWin32ThemeIsDisabled(p_info) ? 0x70 : 0xC8);', button)
 
 
 class TheHilitedLabel(unittest.TestCase):
@@ -147,7 +147,7 @@ class TheHilitedLabel(unittest.TestCase):
         source = read('engine', 'src', 'buttondraw.cpp')
         start = source.index('bool t_should_use_white_text = false;')
         branch = source[start:source.index('if (t_should_use_white_text)', start)]
-        self.assertIn('(((state & CS_HILITED) && MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))\n'
+        self.assertIn('(((state & CS_HILITED) && OXTOSVersionGetCurrent() < OXTOSVersionMake(10,16,0))\n'
                       '                        || (state & CS_SHOW_DEFAULT))', branch)
         self.assertNotIn('((state & CS_HILITED) || (state & CS_SHOW_DEFAULT))', branch)
         # a default button with no colour of its own keeps its white label
@@ -173,26 +173,26 @@ class TheScrollbars(unittest.TestCase):
         self.dark = read('engine', 'src', 'w32-theme-dark.cpp')
 
     def test_every_part_is_drawn(self):
-        found = c_function(self.dark, 'MCWin32ThemeFindDarkDrawing')
+        found = c_function(self.dark, 'OXTWin32ThemeFindDarkDrawing')
         for name in self.PARTS:
             self.assertIn('case %s:' % name, found)
 
     def test_the_theme_does_not_draw_them_then(self):
-        draw = c_function(read('engine', 'src', 'w32theme.cpp'), 'MCNativeTheme::drawwidget')
-        self.assertTrue(draw.split('{\n', 1)[1].startswith('\tif (MCWin32ThemeDrawDark(dc, winfo, drect))\n\t\treturn True;\n'))
+        draw = c_function(read('engine', 'src', 'w32theme.cpp'), 'OXTNativeTheme::drawwidget')
+        self.assertTrue(draw.split('{\n', 1)[1].startswith('\tif (OXTWin32ThemeDrawDark(dc, winfo, drect))\n\t\treturn True;\n'))
 
     def test_the_greys(self):
-        track = int(re.search(r'const uint2 kMCWin32ThemeDarkTrack = (0x[0-9A-F]+);', self.dark).group(1), 16)
-        # the dark window is 32 (engine/src/w32-appearance.cpp, MCWin32SetSystemColors)
+        track = int(re.search(r'const uint2 kOXTWin32ThemeDarkTrack = (0x[0-9A-F]+);', self.dark).group(1), 16)
+        # the dark window is 32 (engine/src/w32-appearance.cpp, OXTWin32SetSystemColors)
         window = read('engine', 'src', 'w32-appearance.cpp')
         self.assertIn('t_screen->background_pixel.red = t_screen->background_pixel.green = '
                       't_screen->background_pixel.blue = 0x2020;', window)
         self.assertLess(track, 0x20)
-        thumb = c_function(self.dark, 'MCWin32ThemeDrawDarkThumb')
+        thumb = c_function(self.dark, 'OXTWin32ThemeDrawDarkThumb')
         levels = [int(v, 16) for v in re.findall(r't_level = (0x[0-9A-F]+);', thumb)]
         self.assertEqual(levels, [0x30, 0x9E, 0x7A, 0x4D])  # disabled, dragged, under the mouse, at rest
         self.assertGreaterEqual(min(levels[1:]) - track, 0x30)  # a thumb is seen on the track
-        arrow = int(re.search(r't_arrow = (0x[0-9A-F]+);', c_function(self.dark, 'MCWin32ThemeDrawDarkScrollbarButton')).group(1), 16)
+        arrow = int(re.search(r't_arrow = (0x[0-9A-F]+);', c_function(self.dark, 'OXTWin32ThemeDrawDarkScrollbarButton')).group(1), 16)
         self.assertGreaterEqual(arrow - track, 0x80)  # an arrow at rest is seen
 
     def test_the_arrows_point_their_way(self):
@@ -200,10 +200,10 @@ class TheScrollbars(unittest.TestCase):
         header = read('engine', 'src', 'mctheme.h')
         order = re.findall(r'WTHEME_TYPE_SCROLLBAR_BUTTON_(UP|DOWN|LEFT|RIGHT),', header)
         self.assertEqual(order, ['UP', 'DOWN', 'LEFT', 'RIGHT'])
-        directions = re.search(r'enum MCWin32ThemeDirection\n\{(.*?)\};', self.dark, re.S).group(1)
-        self.assertEqual(re.findall(r'kMCWin32Theme(\w+),', directions), [name.capitalize() for name in order])
-        self.assertIn('(MCWin32ThemeDirection)(p_info . type - WTHEME_TYPE_SCROLLBAR_BUTTON_UP)',
-                      c_function(self.dark, 'MCWin32ThemeDrawDarkScrollbarButton'))
+        directions = re.search(r'enum OXTWin32ThemeDirection\n\{(.*?)\};', self.dark, re.S).group(1)
+        self.assertEqual(re.findall(r'kOXTWin32Theme(\w+),', directions), [name.capitalize() for name in order])
+        self.assertIn('(OXTWin32ThemeDirection)(p_info . type - WTHEME_TYPE_SCROLLBAR_BUTTON_UP)',
+                      c_function(self.dark, 'OXTWin32ThemeDrawDarkScrollbarButton'))
 
 
 class TheTour(unittest.TestCase):

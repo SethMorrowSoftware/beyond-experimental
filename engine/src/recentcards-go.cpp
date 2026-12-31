@@ -38,25 +38,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 static void gotocurrent(void)
 {
-	MCStack *sptr = MCRecentCardsGetCurrent()->getstack();
-	if (sptr != MCDefaultStackGet() && MCDefaultStackGet()->hcstack())
-		MCDefaultStackGet()->close();
-	sptr->setcard(MCRecentCardsGetCurrent(), False, False);
+	OXTStack *sptr = OXTRecentCardsGetCurrent()->getstack();
+	if (sptr != OXTDefaultStackGet() && OXTDefaultStackGet()->hcstack())
+		OXTDefaultStackGet()->close();
+	sptr->setcard(OXTRecentCardsGetCurrent(), False, False);
 	sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
 	// (A handler of its messages may have deleted it)
 	if (!sptr->isdeleted())
-		MCDefaultStackSet(sptr);
+		OXTDefaultStackSet(sptr);
 }
 
-void MCRecentCardsGo(int2 p_offset)
+void OXTRecentCardsGo(int2 p_offset)
 {
-	if (MCRecentCardsMove(p_offset))
+	if (OXTRecentCardsMove(p_offset))
 		gotocurrent();
 }
 
-void MCRecentCardsGoToEnd(bool p_start)
+void OXTRecentCardsGoToEnd(bool p_start)
 {
-	if (MCRecentCardsMoveToEnd(p_start))
+	if (OXTRecentCardsMoveToEnd(p_start))
 		gotocurrent();
 }
 

@@ -114,13 +114,13 @@ class Layers(unittest.TestCase):
 
     def test_names_without_their_arguments(self):
         for name, wanted in [
-                ('MCStack::close()', 'MCStack::close'),
-                ('MCEventQueuePost(MCEvent*)', 'MCEventQueuePost'),
-                ('vtable for MCCard', 'MCCard'),
-                ('MCAutoArray<char, void (*)(char*)>::~MCAutoArray()', 'MCAutoArray<char, void (*)(char*)>::~MCAutoArray'),
-                ('MCRectangle::operator()(int) const', 'MCRectangle::operator()'),
+                ('OXTStack::close()', 'OXTStack::close'),
+                ('OXTEventQueuePost(OXTEvent*)', 'OXTEventQueuePost'),
+                ('vtable for OXTCard', 'OXTCard'),
+                ('OXTAutoArray<char, void (*)(char*)>::~OXTAutoArray()', 'OXTAutoArray<char, void (*)(char*)>::~OXTAutoArray'),
+                ('OXTRectangle::operator()(int) const', 'OXTRectangle::operator()'),
                 ('(anonymous namespace)::find(int)', '(anonymous namespace)::find'),
-                ('MCdebug', 'MCdebug')]:
+                ('OXTdebug', 'OXTdebug')]:
             self.assertEqual(engine_layers.without_arguments(name), wanted)
 
 
@@ -128,7 +128,7 @@ class WhatAFileSays(unittest.TestCase):
 
     def test_the_first_comment_of_a_header(self):
         said = engine_layers.own_words(
-            LICENCE + '/* Modified in 2026. */\n#ifndef X_H\n#define X_H\n\n#include "a.h"\nclass MCStack;\n\n'
+            LICENCE + '/* Modified in 2026. */\n#ifndef X_H\n#define X_H\n\n#include "a.h"\nclass OXTStack;\n\n'
             '// Which stack is the defaultStack, and who has set it. Every part of the\n'
             '// engine asks here.\n//\n// More.\nclass X {};\n')
         self.assertEqual(said, 'Which stack is the defaultStack, and who has set it. Every part of the engine asks here.')
@@ -151,16 +151,16 @@ class WhatAFileSays(unittest.TestCase):
 
 
 HOST = LICENCE + '''// What a dog asks of the rest of the zoo.
-class MCDogHost
+class OXTDogHost
 {
 public:
-\tvirtual bool IsFed(MCDog *dog) = 0;
+\tvirtual bool IsFed(OXTDog *dog) = 0;
 \tvirtual void Bark(void) = 0;
 protected:
-\t~MCDogHost(void) {}
+\t~OXTDogHost(void) {}
 };
 
-void MCDogSetHost(MCDogHost *host);
+void OXTDogSetHost(OXTDogHost *host);
 '''
 
 
@@ -170,11 +170,11 @@ class Hosts(unittest.TestCase):
     def test_who_asks_and_who_answers(self):
         found = engine_layers.interfaces({
             'dog-host.h': HOST, 'zoo.h': '#include "dog-host.h"\n',
-            'dog.cpp': '#include "dog-host.h"\nvoid MCDogSetHost(MCDogHost *host)\n{\n}\n',
-            'keeper.cpp': '#include "dog-host.h"\nclass MCKeeper: public MCDogHost\n{\n};\n',
-        }, {'test_dog.cpp': 'class NoZoo: public MCDogHost {};', 'test_cat.cpp': ''})
+            'dog.cpp': '#include "dog-host.h"\nvoid OXTDogSetHost(OXTDogHost *host)\n{\n}\n',
+            'keeper.cpp': '#include "dog-host.h"\nclass OXTKeeper: public OXTDogHost\n{\n};\n',
+        }, {'test_dog.cpp': 'class NoZoo: public OXTDogHost {};', 'test_cat.cpp': ''})
         self.assertEqual(found, [dict(
-            name='MCDogHost', header='dog-host.h', base='', said='What a dog asks of the rest of the zoo.',
+            name='OXTDogHost', header='dog-host.h', base='', said='What a dog asks of the rest of the zoo.',
             questions=['IsFed', 'Bark'], asks=['dog.cpp'], answers=['keeper.cpp'], tests=['test_dog.cpp'])])
 
     def test_those_of_the_engine(self):
@@ -182,8 +182,8 @@ class Hosts(unittest.TestCase):
         found = dict((h['name'], h) for h in engine_layers.interfaces(
             engine_layers.read_folder(os.path.join(folder, 'src'), ('.cpp', '.mm', '.h')),
             engine_layers.read_folder(os.path.join(folder, 'test'), ('.cpp', '.mm', '.h'))))
-        for name, asks, answers in [('MCObjectHost', 'object.cpp', 'object-host.cpp'), ('MCFieldHost', 'field.cpp', 'field-host.cpp'),
-                                    ('MCScriptObjectHost', 'scriptobject.cpp', 'language-host.cpp')]:
+        for name, asks, answers in [('OXTObjectHost', 'object.cpp', 'object-host.cpp'), ('OXTFieldHost', 'field.cpp', 'field-host.cpp'),
+                                    ('OXTScriptObjectHost', 'scriptobject.cpp', 'language-host.cpp')]:
             self.assertEqual((found[name]['asks'], found[name]['answers']), ([asks], [answers]))
             self.assertTrue(found[name]['said'] and found[name]['questions'] and found[name]['tests'], name)
 
@@ -200,7 +200,7 @@ class ThePage(unittest.TestCase):
         for name in graph:
             with open(os.path.join(cls.root, 'engine', 'src', name), 'w', encoding='utf-8') as f:
                 f.write(LICENCE + '#include "%s"\n' % name.replace('.cpp', '.h'))
-        for name, text in [('src/card.h', LICENCE + '// Cards, and what is on them.\nclass MCCard;\n'),
+        for name, text in [('src/card.h', LICENCE + '// Cards, and what is on them.\nclass OXTCard;\n'),
                            ('src/lextable.cpp', LICENCE), ('src/w32only.cpp', LICENCE), ('test/test_card.cpp', '#include "card.h"\n')]:
             with open(os.path.join(cls.root, 'engine', *name.split('/')), 'w', encoding='utf-8') as f:
                 f.write(text)

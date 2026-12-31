@@ -14,23 +14,27 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_NATIVE_LAYER_MAC__
-#define __MC_NATIVE_LAYER_MAC__
+
+#ifndef __OXT_NATIVE_LAYER_MAC__
+#define __OXT_NATIVE_LAYER_MAC__
 
 #include "native-layer.h"
 
 #import <AppKit/NSView.h>
 #import <AppKit/NSImageView.h>
 
-class MCNativeLayerMac : public MCNativeLayer
+class OXTNativeLayerMac : public OXTNativeLayer
 {
 public:
     
 	virtual bool GetNativeView(void *&r_view);
 	
-    MCNativeLayerMac(MCObject *p_object, NSView *p_view);
-    ~MCNativeLayerMac();
+    OXTNativeLayerMac(OXTObject *p_object, NSView *p_view);
+    ~OXTNativeLayerMac();
     
 private:
     
@@ -42,19 +46,19 @@ private:
 	// Returns the nsview of the parent of this control
 	bool getParentView(NSView *&r_view);
 
-	NSRect calculateFrameRect(const MCRectangle &p_rect);
+	NSRect calculateFrameRect(const OXTRectangle &p_rect);
     
     // Performs the attach/detach operations
 	virtual void doAttach();
 	virtual void doDetach();
 	
-	virtual bool doPaint(MCGContextRef p_context);
-	virtual void doSetGeometry(const MCRectangle &p_rect);
-	virtual void doSetViewportGeometry(const MCRectangle &p_rect);
+	virtual bool doPaint(OXTGContextRef p_context);
+	virtual void doSetGeometry(const OXTRectangle &p_rect);
+	virtual void doSetViewportGeometry(const OXTRectangle &p_rect);
 	virtual void doSetVisible(bool p_visible);
 	
 	// Performs a relayering operation
 	virtual void doRelayer();
 };
 
-#endif // ifndef __MC_NATIVE_LAYER_MAC__
+#endif // ifndef __OXT_NATIVE_LAYER_MAC__

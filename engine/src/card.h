@@ -26,27 +26,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <vector>
 
-typedef MCObjectProxy<MCCard>::Handle MCCardHandle;
+typedef OXTObjectProxy<OXTCard>::Handle OXTCardHandle;
 
-class MCCard : public MCObject, public MCMixinObjectHandle<MCCard>
+class OXTCard : public OXTObject, public OXTMixinObjectHandle<OXTCard>
 {
 public:
     
     enum { kObjectType = CT_CARD };
-    using MCMixinObjectHandle<MCCard>::GetHandle;
+    using OXTMixinObjectHandle<OXTCard>::GetHandle;
 	
 protected:
     
-    friend class MCHccard;
-    friend class MCHcplte;
-	MCObjptr *objptrs;
-	MCObjptr *kfocused;
-	MCObjptr *oldkfocused;
-	MCObjptr *mfocused;
-	MCButton *defbutton;
-	MCButton *odefbutton;
+    friend class OXTHccard;
+    friend class OXTHcplte;
+	OXTObjptr *objptrs;
+	OXTObjptr *kfocused;
+	OXTObjptr *oldkfocused;
+	OXTObjptr *mfocused;
+	OXTButton *defbutton;
+	OXTButton *odefbutton;
 	Boolean mgrabbed = False;
-	MCCdata *savedata;
+	OXTCdata *savedata;
 
 	// The keyboard leaves the control that has it. False when a handler of what that
 	// sends has deleted that control, or the card
@@ -55,17 +55,17 @@ protected:
 	// Asks the controls, from p_place on, whether they take the keyboard, and gives it to
 	// the first that does. False if there is nothing left to do then, as a handler of what
 	// this sends has deleted the control that had it, or the card
-	bool findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done);
+	bool findfocus(OXTObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done);
 
 	// The button has come up: tells the control that has the pointer, or the card itself
 	Boolean mup_control(uint2 which, bool p_release);
 
 	// Takes a control's place out of the card. It is gone then, also for what had
 	// the focus there
-	void deleteplace(MCObjptr *p_place);
+	void deleteplace(OXTObjptr *p_place);
 
 	// How many places are gone. When it is another number than before a message,
-	// each MCObjptr may be one of them
+	// each OXTObjptr may be one of them
 	uint32_t m_places_deleted;
 
 	// MW-2011-08-26: [[ TileCache ]] The layer id of the background.
@@ -79,30 +79,30 @@ protected:
 	// close() is sending the messages about the focus
 	bool m_is_losing_focus : 1;
 
-	static MCRectangle selrect;
+	static OXTRectangle selrect;
 	static int2 startx;
 	static int2 starty;
-	static MCObjptr *removedcontrol;
+	static OXTObjptr *removedcontrol;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 
-    virtual MCPlatformControlType getcontroltype();
-    virtual MCPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlType getcontroltype();
+    virtual OXTPlatformControlPart getcontrolsubpart();
 
 public:
-	MCCard();
-	MCCard(const MCCard &cref);
-	// virtual functions from MCObject
-	virtual ~MCCard();
+	OXTCard();
+	OXTCard(const OXTCard &cref);
+	// virtual functions from OXTObject
+	virtual ~OXTCard();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-	virtual bool visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
-	virtual bool visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	virtual bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
 	virtual void open();
 	virtual void close();
@@ -110,30 +110,30 @@ public:
 	virtual Boolean kfocusnext(Boolean top);
 	virtual Boolean kfocusprev(Boolean bottom);
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
-	virtual void mfocustake(MCControl *target);
+	virtual void mfocustake(OXTControl *target);
 	// The pointer has hold of the groups that a control is in, and so of the control
-	void holdmfocus(MCControl *p_control);
+	void holdmfocus(OXTControl *p_control);
 	virtual void munfocus();
 	virtual void mdrag(void);
 	virtual Boolean mdown(uint2 which);
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 
 	virtual Boolean del(bool p_check_flag);
 	virtual void paste(void);
 
-	virtual Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *pass_from);
+	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from);
 	// OXT-Beyond: HyperCard's dynamic path within a stack whose
-	//   hyperTalkCompatible is true (MCStack::handle): this card, the card a
+	//   hyperTalkCompatible is true (OXTStack::handle): this card, the card a
 	//   handler went to, and those of its backgrounds that the message has
 	//   not been through on p_static_card, the card it came up from (nil for
 	//   a message sent to the stack itself)
-	Exec_stat handledynamic(Handler_type, MCNameRef, MCParameter *, MCCard *p_static_card);
+	Exec_stat handledynamic(Handler_type, OXTNameRef, OXTParameter *, OXTCard *p_static_card);
 	virtual void recompute();
 	
     virtual void toolchanged(Tool p_new_tool);
@@ -144,86 +144,86 @@ public:
 	virtual void OnViewTransformChanged();
 	
 	// MW-2011-09-20: [[ Collision ]] Compute shape of card.
-	virtual bool lockshape(MCObjectShape& r_shape);
-	virtual void unlockshape(MCObjectShape& shape);
+	virtual bool lockshape(OXTObjectShape& r_shape);
+	virtual void unlockshape(OXTObjectShape& shape);
 
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the font inheritence hierarchy.
-	virtual bool recomputefonts(MCFontRef parent_font, bool force);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force);
 
 	// MW-2012-06-08: [[ Relayer ]] Move a control to before target.
-	virtual void relayercontrol(MCControl *p_source, MCControl *p_target);
-	virtual void relayercontrol_remove(MCControl *control);
-	virtual void relayercontrol_insert(MCControl *control, MCControl *target);
+	virtual void relayercontrol(OXTControl *p_source, OXTControl *p_target);
+	virtual void relayercontrol_remove(OXTControl *control);
+	virtual void relayercontrol_insert(OXTControl *control, OXTControl *target);
 
-	virtual void geometrychanged(const MCRectangle &p_rect);
+	virtual void geometrychanged(const OXTRectangle &p_rect);
 
     virtual void scheduledelete(bool p_is_child);
     
     virtual bool isdeletable(bool p_check_flag);
     
-    void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated);
+    void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated);
 
-	MCObject *hittest(int32_t x, int32_t y);
+	OXTObject *hittest(int32_t x, int32_t y);
 	
-	// MCCard functions
+	// OXTCard functions
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
 	IO_stat saveobjects(IO_handle stream, uint4 p_part, uint32_t p_version) override;
 	IO_stat loadobjects(IO_handle stream, uint32_t version) override;
 
-	void kfocusset(MCControl *target);
+	void kfocusset(OXTControl *target);
 	// The control was about to get the keyboard, or had just got it, when a handler
 	// ungrouped its group: it has it on the card itself then, unless the handler has given
 	// it to another one. False when no control of the card has it
-	bool followfocus(MCControl *p_control);
+	bool followfocus(OXTControl *p_control);
 	// (Virtual, so that a stack without a card can get one where nothing else of a card is needed)
-	virtual MCCard *clone(Boolean attach, Boolean controls, MCStack *p_parent = nullptr);
-	void clonedata(MCCard *source);
-	void replacedata(MCStack *source);
-	Exec_stat relayer(MCControl *optr, uint2 newlayer);
-	virtual void drawsnapshot(MCDC *dc, const MCRectangle& p_rect);
+	virtual OXTCard *clone(Boolean attach, Boolean controls, OXTStack *p_parent = nullptr);
+	void clonedata(OXTCard *source);
+	void replacedata(OXTStack *source);
+	Exec_stat relayer(OXTControl *optr, uint2 newlayer);
+	virtual void drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect);
 	// Put a control that is on top of the card, as its deletion was undone, back where it
 	// was: in that layer, and in the group that it was in or in none
-	void restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group);
-	MCCard *findname(Chunk_term type, MCNameRef);
-	MCCard *findid(Chunk_term type, uint4 inid, Boolean alt);
+	void restorecontrol(OXTControl *p_control, uint2 p_layer, uint4 p_group);
+	OXTCard *findname(Chunk_term type, OXTNameRef);
+	OXTCard *findid(Chunk_term type, uint4 inid, Boolean alt);
 	Boolean countme(uint4 groupid, Boolean marked);
-	Boolean count(Chunk_term otype, Chunk_term ptype, MCObject *stop,
+	Boolean count(Chunk_term otype, Chunk_term ptype, OXTObject *stop,
 	              uint2 &n, Boolean dohc);
-	MCControl *getnumberedchild(integer_t p_number, Chunk_term p_obj_type, Chunk_term p_parent_type);
-	MCControl *getchild(Chunk_term e, MCStringRef p_expression, Chunk_term o, Chunk_term p);
+	OXTControl *getnumberedchild(integer_t p_number, Chunk_term p_obj_type, Chunk_term p_parent_type);
+	OXTControl *getchild(Chunk_term e, OXTStringRef p_expression, Chunk_term o, Chunk_term p);
     
-    MCControl *getchildbyordinal(Chunk_term p_ordinal, Chunk_term o, Chunk_term p);
-    MCControl *getchildbyid(uinteger_t p_id, Chunk_term o, Chunk_term p);
-    MCControl *getchildbyname(MCNameRef p_name, Chunk_term o, Chunk_term p);
+    OXTControl *getchildbyordinal(Chunk_term p_ordinal, Chunk_term o, Chunk_term p);
+    OXTControl *getchildbyid(uinteger_t p_id, Chunk_term o, Chunk_term p);
+    OXTControl *getchildbyname(OXTNameRef p_name, Chunk_term o, Chunk_term p);
     
 	Boolean getchildid(uint4 inid);
-	Exec_stat groupmessage(MCNameRef message, MCCard *other);
-	void installaccels(MCStack *stack);
-	void removeaccels(MCStack *stack);
+	Exec_stat groupmessage(OXTNameRef message, OXTCard *other);
+	void installaccels(OXTStack *stack);
+	void removeaccels(OXTStack *stack);
 	void resize(uint2 width, uint2 height);
-	MCImage *createimage();
-	Boolean removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf);
-	virtual void takecontrol(MCControl *p_control);
-	virtual bool dropcontrol(MCControl *p_control);
-	void clearfocus(MCObjptr *oldptr, MCObjptr *newptr);
-	void erasefocus(MCObject *p_object);
-	MCObjptr *newcontrol(MCControl *cptr, Boolean needredraw);
+	OXTImage *createimage();
+	Boolean removecontrol(OXTControl *cptr, Boolean needredraw, Boolean cf);
+	virtual void takecontrol(OXTControl *p_control);
+	virtual bool dropcontrol(OXTControl *p_control);
+	void clearfocus(OXTObjptr *oldptr, OXTObjptr *newptr);
+	void erasefocus(OXTObject *p_object);
+	OXTObjptr *newcontrol(OXTControl *cptr, Boolean needredraw);
 	void resetid(uint4 oldid, uint4 newid);
 	Boolean checkid(uint4 controlid);
 	// Takes a control off a card that is not open, without a word to it
 	void removeid(uint4 controlid);
 	// Before a shared group comes to this card: it may be on it still, from before it
 	// was ungrouped on another card, or while it was in a group on this one
-	void removeshared(MCControl *p_control);
-	Boolean find(MCExecContext &ctxt, Find_mode mode, MCStringRef,
+	void removeshared(OXTControl *p_control);
+	Boolean find(OXTExecContext &ctxt, Find_mode mode, OXTStringRef,
 	             Boolean firstcard, Boolean firstword);
-	MCObjptr *getrefs();
+	OXTObjptr *getrefs();
 	// (Without looking all of its controls up)
-	MCObjptr *getfirstref(void) const { return objptrs; }
+	OXTObjptr *getfirstref(void) const { return objptrs; }
 	void clean();
 	void clear();
 	void setmark(Boolean newstate);
@@ -231,15 +231,15 @@ public:
 	{
 		return (flags & F_MARKED) != 0;
 	}
-	MCControl *getkfocused();
-	MCControl *getmfocused();
+	OXTControl *getkfocused();
+	OXTControl *getmfocused();
 
-	MCControl *getmousecontrol(void);
+	OXTControl *getmousecontrol(void);
 	
-	MCObjptr *getobjptrs(void) { return objptrs; }
-	MCObjptr *getobjptrforcontrol(MCControl *control);
+	OXTObjptr *getobjptrs(void) { return objptrs; }
+	OXTObjptr *getobjptrforcontrol(OXTControl *control);
 
-	bool selectedbutton(integer_t p_family, bool p_background, MCStringRef& r_string);
+	bool selectedbutton(integer_t p_family, bool p_background, OXTStringRef& r_string);
 	void grab()
 	{
 		mgrabbed = True;
@@ -252,166 +252,166 @@ public:
 	{
 		return mgrabbed;
 	}
-	void setdefbutton(MCButton *btn)
+	void setdefbutton(OXTButton *btn)
 	{
 		defbutton = btn;
 	}
-	MCButton *getodefbutton()
+	OXTButton *getodefbutton()
 	{
 		return odefbutton;
 	}
-	MCButton *getdefbutton()
+	OXTButton *getdefbutton()
 	{
 		return defbutton == NULL ? odefbutton : defbutton;
 	}
-	void freedefbutton(MCButton *btn);
-	MCRectangle computecrect();
-	void updateselection(const std::vector<MCControlHandle>& p_controls, const MCRectangle &oldrect, const MCRectangle &selrect);
-	void updateselection(MCControl *cptr, const MCRectangle &oldrect, const MCRectangle &selrect);
+	void freedefbutton(OXTButton *btn);
+	OXTRectangle computecrect();
+	void updateselection(const std::vector<OXTControlHandle>& p_controls, const OXTRectangle &oldrect, const OXTRectangle &selrect);
+	void updateselection(OXTControl *cptr, const OXTRectangle &oldrect, const OXTRectangle &selrect);
 
 	int2 getborderwidth(void);
-	void drawcardborder(MCDC *dc, const MCRectangle &dirty);
+	void drawcardborder(OXTDC *dc, const OXTRectangle &dirty);
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] render the card background
-	void drawbackground(MCContext *p_context, const MCRectangle &p_dirty);
+	void drawbackground(OXTContext *p_context, const OXTRectangle &p_dirty);
     
     /* The drawselection method renders the 'selection layer' - i.e. all the
      * selection decorations for all controls on the card. */
-    void drawselection(MCContext *p_context, const MCRectangle& p_dirty);
+    void drawselection(OXTContext *p_context, const OXTRectangle& p_dirty);
     
 	// IM-2016-09-26: [[ Bug 17247 ]] request redraw of the area occupied by
 	//      selection marquee + handles
-	void dirtyselection(const MCRectangle &p_rect);
+	void dirtyselection(const OXTRectangle &p_rect);
     
-	Exec_stat openbackgrounds(bool p_is_preopen, MCCard *p_other);
-	Exec_stat closebackgrounds(MCCard *p_other);
+	Exec_stat openbackgrounds(bool p_is_preopen, OXTCard *p_other);
+	Exec_stat closebackgrounds(OXTCard *p_other);
 	
 	Exec_stat opencontrols(bool p_is_preopen);
 	Exec_stat closecontrols(void);
 
 	// MW-2011-08-19: [[ Layers ]] Dirty the given rect of the viewport.
-	void layer_dirtyrect(const MCRectangle& dirty_rect);
+	void layer_dirtyrect(const OXTRectangle& dirty_rect);
 	// MW-2011-08-19: [[ Layers ]] A layer has been added to the card.
-	void layer_added(MCControl *control);
+	void layer_added(OXTControl *control);
 	// MW-2011-08-19: [[ Layers ]] A layer has been removed from the card.
-	void layer_removed(MCControl *control);
+	void layer_removed(OXTControl *control);
 	// MW-2011-08-19: [[ Layers ]] The viewport displayed in the stack has changed.
 	void layer_setviewport(int32_t x, int32_t y, int32_t width, int32_t height);
 
 	// MW-2011-08-26: [[ TileCache ]] Render all layers into the stack's tilecache.
     void render(void);
-    void render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform);
+    void render_control(OXTTileCacheRef p_tiler, OXTControl *p_control, const OXTRectangle& p_visible_rect, const OXTGAffineTransform& p_transform);
 
 	// IM-2013-09-13: [[ RefactorGraphics ]] add tilecache_ prefix to render methods to make their purpose clearer
 	// MW-2011-09-23: [[ TileCache ]] Render the card's bg layer.
-	static bool tilecache_render_background(void *context, MCContext *target, const MCRectangle& dirty);
+	static bool tilecache_render_background(void *context, OXTContext *target, const OXTRectangle& dirty);
 	// MW-2011-09-23: [[ TileCache ]] Render the card's fg layer.
-	static bool tilecache_render_foreground(void *context, MCContext *target, const MCRectangle& dirty);
+	static bool tilecache_render_foreground(void *context, OXTContext *target, const OXTRectangle& dirty);
 
 	// MW-2012-06-08: [[ Relayer ]] This method returns the control on the card with
 	//   the given layer. If nil is returned the control doesn't exist.
-	MCObject *getobjbylayer(uint32_t layer);
+	OXTObject *getobjbylayer(uint32_t layer);
 
     bool mfocus_control(int2 x, int2 y, bool p_check_selected);
     
-	MCCard *next()
+	OXTCard *next()
 	{
-		return (MCCard *)MCDLlist::next();
+		return (OXTCard *)OXTDLlist::next();
 	}
-	MCCard *prev()
+	OXTCard *prev()
 	{
-		return (MCCard *)MCDLlist::prev();
+		return (OXTCard *)OXTDLlist::prev();
 	}
-	void totop(MCCard *&list)
+	void totop(OXTCard *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCCard *&list)
+	void insertto(OXTCard *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCCard *&list)
+	void appendto(OXTCard *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCCard *node)
+	void append(OXTCard *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCCard *node)
+	void splitat(OXTCard *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node);
+		OXTDLlist::splitat((OXTDLlist *)node);
 	}
-	MCCard *remove(MCCard *&list)
+	OXTCard *remove(OXTCard *&list)
 	{
-		return (MCCard *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTCard *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
 	////////// PROPERTY SUPPORT METHODS
 
-	void GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id, MCStringRef& r_props);
+	void GetPropList(OXTExecContext& ctxt, Properties which, uint32_t part_id, OXTStringRef& r_props);
 
 	////////// PROPERTY ACCESSORS
 
-	void GetLayer(MCExecContext& ctxt, MCInterfaceLayer& r_layer);
-	void SetLayer(MCExecContext& ctxt, const MCInterfaceLayer& p_layer);
-	void GetCantDelete(MCExecContext& ctxt, bool& r_setting);
-	void SetCantDelete(MCExecContext& ctxt, bool setting);
-	void GetDontSearch(MCExecContext& ctxt, bool& r_setting);
-	void SetDontSearch(MCExecContext& ctxt, bool setting);
-	void GetMarked(MCExecContext& ctxt, bool& r_setting);
-	void SetMarked(MCExecContext& ctxt, bool setting);
-	void GetShowPict(MCExecContext& ctxt, bool& r_value);
-	void SetShowPict(MCExecContext& ctxt, bool value);
-	void GetBackgroundNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetBackgroundIds(MCExecContext& ctxt, MCStringRef& r_ids);
-	void GetSharedGroupNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetSharedGroupIds(MCExecContext& ctxt, MCStringRef& r_ids);
-	void GetGroupNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetGroupIds(MCExecContext& ctxt, MCStringRef& r_ids);
-    void GetControlNames(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_names);
-    void GetControlIds(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_ids);
-    void GetChildControlNames(MCExecContext& ctxt, MCStringRef& r_names);
-    void GetChildControlIds(MCExecContext& ctxt, MCStringRef& r_ids);
-	void GetFormattedLeft(MCExecContext& ctxt, integer_t& r_value);
-	void GetFormattedTop(MCExecContext& ctxt, integer_t& r_value);
-	void GetFormattedHeight(MCExecContext& ctxt, integer_t& r_value);
-	void GetFormattedWidth(MCExecContext& ctxt, integer_t& r_value);
-	void GetFormattedRect(MCExecContext& ctxt, MCRectangle& r_rect);
-	void GetDefaultButton(MCExecContext& ctxt, MCStringRef& r_button);
+	void GetLayer(OXTExecContext& ctxt, OXTInterfaceLayer& r_layer);
+	void SetLayer(OXTExecContext& ctxt, const OXTInterfaceLayer& p_layer);
+	void GetCantDelete(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantDelete(OXTExecContext& ctxt, bool setting);
+	void GetDontSearch(OXTExecContext& ctxt, bool& r_setting);
+	void SetDontSearch(OXTExecContext& ctxt, bool setting);
+	void GetMarked(OXTExecContext& ctxt, bool& r_setting);
+	void SetMarked(OXTExecContext& ctxt, bool setting);
+	void GetShowPict(OXTExecContext& ctxt, bool& r_value);
+	void SetShowPict(OXTExecContext& ctxt, bool value);
+	void GetBackgroundNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetBackgroundIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+	void GetSharedGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetSharedGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+	void GetGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+    void GetControlNames(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_names);
+    void GetControlIds(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_ids);
+    void GetChildControlNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+    void GetChildControlIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+	void GetFormattedLeft(OXTExecContext& ctxt, integer_t& r_value);
+	void GetFormattedTop(OXTExecContext& ctxt, integer_t& r_value);
+	void GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_value);
+	void GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_value);
+	void GetFormattedRect(OXTExecContext& ctxt, OXTRectangle& r_rect);
+	void GetDefaultButton(OXTExecContext& ctxt, OXTStringRef& r_button);
     
-	virtual void SetForePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBackPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetHilitePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBorderPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetTopPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBottomPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetShadowPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetFocusPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetTopColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBottomColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetShadowColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetFocusColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetForePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBackPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetHilitePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBorderPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetTopPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBottomPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetShadowPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetFocusPattern(MCExecContext& ctxt, uinteger_t* pattern);
-    virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
-    virtual void SetTextFont(MCExecContext& ctxt, MCStringRef font);
-    virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* size);
-    virtual void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-    virtual void SetTheme(MCExecContext& ctxt, intenum_t p_theme);
-    virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-    virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
-    virtual void Set3D(MCExecContext& ctxt, bool setting);
+	virtual void SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetTopPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
+    virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font);
+    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
+    virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+    virtual void SetTheme(OXTExecContext& ctxt, intenum_t p_theme);
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
+    virtual void Set3D(OXTExecContext& ctxt, bool setting);
 };
 
 ////////////////////////////////////////////////////////////////////////////////

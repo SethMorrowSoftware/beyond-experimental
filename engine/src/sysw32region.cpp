@@ -39,7 +39,7 @@ extern bool create_temporary_mono_dib(HDC p_dc, uint4 p_width, uint4 p_height, H
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32RegionCreate(HRGN &r_region)
+bool OXTWin32RegionCreate(HRGN &r_region)
 {
 	HRGN t_rgn;
 	t_rgn = CreateRectRgn(0, 0, 0, 0);
@@ -50,7 +50,7 @@ bool MCWin32RegionCreate(HRGN &r_region)
 	return true;
 }
 
-void MCWin32RegionDestroy(HRGN p_region)
+void OXTWin32RegionDestroy(HRGN p_region)
 {
 	if (p_region == nil)
 		return;
@@ -58,12 +58,12 @@ void MCWin32RegionDestroy(HRGN p_region)
 	DeleteObject(p_region);
 }
 
-bool MCWin32RegionOffset(HRGN p_region, int32_t p_dx, int32_t p_dy)
+bool OXTWin32RegionOffset(HRGN p_region, int32_t p_dx, int32_t p_dy)
 {
 	return OffsetRgn(p_region, p_dx, p_dy) != 0;
 }
 
-bool MCWin32RegionIncludeRect(HRGN p_region, const MCRectangle& p_rect)
+bool OXTWin32RegionIncludeRect(HRGN p_region, const OXTRectangle& p_rect)
 {
 	HRGN t_rect_rgn;
 	t_rect_rgn = CreateRectRgn(p_rect . x, p_rect . y, p_rect . x + p_rect . width, p_rect . y + p_rect . height);
@@ -74,13 +74,13 @@ bool MCWin32RegionIncludeRect(HRGN p_region, const MCRectangle& p_rect)
 	return true;
 }
 
-bool MCWin32RegionForEachRect(HRGN p_region, MCRegionForEachRectCallback p_callback, void *p_context)
+bool OXTWin32RegionForEachRect(HRGN p_region, OXTRegionForEachRectCallback p_callback, void *p_context)
 {
 	DWORD t_size;
 	t_size = GetRegionData(p_region, 0, NULL);
 	
 	RGNDATA *t_buffer;
-	if (!MCMemoryAllocate(t_size, t_buffer))
+	if (!OXTMemoryAllocate(t_size, t_buffer))
 		return false;
 
 	GetRegionData(p_region, t_size, t_buffer);
@@ -94,7 +94,7 @@ bool MCWin32RegionForEachRect(HRGN p_region, MCRegionForEachRectCallback p_callb
 	t_rects = (RECT *)(t_header + 1);
 	for(uint32_t i = 0; t_success && i < t_header -> nCount; i++)
 	{
-		MCRectangle t_rect;
+		OXTRectangle t_rect;
 		t_rect.x = (int2)t_rects[i] . left;
 		t_rect.y = (int2)t_rects[i] . top;
 		t_rect.width = (uint2)(t_rects[i] . right - t_rects[i] . left);
@@ -102,7 +102,7 @@ bool MCWin32RegionForEachRect(HRGN p_region, MCRegionForEachRectCallback p_callb
 		t_success = p_callback(p_context, t_rect);
 	}
 
-	MCMemoryDeallocate(t_buffer);
+	OXTMemoryDeallocate(t_buffer);
 
 	return t_success;
 }
@@ -110,65 +110,65 @@ bool MCWin32RegionForEachRect(HRGN p_region, MCRegionForEachRectCallback p_callb
 ////////////////////////////////////////////////////////////////////////////////
 
 static uint32_t s_rect_count;
-static bool HRGNToMCGRegionCallback(void *p_context, const MCRectangle &p_rect)
+static bool HRGNToOXTGRegionCallback(void *p_context, const OXTRectangle &p_rect)
 {
-	MCGRegionRef t_region;
-	t_region = static_cast<MCGRegionRef>(p_context);
+	OXTGRegionRef t_region;
+	t_region = static_cast<OXTGRegionRef>(p_context);
 
 	s_rect_count++;
 
-	return MCGRegionAddRect(t_region, MCRectangleToMCGIntegerRectangle(p_rect));
+	return OXTGRegionAddRect(t_region, OXTRectangleToOXTGIntegerRectangle(p_rect));
 }
 
-bool MCWin32HRGNToMCGRegion(HRGN p_region, MCGRegionRef &r_region)
+bool OXTWin32HRGNToOXTGRegion(HRGN p_region, OXTGRegionRef &r_region)
 {
-	MCGRegionRef t_region;
+	OXTGRegionRef t_region;
 	t_region = nil;
 
-	if (!MCGRegionCreate(t_region))
+	if (!OXTGRegionCreate(t_region))
 		return false;
 
 	s_rect_count = 0;
-	if (MCWin32RegionForEachRect(p_region, HRGNToMCGRegionCallback, t_region))
+	if (OXTWin32RegionForEachRect(p_region, HRGNToOXTGRegionCallback, t_region))
 	{
 		r_region = t_region;
 		return true;
 	}
 
 
-	MCGRegionDestroy(t_region);
+	OXTGRegionDestroy(t_region);
 	return false;
 }
 
-static bool MCGRegionToHRGNCallback(void *p_context, const MCGIntegerRectangle &p_rect)
+static bool OXTGRegionToHRGNCallback(void *p_context, const OXTGIntegerRectangle &p_rect)
 {
 	HRGN t_region;
 	t_region = static_cast<HRGN>(p_context);
 
-	return MCWin32RegionIncludeRect(t_region, MCRectangleFromMCGIntegerRectangle(p_rect));
+	return OXTWin32RegionIncludeRect(t_region, OXTRectangleFromOXTGIntegerRectangle(p_rect));
 }
 
-bool MCWin32MCGRegionToHRGN(MCGRegionRef p_region, HRGN &r_region)
+bool OXTWin32OXTGRegionToHRGN(OXTGRegionRef p_region, HRGN &r_region)
 {
 	HRGN t_region;
 	t_region = nil;
 
-	if (!MCWin32RegionCreate(t_region))
+	if (!OXTWin32RegionCreate(t_region))
 		return false;
 
-	if (MCGRegionIterate(p_region, MCGRegionToHRGNCallback, t_region))
+	if (OXTGRegionIterate(p_region, OXTGRegionToHRGNCallback, t_region))
 	{
 		r_region = t_region;
 		return true;
 	}
 
-	MCWin32RegionDestroy(t_region);
+	OXTWin32RegionDestroy(t_region);
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCRegionSetAsWindowShape(HRGN p_region, MCSysWindowHandle p_window)
+bool OXTRegionSetAsWindowShape(HRGN p_region, OXTSysWindowHandle p_window)
 {
 	SetWindowRgn((HWND)p_window, p_region, TRUE);
 	return true;

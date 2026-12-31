@@ -206,7 +206,7 @@ struct ZipFileFooter
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMiniZipStream
+struct OXTMiniZipStream
 {
 	const uint8_t *data;
 	uint32_t data_length;
@@ -214,9 +214,9 @@ struct MCMiniZipStream
 	uint32_t pointer;
 };
 
-struct MCMiniZipItem
+struct OXTMiniZipItem
 {
-	MCStringRef name;
+	OXTStringRef name;
 	uint32_t compression;
 	uint32_t checksum;
 	uint32_t compressed_size;
@@ -224,7 +224,7 @@ struct MCMiniZipItem
 	uint32_t header_offset;
 };
 
-struct MCMiniZip
+struct OXTMiniZip
 {
 	// The memory address of the archive and its length (we assume the archive
 	// is mapped into memory/already loaded).
@@ -233,7 +233,7 @@ struct MCMiniZip
 
 	// The array of items we have read from the central dir.
 	uint32_t item_count;
-	MCMiniZipItem *items;
+	OXTMiniZipItem *items;
 
 	// OXT-Beyond: a table of the items by name, so that finding one takes
 	// as long in an archive of thousands as in one of ten. Each of
@@ -248,61 +248,61 @@ struct MCMiniZip
 };
 
 static void decode_struct(const void *p_data, const char *p_format, void *p_struct);
-static bool MCMiniZipReadCentralDir(MCMiniZipRef self);
-static void MCMiniZipBuildLookup(MCMiniZipRef self);
-static MCMiniZipItem *MCMiniZipFindItem(MCMiniZipRef self, MCStringRef p_item_name);
+static bool OXTMiniZipReadCentralDir(OXTMiniZipRef self);
+static void OXTMiniZipBuildLookup(OXTMiniZipRef self);
+static OXTMiniZipItem *OXTMiniZipFindItem(OXTMiniZipRef self, OXTStringRef p_item_name);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCMiniZipError s_error = kMCMiniZipErrorNone;
+static OXTMiniZipError s_error = kOXTMiniZipErrorNone;
 
-bool MCMiniZipOpen(const void *p_data, uint32_t p_data_size, MCMiniZipRef& r_minizip)
+bool OXTMiniZipOpen(const void *p_data, uint32_t p_data_size, OXTMiniZipRef& r_minizip)
 {
 	bool t_success;
 	t_success = true;
 
-	MCMiniZipRef self;
+	OXTMiniZipRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 
 	if (t_success)
 	{
 		self -> data = (const uint8_t *)p_data;
 		self -> data_size = p_data_size;
-		t_success = MCMiniZipReadCentralDir(self);
+		t_success = OXTMiniZipReadCentralDir(self);
 	}
 
 	if (t_success)
-		MCMiniZipBuildLookup(self);
+		OXTMiniZipBuildLookup(self);
 
 	if (t_success)
 	{
 		r_minizip = self;
 	}
 	else
-		MCMiniZipClose(self);
+		OXTMiniZipClose(self);
 
 	return t_success;
 }
 
-void MCMiniZipClose(MCMiniZipRef self)
+void OXTMiniZipClose(OXTMiniZipRef self)
 {
 	if (self == nil)
 		return;
 
 	for(uint32_t i = 0; i < self -> item_count; i++)
-		MCValueRelease(self->items[i].name);
+		OXTValueRelease(self->items[i].name);
 
-	MCMemoryDeleteArray(self -> items);
-	MCMemoryDeleteArray(self -> lookup_first);
-	MCMemoryDeleteArray(self -> lookup_next);
-	MCMemoryDelete(self);
+	OXTMemoryDeleteArray(self -> items);
+	OXTMemoryDeleteArray(self -> lookup_first);
+	OXTMemoryDeleteArray(self -> lookup_next);
+	OXTMemoryDelete(self);
 }
 
 //////////
 
-bool MCMiniZipListItems(MCMiniZipRef self, MCMiniZipListItemsCallback p_callback, void *p_context)
+bool OXTMiniZipListItems(OXTMiniZipRef self, OXTMiniZipListItemsCallback p_callback, void *p_context)
 {
 	for(uint32_t i = 0; i < self -> item_count; i++)
 		if (!p_callback(p_context, self -> items[i] . name))
@@ -311,15 +311,15 @@ bool MCMiniZipListItems(MCMiniZipRef self, MCMiniZipListItemsCallback p_callback
 	return true;
 }
 
-bool MCMiniZipDescribeItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipItemInfo& r_info)
+bool OXTMiniZipDescribeItem(OXTMiniZipRef self, OXTStringRef p_item_name, OXTMiniZipItemInfo& r_info)
 {
 	// Search our items for the requested one
-	MCMiniZipItem *t_item;
-	t_item = MCMiniZipFindItem(self, p_item_name);
+	OXTMiniZipItem *t_item;
+	t_item = OXTMiniZipFindItem(self, p_item_name);
 
 	// If it wasn't found, throw an error
 	if (t_item == nil)
-		return MCMiniZipThrow(kMCMiniZipErrorItemNotFound);
+		return OXTMiniZipThrow(kOXTMiniZipErrorItemNotFound);
 
 	r_info . uncompressed_size = t_item -> uncompressed_size;
 	r_info . compressed_size = t_item -> compressed_size;
@@ -331,26 +331,26 @@ bool MCMiniZipDescribeItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZip
 
 static bool extract_item_to_memory(void *context, const void *data, uint32_t data_length, uint32_t data_offset, uint32_t data_total)
 {
-	MCMemoryCopy((char *)context + data_offset, data, data_length);
+	OXTMemoryCopy((char *)context + data_offset, data, data_length);
 	return true;
 }
 
-bool MCMiniZipExtractItemToMemory(MCMiniZipRef self, MCStringRef p_item, void*& r_bytes, uint32_t& r_byte_count)
+bool OXTMiniZipExtractItemToMemory(OXTMiniZipRef self, OXTStringRef p_item, void*& r_bytes, uint32_t& r_byte_count)
 {
 	bool t_success;
 	t_success = true;
 
-	MCMiniZipItemInfo t_info;
+	OXTMiniZipItemInfo t_info;
 	if (t_success)
-		t_success = MCMiniZipDescribeItem(self, p_item, t_info);
+		t_success = OXTMiniZipDescribeItem(self, p_item, t_info);
 
 	void *t_data;
 	t_data = nil;
 	if (t_success)
-		t_success = MCMemoryAllocate(t_info . uncompressed_size, t_data);
+		t_success = OXTMemoryAllocate(t_info . uncompressed_size, t_data);
 
 	if (t_success)
-		t_success = MCMiniZipExtractItem(self, p_item, extract_item_to_memory, t_data);
+		t_success = OXTMiniZipExtractItem(self, p_item, extract_item_to_memory, t_data);
 
 	if (t_success)
 	{
@@ -358,24 +358,24 @@ bool MCMiniZipExtractItemToMemory(MCMiniZipRef self, MCStringRef p_item, void*& 
 		r_byte_count = t_info . uncompressed_size;
 	}
 	else
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 
 	return t_success;
 }
 
-bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipExtractItemCallback p_callback, void *p_context)
+bool OXTMiniZipExtractItem(OXTMiniZipRef self, OXTStringRef p_item_name, OXTMiniZipExtractItemCallback p_callback, void *p_context)
 {
 	// Search our items for the requested one
-	MCMiniZipItem *t_item;
-	t_item = MCMiniZipFindItem(self, p_item_name);
+	OXTMiniZipItem *t_item;
+	t_item = OXTMiniZipFindItem(self, p_item_name);
 
 	// If it wasn't found, throw an error
 	if (t_item == nil)
-		return MCMiniZipThrow(kMCMiniZipErrorItemNotFound);
+		return OXTMiniZipThrow(kOXTMiniZipErrorItemNotFound);
 
 	// Check that the item header has the correct signature
-	if (!MCMemoryEqual(self -> data + t_item -> header_offset, kZipLocalFileHeaderSignature, 4))
-		return MCMiniZipThrow(kMCMiniZipErrorItemMismatch);
+	if (!OXTMemoryEqual(self -> data + t_item -> header_offset, kZipLocalFileHeaderSignature, 4))
+		return OXTMiniZipThrow(kOXTMiniZipErrorItemMismatch);
 
 	// Now decode the local file header
 	ZipLocalFileHeader t_header;
@@ -385,7 +385,7 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 	uint32_t t_data_offset;
 	t_data_offset = t_item -> header_offset + kZipLocalFileHeaderSize + t_header . filename_length + t_header . extra_length;
 	if (t_data_offset + t_item -> compressed_size > self -> data_size)
-		return MCMiniZipThrow(kMCMiniZipErrorIncompleteItem);
+		return OXTMiniZipThrow(kOXTMiniZipErrorIncompleteItem);
 
 	// Right, now we can extract and what we do depends on the compression
 	// method.
@@ -401,7 +401,7 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 			uint32_t t_checksum;
 			t_checksum = crc32(0, self -> data + t_data_offset, t_item -> uncompressed_size);
 			if (t_checksum != t_item -> checksum)
-				t_success = MCMiniZipThrow(kMCMiniZipErrorChecksumFailed);
+				t_success = OXTMiniZipThrow(kOXTMiniZipErrorChecksumFailed);
 			if (t_success)
 				t_success = p_callback(p_context, self -> data + t_data_offset, t_item -> uncompressed_size, 0, t_item -> uncompressed_size);
 		}
@@ -411,15 +411,15 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 	case kZipCompressionDeflate:
 		{
 			z_stream t_stream;
-			MCMemoryClear(&t_stream, sizeof(z_stream));
+			OXTMemoryClear(&t_stream, sizeof(z_stream));
 
 			// Allocate a temporary buffer
 			uint8_t *t_buffer;
 			uint32_t t_buffer_size;
 			t_buffer = nil;
 			t_buffer_size = 65536;
-			if (t_success && !MCMemoryNewArray(t_buffer_size, t_buffer))
-				t_success = MCMiniZipThrow(kMCMiniZipErrorNoMemory);
+			if (t_success && !OXTMemoryNewArray(t_buffer_size, t_buffer))
+				t_success = OXTMiniZipThrow(kOXTMiniZipErrorNoMemory);
 
 			// Point the input buffer to the compressed data and init the
 			// stream.
@@ -428,7 +428,7 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 				t_stream . next_in = (Bytef *)self -> data + t_data_offset;
 				t_stream . avail_in = t_item -> compressed_size;
 				if (inflateInit2(&t_stream, -MAX_WBITS) != Z_OK)
-					t_success = MCMiniZipThrow(kMCMiniZipErrorInflateFailed);
+					t_success = OXTMiniZipThrow(kOXTMiniZipErrorInflateFailed);
 			}
 
 			// Now loop until we have decompressed everything
@@ -445,7 +445,7 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 				int t_status;
 				t_status = inflate(&t_stream, Z_SYNC_FLUSH);
 				if (t_status != Z_OK && t_status != Z_STREAM_END)
-					t_success = MCMiniZipThrow(kMCMiniZipErrorInflateFailed);
+					t_success = OXTMiniZipThrow(kOXTMiniZipErrorInflateFailed);
 
 				// If we managed to, and there is data there then invoke
 				// the callback
@@ -471,11 +471,11 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 
 			// Now check that the checksum is correct
 			if (t_success && t_checksum != t_item -> checksum)
-				t_success = MCMiniZipThrow(kMCMiniZipErrorChecksumFailed);
+				t_success = OXTMiniZipThrow(kOXTMiniZipErrorChecksumFailed);
 
 			// Cleanup the buffer and stream
 			inflateEnd(&t_stream);
-			MCMemoryDeleteArray(t_buffer);
+			OXTMemoryDeleteArray(t_buffer);
 		}
 		break;
 	}
@@ -487,17 +487,17 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 
 // OXT-Beyond: an item was found by comparing its name with every name
 // before it, so the engine of a web standalone, which unpacks every item of
-// its archive by name (MCEmscriptenStandaloneUnpack), compared names
+// its archive by name (OXTEmscriptenStandaloneUnpack), compared names
 // n * n / 2 times: 37 million for the 8,700 items of the web IDE's ide.zip,
 // a good part of the seconds it took to unpack on every visit. The table
-// MCMiniZipBuildLookup makes finds an item among the few whose names have
+// OXTMiniZipBuildLookup makes finds an item among the few whose names have
 // the same hash. The item found is still the first in the archive whose
 // name is equal to p_item_name ignoring case: a name hashes, ignoring case,
-// as every name equal to it does (as MCNameRef relies on), and each
+// as every name equal to it does (as OXTNameRef relies on), and each
 // bucket keeps its items in the archive's order. So an archive with two
 // names that only differ in case still extracts the first one's data for
 // both, as it always has.
-static void MCMiniZipBuildLookup(MCMiniZipRef self)
+static void OXTMiniZipBuildLookup(OXTMiniZipRef self)
 {
 	if (self -> item_count == 0 || self -> item_count > (1U << 30))
 		return;
@@ -510,12 +510,12 @@ static void MCMiniZipBuildLookup(MCMiniZipRef self)
 	uint32_t *t_first, *t_next;
 	t_first = nil;
 	t_next = nil;
-	if (!MCMemoryNewArray(t_size, t_first) ||
-		!MCMemoryNewArray(self -> item_count, t_next))
+	if (!OXTMemoryNewArray(t_size, t_first) ||
+		!OXTMemoryNewArray(self -> item_count, t_next))
 	{
 		// The items are searched one by one instead
-		MCMemoryDeleteArray(t_first);
-		MCMemoryDeleteArray(t_next);
+		OXTMemoryDeleteArray(t_first);
+		OXTMemoryDeleteArray(t_next);
 		return;
 	}
 
@@ -524,7 +524,7 @@ static void MCMiniZipBuildLookup(MCMiniZipRef self)
 	for (uint32_t i = self -> item_count; i > 0; i--)
 	{
 		uint32_t t_bucket;
-		t_bucket = uint32_t(MCStringHash(self -> items[i - 1] . name, kMCStringOptionCompareCaseless)) & (t_size - 1);
+		t_bucket = uint32_t(OXTStringHash(self -> items[i - 1] . name, kOXTStringOptionCompareCaseless)) & (t_size - 1);
 		t_next[i - 1] = t_first[t_bucket];
 		t_first[t_bucket] = i;
 	}
@@ -536,33 +536,33 @@ static void MCMiniZipBuildLookup(MCMiniZipRef self)
 
 // The first item in the archive whose name is p_item_name, ignoring case,
 // or nil when there is none
-static MCMiniZipItem *MCMiniZipFindItem(MCMiniZipRef self, MCStringRef p_item_name)
+static OXTMiniZipItem *OXTMiniZipFindItem(OXTMiniZipRef self, OXTStringRef p_item_name)
 {
 	if (self -> lookup_first == nil)
 	{
 		for(uint32_t i = 0; i < self -> item_count; i++)
-			if (MCStringIsEqualTo(p_item_name, self -> items[i] . name, kMCStringOptionCompareCaseless))
+			if (OXTStringIsEqualTo(p_item_name, self -> items[i] . name, kOXTStringOptionCompareCaseless))
 				return &self -> items[i];
 		return nil;
 	}
 
 	uint32_t t_bucket;
-	t_bucket = uint32_t(MCStringHash(p_item_name, kMCStringOptionCompareCaseless)) & (self -> lookup_size - 1);
+	t_bucket = uint32_t(OXTStringHash(p_item_name, kOXTStringOptionCompareCaseless)) & (self -> lookup_size - 1);
 	for (uint32_t i = self -> lookup_first[t_bucket]; i != 0; i = self -> lookup_next[i - 1])
-		if (MCStringIsEqualTo(p_item_name, self -> items[i - 1] . name, kMCStringOptionCompareCaseless))
+		if (OXTStringIsEqualTo(p_item_name, self -> items[i - 1] . name, kOXTStringOptionCompareCaseless))
 			return &self -> items[i - 1];
 	return nil;
 }
 
 //////////
 
-bool MCMiniZipThrow(MCMiniZipError p_error)
+bool OXTMiniZipThrow(OXTMiniZipError p_error)
 {
 	s_error = p_error;
 	return true;
 }
 
-MCMiniZipError MCMiniZipCatch(void)
+OXTMiniZipError OXTMiniZipCatch(void)
 {
 	return s_error;
 }
@@ -599,7 +599,7 @@ static void decode_struct(const void *p_data, const char *p_format, void *p_stru
 		case 'I': // little-endian uint32_t
 		{
 			uint32_t t_value;
-			MCMemoryCopy(&t_value, p_data, sizeof(uint32_t));
+			OXTMemoryCopy(&t_value, p_data, sizeof(uint32_t));
 			
 			p_struct = (void *)(((uintptr_t)p_struct + 3) & ~3);
 			*(uint32_t *)p_struct = swap_to_le(t_value);
@@ -612,7 +612,7 @@ static void decode_struct(const void *p_data, const char *p_format, void *p_stru
 		case 'S': // little-endian uint16_t
 		{
 			uint16_t t_value;
-			MCMemoryCopy(&t_value, p_data, sizeof(uint16_t));
+			OXTMemoryCopy(&t_value, p_data, sizeof(uint16_t));
 
 			p_struct = (void *)(((uintptr_t)p_struct + 1) & ~1);
 			*(uint16_t *)p_struct = swap_to_le(t_value);
@@ -625,7 +625,7 @@ static void decode_struct(const void *p_data, const char *p_format, void *p_stru
 	}
 }
 
-static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
+static bool OXTMiniZipReadCentralDir(OXTMiniZipRef self)
 {
 	// The first thing to do is to find the footer entry of the central dir. We
 	// do this by repeatedly searching for footer signatures and then validating
@@ -634,7 +634,7 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 	// real footer (we need do no more, since we control the input archives).
 
 	if (self -> data_size == 0)
-		return MCMiniZipThrow(kMCMiniZipErrorNoArchive);
+		return OXTMiniZipThrow(kOXTMiniZipErrorNoArchive);
 
 	// The footer cannot start after 'data-length' - sizeof(ZipFileFooter), thus
 	// this is where we start searching.
@@ -646,7 +646,7 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 	for(;;)
 	{
 		// Check to see if the footer sig as at the current offset
-		if (MCMemoryEqual(self -> data + t_footer_offset, kZipFileFooterSignature, 4))
+		if (OXTMemoryEqual(self -> data + t_footer_offset, kZipFileFooterSignature, 4))
 		{
 			// Parse the format structure (we can't read directly as might not
 			// be word-aligned and might be a different endian).
@@ -679,11 +679,11 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 
 	// If we failed to find the footer, its an error
 	if (!t_footer_found)
-		return MCMiniZipThrow(kMCMiniZipErrorNoFooter);
+		return OXTMiniZipThrow(kOXTMiniZipErrorNoFooter);
 
 	// Next allocate room for the central dir
-	if (!MCMemoryNewArray(t_footer . total_length, self -> items))
-		return MCMiniZipThrow(kMCMiniZipErrorNoMemory);
+	if (!OXTMemoryNewArray(t_footer . total_length, self -> items))
+		return OXTMiniZipThrow(kOXTMiniZipErrorNoMemory);
 
 	// Now we must read in the central directory.
 	uint32_t t_header_offset;
@@ -692,11 +692,11 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 	{
 		// If there isn't room for another header, its an error
 		if (t_header_offset + kZipFileHeaderSize > t_footer_offset)
-			return MCMiniZipThrow(kMCMiniZipErrorMissingHeaders);
+			return OXTMiniZipThrow(kOXTMiniZipErrorMissingHeaders);
 
 		// If the header doesn't start with the signature, its an error
-		if (!MCMemoryEqual(self -> data + t_header_offset, kZipFileHeaderSignature, 4))
-			return MCMiniZipThrow(kMCMiniZipErrorHeaderNotFound);
+		if (!OXTMemoryEqual(self -> data + t_header_offset, kZipFileHeaderSignature, 4))
+			return OXTMiniZipThrow(kOXTMiniZipErrorHeaderNotFound);
 
 		// Otherwise we decode the next header
 		ZipFileHeader t_header;
@@ -704,15 +704,15 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 
 		// Check that there is room for filename, extra and comment fields
 		if (t_header_offset + t_header . filename_length + t_header . extra_length + t_header . comment_length > t_footer_offset)
-			return MCMiniZipThrow(kMCMiniZipErrorIncompleteHeader);
+			return OXTMiniZipThrow(kOXTMiniZipErrorIncompleteHeader);
 
 		// Check that offset makes sense
 		if (t_header . file_header_offset > t_footer . offset)
-			return MCMiniZipThrow(kMCMiniZipErrorMalformedHeader);
+			return OXTMiniZipThrow(kOXTMiniZipErrorMalformedHeader);
 
 		// Check that the compressed size makes sense
 		if (t_header . compressed_size > t_footer . offset)
-			return MCMiniZipThrow(kMCMiniZipErrorMalformedHeader);
+			return OXTMiniZipThrow(kOXTMiniZipErrorMalformedHeader);
 
 		// Otherwise read the item info we need to store
 		self -> items[i] . compression = t_header . compression;
@@ -722,8 +722,8 @@ static bool MCMiniZipReadCentralDir(MCMiniZipRef self)
 		self -> items[i] . header_offset = t_header . file_header_offset;
 
 		// Clone the filename string
-		if (!MCStringCreateWithBytes((const byte_t *)(self->data + t_header_offset + kZipFileHeaderSize), t_header.filename_length, kMCStringEncodingNative, false, self->items[i].name))
-			return MCMiniZipThrow(kMCMiniZipErrorNoMemory);
+		if (!OXTStringCreateWithBytes((const byte_t *)(self->data + t_header_offset + kZipFileHeaderSize), t_header.filename_length, kOXTStringEncodingNative, false, self->items[i].name))
+			return OXTMiniZipThrow(kOXTMiniZipErrorNoMemory);
 
 		// Increment the number of items
 		self -> item_count += 1;

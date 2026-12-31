@@ -33,11 +33,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // A handle that is closed at the end
-class MCWindowsHandle
+class OXTWindowsHandle
 {
 public:
-	MCWindowsHandle(void) : m_handle(NULL) {}
-	~MCWindowsHandle(void) { Close(); }
+	OXTWindowsHandle(void) : m_handle(NULL) {}
+	~OXTWindowsHandle(void) { Close(); }
 
 	HANDLE Get(void) const { return m_handle; }
 	void Set(HANDLE p_handle);
@@ -49,8 +49,8 @@ public:
 	HANDLE Take(void);
 
 private:
-	MCWindowsHandle(const MCWindowsHandle&);
-	MCWindowsHandle& operator=(const MCWindowsHandle&);
+	OXTWindowsHandle(const OXTWindowsHandle&);
+	OXTWindowsHandle& operator=(const OXTWindowsHandle&);
 
 	HANDLE m_handle;
 };
@@ -58,14 +58,14 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 
 // A program that was started
-struct MCWindowsProgram
+struct OXTWindowsProgram
 {
-	MCWindowsHandle process;
+	OXTWindowsHandle process;
 	DWORD id = 0;
 	// Writes to what the program reads
-	MCWindowsHandle input;
+	OXTWindowsHandle input;
 	// Reads what the program writes, its errors too
-	MCWindowsHandle output;
+	OXTWindowsHandle output;
 };
 
 // Starts a program by its command line, which CreateProcess may change. With
@@ -73,7 +73,7 @@ struct MCWindowsProgram
 // handles that this gives.
 //
 // False when it cannot be started, and GetLastError() says why.
-bool MCWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, MCWindowsProgram& r_program);
+bool OXTWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, OXTWindowsProgram& r_program);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -82,17 +82,17 @@ bool MCWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, MCWindowsProg
 //
 // A program that it has started can run on, with the same output. That one is
 // not waited for.
-class MCWindowsOutputReader
+class OXTWindowsOutputReader
 {
 public:
-	MCWindowsOutputReader(void);
+	OXTWindowsOutputReader(void);
 	// Stops the thread
-	~MCWindowsOutputReader(void);
+	~OXTWindowsOutputReader(void);
 
 	// The program's handles are the caller's still, and have to be there until
 	// the thread has stopped. p_when_done is called on the thread, when there
 	// is no more to read. False when there can be no thread.
-	bool Start(const MCWindowsProgram& p_program, void (*p_when_done)(void));
+	bool Start(const OXTWindowsProgram& p_program, void (*p_when_done)(void));
 
 	bool IsDone(void) const { return m_done; }
 
@@ -100,11 +100,11 @@ public:
 	void Stop(void);
 
 	// What was read, once the thread has stopped
-	MCProcessOutput& GetOutput(void) { return m_output; }
+	OXTProcessOutput& GetOutput(void) { return m_output; }
 
 private:
-	MCWindowsOutputReader(const MCWindowsOutputReader&);
-	MCWindowsOutputReader& operator=(const MCWindowsOutputReader&);
+	OXTWindowsOutputReader(const OXTWindowsOutputReader&);
+	OXTWindowsOutputReader& operator=(const OXTWindowsOutputReader&);
 
 	static DWORD WINAPI Run(void *p_reader);
 	void ReadAll(void);
@@ -112,10 +112,10 @@ private:
 	HANDLE m_process;
 	HANDLE m_pipe;
 	void (*m_when_done)(void);
-	MCWindowsHandle m_thread;
+	OXTWindowsHandle m_thread;
 	std::atomic<bool> m_stop;
 	std::atomic<bool> m_done;
-	MCProcessOutput m_output;
+	OXTProcessOutput m_output;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

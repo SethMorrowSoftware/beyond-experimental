@@ -19,8 +19,8 @@
    Seth Morrow (2026) and Brian Milby (2026); its Git history and
    CHANGELOG.md say what changed. */
 
-#ifndef __MC_WIDGET__
-#define __MC_WIDGET__
+#ifndef __OXT_WIDGET__
+#define __OXT_WIDGET__
 
 #include "mccontrol.h"
 
@@ -29,135 +29,135 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The MCWidgetRef type encapsulates an LCB widget and its state.
+// The OXTWidgetRef type encapsulates an LCB widget and its state.
 //
-// There are two variants - a root MCWidgetRef which takes its embedding state
-// from the host MCWidget*, and a child MCWidgetRef which contains its own
+// There are two variants - a root OXTWidgetRef which takes its embedding state
+// from the host OXTWidget*, and a child OXTWidgetRef which contains its own
 // embedding state.
 //
 // The embedding state are properties such as frame, disabled and font and should
 // encompass anything which the widget should be given from outside, and not be
 // able to directly set itself.
 
-typedef MCValueRef MCWidgetRef;
+typedef OXTValueRef OXTWidgetRef;
 
-bool MCWidgetCreateRoot(MCWidget *host, MCNameRef kind, MCWidgetRef& r_widget);
-bool MCWidgetCreateChild(MCNameRef kind, MCWidgetRef& r_widget);
+bool OXTWidgetCreateRoot(OXTWidget *host, OXTNameRef kind, OXTWidgetRef& r_widget);
+bool OXTWidgetCreateChild(OXTNameRef kind, OXTWidgetRef& r_widget);
 
-MCNameRef MCWidgetGetKind(MCWidgetRef widget);
+OXTNameRef OXTWidgetGetKind(OXTWidgetRef widget);
 
-bool MCWidgetIsRoot(MCWidgetRef widget);
-MCWidget *MCWidgetGetHost(MCWidgetRef widget);
-MCWidgetRef MCWidgetGetOwner(MCWidgetRef widget);
+bool OXTWidgetIsRoot(OXTWidgetRef widget);
+OXTWidget *OXTWidgetGetHost(OXTWidgetRef widget);
+OXTWidgetRef OXTWidgetGetOwner(OXTWidgetRef widget);
 
 // Returns true if p_widget is p_child, or an ancestor of it.
-bool MCWidgetIsAncestorOf(MCWidgetRef p_widget, MCWidgetRef p_child);
+bool OXTWidgetIsAncestorOf(OXTWidgetRef p_widget, OXTWidgetRef p_child);
 
-MCGRectangle MCWidgetGetFrame(MCWidgetRef widget);
-bool MCWidgetGetDisabled(MCWidgetRef widget);
-bool MCWidgetCopyFont(MCWidgetRef widget, MCFontRef& r_font);
+OXTGRectangle OXTWidgetGetFrame(OXTWidgetRef widget);
+bool OXTWidgetGetDisabled(OXTWidgetRef widget);
+bool OXTWidgetCopyFont(OXTWidgetRef widget, OXTFontRef& r_font);
 
-bool MCWidgetHasProperty(MCWidgetRef widget, MCNameRef property);
-bool MCWidgetHasHandler(MCWidgetRef widget, MCNameRef handler);
+bool OXTWidgetHasProperty(OXTWidgetRef widget, OXTNameRef property);
+bool OXTWidgetHasHandler(OXTWidgetRef widget, OXTNameRef handler);
 
-bool MCWidgetQueryProperty(MCWidgetRef widget, MCNameRef property, MCTypeInfoRef& r_get_type, MCTypeInfoRef& r_set_type);
+bool OXTWidgetQueryProperty(OXTWidgetRef widget, OXTNameRef property, OXTTypeInfoRef& r_get_type, OXTTypeInfoRef& r_set_type);
 
-bool MCWidgetSetProperty(MCWidgetRef widget, MCNameRef property, MCValueRef value);
-bool MCWidgetGetProperty(MCWidgetRef widget, MCNameRef property, MCValueRef& r_value);
+bool OXTWidgetSetProperty(OXTWidgetRef widget, OXTNameRef property, OXTValueRef value);
+bool OXTWidgetGetProperty(OXTWidgetRef widget, OXTNameRef property, OXTValueRef& r_value);
 
-bool MCWidgetHasPropertyOfChunk(MCWidgetRef widget, MCNameRef p_property, MCNameRef p_chunk_name, bool p_getter);
-bool MCWidgetQueryPropertyOfChunk(MCWidgetRef widget, MCNameRef p_property, MCNameRef p_chunk_name, bool p_getter, MCTypeInfoRef& r_type_info);
+bool OXTWidgetHasPropertyOfChunk(OXTWidgetRef widget, OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_getter);
+bool OXTWidgetQueryPropertyOfChunk(OXTWidgetRef widget, OXTNameRef p_property, OXTNameRef p_chunk_name, bool p_getter, OXTTypeInfoRef& r_type_info);
 
-bool MCWidgetSetPropertyOfChunk(MCWidgetRef widget, MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef p_value);
-bool MCWidgetGetPropertyOfChunk(MCWidgetRef widget, MCNameRef p_property, MCNameRef p_chunk_name, MCProperListRef p_path, MCValueRef& r_value);
+bool OXTWidgetSetPropertyOfChunk(OXTWidgetRef widget, OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef p_value);
+bool OXTWidgetGetPropertyOfChunk(OXTWidgetRef widget, OXTNameRef p_property, OXTNameRef p_chunk_name, OXTProperListRef p_path, OXTValueRef& r_value);
 
-bool MCWidgetOnLoad(MCWidgetRef widget, MCValueRef rep);
-bool MCWidgetOnSave(MCWidgetRef widget, MCValueRef& r_rep);
-bool MCWidgetOnOpen(MCWidgetRef widget);
-bool MCWidgetOnClose(MCWidgetRef widget);
-bool MCWidgetOnTimer(MCWidgetRef widget);
-bool MCWidgetOnPaint(MCWidgetRef widget, MCGContextRef gcontext);
-bool MCWidgetOnHitTest(MCWidgetRef widget, MCGPoint location, MCWidgetRef& r_target);
+bool OXTWidgetOnLoad(OXTWidgetRef widget, OXTValueRef rep);
+bool OXTWidgetOnSave(OXTWidgetRef widget, OXTValueRef& r_rep);
+bool OXTWidgetOnOpen(OXTWidgetRef widget);
+bool OXTWidgetOnClose(OXTWidgetRef widget);
+bool OXTWidgetOnTimer(OXTWidgetRef widget);
+bool OXTWidgetOnPaint(OXTWidgetRef widget, OXTGContextRef gcontext);
+bool OXTWidgetOnHitTest(OXTWidgetRef widget, OXTGPoint location, OXTWidgetRef& r_target);
 
-bool MCWidgetOnMouseEnter(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnMouseLeave(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnMouseMove(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnMouseDown(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnMouseUp(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnMouseCancel(MCWidgetRef widget, bool& r_bubble);
-bool MCWidgetOnClick(MCWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseEnter(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseLeave(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseMove(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseDown(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseUp(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnMouseCancel(OXTWidgetRef widget, bool& r_bubble);
+bool OXTWidgetOnClick(OXTWidgetRef widget, bool& r_bubble);
 
-bool MCWidgetOnMouseScroll(MCWidgetRef widget, real32_t delta_x, real32_t delta_y, bool& r_bubble);
+bool OXTWidgetOnMouseScroll(OXTWidgetRef widget, real32_t delta_x, real32_t delta_y, bool& r_bubble);
 
-bool MCWidgetHandlesTouchEvents(MCWidgetRef p_widget);
-bool MCWidgetOnTouchStart(MCWidgetRef p_widget, bool& r_bubble);
-bool MCWidgetOnTouchMove(MCWidgetRef p_widget, bool& r_bubble);
-bool MCWidgetOnTouchFinish(MCWidgetRef p_widget, bool& r_bubble);
-bool MCWidgetOnTouchCancel(MCWidgetRef p_widget, bool& r_bubble);
+bool OXTWidgetHandlesTouchEvents(OXTWidgetRef p_widget);
+bool OXTWidgetOnTouchStart(OXTWidgetRef p_widget, bool& r_bubble);
+bool OXTWidgetOnTouchMove(OXTWidgetRef p_widget, bool& r_bubble);
+bool OXTWidgetOnTouchFinish(OXTWidgetRef p_widget, bool& r_bubble);
+bool OXTWidgetOnTouchCancel(OXTWidgetRef p_widget, bool& r_bubble);
 
-bool MCWidgetOnGeometryChanged(MCWidgetRef widget);
-bool MCWidgetOnLayerChanged(MCWidgetRef widget);
-bool MCWidgetOnParentPropertyChanged(MCWidgetRef widget);
-bool MCWidgetOnToolChanged(MCWidgetRef widget, Tool p_tool);
-bool MCWidgetOnVisibilityChanged(MCWidgetRef widget, bool p_visible);
+bool OXTWidgetOnGeometryChanged(OXTWidgetRef widget);
+bool OXTWidgetOnLayerChanged(OXTWidgetRef widget);
+bool OXTWidgetOnParentPropertyChanged(OXTWidgetRef widget);
+bool OXTWidgetOnToolChanged(OXTWidgetRef widget, Tool p_tool);
+bool OXTWidgetOnVisibilityChanged(OXTWidgetRef widget, bool p_visible);
 
-bool MCWidgetCopyAnnotation(MCWidgetRef widget, MCNameRef annotation, MCValueRef& r_value);
-bool MCWidgetSetAnnotation(MCWidgetRef widget, MCNameRef annotation, MCValueRef value);
+bool OXTWidgetCopyAnnotation(OXTWidgetRef widget, OXTNameRef annotation, OXTValueRef& r_value);
+bool OXTWidgetSetAnnotation(OXTWidgetRef widget, OXTNameRef annotation, OXTValueRef value);
 
-bool MCWidgetPost(MCWidgetRef widget, MCNameRef event, MCProperListRef args);
+bool OXTWidgetPost(OXTWidgetRef widget, OXTNameRef event, OXTProperListRef args);
 
-void MCWidgetRedrawAll(MCWidgetRef widget);
-void MCWidgetScheduleTimerIn(MCWidgetRef widget, double timeout);
-void MCWidgetCancelTimer(MCWidgetRef widget);
-void MCWidgetTriggerAll(MCWidgetRef widget);
+void OXTWidgetRedrawAll(OXTWidgetRef widget);
+void OXTWidgetScheduleTimerIn(OXTWidgetRef widget, double timeout);
+void OXTWidgetCancelTimer(OXTWidgetRef widget);
+void OXTWidgetTriggerAll(OXTWidgetRef widget);
 
-void MCWidgetCopyChildren(MCWidgetRef widget, MCProperListRef& r_children);
-void MCWidgetPlaceWidget(MCWidgetRef widget, MCWidgetRef child, MCWidgetRef relative_to, bool put_below);
-void MCWidgetUnplaceWidget(MCWidgetRef widget,  MCWidgetRef child);
+void OXTWidgetCopyChildren(OXTWidgetRef widget, OXTProperListRef& r_children);
+void OXTWidgetPlaceWidget(OXTWidgetRef widget, OXTWidgetRef child, OXTWidgetRef relative_to, bool put_below);
+void OXTWidgetUnplaceWidget(OXTWidgetRef widget,  OXTWidgetRef child);
 
-MCGPoint MCWidgetMapPointToGlobal(MCWidgetRef widget, MCGPoint point);
-MCGPoint MCWidgetMapPointFromGlobal(MCWidgetRef widget, MCGPoint point);
+OXTGPoint OXTWidgetMapPointToGlobal(OXTWidgetRef widget, OXTGPoint point);
+OXTGPoint OXTWidgetMapPointFromGlobal(OXTWidgetRef widget, OXTGPoint point);
 
-MCGRectangle MCWidgetMapRectToGlobal(MCWidgetRef widget, MCGRectangle point);
-MCGRectangle MCWidgetMapRectFromGlobal(MCWidgetRef widget, MCGRectangle point);
+OXTGRectangle OXTWidgetMapRectToGlobal(OXTWidgetRef widget, OXTGRectangle point);
+OXTGRectangle OXTWidgetMapRectFromGlobal(OXTWidgetRef widget, OXTGRectangle point);
 
 ////
 
-bool MCChildWidgetSetFrame(MCWidgetRef widget, MCGRectangle frame);
-bool MCChildWidgetSetDisabled(MCWidgetRef widget, bool disabled);
+bool OXTChildWidgetSetFrame(OXTWidgetRef widget, OXTGRectangle frame);
+bool OXTChildWidgetSetDisabled(OXTWidgetRef widget, bool disabled);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The MCWidget control now wraps a (root) MCWidgetRef and passes all events
-// through MCWidgetEventManager which modulates them to appropriate calls on
-// the appropriate (nested) MCWidgetRef.
+// The OXTWidget control now wraps a (root) OXTWidgetRef and passes all events
+// through OXTWidgetEventManager which modulates them to appropriate calls on
+// the appropriate (nested) OXTWidgetRef.
 
-class MCNativeLayer;
+class OXTNativeLayer;
 
-typedef MCObjectProxy<MCWidget>::Handle MCWidgetHandle;
+typedef OXTObjectProxy<OXTWidget>::Handle OXTWidgetHandle;
 
-class MCWidget: public MCControl, public MCMixinObjectHandle<MCWidget>
+class OXTWidget: public OXTControl, public OXTMixinObjectHandle<OXTWidget>
 {
 public:
     
     enum { kObjectType = CT_WIDGET };
-    using MCMixinObjectHandle<MCWidget>::GetHandle;
+    using OXTMixinObjectHandle<OXTWidget>::GetHandle;
     
-	MCWidget(void);
-	MCWidget(const MCWidget& p_other);
-	virtual ~MCWidget(void);
+	OXTWidget(void);
+	OXTWidget(const OXTWidget& p_other);
+	virtual ~OXTWidget(void);
 
 	virtual Chunk_term gettype(void) const;
 	virtual const char *gettypestring(void);
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
 	
 	virtual void kfocus(void);
 	virtual void kunfocus(void);
-	virtual Boolean kdown(MCStringRef p_key_string, KeySym p_key);
-	virtual Boolean kup(MCStringRef p_key_string, KeySym p_key);
+	virtual Boolean kdown(OXTStringRef p_key_string, KeySym p_key);
+	virtual Boolean kup(OXTStringRef p_key_string, KeySym p_key);
 
 	virtual Boolean mdown(uint2 p_which);
 	virtual Boolean mup(uint2 p_which, bool p_release);
@@ -169,13 +169,13 @@ public:
 	virtual Boolean doubledown(uint2 p_which);
 	virtual Boolean doubleup(uint2 p_which);
 	
-    virtual MCObject* hittest(int32_t x, int32_t y);
+    virtual OXTObject* hittest(int32_t x, int32_t y);
     
-	virtual void timer(MCNameRef p_message, MCParameter *p_parameters);
+	virtual void timer(OXTNameRef p_message, OXTParameter *p_parameters);
 
 	virtual void recompute(void);
     
-	virtual Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *pass_from);
+	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from);
 
 	// IM-2016-07-07: [[ Bug 17690 ]] Override - widgets not available before v8.0
 	virtual uint32_t getminimumstackfileversion(void);
@@ -183,20 +183,20 @@ public:
 	virtual IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
 	virtual IO_stat load(IO_handle stream, uint32_t p_version);
 
-	virtual MCControl *clone(Boolean p_attach, Object_pos p_position, bool invisible);
+	virtual OXTControl *clone(Boolean p_attach, Object_pos p_position, bool invisible);
 
-	virtual void draw(MCDC *p_dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite);
-	virtual Boolean maskrect(const MCRectangle& p_rect);
+	virtual void draw(OXTDC *p_dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite);
+	virtual Boolean maskrect(const OXTRectangle& p_rect);
 	
-    virtual bool getprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue& r_value);
-	virtual bool setprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue p_value);
-    virtual bool getcustomprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCProperListRef p_path, MCExecValue& r_value);
-	virtual bool setcustomprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCProperListRef p_path, MCExecValue p_value);
+    virtual bool getprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue& r_value);
+	virtual bool setprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTNameRef p_index, Boolean p_effective, OXTExecValue p_value);
+    virtual bool getcustomprop(OXTExecContext& ctxt, OXTNameRef set_name, OXTNameRef prop_name, OXTProperListRef p_path, OXTExecValue& r_value);
+	virtual bool setcustomprop(OXTExecContext& ctxt, OXTNameRef set_name, OXTNameRef prop_name, OXTProperListRef p_path, OXTExecValue p_value);
     
     virtual void toolchanged(Tool p_new_tool);
     virtual void visibilitychanged(bool p_visible);
     virtual void layerchanged();
-	virtual void geometrychanged(const MCRectangle &p_rect);
+	virtual void geometrychanged(const OXTRectangle &p_rect);
     
     virtual Boolean del(bool p_check_flag);
     
@@ -206,18 +206,18 @@ public:
 	virtual void OnOpen();
 	virtual void OnClose();
 	
-    virtual void SetName(MCExecContext& ctxt, MCStringRef p_name);
-    virtual void SetDisabled(MCExecContext& ctxt, uint32_t part, bool flag);
+    virtual void SetName(OXTExecContext& ctxt, OXTStringRef p_name);
+    virtual void SetDisabled(OXTExecContext& ctxt, uint32_t part, bool flag);
     
-    void GetKind(MCExecContext& ctxt, MCNameRef& r_kind);
-    void GetState(MCExecContext& ctxt, MCArrayRef& r_state);
+    void GetKind(OXTExecContext& ctxt, OXTNameRef& r_kind);
+    void GetState(OXTExecContext& ctxt, OXTArrayRef& r_state);
     
     // Bind a widget to a kind and rep.
-    void bind(MCNameRef p_kind, MCValueRef p_rep);
+    void bind(OXTNameRef p_kind, OXTValueRef p_rep);
     
-    MCWidgetRef getwidget(void) const;
+    OXTWidgetRef getwidget(void) const;
     
-    void CatchError(MCExecContext& ctxt);
+    void CatchError(OXTExecContext& ctxt);
     void SendError(void);
     
     bool isInRunMode();
@@ -225,25 +225,25 @@ public:
     void SetFocused(bool p_setting);
     
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
     
 private:
     // The kind of the widget.
-    MCNameRef m_kind;
+    OXTNameRef m_kind;
     
     // The rep of the widget - this is non-nil if the widget kind is unresolved
     // after loading.
-    MCValueRef m_rep;
+    OXTValueRef m_rep;
     
     // The LCB Widget object.
-    MCWidgetRef m_widget;
+    OXTWidgetRef m_widget;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT MCTypeInfoRef kMCWidgetNoCurrentWidgetErrorTypeInfo;
-extern "C" MC_DLLEXPORT MCTypeInfoRef kMCWidgetSizeFormatErrorTypeInfo;
+extern "C" OXT_DLLEXPORT OXTTypeInfoRef kOXTWidgetNoCurrentWidgetErrorTypeInfo;
+extern "C" OXT_DLLEXPORT OXTTypeInfoRef kOXTWidgetSizeFormatErrorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -53,7 +53,7 @@ public:
 		m_bitmap . has_alpha = false;
 	}
 
-	MCImageBitmap *Get()
+	OXTImageBitmap *Get()
 	{
 		return &m_bitmap;
 	}
@@ -70,7 +70,7 @@ public:
 
 private:
 	std::vector<uint32_t> m_pixels;
-	MCImageBitmap m_bitmap;
+	OXTImageBitmap m_bitmap;
 };
 
 }
@@ -93,7 +93,7 @@ TEST(imagebitmap, a_copied_part_stays_inside)
 			    t_to_x + x < Picture::kWidth && t_to_y + y < Picture::kHeight)
 				t_expected . At(t_to_x + x, t_to_y + y) = t_from . At(t_from_x + x, t_from_y + y);
 
-		MCImageBitmapCopyRegionToBitmap(t_from . Get(), t_to . Get(), sx, sy, dx, dy, w, h);
+		OXTImageBitmapCopyRegionToBitmap(t_from . Get(), t_to . Get(), sx, sy, dx, dy, w, h);
 		ASSERT_TRUE(t_to == t_expected) << w << "x" << h << " from " << sx << "," << sy << " to " << dx << "," << dy;
 	}
 }

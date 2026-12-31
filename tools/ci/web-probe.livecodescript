@@ -217,7 +217,7 @@ end probeFiles
 -- The files web_check.py adds to the standalone's archive (UNPACK_FOLDER,
 -- with --runtime), as the engine unpacked them: 300 small files, stored
 -- and deflated, each holding its own name, which the engine finds in the
--- archive by name (MCMiniZipExtractItem: since 0.2.8 through a table of
+-- archive by name (OXTMiniZipExtractItem: since 0.2.8 through a table of
 -- the names, before by comparing every name before it); two whose names
 -- only differ in case, of which the engine has always written the first
 -- one's data into both; and a deflated file of many inflate chunks. A
@@ -1159,7 +1159,7 @@ end probeColorsCheckBox
 -- 200x100:255,255,255:255,255,255:0,0,0 (a white box and a black tick, in
 -- the light appearance). In the dark appearance the boxes are dark and the
 -- tick white: a white box there looked ticked (engine/src/buttondraw.cpp,
--- MCButton::drawcheck). The box is CHECK_SIZE (13) points square, at the
+-- OXTButton::drawcheck). The box is CHECK_SIZE (13) points square, at the
 -- button's left margin less 2 and in the middle of its height, less its
 -- 2-point border; its tick is the polygon drawcheck draws in it
 private function probeCheckBoxColors
@@ -1216,7 +1216,7 @@ end probeDefaultColors
 
 -- The page that probeColorsOpen's stack prints: a PDF of its card, at its
 -- own size in the page's top left, as base64. A page is drawn in the light
--- appearance (MCPrinter::DoPrint, engine/src/printer.cpp), on a page that
+-- appearance (OXTPrinter::DoPrint, engine/src/printer.cpp), on a page that
 -- follows a dark browser too, where the card on the screen is dark
 private function probeColorsPage
    local tFile, tResult, tError

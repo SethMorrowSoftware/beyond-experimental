@@ -14,20 +14,20 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_PRINTER_H__
-#define __MC_EMSCRIPTEN_PRINTER_H__
+#ifndef __OXT_EMSCRIPTEN_PRINTER_H__
+#define __OXT_EMSCRIPTEN_PRINTER_H__
 
 #include "printer.h"
 
 /* The printer of a web standalone (em-printer.cpp): the browser prints
  * its pages, or with the printerOutput set to "file:<path>", it writes
  * them to that file as a PDF */
-MCPrinter *MCEmscriptenPrinterCreate(void);
+OXTPrinter *OXTEmscriptenPrinterCreate(void);
 
 /* The printer that open printing to pdf uses: it writes the pages to
  * <p_filename> as a PDF, whose document information has the entries of
  * <p_options>, with the page settings of the printer it replaces
- * (MCPrintingGetPrinter) */
-bool MCEmscriptenPDFPrinterCreate(MCStringRef p_filename, MCArrayRef p_options, MCPrinter *&r_printer);
+ * (OXTPrintingGetPrinter) */
+bool OXTEmscriptenPDFPrinterCreate(OXTStringRef p_filename, OXTArrayRef p_options, OXTPrinter *&r_printer);
 
-#endif /* ! __MC_EMSCRIPTEN_PRINTER_H__ */
+#endif /* ! __OXT_EMSCRIPTEN_PRINTER_H__ */

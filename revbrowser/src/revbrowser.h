@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __REVBROWSER__
 #define __REVBROWSER__
 
@@ -90,7 +94,7 @@ public:
 
 CWebBrowserBase *InstantiateBrowser(int p_window_id);
 // IM-2014-03-18: [[ revBrowserCEF ]] Create new cef-based browser instance
-CWebBrowserBase *MCCefBrowserInstantiate(int p_window_id);
+CWebBrowserBase *OXTCefBrowserInstantiate(int p_window_id);
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Send the handler message with the given args
 void CB_Custom(int p_instance_id, const char *p_message, char **p_args, uint32_t p_arg_count, bool *r_cancel);

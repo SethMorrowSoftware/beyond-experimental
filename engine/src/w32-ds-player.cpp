@@ -39,44 +39,44 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern HINSTANCE MChInst;
+extern HINSTANCE OXThInst;
 
-void MCWin32BSTRFree(BSTR p_str) { SysFreeString(p_str); }
+void OXTWin32BSTRFree(BSTR p_str) { SysFreeString(p_str); }
 
-#define kMCDSEventWindowClass "DSEVENTWINDOWCLASS"
-#define kMCDSVideoWindowClass "DSVIDEOWINDOWCLASS"
+#define kOXTDSEventWindowClass "DSEVENTWINDOWCLASS"
+#define kOXTDSVideoWindowClass "DSVIDEOWINDOWCLASS"
 
-#define kMCDSTimerID (1)
-#define kMCDSTimerInterval (100) // 100 ms, 10x per second
+#define kOXTDSTimerID (1)
+#define kOXTDSTimerInterval (100) // 100 ms, 10x per second
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: what plays a movie (MCWin32PlayerGetBackendChoice)
-enum MCWin32PlayerBackend
+// OXT-Beyond: what plays a movie (OXTWin32PlayerGetBackendChoice)
+enum OXTWin32PlayerBackend
 {
-	kMCWin32PlayerBackendAuto,
-	kMCWin32PlayerBackendDirectShow,
-	kMCWin32PlayerBackendMediaFoundation,
+	kOXTWin32PlayerBackendAuto,
+	kOXTWin32PlayerBackendDirectShow,
+	kOXTWin32PlayerBackendMediaFoundation,
 };
 
-MCWin32PlayerBackend MCWin32PlayerGetBackendChoice(void);
+OXTWin32PlayerBackend OXTWin32PlayerGetBackendChoice(void);
 
-enum MCWin32DSPlayerState
+enum OXTWin32DSPlayerState
 {
-	kMCWin32DSPlayerStopped,
-	kMCWin32DSPlayerPaused,
-	kMCWin32DSPlayerRunning,
+	kOXTWin32DSPlayerStopped,
+	kOXTWin32DSPlayerPaused,
+	kOXTWin32DSPlayerRunning,
 };
 
 //forward decleration for this callback
-class MCWin32DSPlayer;
-typedef void (*MCWin32DSPlayerGraphCallback)(MCWin32DSPlayer *p_player, long evCode, LONG_PTR Param1, LONG_PTR Param2, void *instanceData);
+class OXTWin32DSPlayer;
+typedef void (*OXTWin32DSPlayerGraphCallback)(OXTWin32DSPlayer *p_player, long evCode, LONG_PTR Param1, LONG_PTR Param2, void *instanceData);
 
-class MCWin32DSPlayer : public MCPlatformPlayer, public MCWin32MFPlaybackOwner
+class OXTWin32DSPlayer : public OXTPlatformPlayer, public OXTWin32MFPlaybackOwner
 {
 public:
-	MCWin32DSPlayer(void);
-	virtual ~MCWin32DSPlayer(void);
+	OXTWin32DSPlayer(void);
+	virtual ~OXTWin32DSPlayer(void);
 	
 	virtual bool GetNativeView(void *&r_view);
 	virtual bool SetNativeParentView(void *p_view);
@@ -87,16 +87,16 @@ public:
 	virtual void Stop(void);
 	virtual void Step(int amount);
 	
-	virtual bool LockBitmap(const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap);
-	virtual void UnlockBitmap(MCImageBitmap *bitmap);
+	virtual bool LockBitmap(const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap);
+	virtual void UnlockBitmap(OXTImageBitmap *bitmap);
 	
-	virtual void SetProperty(MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
-	virtual void GetProperty(MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value);
+	virtual void SetProperty(OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
+	virtual void GetProperty(OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value);
 	
 	virtual void CountTracks(uindex_t& r_count);
 	virtual bool FindTrackWithId(uint32_t id, uindex_t& r_index);
-	virtual void SetTrackProperty(uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
-	virtual void GetTrackProperty(uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value);
+	virtual void SetTrackProperty(uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
+	virtual void GetTrackProperty(uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value);
 	
 	bool Initialize();
 	bool HandleGraphEvent();
@@ -122,66 +122,66 @@ protected:
 private:
 
 	// Properties
-	bool SetUrl(MCStringRef p_url);
+	bool SetUrl(OXTStringRef p_url);
 	bool GetPlayRate(double &r_play_rate);
 	bool SetPlayRate(double p_play_rate);
-	bool GetCurrentPosition(MCPlatformPlayerDuration &r_position);
-	bool SetCurrentPosition(MCPlatformPlayerDuration p_position);
-	bool GetStartPosition(MCPlatformPlayerDuration &r_position);
-	bool SetStartPosition(MCPlatformPlayerDuration p_position);
-	bool GetFinishPosition(MCPlatformPlayerDuration &r_position);
-	bool SetFinishPosition(MCPlatformPlayerDuration p_position);
-	bool GetLoadedPosition(MCPlatformPlayerDuration &r_position);
+	bool GetCurrentPosition(OXTPlatformPlayerDuration &r_position);
+	bool SetCurrentPosition(OXTPlatformPlayerDuration p_position);
+	bool GetStartPosition(OXTPlatformPlayerDuration &r_position);
+	bool SetStartPosition(OXTPlatformPlayerDuration p_position);
+	bool GetFinishPosition(OXTPlatformPlayerDuration &r_position);
+	bool SetFinishPosition(OXTPlatformPlayerDuration p_position);
+	bool GetLoadedPosition(OXTPlatformPlayerDuration &r_position);
 	bool GetPlaySelection(bool &r_play_selection);
 	bool SetPlaySelection(bool p_play_selection);
 	bool GetLoop(bool &r_loop);
 	bool SetLoop(bool p_loop);
-	bool GetDuration(MCPlatformPlayerDuration &r_duration);
-	bool GetTimeScale(MCPlatformPlayerDuration &r_time_scale);
+	bool GetDuration(OXTPlatformPlayerDuration &r_duration);
+	bool GetTimeScale(OXTPlatformPlayerDuration &r_time_scale);
 	bool GetVolume(uint16_t &r_volume);
 	bool SetVolume(uint16_t p_volume);
 	bool GetOffscreen(bool &r_offscreen);
 	bool SetOffscreen(bool p_offscreen);
 	bool GetMirrored(bool &r_mirrored);
 	bool SetMirrored(bool p_mirrored);
-	bool GetMediaTypes(MCPlatformPlayerMediaTypes &r_types);
-	bool SetCallbackMarkers(const MCPlatformPlayerDurationArray &p_markers);
+	bool GetMediaTypes(OXTPlatformPlayerMediaTypes &r_types);
+	bool SetCallbackMarkers(const OXTPlatformPlayerDurationArray &p_markers);
 
 	bool Play();
 	bool Pause(bool p_stop = false);
 	bool SeekRelative(int32_t p_amount);
-	bool SetPositions(MCPlatformPlayerDuration p_start, MCPlatformPlayerDuration p_finish);
+	bool SetPositions(OXTPlatformPlayerDuration p_start, OXTPlatformPlayerDuration p_finish);
 
 	bool SetEventWindow(HWND hwnd);
 	bool SetFilterGraph(IGraphBuilder *p_graph);
 	bool SetVisible(bool p_visible);
 	bool GetFormattedSize(uint32_t &r_width, uint32_t &r_height);
 
-	bool OpenFile(MCStringRef p_filename);
+	bool OpenFile(OXTStringRef p_filename);
 	void CloseFile();
 
 	// OXT-Beyond: Media Foundation (w32-mf-player.h). m_mf is set only when
 	// DirectShow could not open the file; while it is, the methods below
 	// that a movie's properties go through ask it instead of the graph.
-	bool OpenFileWithMediaFoundation(MCStringRef p_filename);
+	bool OpenFileWithMediaFoundation(OXTStringRef p_filename);
 	bool PlayMF();
 	bool PauseMF(bool p_stop);
-	void CheckMFSelectionEnd(MCPlatformPlayerDuration p_current);
-	MCWin32MFPlayback *m_mf;
+	void CheckMFSelectionEnd(OXTPlatformPlayerDuration p_current);
+	OXTWin32MFPlayback *m_mf;
 
-	MCWin32DSPlayerState m_state;
+	OXTWin32DSPlayerState m_state;
 	bool m_is_valid;
 	HWND m_video_window;
 	HWND m_event_window;
 
-	MCPlatformPlayerMediaTypes m_media_types;
-	MCPlatformPlayerDuration m_frame_length;
+	OXTPlatformPlayerMediaTypes m_media_types;
+	OXTPlatformPlayerDuration m_frame_length;
 
 	bool m_play_selection;
-	MCPlatformPlayerDuration m_start_position;
-	MCPlatformPlayerDuration m_finish_position;
+	OXTPlatformPlayerDuration m_start_position;
+	OXTPlatformPlayerDuration m_finish_position;
 
-	MCPlatformPlayerDurationArray m_callback_markers;
+	OXTPlatformPlayerDurationArray m_callback_markers;
 	index_t m_last_marker;
 
 	bool m_looping;
@@ -208,16 +208,16 @@ LRESULT CALLBACK DSHiddenWindowProc (HWND hWnd, UINT message, WPARAM wParam, LPA
 
 	case WM_GRAPHNOTIFY:
 		{
-			MCWin32DSPlayer *whichplayer = (MCWin32DSPlayer *)lParam;
+			OXTWin32DSPlayer *whichplayer = (OXTWin32DSPlayer *)lParam;
 			whichplayer->HandleGraphEvent();
 		}
 		break;
 
 	case WM_TIMER:
-		if (wParam == kMCDSTimerID)
+		if (wParam == kOXTDSTimerID)
 		{
-			MCWin32DSPlayer *t_player;
-			t_player = (MCWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+			OXTWin32DSPlayer *t_player;
+			t_player = (OXTWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 			if (t_player != nil)
 				t_player->HandleTimer();
 		}
@@ -239,12 +239,12 @@ bool RegisterEventWindowClass()
 		wc.lpfnWndProc   = DSHiddenWindowProc;
 		wc.cbClsExtra    = 0;
 		wc.cbWndExtra    = 0;
-		wc.hInstance     = MChInst;
+		wc.hInstance     = OXThInst;
 		wc.hIcon         = LoadIcon(0, IDI_APPLICATION);
 		wc.hCursor       = LoadCursor(NULL, IDC_ARROW);
 		wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
 		wc.lpszMenuName  = NULL;
-		wc.lpszClassName = kMCDSEventWindowClass;
+		wc.lpszClassName = kOXTDSEventWindowClass;
 		if (RegisterClass(&wc))
 			windowclassregistered = true;
 	}
@@ -263,8 +263,8 @@ LRESULT CALLBACK DSVideoWindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARA
 
 	case WM_SIZE:
 		{
-			MCWin32DSPlayer *t_player;
-			t_player = (MCWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+			OXTWin32DSPlayer *t_player;
+			t_player = (OXTWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 			if (t_player != nil && t_player->HasVideo())
 				t_player->SetVideoWindowSize(LOWORD(lParam), HIWORD(lParam));
 			break;
@@ -276,8 +276,8 @@ LRESULT CALLBACK DSVideoWindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARA
 	// plays, painting is as before
 	case WM_PAINT:
 		{
-			MCWin32DSPlayer *t_player;
-			t_player = (MCWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+			OXTWin32DSPlayer *t_player;
+			t_player = (OXTWin32DSPlayer*)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 			if (t_player != nil && t_player->RepaintMFVideo())
 				return 0;
 			break;
@@ -294,13 +294,13 @@ bool RegisterVideoWindowClass()
 	if (!s_registered)
 	{
 		WNDCLASSEX t_class;
-		MCMemoryClear(t_class);
+		OXTMemoryClear(t_class);
 
 		t_class.cbSize = sizeof(WNDCLASSEX);
 		t_class.style = CS_HREDRAW|CS_VREDRAW|CS_OWNDC|CS_SAVEBITS;
 		t_class.lpfnWndProc = DSVideoWindowProc;
-		t_class.hInstance = MChInst;
-		t_class.lpszClassName = kMCDSVideoWindowClass;
+		t_class.hInstance = OXThInst;
+		t_class.lpszClassName = kOXTDSVideoWindowClass;
 
 		if (RegisterClassEx(&t_class))
 			s_registered = true;
@@ -309,13 +309,13 @@ bool RegisterVideoWindowClass()
 	return s_registered;
 }
 
-bool CreateEventWindow(MCWin32DSPlayer *p_player, HWND &r_window)
+bool CreateEventWindow(OXTWin32DSPlayer *p_player, HWND &r_window)
 {
 	if (!RegisterEventWindowClass())
 		return false;
 
 	HWND t_window;
-	t_window = CreateWindow(kMCDSEventWindowClass, "EventWindow", 0, 0, 0, 2, 3, HWND_MESSAGE, nil, MChInst, p_player);
+	t_window = CreateWindow(kOXTDSEventWindowClass, "EventWindow", 0, 0, 0, 2, 3, HWND_MESSAGE, nil, OXThInst, p_player);
 
 	if (t_window == nil)
 		return false;
@@ -324,13 +324,13 @@ bool CreateEventWindow(MCWin32DSPlayer *p_player, HWND &r_window)
 	return true;
 }
 
-bool CreateVideoWindow(MCWin32DSPlayer *p_player, HWND p_parent_hwnd, HWND &r_window)
+bool CreateVideoWindow(OXTWin32DSPlayer *p_player, HWND p_parent_hwnd, HWND &r_window)
 {
 	if (!RegisterVideoWindowClass())
 		return false;
 
 	HWND t_window;
-	t_window = CreateWindow(kMCDSVideoWindowClass, "VideoWindow", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, p_parent_hwnd, nil, MChInst, p_player);
+	t_window = CreateWindow(kOXTDSVideoWindowClass, "VideoWindow", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, p_parent_hwnd, nil, OXThInst, p_player);
 
 	if (t_window == nil)
 		return false;
@@ -340,7 +340,7 @@ bool CreateVideoWindow(MCWin32DSPlayer *p_player, HWND p_parent_hwnd, HWND &r_wi
 }
 
 
-bool MCWin32DSPlayer::HandleGraphEvent()
+bool OXTWin32DSPlayer::HandleGraphEvent()
 {
     HRESULT hr;
     LONG evCode = 0;
@@ -359,13 +359,13 @@ bool MCWin32DSPlayer::HandleGraphEvent()
 		case EC_COMPLETE: 
 		case EC_ERRORABORT:
 		case EC_USERABORT:
-			m_state = kMCWin32DSPlayerStopped;
+			m_state = kOXTWin32DSPlayerStopped;
 			if (m_looping)
 				Play();
 			else
 			{
 				Pause(true);
-				MCPlatformCallbackSendPlayerFinished(this);
+				OXTPlatformCallbackSendPlayerFinished(this);
 			}
 			break;
 		}
@@ -377,11 +377,11 @@ bool MCWin32DSPlayer::HandleGraphEvent()
     return true;
 }
 
-bool MCWin32DSPlayer::HandleTimer()
+bool OXTWin32DSPlayer::HandleTimer()
 {
 	if (IsPlaying())
 	{
-		MCPlatformPlayerDuration t_current;
+		OXTPlatformPlayerDuration t_current;
 		if (!GetCurrentPosition(t_current))
 			return false;
 
@@ -397,11 +397,11 @@ bool MCWin32DSPlayer::HandleTimer()
 			if (t_index - 1 > m_last_marker)
 			{
 				m_last_marker = t_index - 1;
-				MCPlatformCallbackSendPlayerMarkerChanged(this, m_callback_markers.ptr[m_last_marker]);
+				OXTPlatformCallbackSendPlayerMarkerChanged(this, m_callback_markers.ptr[m_last_marker]);
 			}
 		}
 
-		MCPlatformCallbackSendPlayerCurrentTimeChanged(this);
+		OXTPlatformCallbackSendPlayerCurrentTimeChanged(this);
 
 		// OXT-Beyond: Media Foundation has no stop position (DirectShow's
 		// SetPositions), so the end of a selection is found here
@@ -414,7 +414,7 @@ bool MCWin32DSPlayer::HandleTimer()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCWin32DSFreeMediaType(AM_MEDIA_TYPE &p_type)
+void OXTWin32DSFreeMediaType(AM_MEDIA_TYPE &p_type)
 {
 	if (p_type.cbFormat != 0)
 	{
@@ -429,21 +429,21 @@ void MCWin32DSFreeMediaType(AM_MEDIA_TYPE &p_type)
 	}
 }
 
-void MCWin32DSDeleteMediaType(AM_MEDIA_TYPE *p_type)
+void OXTWin32DSDeleteMediaType(AM_MEDIA_TYPE *p_type)
 {
 	if (p_type != nil)
 	{
-		MCWin32DSFreeMediaType(*p_type);
+		OXTWin32DSFreeMediaType(*p_type);
 		CoTaskMemFree(p_type);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWin32DSPlayer::MCWin32DSPlayer()
+OXTWin32DSPlayer::OXTWin32DSPlayer()
 {
 	m_video_window = nil;
-	m_state = kMCWin32DSPlayerStopped;
+	m_state = kOXTWin32DSPlayerStopped;
 	m_media_types = 0;
 	m_frame_length = 0;
 	m_is_valid = false;
@@ -461,7 +461,7 @@ MCWin32DSPlayer::MCWin32DSPlayer()
 	m_mf = nil;
 }
 
-MCWin32DSPlayer::~MCWin32DSPlayer()
+OXTWin32DSPlayer::~OXTWin32DSPlayer()
 {
 	CloseFile();
 
@@ -471,10 +471,10 @@ MCWin32DSPlayer::~MCWin32DSPlayer()
 	if (m_video_window != nil)
 		DestroyWindow(m_video_window);
 
-	MCPlatformArrayClear(m_callback_markers);
+	OXTPlatformArrayClear(m_callback_markers);
 }
 
-bool MCWin32DSPlayer::Initialize()
+bool OXTWin32DSPlayer::Initialize()
 {
 	bool t_success;
 	t_success = true;
@@ -496,17 +496,17 @@ bool MCWin32DSPlayer::Initialize()
 	return t_success;
 }
 
-bool MCWin32DSPlayer::HasVideo()
+bool OXTWin32DSPlayer::HasVideo()
 {
-	return 0 != (m_media_types & kMCPlatformPlayerMediaTypeVideo);
+	return 0 != (m_media_types & kOXTPlatformPlayerMediaTypeVideo);
 }
 
-bool MCWin32DSPlayer::HasAudio()
+bool OXTWin32DSPlayer::HasAudio()
 {
-	return 0 != (m_media_types & kMCPlatformPlayerMediaTypeAudio);
+	return 0 != (m_media_types & kOXTPlatformPlayerMediaTypeAudio);
 }
 
-bool MCWin32DSPinIsConnected(IPin *p_pin)
+bool OXTWin32DSPinIsConnected(IPin *p_pin)
 {
 	CComPtr<IPin> t_connected;
 	HRESULT t_result;
@@ -514,7 +514,7 @@ bool MCWin32DSPinIsConnected(IPin *p_pin)
 	return t_result == S_OK;
 }
 
-bool MCWin32DSFilterIsConnected(IBaseFilter *p_filter, PIN_DIRECTION p_direction)
+bool OXTWin32DSFilterIsConnected(IBaseFilter *p_filter, PIN_DIRECTION p_direction)
 {
 	CComPtr<IEnumPins> t_enum_pins;
 	if (!SUCCEEDED(p_filter->EnumPins(&t_enum_pins)))
@@ -526,7 +526,7 @@ bool MCWin32DSFilterIsConnected(IBaseFilter *p_filter, PIN_DIRECTION p_direction
 		PIN_DIRECTION t_direction;
 		if (SUCCEEDED(t_pin->QueryDirection(&t_direction)))
 		{
-			if (MCWin32DSPinIsConnected(t_pin) && t_direction == p_direction)
+			if (OXTWin32DSPinIsConnected(t_pin) && t_direction == p_direction)
 				return true;
 		}
 		t_pin.Release();
@@ -535,7 +535,7 @@ bool MCWin32DSFilterIsConnected(IBaseFilter *p_filter, PIN_DIRECTION p_direction
 	return false;
 }
 
-bool MCWin32DSFilterGetFirstPin(IBaseFilter *p_filter, PIN_DIRECTION p_direction, CComPtr<IPin> &r_pin)
+bool OXTWin32DSFilterGetFirstPin(IBaseFilter *p_filter, PIN_DIRECTION p_direction, CComPtr<IPin> &r_pin)
 {
 	CComPtr<IEnumPins> t_enum_pins;
 	if (!SUCCEEDED(p_filter->EnumPins(&t_enum_pins)))
@@ -547,7 +547,7 @@ bool MCWin32DSFilterGetFirstPin(IBaseFilter *p_filter, PIN_DIRECTION p_direction
 		PIN_DIRECTION t_direction;
 		if (SUCCEEDED(t_pin->QueryDirection(&t_direction)))
 		{
-			if (MCWin32DSPinIsConnected(t_pin) && t_direction == p_direction)
+			if (OXTWin32DSPinIsConnected(t_pin) && t_direction == p_direction)
 			{
 				r_pin = t_pin;
 				return true;
@@ -559,7 +559,7 @@ bool MCWin32DSFilterGetFirstPin(IBaseFilter *p_filter, PIN_DIRECTION p_direction
 	return false;
 }
 
-bool MCWin32DSGetMediaTypeFrameDuration(const AM_MEDIA_TYPE *p_type, MCPlayerDuration &r_duration)
+bool OXTWin32DSGetMediaTypeFrameDuration(const AM_MEDIA_TYPE *p_type, OXTPlayerDuration &r_duration)
 {
 	if (p_type == nil)
 		return false;
@@ -590,13 +590,13 @@ bool MCWin32DSGetMediaTypeFrameDuration(const AM_MEDIA_TYPE *p_type, MCPlayerDur
 }
 
 // Examines the input pins of each renderer filter to determine the supported media types, and video frame-rate if applicable
-bool MCWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, MCPlatformPlayerMediaTypes &r_types, MCPlatformPlayerDuration &r_frame_length)
+bool OXTWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, OXTPlatformPlayerMediaTypes &r_types, OXTPlatformPlayerDuration &r_frame_length)
 {
 	bool t_success;
 	t_success = true;
 
-	MCPlatformPlayerMediaTypes t_types = 0;
-	MCPlatformPlayerDuration t_frame_length = 0;
+	OXTPlatformPlayerMediaTypes t_types = 0;
+	OXTPlatformPlayerDuration t_frame_length = 0;
 
 	CComPtr<IEnumFilters> t_enum_filters;
 	if (t_success)
@@ -610,7 +610,7 @@ bool MCWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, MCPlatformPlayerMedi
 			t_success = SUCCEEDED(t_base_filter->EnumPins(&t_enum_pins));
 
 		bool t_is_renderer = true;
-		MCPlatformPlayerMediaTypes t_filter_types = 0;
+		OXTPlatformPlayerMediaTypes t_filter_types = 0;
 
 		IPin *t_pin = nil;
 		while (t_success && S_OK == t_enum_pins->Next(1, &t_pin, nil))
@@ -618,7 +618,7 @@ bool MCWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, MCPlatformPlayerMedi
 			PIN_DIRECTION t_direction;
 			bool t_connected;
 			
-			t_connected = MCWin32DSPinIsConnected(t_pin);
+			t_connected = OXTWin32DSPinIsConnected(t_pin);
 
 			if (t_success)
 				t_success = SUCCEEDED(t_pin->QueryDirection(&t_direction));
@@ -630,22 +630,22 @@ bool MCWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, MCPlatformPlayerMedi
 				else
 				{
 					AM_MEDIA_TYPE t_media_type;
-					MCMemoryClear(t_media_type);
+					OXTMemoryClear(t_media_type);
 					t_success = SUCCEEDED(t_pin->ConnectionMediaType(&t_media_type));
 
 					if (t_success)
 					{
 						if (t_media_type.majortype == MEDIATYPE_Audio)
-							t_filter_types |= kMCPlatformPlayerMediaTypeAudio;
+							t_filter_types |= kOXTPlatformPlayerMediaTypeAudio;
 						else if (t_media_type.majortype == MEDIATYPE_Video)
 						{
 							// Take a note of the video frame rate
-							/* UNCHECKED */ MCWin32DSGetMediaTypeFrameDuration(&t_media_type, t_frame_length);
+							/* UNCHECKED */ OXTWin32DSGetMediaTypeFrameDuration(&t_media_type, t_frame_length);
 
-							t_filter_types |= kMCPlatformPlayerMediaTypeVideo;
+							t_filter_types |= kOXTPlatformPlayerMediaTypeVideo;
 						}
 
-						MCWin32DSFreeMediaType(t_media_type);
+						OXTWin32DSFreeMediaType(t_media_type);
 					}
 				}
 			}
@@ -669,7 +669,7 @@ bool MCWin3DSGetFilterGraphMediaInfo(IFilterGraph *p_graph, MCPlatformPlayerMedi
 	return t_success;
 }
 
-bool MCWin32DSPlayer::SetFilterGraph(IGraphBuilder *p_graph)
+bool OXTWin32DSPlayer::SetFilterGraph(IGraphBuilder *p_graph)
 {
 	bool t_success;
 	t_success = true;
@@ -690,10 +690,10 @@ bool MCWin32DSPlayer::SetFilterGraph(IGraphBuilder *p_graph)
 			t_success = S_OK == p_graph->QueryInterface(&t_seeking); //IMediaSeeking
     }
 
-	MCPlatformPlayerMediaTypes t_types = 0;
-	MCPlatformPlayerDuration t_frame_length = 0;
+	OXTPlatformPlayerMediaTypes t_types = 0;
+	OXTPlatformPlayerDuration t_frame_length = 0;
 	if (t_success && p_graph != nil)
-		t_success = MCWin3DSGetFilterGraphMediaInfo(p_graph, t_types, t_frame_length);
+		t_success = OXTWin3DSGetFilterGraphMediaInfo(p_graph, t_types, t_frame_length);
 
 	if (t_success)
 	{
@@ -722,7 +722,7 @@ bool MCWin32DSPlayer::SetFilterGraph(IGraphBuilder *p_graph)
 }
 
 //tell ds  where to position video window
-bool MCWin32DSPlayer::SetVideoWindow(HWND p_hwnd)
+bool OXTWin32DSPlayer::SetVideoWindow(HWND p_hwnd)
 {
     CComQIPtr<IVideoWindow> t_video(m_graph);
 
@@ -748,7 +748,7 @@ bool MCWin32DSPlayer::SetVideoWindow(HWND p_hwnd)
     return true;
 }
 
-bool MCWin32DSPlayer::SetVideoWindowSize(uint32_t p_width, uint32_t p_height)
+bool OXTWin32DSPlayer::SetVideoWindowSize(uint32_t p_width, uint32_t p_height)
 {
 	// OXT-Beyond: Media Foundation fills the window it draws in by itself
 	if (m_mf != nil)
@@ -766,7 +766,7 @@ bool MCWin32DSPlayer::SetVideoWindowSize(uint32_t p_width, uint32_t p_height)
 }
 
 //tell ds which window will get wm_graphnotify events
-bool MCWin32DSPlayer::SetEventWindow(HWND hwnd)
+bool OXTWin32DSPlayer::SetEventWindow(HWND hwnd)
 {
 	if (!m_graph)
 		return false;
@@ -783,7 +783,7 @@ bool MCWin32DSPlayer::SetEventWindow(HWND hwnd)
         return false;
 }
 
-bool MCWin32DSPlayer::SetVisible(bool isVisible)
+bool OXTWin32DSPlayer::SetVisible(bool isVisible)
 {
 	if (!m_graph)
 		return false;
@@ -799,21 +799,21 @@ static inline bool _mediasubtype_supports_mirror(const GUID &p_subtype)
 }
 
 // check the connection video subformat and attempt to reconnect if it'll break video mirroring.
-static bool MCWin32DSReconnectVideoRendererConnection(IGraphBuilder *p_graph, IBaseFilter *p_vmr9)
+static bool OXTWin32DSReconnectVideoRendererConnection(IGraphBuilder *p_graph, IBaseFilter *p_vmr9)
 {
 	bool t_success = true;
 
 	CComPtr<IPin> t_pin;
 	if (t_success)
-		t_success = MCWin32DSFilterGetFirstPin(p_vmr9, PINDIR_INPUT, t_pin);
+		t_success = OXTWin32DSFilterGetFirstPin(p_vmr9, PINDIR_INPUT, t_pin);
 
 	AM_MEDIA_TYPE t_current_mediatype;
-	MCMemoryClear(t_current_mediatype);
+	OXTMemoryClear(t_current_mediatype);
 	if (t_success)
 		t_success = SUCCEEDED(t_pin->ConnectionMediaType(&t_current_mediatype));
 
 	AM_MEDIA_TYPE t_new_mediatype;
-	MCMemoryClear(t_new_mediatype);
+	OXTMemoryClear(t_new_mediatype);
 
 	// If the current connection media type is not compatible then look for one that is
 	if (t_success && !_mediasubtype_supports_mirror(t_current_mediatype.subtype))
@@ -837,7 +837,7 @@ static bool MCWin32DSReconnectVideoRendererConnection(IGraphBuilder *p_graph, IB
 				t_new_mediatype.bTemporalCompression = t_mt->bTemporalCompression;
 			}
 
-			MCWin32DSDeleteMediaType(t_mt);
+			OXTWin32DSDeleteMediaType(t_mt);
 		}
 
 		// Fail if a compatible media type was not found
@@ -851,14 +851,14 @@ static bool MCWin32DSReconnectVideoRendererConnection(IGraphBuilder *p_graph, IB
 			t_success = SUCCEEDED(t_fg2->ReconnectEx(t_pin, &t_new_mediatype));
 	}
 
-	MCWin32DSFreeMediaType(t_current_mediatype);
-	MCWin32DSFreeMediaType(t_new_mediatype);
+	OXTWin32DSFreeMediaType(t_current_mediatype);
+	OXTWin32DSFreeMediaType(t_new_mediatype);
 
 	return t_success;
 }
 
 //open file
-bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
+bool OXTWin32DSPlayer::OpenFile(OXTStringRef p_filename)
 {
 	bool t_success;
 	t_success = true;
@@ -868,9 +868,9 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 	if (t_success)
 		t_success = S_OK == t_graph.CoCreateInstance(CLSID_FilterGraph);
 
-	MCAutoCustomPointer<OLECHAR, MCWin32BSTRFree> t_filename;
+	OXTAutoCustomPointer<OLECHAR, OXTWin32BSTRFree> t_filename;
 	if (t_success)
-		t_success = MCStringConvertToBSTR(p_filename, &t_filename);
+		t_success = OXTStringConvertToBSTR(p_filename, &t_filename);
 
 	CComPtr<IBaseFilter> t_source_filter;
 
@@ -894,7 +894,7 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 
 			if (t_asf_success)
 			{
-				t_result = t_graph->AddFilter(t_base_filter, L"MCWin32DSASFReaderFilter");
+				t_result = t_graph->AddFilter(t_base_filter, L"OXTWin32DSASFReaderFilter");
 				t_asf_success = SUCCEEDED(t_result);
 			}
 		}
@@ -905,7 +905,7 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 
 	// FALLBACK: Allow the graph builder to select the source filter.
 	if (t_success && t_source_filter == nil)
-		t_success = SUCCEEDED(t_graph->AddSourceFilter(*t_filename, L"MCWin32DSSourceFilter", &t_source_filter));
+		t_success = SUCCEEDED(t_graph->AddSourceFilter(*t_filename, L"OXTWin32DSSourceFilter", &t_source_filter));
 
 	// try to add VMR9 to filter graph - we remove it later if it's not used (no video)
 	CComPtr<IBaseFilter> t_vmr9;
@@ -918,7 +918,7 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 		if (t_success)
 			t_success = SUCCEEDED(t_fc9->SetNumberOfStreams(1));
 		if (t_success)
-			t_success = SUCCEEDED(t_graph->AddFilter(t_vmr9, L"MCWin32DSVMR9Filter"));
+			t_success = SUCCEEDED(t_graph->AddFilter(t_vmr9, L"OXTWin32DSVMR9Filter"));
 	}
 
 	CComPtr<IEnumPins> t_enum_pins;
@@ -945,8 +945,8 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 
 	if (t_success && t_vmr9 != NULL)
 	{
-		if (MCWin32DSFilterIsConnected(t_vmr9, PINDIR_INPUT))
-			/* UNCHECKED */ MCWin32DSReconnectVideoRendererConnection(t_graph, t_vmr9);
+		if (OXTWin32DSFilterIsConnected(t_vmr9, PINDIR_INPUT))
+			/* UNCHECKED */ OXTWin32DSReconnectVideoRendererConnection(t_graph, t_vmr9);
 		else
 			t_success = SUCCEEDED(t_graph->RemoveFilter(t_vmr9));
 	}
@@ -959,7 +959,7 @@ bool MCWin32DSPlayer::OpenFile(MCStringRef p_filename)
 	return t_success;
 }
 
-void MCWin32DSPlayer::CloseFile()
+void OXTWin32DSPlayer::CloseFile()
 {
 	SetEventWindow(nil);
 	SetVideoWindow(nil);
@@ -969,7 +969,7 @@ void MCWin32DSPlayer::CloseFile()
 	if (m_mf != nil)
 	{
 		StopTimer();
-		m_state = kMCWin32DSPlayerStopped;
+		m_state = kOXTWin32DSPlayerStopped;
 		delete m_mf;
 		m_mf = nil;
 		m_media_types = 0;
@@ -985,39 +985,39 @@ void MCWin32DSPlayer::CloseFile()
 // always has, and Media Foundation only a file DirectShow cannot open;
 // OXT_PLAYER_BACKEND ("directshow" or "mediafoundation") names one alone,
 // for testing, as it names mplayer or GStreamer on Linux (lnxmplayer.cpp).
-MCWin32PlayerBackend MCWin32PlayerGetBackendChoice(void)
+OXTWin32PlayerBackend OXTWin32PlayerGetBackendChoice(void)
 {
 	const char *t_choice;
 	t_choice = getenv("OXT_PLAYER_BACKEND");
 	if (t_choice != NULL && _stricmp(t_choice, "directshow") == 0)
-		return kMCWin32PlayerBackendDirectShow;
+		return kOXTWin32PlayerBackendDirectShow;
 	if (t_choice != NULL && _stricmp(t_choice, "mediafoundation") == 0)
-		return kMCWin32PlayerBackendMediaFoundation;
-	return kMCWin32PlayerBackendAuto;
+		return kOXTWin32PlayerBackendMediaFoundation;
+	return kOXTWin32PlayerBackendAuto;
 }
 
 // Media Foundation sets a movie up asynchronously and says so through this
 // thread's messages: the wait handles them (and no script message), as
 // Pause's wait for DirectShow's graph does
-static void MCWin32MFWait(void)
+static void OXTWin32MFWait(void)
 {
-	MCscreen->wait(0.01, false, true);
+	OXTscreen->wait(0.01, false, true);
 }
 
 // How long Media Foundation may take to set a movie up
-#define kMCWin32MFOpenTimeout (10000)
+#define kOXTWin32MFOpenTimeout (10000)
 
-bool MCWin32DSPlayer::OpenFileWithMediaFoundation(MCStringRef p_filename)
+bool OXTWin32DSPlayer::OpenFileWithMediaFoundation(OXTStringRef p_filename)
 {
-	if (MCStringIsEmpty(p_filename) || !MCWin32MFPlayback::IsAvailable())
+	if (OXTStringIsEmpty(p_filename) || !OXTWin32MFPlayback::IsAvailable())
 		return false;
 
-	MCAutoCustomPointer<OLECHAR, MCWin32BSTRFree> t_filename;
-	if (!MCStringConvertToBSTR(p_filename, &t_filename))
+	OXTAutoCustomPointer<OLECHAR, OXTWin32BSTRFree> t_filename;
+	if (!OXTStringConvertToBSTR(p_filename, &t_filename))
 		return false;
 
-	MCWin32MFPlayback *t_playback;
-	t_playback = MCWin32MFPlayback::Open(*t_filename, m_video_window, this, MCWin32MFWait, kMCWin32MFOpenTimeout);
+	OXTWin32MFPlayback *t_playback;
+	t_playback = OXTWin32MFPlayback::Open(*t_filename, m_video_window, this, OXTWin32MFWait, kOXTWin32MFOpenTimeout);
 	if (t_playback == nil)
 		return false;
 
@@ -1025,24 +1025,24 @@ bool MCWin32DSPlayer::OpenFileWithMediaFoundation(MCStringRef p_filename)
 
 	m_media_types = 0;
 	if (m_mf->HasVideo())
-		m_media_types |= kMCPlatformPlayerMediaTypeVideo;
+		m_media_types |= kOXTPlatformPlayerMediaTypeVideo;
 	if (m_mf->HasAudio())
-		m_media_types |= kMCPlatformPlayerMediaTypeAudio;
-	m_frame_length = (MCPlatformPlayerDuration)m_mf->GetFrameLength();
+		m_media_types |= kOXTPlatformPlayerMediaTypeAudio;
+	m_frame_length = (OXTPlatformPlayerDuration)m_mf->GetFrameLength();
 
-	m_state = kMCWin32DSPlayerStopped;
+	m_state = kOXTWin32DSPlayerStopped;
 	m_is_valid = true;
 
 	return true;
 }
 
-bool MCWin32DSPlayer::PlayMF()
+bool OXTWin32DSPlayer::PlayMF()
 {
 	// As Play: a stopped movie starts again from its start, or from its
 	// selection's
-	if (m_state == kMCWin32DSPlayerStopped)
+	if (m_state == kOXTWin32DSPlayerStopped)
 	{
-		MCPlatformPlayerDuration t_start_position = 0;
+		OXTPlatformPlayerDuration t_start_position = 0;
 		if (m_play_selection && m_start_position < m_finish_position)
 			t_start_position = m_start_position;
 
@@ -1055,12 +1055,12 @@ bool MCWin32DSPlayer::PlayMF()
 
 	StartTimer();
 
-	m_state = kMCWin32DSPlayerRunning;
+	m_state = kOXTWin32DSPlayerRunning;
 
 	return true;
 }
 
-bool MCWin32DSPlayer::PauseMF(bool p_stop)
+bool OXTWin32DSPlayer::PauseMF(bool p_stop)
 {
 	// As Pause: the movie keeps its frame, and a stopped one starts again
 	// from its start when it next plays (PlayMF)
@@ -1070,41 +1070,41 @@ bool MCWin32DSPlayer::PauseMF(bool p_stop)
 	StopTimer();
 
 	if (p_stop)
-		m_state = kMCWin32DSPlayerStopped;
+		m_state = kOXTWin32DSPlayerStopped;
 	else
-		m_state = kMCWin32DSPlayerPaused;
+		m_state = kOXTWin32DSPlayerPaused;
 
 	return true;
 }
 
 // The end of a movie through Media Foundation, as HandleGraphEvent ends
 // one through DirectShow
-void MCWin32DSPlayer::MFPlaybackEnded(void)
+void OXTWin32DSPlayer::MFPlaybackEnded(void)
 {
 	if (m_mf == nil)
 		return;
 
-	m_state = kMCWin32DSPlayerStopped;
+	m_state = kOXTWin32DSPlayerStopped;
 	if (m_looping)
 		Play();
 	else
 	{
 		Pause(true);
-		MCPlatformCallbackSendPlayerFinished(this);
+		OXTPlatformCallbackSendPlayerFinished(this);
 	}
 }
 
-void MCWin32DSPlayer::CheckMFSelectionEnd(MCPlatformPlayerDuration p_current)
+void OXTWin32DSPlayer::CheckMFSelectionEnd(OXTPlatformPlayerDuration p_current)
 {
-	if (m_mf == nil || !m_play_selection || m_state != kMCWin32DSPlayerRunning)
+	if (m_mf == nil || !m_play_selection || m_state != kOXTWin32DSPlayerRunning)
 		return;
 
-	MCPlatformPlayerDuration t_duration;
+	OXTPlatformPlayerDuration t_duration;
 	if (!GetDuration(t_duration))
 		return;
 
-	MCPlatformPlayerDuration t_finish = MCMin(t_duration, m_finish_position);
-	MCPlatformPlayerDuration t_start = MCMin(t_finish, m_start_position);
+	OXTPlatformPlayerDuration t_finish = OXTMin(t_duration, m_finish_position);
+	OXTPlatformPlayerDuration t_start = OXTMin(t_finish, m_start_position);
 	if (t_finish - t_start == 0 || t_finish >= t_duration)
 		return; // the whole movie: Media Foundation says when it ends
 
@@ -1112,7 +1112,7 @@ void MCWin32DSPlayer::CheckMFSelectionEnd(MCPlatformPlayerDuration p_current)
 		MFPlaybackEnded();
 }
 
-bool MCWin32DSPlayer::RepaintMFVideo(void)
+bool OXTWin32DSPlayer::RepaintMFVideo(void)
 {
 	if (m_mf == nil || m_video_window == nil)
 		return false;
@@ -1127,18 +1127,18 @@ bool MCWin32DSPlayer::RepaintMFVideo(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32DSPlayer::StartTimer()
+bool OXTWin32DSPlayer::StartTimer()
 {
 	UINT t_elapse;
-	return 0 != SetTimer(m_event_window, kMCDSTimerID, kMCDSTimerInterval, nil);
+	return 0 != SetTimer(m_event_window, kOXTDSTimerID, kOXTDSTimerInterval, nil);
 }
 
-void MCWin32DSPlayer::StopTimer()
+void OXTWin32DSPlayer::StopTimer()
 {
-	KillTimer(m_event_window, kMCDSTimerID);
+	KillTimer(m_event_window, kOXTDSTimerID);
 }
 
-bool MCWin32DSPlayer::GetFormattedSize(uint32_t &r_width, uint32_t &r_height)
+bool OXTWin32DSPlayer::GetFormattedSize(uint32_t &r_width, uint32_t &r_height)
 {
 	if (m_mf != nil)
 		return m_mf->GetVideoSize(r_width, r_height);
@@ -1165,7 +1165,7 @@ bool MCWin32DSPlayer::GetFormattedSize(uint32_t &r_width, uint32_t &r_height)
 
 //////////
 
-bool MCWin32DSPlayer::SetUrl(MCStringRef p_url)
+bool OXTWin32DSPlayer::SetUrl(OXTStringRef p_url)
 {
 	bool t_success;
 	t_success = true;
@@ -1177,10 +1177,10 @@ bool MCWin32DSPlayer::SetUrl(MCStringRef p_url)
 	// file DirectShow opens goes the way it always has: Media Foundation is
 	// tried only after DirectShow has failed. OXT_PLAYER_BACKEND names one
 	// of the two, for testing.
-	MCWin32PlayerBackend t_backend;
-	t_backend = MCWin32PlayerGetBackendChoice();
+	OXTWin32PlayerBackend t_backend;
+	t_backend = OXTWin32PlayerGetBackendChoice();
 
-	if (t_success && t_backend != kMCWin32PlayerBackendMediaFoundation)
+	if (t_success && t_backend != kOXTWin32PlayerBackendMediaFoundation)
 		t_success = OpenFile(p_url);
 	else
 	{
@@ -1188,7 +1188,7 @@ bool MCWin32DSPlayer::SetUrl(MCStringRef p_url)
 		m_is_valid = false;
 	}
 
-	if (!t_success && t_backend != kMCWin32PlayerBackendDirectShow && OpenFileWithMediaFoundation(p_url))
+	if (!t_success && t_backend != kOXTWin32PlayerBackendDirectShow && OpenFileWithMediaFoundation(p_url))
 	{
 		// As DirectShow's movie: paused at its start, its first frame shown
 		Pause();
@@ -1216,7 +1216,7 @@ bool MCWin32DSPlayer::SetUrl(MCStringRef p_url)
 	return t_success;
 }
 
-bool MCWin32DSPlayer::GetPlayRate(double &r_play_rate)
+bool OXTWin32DSPlayer::GetPlayRate(double &r_play_rate)
 {
 	if (m_mf != nil)
 		return m_mf->GetRate(r_play_rate);
@@ -1232,7 +1232,7 @@ bool MCWin32DSPlayer::GetPlayRate(double &r_play_rate)
 	return true;
 }
 
-bool MCWin32DSPlayer::SetPlayRate(double p_play_rate)
+bool OXTWin32DSPlayer::SetPlayRate(double p_play_rate)
 {
 	if (m_mf != nil)
 		return m_mf->SetRate(p_play_rate);
@@ -1243,7 +1243,7 @@ bool MCWin32DSPlayer::SetPlayRate(double p_play_rate)
 	return S_OK == m_seeking->SetRate(p_play_rate);
 }
 
-bool MCWin32DSPlayer::GetTimeScale(MCPlatformPlayerDuration &r_time_scale)
+bool OXTWin32DSPlayer::GetTimeScale(OXTPlatformPlayerDuration &r_time_scale)
 {
 	// Media Foundation's times are in 100 ns units, as DirectShow's media time
 	if (m_mf != nil)
@@ -1260,11 +1260,11 @@ bool MCWin32DSPlayer::GetTimeScale(MCPlatformPlayerDuration &r_time_scale)
 	if (S_OK != m_seeking->ConvertTimeFormat(&t_media_time, &TIME_FORMAT_MEDIA_TIME, 1, NULL))
 		return false;
 
-	r_time_scale = (MCPlatformPlayerDuration)(10000000 / t_media_time); // convert to units/second
+	r_time_scale = (OXTPlatformPlayerDuration)(10000000 / t_media_time); // convert to units/second
 	return true;
 }
 
-bool MCWin32DSPlayer::GetDuration(MCPlatformPlayerDuration &r_duration)
+bool OXTWin32DSPlayer::GetDuration(OXTPlatformPlayerDuration &r_duration)
 {
 	if (m_mf != nil)
 	{
@@ -1272,7 +1272,7 @@ bool MCWin32DSPlayer::GetDuration(MCPlatformPlayerDuration &r_duration)
 		// (never negative: w32-mf-player.cpp)
 		if (!m_mf->GetDuration(t_mf_duration))
 			return false;
-		r_duration = (MCPlatformPlayerDuration)t_mf_duration;
+		r_duration = (OXTPlatformPlayerDuration)t_mf_duration;
 		return true;
 	}
 
@@ -1283,14 +1283,14 @@ bool MCWin32DSPlayer::GetDuration(MCPlatformPlayerDuration &r_duration)
 	if (S_OK != m_seeking->GetDuration(&t_duration))
 		return false;
 
-	if (t_duration > MCPlatformPlayerDurationMax)
+	if (t_duration > OXTPlatformPlayerDurationMax)
 		return false;
 
-	r_duration = (MCPlatformPlayerDuration)t_duration;
+	r_duration = (OXTPlatformPlayerDuration)t_duration;
 	return true;
 }
 
-bool MCWin32DSPlayer::GetCurrentPosition(MCPlatformPlayerDuration &r_position)
+bool OXTWin32DSPlayer::GetCurrentPosition(OXTPlatformPlayerDuration &r_position)
 {
 	if (m_mf != nil)
 	{
@@ -1298,7 +1298,7 @@ bool MCWin32DSPlayer::GetCurrentPosition(MCPlatformPlayerDuration &r_position)
 		// (never negative: w32-mf-player.cpp)
 		if (!m_mf->GetPosition(t_mf_position))
 			return false;
-		r_position = (MCPlatformPlayerDuration)t_mf_position;
+		r_position = (OXTPlatformPlayerDuration)t_mf_position;
 		return true;
 	}
 
@@ -1309,15 +1309,15 @@ bool MCWin32DSPlayer::GetCurrentPosition(MCPlatformPlayerDuration &r_position)
 	if (S_OK != m_seeking->GetCurrentPosition(&t_current))
 		return false;
 
-	if (t_current > MCPlatformPlayerDurationMax)
+	if (t_current > OXTPlatformPlayerDurationMax)
 		return false;
 
-	r_position = (MCPlatformPlayerDuration)t_current;
+	r_position = (OXTPlatformPlayerDuration)t_current;
 
 	return true;
 }
 
-bool MCWin32DSPlayer::SetCurrentPosition(MCPlatformPlayerDuration p_position)
+bool OXTWin32DSPlayer::SetCurrentPosition(OXTPlatformPlayerDuration p_position)
 {
 	if (m_mf != nil)
 	{
@@ -1325,7 +1325,7 @@ bool MCWin32DSPlayer::SetCurrentPosition(MCPlatformPlayerDuration p_position)
 			return false;
 
 		// Enter paused state if not currently playing, as below
-		if (m_state != kMCWin32DSPlayerRunning)
+		if (m_state != kOXTWin32DSPlayerRunning)
 			return PauseMF(false);
 
 		return true;
@@ -1343,13 +1343,13 @@ bool MCWin32DSPlayer::SetCurrentPosition(MCPlatformPlayerDuration p_position)
 		return false;
 
 	// Enter paused state if not currently playing
-	if (m_state != kMCWin32DSPlayerRunning)
+	if (m_state != kOXTWin32DSPlayerRunning)
 		return Pause();
 
 	return true;
 }
 
-bool MCWin32DSPlayer::SetPositions(MCPlatformPlayerDuration p_start, MCPlatformPlayerDuration p_finish)
+bool OXTWin32DSPlayer::SetPositions(OXTPlatformPlayerDuration p_start, OXTPlatformPlayerDuration p_finish)
 {
 	// OXT-Beyond: Media Foundation has no stop position: the timer stops a
 	// selection at its end (CheckMFSelectionEnd); here the movie moves on to
@@ -1359,12 +1359,12 @@ bool MCWin32DSPlayer::SetPositions(MCPlatformPlayerDuration p_start, MCPlatformP
 		if (!m_play_selection)
 			return true;
 
-		MCPlatformPlayerDuration t_mf_current, t_mf_duration;
+		OXTPlatformPlayerDuration t_mf_current, t_mf_duration;
 		if (!GetCurrentPosition(t_mf_current) || !GetDuration(t_mf_duration))
 			return false;
 
-		MCPlatformPlayerDuration t_mf_finish = MCMin(t_mf_duration, m_finish_position);
-		MCPlatformPlayerDuration t_mf_start = MCMin(t_mf_finish, m_start_position);
+		OXTPlatformPlayerDuration t_mf_finish = OXTMin(t_mf_duration, m_finish_position);
+		OXTPlatformPlayerDuration t_mf_start = OXTMin(t_mf_finish, m_start_position);
 		if (t_mf_finish - t_mf_start != 0 && t_mf_start > t_mf_current)
 			return SetCurrentPosition(t_mf_start);
 
@@ -1374,20 +1374,20 @@ bool MCWin32DSPlayer::SetPositions(MCPlatformPlayerDuration p_start, MCPlatformP
 	if (m_seeking == nil)
 		return false;
 
-	MCPlatformPlayerDuration t_current, t_duration;
+	OXTPlatformPlayerDuration t_current, t_duration;
 	if (!GetCurrentPosition(t_current))
 		return false;
 	if (!GetDuration(t_duration))
 		return false;
 
-	MCPlatformPlayerDuration t_start, t_finish;
+	OXTPlatformPlayerDuration t_start, t_finish;
 	t_start = 0;
 	t_finish = t_duration;
 
 	if (m_play_selection)
 	{
-		t_finish = MCMin(t_duration, m_finish_position);
-		t_start = MCMin(t_finish, m_start_position);
+		t_finish = OXTMin(t_duration, m_finish_position);
+		t_start = OXTMin(t_finish, m_start_position);
 
 		// don't allow span <= 0
 		if (t_finish - t_start == 0)
@@ -1413,37 +1413,37 @@ bool MCWin32DSPlayer::SetPositions(MCPlatformPlayerDuration p_start, MCPlatformP
 		return false;
 
 	// If not playing, pausing here will make sure the next frame is displayed
-	if (m_state != kMCWin32DSPlayerRunning)
-		return Pause(m_state == kMCWin32DSPlayerStopped);
+	if (m_state != kOXTWin32DSPlayerRunning)
+		return Pause(m_state == kOXTWin32DSPlayerStopped);
 
 	return true;
 }
 
-bool MCWin32DSPlayer::GetStartPosition(MCPlatformPlayerDuration &r_position)
+bool OXTWin32DSPlayer::GetStartPosition(OXTPlatformPlayerDuration &r_position)
 {
 	r_position = m_start_position;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetStartPosition(MCPlatformPlayerDuration p_position)
+bool OXTWin32DSPlayer::SetStartPosition(OXTPlatformPlayerDuration p_position)
 {
 	m_start_position = p_position;
 	return SetPositions(m_start_position, m_finish_position);
 }
 
-bool MCWin32DSPlayer::GetFinishPosition(MCPlatformPlayerDuration &r_position)
+bool OXTWin32DSPlayer::GetFinishPosition(OXTPlatformPlayerDuration &r_position)
 {
 	r_position = m_finish_position;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetFinishPosition(MCPlatformPlayerDuration p_position)
+bool OXTWin32DSPlayer::SetFinishPosition(OXTPlatformPlayerDuration p_position)
 {
 	m_finish_position = p_position;
 	return SetPositions(m_start_position, m_finish_position);
 }
 
-bool MCWin32DSPlayer::GetLoadedPosition(MCPlatformPlayerDuration &r_loaded)
+bool OXTWin32DSPlayer::GetLoadedPosition(OXTPlatformPlayerDuration &r_loaded)
 {
 	// A file Media Foundation opened is all there
 	if (m_mf != nil)
@@ -1456,7 +1456,7 @@ bool MCWin32DSPlayer::GetLoadedPosition(MCPlatformPlayerDuration &r_loaded)
 	if (S_OK != m_seeking->GetAvailable(&t_start, &t_end))
 		return false;
 
-	if (t_end > MCPlatformPlayerDurationMax)
+	if (t_end > OXTPlatformPlayerDurationMax)
 		return false;
 
 	r_loaded = t_end;
@@ -1464,13 +1464,13 @@ bool MCWin32DSPlayer::GetLoadedPosition(MCPlatformPlayerDuration &r_loaded)
 	return true;
 }
 
-bool MCWin32DSPlayer::GetPlaySelection(bool &r_play_selection)
+bool OXTWin32DSPlayer::GetPlaySelection(bool &r_play_selection)
 {
 	r_play_selection = m_play_selection;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetPlaySelection(bool p_play_selection)
+bool OXTWin32DSPlayer::SetPlaySelection(bool p_play_selection)
 {
 	m_play_selection = p_play_selection;
 	// Update configured start / finish positions.
@@ -1485,22 +1485,22 @@ bool MCWin32DSPlayer::SetPlaySelection(bool p_play_selection)
 
 long percentToVolume(int percent)
 {
-	return MCClamp(VOLUME_MIN + (percent * VOLUME_RANGE) / 100, VOLUME_MIN, VOLUME_MAX);
+	return OXTClamp(VOLUME_MIN + (percent * VOLUME_RANGE) / 100, VOLUME_MIN, VOLUME_MAX);
 }
 
 long volumeToPercent(int volume)
 {
-	return MCClamp((100 * (volume - VOLUME_MIN)) / VOLUME_RANGE, 0, 100);
+	return OXTClamp((100 * (volume - VOLUME_MIN)) / VOLUME_RANGE, 0, 100);
 }
 
-bool MCWin32DSPlayer::GetVolume(uint16_t &r_volume)
+bool OXTWin32DSPlayer::GetVolume(uint16_t &r_volume)
 {
 	if (m_mf != nil)
 	{
 		double t_mf_volume;
 		if (!m_mf->GetVolume(t_mf_volume))
 			return false;
-		r_volume = (uint16_t)MCClamp((int)(t_mf_volume * 100.0 + 0.5), 0, 100);
+		r_volume = (uint16_t)OXTClamp((int)(t_mf_volume * 100.0 + 0.5), 0, 100);
 		return true;
 	}
 
@@ -1516,10 +1516,10 @@ bool MCWin32DSPlayer::GetVolume(uint16_t &r_volume)
 	return true;
 }
 
-bool MCWin32DSPlayer::SetVolume(uint16_t p_volume)
+bool OXTWin32DSPlayer::SetVolume(uint16_t p_volume)
 {
 	if (m_mf != nil)
-		return m_mf->SetVolume(MCClamp((int)p_volume, 0, 100) / 100.0);
+		return m_mf->SetVolume(OXTClamp((int)p_volume, 0, 100) / 100.0);
 
 	CComQIPtr<IBasicAudio> t_audio(m_graph);
 	if (t_audio == nil)
@@ -1528,38 +1528,38 @@ bool MCWin32DSPlayer::SetVolume(uint16_t p_volume)
 	return S_OK == t_audio->put_Volume(percentToVolume(p_volume));
 }
 
-bool MCWin32DSPlayer::GetLoop(bool &r_loop)
+bool OXTWin32DSPlayer::GetLoop(bool &r_loop)
 {
 	r_loop = m_looping;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetLoop(bool p_loop)
+bool OXTWin32DSPlayer::SetLoop(bool p_loop)
 {
 	m_looping = p_loop;
 	return true;
 }
 
 // TODO - implement offscreen property
-bool MCWin32DSPlayer::GetOffscreen(bool &r_offscreen)
+bool OXTWin32DSPlayer::GetOffscreen(bool &r_offscreen)
 {
 	r_offscreen = false;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetOffscreen(bool p_offscreen)
+bool OXTWin32DSPlayer::SetOffscreen(bool p_offscreen)
 {
 	return false;
 }
 
 // TODO - implement mirror property
-bool MCWin32DSPlayer::GetMirrored(bool &r_mirrored)
+bool OXTWin32DSPlayer::GetMirrored(bool &r_mirrored)
 {
 	r_mirrored = m_mirrored;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetMirrored(bool p_mirrored)
+bool OXTWin32DSPlayer::SetMirrored(bool p_mirrored)
 {
 	if (m_mirrored == p_mirrored)
 		return true;
@@ -1572,7 +1572,7 @@ bool MCWin32DSPlayer::SetMirrored(bool p_mirrored)
 		return false;
 
 	CComPtr<IBaseFilter> t_vmr9;
-	if (!SUCCEEDED(m_graph->FindFilterByName(L"MCWin32DSVMR9Filter", &t_vmr9)))
+	if (!SUCCEEDED(m_graph->FindFilterByName(L"OXTWin32DSVMR9Filter", &t_vmr9)))
 		return false;
 
 	CComPtr<IVMRMixerControl9> t_mc9;
@@ -1594,9 +1594,9 @@ bool MCWin32DSPlayer::SetMirrored(bool p_mirrored)
 	if (!SUCCEEDED(t_mc9->SetOutputRect(0, &t_rect)))
 		return false;
 
-	if (m_state != kMCWin32DSPlayerRunning)
+	if (m_state != kOXTWin32DSPlayerRunning)
 	{
-		MCPlatformPlayerDuration t_duration;
+		OXTPlatformPlayerDuration t_duration;
 		if (GetCurrentPosition(t_duration))
 		{
 			SetCurrentPosition(t_duration);
@@ -1607,20 +1607,20 @@ bool MCWin32DSPlayer::SetMirrored(bool p_mirrored)
 	return true;
 }
 
-bool MCWin32DSPlayer::GetMediaTypes(MCPlatformPlayerMediaTypes &r_types)
+bool OXTWin32DSPlayer::GetMediaTypes(OXTPlatformPlayerMediaTypes &r_types)
 {
 	r_types = m_media_types;
 	return true;
 }
 
-bool MCWin32DSPlayer::SetCallbackMarkers(const MCPlatformPlayerDurationArray &p_markers)
+bool OXTWin32DSPlayer::SetCallbackMarkers(const OXTPlatformPlayerDurationArray &p_markers)
 {
-	MCPlatformPlayerDurationArray t_markers = { nil, 0 };
+	OXTPlatformPlayerDurationArray t_markers = { nil, 0 };
 
-	if (!MCPlatformArrayCopy(p_markers, t_markers))
+	if (!OXTPlatformArrayCopy(p_markers, t_markers))
 		return false;
 
-	MCPlatformArrayClear(m_callback_markers);
+	OXTPlatformArrayClear(m_callback_markers);
 	m_callback_markers = t_markers;
 	m_last_marker = -1;
 
@@ -1630,7 +1630,7 @@ bool MCWin32DSPlayer::SetCallbackMarkers(const MCPlatformPlayerDurationArray &p_
 ////////////////////////////////////////////////////////////////////////////////
 
 //play
-bool MCWin32DSPlayer::Play()
+bool OXTWin32DSPlayer::Play()
 {
 	if (m_mf != nil)
 		return PlayMF();
@@ -1638,10 +1638,10 @@ bool MCWin32DSPlayer::Play()
 	if (m_control == nil)
 		return false;
 
-	if (m_state == kMCWin32DSPlayerStopped)
+	if (m_state == kOXTWin32DSPlayerStopped)
 	{
 		// if play has stopped, then reset stream to the beginning
-		MCPlatformPlayerDuration t_start_position = 0;
+		OXTPlatformPlayerDuration t_start_position = 0;
 		if (m_play_selection && m_start_position < m_finish_position)
 			t_start_position = m_start_position;
 
@@ -1656,13 +1656,13 @@ bool MCWin32DSPlayer::Play()
 
 	StartTimer();
 
-	m_state = kMCWin32DSPlayerRunning;
+	m_state = kOXTWin32DSPlayerRunning;
 
 	return true;
 }
 
 //pause playback
-bool MCWin32DSPlayer::Pause(bool p_stop)
+bool OXTWin32DSPlayer::Pause(bool p_stop)
 {
 	if (m_mf != nil)
 		return PauseMF(p_stop);
@@ -1679,7 +1679,7 @@ bool MCWin32DSPlayer::Pause(bool p_stop)
 		t_result = m_control->GetState(10, &t_state);
 		while (t_result == VFW_S_STATE_INTERMEDIATE)
 		{
-			MCscreen->wait(0.01, false, true);
+			OXTscreen->wait(0.01, false, true);
 			t_result = m_control->GetState(10, &t_state);
 		}
 	}
@@ -1690,15 +1690,15 @@ bool MCWin32DSPlayer::Pause(bool p_stop)
 	StopTimer();
 
 	if (p_stop)
-		m_state = kMCWin32DSPlayerStopped;
+		m_state = kOXTWin32DSPlayerStopped;
 	else
-		m_state = kMCWin32DSPlayerPaused;
+		m_state = kOXTWin32DSPlayerPaused;
 
 	return true;
 }
 
 // seek forward / backward n frames
-bool MCWin32DSPlayer::SeekRelative(int32_t p_amount)
+bool OXTWin32DSPlayer::SeekRelative(int32_t p_amount)
 {
 	// OXT-Beyond: through Media Foundation, by the movie's frame length (a
 	// 30th of a second when it does not say)
@@ -1732,7 +1732,7 @@ bool MCWin32DSPlayer::SeekRelative(int32_t p_amount)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32DSPlayer::GetNativeView(void *&r_view)
+bool OXTWin32DSPlayer::GetNativeView(void *&r_view)
 {
 	if (m_video_window == nil)
 		return false;
@@ -1741,7 +1741,7 @@ bool MCWin32DSPlayer::GetNativeView(void *&r_view)
 	return true;
 }
 
-bool MCWin32DSPlayer::SetNativeParentView(void *p_view)
+bool OXTWin32DSPlayer::SetNativeParentView(void *p_view)
 {
 	if (m_video_window != nil)
 		return true;
@@ -1761,17 +1761,17 @@ bool MCWin32DSPlayer::SetNativeParentView(void *p_view)
 	return true;
 }
 
-void MCWin32DSPlayer::Realize()
+void OXTWin32DSPlayer::Realize()
 {
 	// STUB
 }
 
-void MCWin32DSPlayer::Unrealize()
+void OXTWin32DSPlayer::Unrealize()
 {
 	// STUB
 }
 
-void MCWin32DSPlayer::Start(double p_play_rate)
+void OXTWin32DSPlayer::Start(double p_play_rate)
 {
 	if (!SetPlayRate(p_play_rate))
 		return;
@@ -1779,324 +1779,324 @@ void MCWin32DSPlayer::Start(double p_play_rate)
 	Play();
 }
 
-void MCWin32DSPlayer::Stop()
+void OXTWin32DSPlayer::Stop()
 {
 	Pause();
 }
 
-void MCWin32DSPlayer::Step(int p_amount)
+void OXTWin32DSPlayer::Step(int p_amount)
 {
 	SeekRelative(p_amount);
 }
 
-bool MCWin32DSPlayer::IsPlaying()
+bool OXTWin32DSPlayer::IsPlaying()
 {
-	return m_state == kMCWin32DSPlayerRunning;
+	return m_state == kOXTWin32DSPlayerRunning;
 }
 
-void MCWin32DSPlayer::CountTracks(uindex_t &r_track_count)
+void OXTWin32DSPlayer::CountTracks(uindex_t &r_track_count)
 {
 	// TODO - implement track switching support
 	r_track_count = 0;
 }
 
-bool MCWin32DSPlayer::FindTrackWithId(uint32_t p_id, uindex_t &r_index)
+bool OXTWin32DSPlayer::FindTrackWithId(uint32_t p_id, uindex_t &r_index)
 {
 	// TODO - implement track switching support
 	return false;
 }
 
-void MCWin32DSPlayer::GetTrackProperty(uindex_t p_index, MCPlatformPlayerTrackProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTWin32DSPlayer::GetTrackProperty(uindex_t p_index, OXTPlatformPlayerTrackProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
 	// TODO - implement track switching support
 }
 
-void MCWin32DSPlayer::SetTrackProperty(uindex_t p_index, MCPlatformPlayerTrackProperty p_property, MCPlatformPropertyType p_type, void *p_value)
+void OXTWin32DSPlayer::SetTrackProperty(uindex_t p_index, OXTPlatformPlayerTrackProperty p_property, OXTPlatformPropertyType p_type, void *p_value)
 {
 	// TODO - implement track switching support
 }
 
-void MCWin32DSPlayer::GetProperty(MCPlatformPlayerProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTWin32DSPlayer::GetProperty(OXTPlatformPlayerProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
 	switch (p_property)
 	{
-	case kMCPlatformPlayerPropertyDuration:
+	case kOXTPlatformPlayerPropertyDuration:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_duration;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_duration;
 			if (GetDuration(t_duration))
-				*((MCPlatformPlayerDuration*)r_value) = t_duration;
+				*((OXTPlatformPlayerDuration*)r_value) = t_duration;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyTimescale:
+	case kOXTPlatformPlayerPropertyTimescale:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_time_scale;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_time_scale;
 			if (GetTimeScale(t_time_scale))
-				*((MCPlatformPlayerDuration*)r_value) = t_time_scale;
+				*((OXTPlatformPlayerDuration*)r_value) = t_time_scale;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyCurrentTime:
+	case kOXTPlatformPlayerPropertyCurrentTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_position;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_position;
 			if (GetCurrentPosition(t_position))
-				*((MCPlatformPlayerDuration*)r_value) = t_position;
+				*((OXTPlatformPlayerDuration*)r_value) = t_position;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyStartTime:
+	case kOXTPlatformPlayerPropertyStartTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_position;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_position;
 			if (GetStartPosition(t_position))
-				*((MCPlatformPlayerDuration*)r_value) = t_position;
+				*((OXTPlatformPlayerDuration*)r_value) = t_position;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyFinishTime:
+	case kOXTPlatformPlayerPropertyFinishTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_position;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_position;
 			if (GetFinishPosition(t_position))
-				*((MCPlatformPlayerDuration*)r_value) = t_position;
+				*((OXTPlatformPlayerDuration*)r_value) = t_position;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyLoadedTime:
+	case kOXTPlatformPlayerPropertyLoadedTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_position;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_position;
 			if (GetLoadedPosition(t_position))
-				*((MCPlatformPlayerDuration*)r_value) = t_position;
+				*((OXTPlatformPlayerDuration*)r_value) = t_position;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyLoop:
+	case kOXTPlatformPlayerPropertyLoop:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_loop;
 			if (GetLoop(t_loop))
 				*((bool*)r_value) = t_loop;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyPlayRate:
+	case kOXTPlatformPlayerPropertyPlayRate:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeDouble);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeDouble);
 			double t_rate;
 			if (GetPlayRate(t_rate))
 				*((double*)r_value) = t_rate;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyMovieRect:
+	case kOXTPlatformPlayerPropertyMovieRect:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeRectangle);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeRectangle);
 			uint32_t t_width, t_height;
 			if (GetFormattedSize(t_width, t_height))
-				*((MCRectangle*)r_value) = MCRectangleMake(0, 0, t_width, t_height);
+				*((OXTRectangle*)r_value) = OXTRectangleMake(0, 0, t_width, t_height);
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyVolume:
+	case kOXTPlatformPlayerPropertyVolume:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeUInt16);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeUInt16);
 			uint16_t t_volume;
 			if (GetVolume(t_volume))
 				*((uint16_t*)r_value) = t_volume;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyInvalidFilename:
+	case kOXTPlatformPlayerPropertyInvalidFilename:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			*((bool*)r_value) = !m_is_valid;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyOffscreen:
+	case kOXTPlatformPlayerPropertyOffscreen:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_offscreen;
 			if (GetOffscreen(t_offscreen))
 				*((bool*)r_value) = t_offscreen;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyMirrored:
+	case kOXTPlatformPlayerPropertyMirrored:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_mirrored;
 			if (GetMirrored(t_mirrored))
 				*((bool*)r_value) = t_mirrored;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyOnlyPlaySelection:
+	case kOXTPlatformPlayerPropertyOnlyPlaySelection:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_play_selection;
 			if (GetPlaySelection(t_play_selection))
 				*((bool*)r_value) = t_play_selection;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyMediaTypes:
+	case kOXTPlatformPlayerPropertyMediaTypes:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerMediaTypes);
-			MCPlatformPlayerMediaTypes t_types;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerMediaTypes);
+			OXTPlatformPlayerMediaTypes t_types;
 			if (GetMediaTypes(t_types))
-				*((MCPlatformPlayerMediaTypes*)r_value) = t_types;
+				*((OXTPlatformPlayerMediaTypes*)r_value) = t_types;
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyURL:
-		MCLog("UNIMPLEMENTED");
+	case kOXTPlatformPlayerPropertyURL:
+		OXTLog("UNIMPLEMENTED");
 		break;
 
 	// Can safely ignore these
-	case kMCPlatformPlayerPropertyShowSelection:
+	case kOXTPlatformPlayerPropertyShowSelection:
 		break;
 	}
 }
 
-void MCWin32DSPlayer::SetProperty(MCPlatformPlayerProperty p_property, MCPlatformPropertyType p_type, void *p_value)
+void OXTWin32DSPlayer::SetProperty(OXTPlatformPlayerProperty p_property, OXTPlatformPropertyType p_type, void *p_value)
 {
 	switch (p_property)
 	{
-	case kMCPlatformPlayerPropertyURL:
-	case kMCPlatformPlayerPropertyFilename:
+	case kOXTPlatformPlayerPropertyURL:
+	case kOXTPlatformPlayerPropertyFilename:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeMCString);
-			MCStringRef t_url = *((MCStringRef*)p_value);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeOXTString);
+			OXTStringRef t_url = *((OXTStringRef*)p_value);
 			SetUrl(t_url);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyCurrentTime:
+	case kOXTPlatformPlayerPropertyCurrentTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_position = *((MCPlatformPlayerDuration*)p_value);
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_position = *((OXTPlatformPlayerDuration*)p_value);
 			SetCurrentPosition(t_position);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyStartTime:
+	case kOXTPlatformPlayerPropertyStartTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_start = *((MCPlatformPlayerDuration*)p_value);
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_start = *((OXTPlatformPlayerDuration*)p_value);
 			SetStartPosition(t_start);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyFinishTime:
+	case kOXTPlatformPlayerPropertyFinishTime:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDuration);
-			MCPlatformPlayerDuration t_finish = *((MCPlatformPlayerDuration*)p_value);
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDuration);
+			OXTPlatformPlayerDuration t_finish = *((OXTPlatformPlayerDuration*)p_value);
 			SetFinishPosition(t_finish);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyLoop:
+	case kOXTPlatformPlayerPropertyLoop:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_loop = *((bool*)p_value);
 			SetLoop(t_loop);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyPlayRate:
+	case kOXTPlatformPlayerPropertyPlayRate:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeDouble);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeDouble);
 			double t_rate = *((double*)p_value);
 			SetPlayRate(t_rate);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyVolume:
+	case kOXTPlatformPlayerPropertyVolume:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeUInt16);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeUInt16);
 			uint16_t t_volume = *((uint16_t*)p_value);
 			SetVolume(t_volume);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyOffscreen:
+	case kOXTPlatformPlayerPropertyOffscreen:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_offscreen = *((bool*)p_value);
 			SetOffscreen(t_offscreen);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyMirrored:
+	case kOXTPlatformPlayerPropertyMirrored:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_mirrored = *((bool*)p_value);
 			SetMirrored(t_mirrored);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyOnlyPlaySelection:
+	case kOXTPlatformPlayerPropertyOnlyPlaySelection:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypeBool);
+			OXTAssert(p_type == kOXTPlatformPropertyTypeBool);
 			bool t_play_selection = *((bool*)p_value);
 			SetPlaySelection(t_play_selection);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyMarkers:
+	case kOXTPlatformPlayerPropertyMarkers:
 		{
-			MCAssert(p_type == kMCPlatformPropertyTypePlayerDurationArray);
-			MCPlatformPlayerDurationArray *t_markers;
-			t_markers = (MCPlatformPlayerDurationArray*)p_value;
+			OXTAssert(p_type == kOXTPlatformPropertyTypePlayerDurationArray);
+			OXTPlatformPlayerDurationArray *t_markers;
+			t_markers = (OXTPlatformPlayerDurationArray*)p_value;
 			SetCallbackMarkers(*t_markers);
 
 			break;
 		}
 
-	case kMCPlatformPlayerPropertyScalefactor:
-		MCLog("UNIMPLEMENTED");
+	case kOXTPlatformPlayerPropertyScalefactor:
+		OXTLog("UNIMPLEMENTED");
 		break;
 
 	// Can safely ignore these
-	case kMCPlatformPlayerPropertyShowSelection:
+	case kOXTPlatformPlayerPropertyShowSelection:
 		break;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWin32DSPlayer::LockBitmap(const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap)
+bool OXTWin32DSPlayer::LockBitmap(const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap)
 {
 	// TODO implement offscreen rendering
 	return false;
 }
 
-void MCWin32DSPlayer::UnlockBitmap(MCImageBitmap *bitmap)
+void OXTWin32DSPlayer::UnlockBitmap(OXTImageBitmap *bitmap)
 {
 	// TODO implement offscreen rendering
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWin32DSPlayer *MCWin32DSPlayerCreate()
+OXTWin32DSPlayer *OXTWin32DSPlayerCreate()
 {
-	MCWin32DSPlayer *t_player;
-	t_player = new (nothrow) MCWin32DSPlayer();
+	OXTWin32DSPlayer *t_player;
+	t_player = new (nothrow) OXTWin32DSPlayer();
 
 	if (t_player == nil)
 		return nil;

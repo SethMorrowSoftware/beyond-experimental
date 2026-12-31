@@ -292,7 +292,7 @@ bool PulseStream::ahead(real8& r_seconds)
 // About a second of a clip is written ahead, in pieces of about 100 ms, so neither a write nor
 // the program waits. The samples are written as loud as they are to be heard: PulseAudio
 // would keep a volume of its own for the next time that the program runs
-class LinuxClipSound: public MCClipSound
+class LinuxClipSound: public OXTClipSound
 {
 public:
 	LinuxClipSound(void)
@@ -300,12 +300,12 @@ public:
 	{
 	}
 
-	bool start(const MCClipSamples& p_samples, uint2 p_loudness, uint2 p_play_loudness, bool p_looping);
+	bool start(const OXTClipSamples& p_samples, uint2 p_loudness, uint2 p_play_loudness, bool p_looping);
 	void setplayloudness(uint2 p_play_loudness);
 	virtual bool isplaying(void);
 
 private:
-	MCClipFile m_file;
+	OXTClipFile m_file;
 	PulseStream m_stream;
 	// The bytes of the clip that are written, counted each time that they are played
 	uint64_t m_written;
@@ -319,12 +319,12 @@ private:
 	bool write(uint64_t p_from, uint32_t p_count);
 };
 
-bool LinuxClipSound::start(const MCClipSamples& p_samples, uint2 p_loudness, uint2 p_play_loudness, bool p_looping)
+bool LinuxClipSound::start(const OXTClipSamples& p_samples, uint2 p_loudness, uint2 p_play_loudness, bool p_looping)
 {
-	if (pulse() == nil || !m_file . make(kMCAudioFileWave, p_samples))
+	if (pulse() == nil || !m_file . make(kOXTAudioFileWave, p_samples))
 		return false;
 
-	MCClipSamples t_samples = m_file . samples();
+	OXTClipSamples t_samples = m_file . samples();
 	if (t_samples . channels > kPulseChannelsMax || t_samples . width > 3)
 		return false;
 
@@ -353,16 +353,16 @@ bool LinuxClipSound::start(const MCClipSamples& p_samples, uint2 p_loudness, uin
 // The bytes from p_from on, which is where the written ones end, or before that
 bool LinuxClipSound::write(uint64_t p_from, uint32_t p_count)
 {
-	MCClipSamples t_samples = m_file . samples();
+	OXTClipSamples t_samples = m_file . samples();
 	m_piece . resize(p_count);
 	for (uint32_t t_done = 0; t_done < p_count;)
 	{
 		uint32_t t_at = (uint32_t)((p_from + t_done) % t_samples . size);
-		uint32_t t_count = MCU_min(p_count - t_done, t_samples . size - t_at);
+		uint32_t t_count = OXTU_min(p_count - t_done, t_samples . size - t_at);
 		memcpy(m_piece . data() + t_done, t_samples . data + t_at, t_count);
 		t_done += t_count;
 	}
-	MCClipSamplesMakeQuieter(m_piece . data(), p_count, t_samples . width, m_loudness * m_play_loudness / 10);
+	OXTClipSamplesMakeQuieter(m_piece . data(), p_count, t_samples . width, m_loudness * m_play_loudness / 10);
 	if (!m_stream . write(m_piece . data(), p_count, m_written - p_from))
 		return false;
 	m_written = p_from + p_count;
@@ -379,7 +379,7 @@ void LinuxClipSound::setplayloudness(uint2 p_play_loudness)
 	real8 t_ahead;
 	if (!m_stream . ahead(t_ahead))
 		return;
-	MCClipSamples t_samples = m_file . samples();
+	OXTClipSamples t_samples = m_file . samples();
 	uint64_t t_unheard = (uint64_t)(t_ahead * t_samples . rate) * t_samples . channels * t_samples . width;
 	if (t_unheard > m_written)
 		t_unheard = m_written;
@@ -389,8 +389,8 @@ void LinuxClipSound::setplayloudness(uint2 p_play_loudness)
 
 bool LinuxClipSound::isplaying(void)
 {
-	MCClipSamples t_samples = m_file . samples();
-	uint32_t t_piece = MCU_max(t_samples . rate / 10, 1U) * t_samples . channels * t_samples . width;
+	OXTClipSamples t_samples = m_file . samples();
+	uint32_t t_piece = OXTU_max(t_samples . rate / 10, 1U) * t_samples . channels * t_samples . width;
 	real8 t_ahead;
 	while (m_looping || m_written < t_samples . size)
 	{
@@ -398,16 +398,16 @@ bool LinuxClipSound::isplaying(void)
 			return false;
 		if (t_ahead >= 1.0)
 			return true;
-		if (!write(m_written, m_looping ? t_piece : MCU_min(t_piece, t_samples . size - (uint32_t)m_written)))
+		if (!write(m_written, m_looping ? t_piece : OXTU_min(t_piece, t_samples . size - (uint32_t)m_written)))
 			return false;
 	}
 	if (m_ends_at == 0.0)
 	{
 		if (!m_stream . ahead(t_ahead))
 			t_ahead = 0.0;
-		m_ends_at = MCS_time() + t_ahead;
+		m_ends_at = OXTS_time() + t_ahead;
 	}
-	return MCS_time() < m_ends_at;
+	return OXTS_time() < m_ends_at;
 }
 
 // `the playLoudness`. A program has no say in how loud the computer is here, so this is how
@@ -416,7 +416,7 @@ uint2 s_play_loudness = 100;
 
 }
 
-MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+OXTClipSound *OXTClipSound::play(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
 	LinuxClipSound *t_sound = new (nothrow) LinuxClipSound;
 	if (t_sound != nil && !t_sound -> start(p_samples, p_loudness, s_play_loudness, p_looping))
@@ -427,12 +427,12 @@ MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness,
 	return t_sound;
 }
 
-uint2 MCClipSound::getplayloudness(MCClipSound *p_playing)
+uint2 OXTClipSound::getplayloudness(OXTClipSound *p_playing)
 {
 	return s_play_loudness;
 }
 
-void MCClipSound::setplayloudness(MCClipSound *p_playing, uint2 p_loudness)
+void OXTClipSound::setplayloudness(OXTClipSound *p_playing, uint2 p_loudness)
 {
 	s_play_loudness = p_loudness;
 	if (p_playing != nil)

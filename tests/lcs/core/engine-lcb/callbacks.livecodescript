@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- C code that is given a handler of an extension calls it through a function
 -- pointer that the engine makes with libffi, on the web with JavaScript
--- (libfoundation/src/foundation-handler.cpp). MCProperListApply, an engine
+-- (libfoundation/src/foundation-handler.cpp). OXTProperListApply, an engine
 -- function, calls one for each element of a list for as long as it returns
 -- true, and returns whether it came to the end.
 

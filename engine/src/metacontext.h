@@ -25,12 +25,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #endif
 
-// A meta-context is an implementation of the MCContext interface which records
+// A meta-context is an implementation of the OXTContext interface which records
 // all drawing primitives allowing global analysis to be done before rendering.
 // This is necessary for printing, since such target devices will not support the
 // full range of graphics operations needed.
 //
-// The MCMetaContext base-class requires three virtual methods to be implemented.
+// The OXTMetaContext base-class requires three virtual methods to be implemented.
 //
 // domark:
 //   This should render the given mark to the target device. You can assume that
@@ -42,14 +42,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //   This should take the raster context and render the image to the target
 //   device. It is called when begincomposite was successful.
 //
-// At present, a platform specific implementation of the MCPrinter will create
+// At present, a platform specific implementation of the OXTPrinter will create
 // a derived meta-context when 'beginrendering' is called, executing the contents
 // of the context on 'endrendering'.
 
-struct MCMark;
-struct MCMarkState;
-struct MCMarkStroke;
-struct MCMarkFill;
+struct OXTMark;
+struct OXTMarkState;
+struct OXTMarkStroke;
+struct OXTMarkFill;
 
 class heap_t
 {
@@ -129,28 +129,28 @@ private:
 	}
 };
 
-struct MCMarkImage;
+struct OXTMarkImage;
 
 // The dashes of a line: how long each is, and where in them it begins
-struct MCMarkDashes
+struct OXTMarkDashes
 {
 	uint1 *data;
 	uint2 length;
 	uint2 offset;
 };
 
-class MCMetaContext: public MCContext
+class OXTMetaContext: public OXTContext
 {
 public:
-	MCMetaContext(const MCRectangle& p_page);
-	~MCMetaContext(void);
+	OXTMetaContext(const OXTRectangle& p_page);
+	~OXTMetaContext(void);
 
 	// MW-2009-06-10: [[ Bitmap Effects ]]
 	void begin(bool p_group);
-	bool begin_with_effects(MCBitmapEffectsRef effects, const MCRectangle& shape);
+	bool begin_with_effects(OXTBitmapEffectsRef effects, const OXTRectangle& shape);
 	void end(void);
 	
-	MCContextType gettype(void) const;
+	OXTContextType gettype(void) const;
 	
 	bool changeopaque(bool p_new_value);
 	void setprintmode(void);
@@ -158,10 +158,10 @@ public:
 	void save();
 	void restore();
 	
-	void cliprect(const MCRectangle &p_rect);
+	void cliprect(const OXTRectangle &p_rect);
 	
-	void setclip(const MCRectangle& rect);
-	MCRectangle getclip(void) const;
+	void setclip(const OXTRectangle& rect);
+	OXTRectangle getclip(void) const;
 	void clearclip(void);
 	
 	void setorigin(int2 x, int2 y);
@@ -172,72 +172,72 @@ public:
 	uint1 getfunction(void);
 	void setopacity(uint1 opacity);
 	uint1 getopacity(void);
-	void setforeground(const MCColor& c);
-	void setbackground(const MCColor& c);
+	void setforeground(const OXTColor& c);
+	void setbackground(const OXTColor& c);
 	void setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes);
-	void setfillstyle(uint2 style, MCPatternRef p_pattern, int2 x, int2 y);
-	void getfillstyle(uint2& style, MCPatternRef& r_pattern, int2& x, int2& y);
+	void setfillstyle(uint2 style, OXTPatternRef p_pattern, int2 x, int2 y);
+	void getfillstyle(uint2& style, OXTPatternRef& r_pattern, int2& x, int2& y);
 	void setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle);
 	void getlineatts(uint2& linesize, uint2& linestyle, uint2& capstyle, uint2& joinstyle);
 	void setmiterlimit(real8 p_limit);
 	void getmiterlimit(real8 &r_limit);
-	void setgradient(MCGradientFill *p_gradient);
+	void setgradient(OXTGradientFill *p_gradient);
 
 	void drawline(int2 x1, int2 y1, int2 x2, int2 y2);
-	void drawlines(MCPoint *points, uint2 npoints, bool p_closed = false);
-	void drawsegments(MCLineSegment *segments, uint2 nsegs);
-	void drawtext(coord_t x, int2 y, MCStringRef p_string, MCFontRef p_font, Boolean image, MCDrawTextBreaking = kMCDrawTextBreak, MCDrawTextDirection = kMCDrawTextDirectionLTR);
-    void drawtext_substring(coord_t x, int2 y, MCStringRef p_string, MCRange p_range, MCFontRef p_font, Boolean image, MCDrawTextBreaking = kMCDrawTextBreak, MCDrawTextDirection = kMCDrawTextDirectionLTR);
-	void drawrect(const MCRectangle& rect, bool inside);
-	void fillrect(const MCRectangle& rect, bool inside);
-	void fillrects(MCRectangle *rects, uint2 nrects);
-	void fillpolygon(MCPoint *points, uint2 npoints);
-	void drawroundrect(const MCRectangle& rect, uint2 radius, bool inside);
-	void fillroundrect(const MCRectangle& rect, uint2 radius, bool inside);
-	void drawarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
-	void drawsegment(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
-	void fillarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void drawlines(OXTPoint *points, uint2 npoints, bool p_closed = false);
+	void drawsegments(OXTLineSegment *segments, uint2 nsegs);
+	void drawtext(coord_t x, int2 y, OXTStringRef p_string, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking = kOXTDrawTextBreak, OXTDrawTextDirection = kOXTDrawTextDirectionLTR);
+    void drawtext_substring(coord_t x, int2 y, OXTStringRef p_string, OXTRange p_range, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking = kOXTDrawTextBreak, OXTDrawTextDirection = kOXTDrawTextDirectionLTR);
+	void drawrect(const OXTRectangle& rect, bool inside);
+	void fillrect(const OXTRectangle& rect, bool inside);
+	void fillrects(OXTRectangle *rects, uint2 nrects);
+	void fillpolygon(OXTPoint *points, uint2 npoints);
+	void drawroundrect(const OXTRectangle& rect, uint2 radius, bool inside);
+	void fillroundrect(const OXTRectangle& rect, uint2 radius, bool inside);
+	void drawarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void drawsegment(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void fillarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
 
-	void drawpath(MCPath *path);
-	void fillpath(MCPath *path, bool p_evenodd = true);
+	void drawpath(OXTPath *path);
+	void fillpath(OXTPath *path, bool p_evenodd = true);
 
-	void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect);
-	void drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
+	void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, OXTFontStruct *font, const OXTRectangle& trect);
+	void drawimage(const OXTImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
 
-	void drawlink(MCStringRef link, const MCRectangle& region);
+	void drawlink(OXTStringRef link, const OXTRectangle& region);
 
-	void applywindowshape(MCWindowShape *p_mask, unsigned int p_update_width, unsigned int p_update_height);
+	void applywindowshape(OXTWindowShape *p_mask, unsigned int p_update_width, unsigned int p_update_height);
 
-	void drawtheme(MCThemeDrawType type, MCThemeDrawInfo* p_parameters);
+	void drawtheme(OXTThemeDrawType type, OXTThemeDrawInfo* p_parameters);
 
-	bool lockgcontext(MCGContextRef& r_ctxt);
-	void unlockgcontext(MCGContextRef ctxt);
+	bool lockgcontext(OXTGContextRef& r_ctxt);
+	void unlockgcontext(OXTGContextRef ctxt);
 	
-	MCGAffineTransform getdevicetransform(void) { return MCGAffineTransformMakeIdentity(); }
+	OXTGAffineTransform getdevicetransform(void) { return OXTGAffineTransformMakeIdentity(); }
 
 	uint2 getdepth(void) const;
-	const MCColor& getblack(void) const;
-	const MCColor& getwhite(void) const;
-	const MCColor& getgray(void) const;
-	const MCColor& getbg(void) const;
+	const OXTColor& getblack(void) const;
+	const OXTColor& getwhite(void) const;
+	const OXTColor& getgray(void) const;
+	const OXTColor& getbg(void) const;
 	
 	void execute(void);
 
 protected:
 	// Execute the contents of the given group mark - used by derived classes
 	// when doing a group mark.
-	void executegroup(MCMark *group_mark);
+	void executegroup(OXTMark *group_mark);
 
 	// Return 'true' if the current group mark can be handled natively.
-	virtual bool candomark(MCMark *p_mark) = 0;
+	virtual bool candomark(OXTMark *p_mark) = 0;
 
 	// Execute the given mark - this should result in the appropriate drawing
 	// primitives being executed on the target device.
-	virtual void domark(MCMark *p_mark) = 0;
+	virtual void domark(OXTMark *p_mark) = 0;
 
 	// Begin rendering into an offscreen buffer for a drawing operation not
 	// supported by the target device.
-	virtual bool begincomposite(const MCRectangle &p_region, MCGContextRef &r_context) = 0;
+	virtual bool begincomposite(const OXTRectangle &p_region, OXTGContextRef &r_context) = 0;
 
 	// Render the offscreen buffer to the target device.
 	virtual void endcomposite(void) = 0;
@@ -249,19 +249,19 @@ protected:
 private:
 	uint1 f_function;
 	uint1 f_opacity;
-	MCRectangle f_clip;
-	MCMarkStroke *f_stroke;
+	OXTRectangle f_clip;
+	OXTMarkStroke *f_stroke;
 	// What setdashes was given, for the lines that have dashes (setlineatts)
-	MCMarkDashes f_dashes;
-	MCMarkFill *f_fill_foreground;
-	MCMarkFill *f_fill_background;
+	OXTMarkDashes f_dashes;
+	OXTMarkFill *f_fill_foreground;
+	OXTMarkFill *f_fill_background;
     // SN-2014-08-25: [[ Bug 13187 ]] MarkImage added to save the image to be drawn
-    MCMarkImage *f_image;
+    OXTMarkImage *f_image;
 	bool f_stroke_used;
 	bool f_fill_foreground_used;
 	bool f_fill_background_used;
 	
-	MCMarkState *f_state_stack;
+	OXTMarkState *f_state_stack;
 
 	// Whether what is executed is in a group that comes onto the page as a whole
 	bool f_in_layer;
@@ -270,8 +270,8 @@ private:
 	// has said it yet)
 	struct Saved
 	{
-		MCRectangle clip;
-		const MCMarkFill *fill;
+		OXTRectangle clip;
+		const OXTMarkFill *fill;
 	};
 	Saved *m_saved_stack;
 	uint32_t m_saved_stack_size;
@@ -279,29 +279,29 @@ private:
 	
 	heap_t f_heap;
 
-	MCMark *new_mark(uint4 p_type, bool p_stroke, bool p_fill);
+	OXTMark *new_mark(uint4 p_type, bool p_stroke, bool p_fill);
 	template<typename T> T *new_array(uint4 p_size);
 	void new_fill_foreground(void);
 	void new_fill_background(void);
 	void new_stroke(void);
-	void set_fill_foreground_style(uint2 style, MCPatternRef pattern, int2 x, int2 y);
+	void set_fill_foreground_style(uint2 style, OXTPatternRef pattern, int2 x, int2 y);
 
-	static bool is_layer(const MCMark *group_mark);
-	bool canexecute(MCMark *mark);
-	bool canexecutelayer(MCMark *group_mark);
-	void mixmark(MCMark *mark);
-	void executelinks(MCMark *mark);
+	static bool is_layer(const OXTMark *group_mark);
+	bool canexecute(OXTMark *mark);
+	bool canexecutelayer(OXTMark *group_mark);
+	void mixmark(OXTMark *mark);
+	void executelinks(OXTMark *mark);
 	
-	void rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, bool inside);
-	void round_rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, uint2 radius, bool inside);
-	void polygon_mark(bool p_stroke, bool p_fill, MCPoint *p_vertices, uint2 p_arity, bool p_closed);
-	void dot_mark(const MCPoint& p_point);
-	void arc_mark(bool p_stroke, bool p_fill, const MCRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside);
-	void path_mark(bool stroke, bool fill, MCPath *path, bool evenodd);
+	void rectangle_mark(bool p_stroke, bool p_fill, const OXTRectangle& rect, bool inside);
+	void round_rectangle_mark(bool p_stroke, bool p_fill, const OXTRectangle& rect, uint2 radius, bool inside);
+	void polygon_mark(bool p_stroke, bool p_fill, OXTPoint *p_vertices, uint2 p_arity, bool p_closed);
+	void dot_mark(const OXTPoint& p_point);
+	void arc_mark(bool p_stroke, bool p_fill, const OXTRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside);
+	void path_mark(bool stroke, bool fill, OXTPath *path, bool evenodd);
 };
 
 
-enum MCMarkType
+enum OXTMarkType
 {
 	MARK_TYPE_END,
 	MARK_TYPE_LINE,
@@ -317,47 +317,47 @@ enum MCMarkType
 	MARK_TYPE_PATH
 };
 
-struct MCMarkLine
+struct OXTMarkLine
 {
-	MCPoint start;
-	MCPoint end;
+	OXTPoint start;
+	OXTPoint end;
 };
 
-struct MCMarkPolygon
+struct OXTMarkPolygon
 {
-	MCPoint *vertices;
+	OXTPoint *vertices;
 	uint2 count;
 	bool closed;
 };
 
-struct MCMarkRectangle
+struct OXTMarkRectangle
 {
-	MCRectangle bounds;
+	OXTRectangle bounds;
     // MM-2014-04-23: [[ Bug 11884 ]] Store by how much we want to inset (rather than we just want to inset).
 	uint2 inset;
 };
 
-struct MCMarkRoundRectangle
+struct OXTMarkRoundRectangle
 {
-	MCRectangle bounds;
+	OXTRectangle bounds;
 	uint2 radius;
     // MM-2014-04-23: [[ Bug 11884 ]] Store by how much we want to inset (rather than we just want to inset).
 	uint2 inset;
 };
 
-struct MCMarkArc
+struct OXTMarkArc
 {
-	MCRectangle bounds;
+	OXTRectangle bounds;
 	uint2 start, angle;
     bool complete : 1;
     // MM-2014-04-23: [[ Bug 11884 ]] Store by how much we want to inset (rather than we just want to inset).
 	uint2 inset;
 };
 
-struct MCMarkImage
+struct OXTMarkImage
 {
 	// The details of the image to be rendered.
-	MCImageDescriptor descriptor;
+	OXTImageDescriptor descriptor;
 
 	// The part of the image to be rendered in src pixels *after*
 	// rotation and scaling has been applied.
@@ -369,17 +369,17 @@ struct MCMarkImage
 
 	// OXT-Beyond: how many pixels of the image there are for a point, across and down. (Where
 	// nothing has set it, that is 0.)
-	MCGFloat xscale(void) const { return descriptor . x_scale == 0 ? 1 : descriptor . x_scale; }
-	MCGFloat yscale(void) const { return descriptor . y_scale == 0 ? 1 : descriptor . y_scale; }
+	OXTGFloat xscale(void) const { return descriptor . x_scale == 0 ? 1 : descriptor . x_scale; }
+	OXTGFloat yscale(void) const { return descriptor . y_scale == 0 ? 1 : descriptor . y_scale; }
 
     // SN-2014-08-25: [[ Bug 13187 ]] Added to allow listing of MarkImages
-    MCMarkImage *previous;
+    OXTMarkImage *previous;
 };
 
-struct MCMarkText
+struct OXTMarkText
 {
-	MCMarkFill *background;
-    MCFontRef font;
+	OXTMarkFill *background;
+    OXTFontRef font;
 	// OXT-Beyond: a text can begin between two points, as on the screen
 	struct
 	{
@@ -394,54 +394,54 @@ struct MCMarkText
 	bool can_break;
 };
 
-struct MCMarkTheme
+struct OXTMarkTheme
 {
-	MCThemeDrawType type;
+	OXTThemeDrawType type;
 	uint8_t info[0];
 };
 
 // MW-2009-06-14: [[ Bitmap Effects ]] Added reference to any effects that may
 //   have been requested with the group.
-struct MCMarkGroup
+struct OXTMarkGroup
 {
-	MCMark *head;
-	MCMark *tail;
+	OXTMark *head;
+	OXTMark *tail;
 	uint1 opacity;
 	uint1 function;
-	MCBitmapEffectsRef effects;
-	MCRectangle effects_shape;
+	OXTBitmapEffectsRef effects;
+	OXTRectangle effects_shape;
 };
 
-struct MCMarkStroke
+struct OXTMarkStroke
 {
 	uint2 style;
 	uint2 width;
 	uint2 cap;
 	uint2 join;
 	// (without any, the line is a solid one)
-	MCMarkDashes dash;
+	OXTMarkDashes dash;
 	real8 miter_limit;
 };
 
-struct MCMarkFill
+struct OXTMarkFill
 {
 	uint2 style;
-	MCColor colour;
-	MCPatternRef pattern;
-	MCPoint origin;
-	MCGradientFill *gradient;
+	OXTColor colour;
+	OXTPatternRef pattern;
+	OXTPoint origin;
+	OXTGradientFill *gradient;
 
-	MCMarkFill *previous;
+	OXTMarkFill *previous;
 };
 
-struct MCMarkLink
+struct OXTMarkLink
 {
 	// As UTF-8, or NULL if there was no memory for it.
 	char *text;
-	MCRectangle region;
+	OXTRectangle region;
 };
 
-struct MCMarkPath
+struct OXTMarkPath
 {
 	uint32_t command_count;
 	uint1 *commands;
@@ -451,45 +451,45 @@ struct MCMarkPath
 	bool evenodd;
 };
 
-struct MCMarkHeader
+struct OXTMarkHeader
 {
-	MCMarkType type;
-	MCMark *next;
-	MCMark *previous;
-	MCRectangle clip;
-	MCMarkStroke *stroke;
-	MCMarkFill *fill;
+	OXTMarkType type;
+	OXTMark *next;
+	OXTMark *previous;
+	OXTRectangle clip;
+	OXTMarkStroke *stroke;
+	OXTMarkFill *fill;
 };
 
-struct MCMark
+struct OXTMark
 {
-	MCMarkType type;
-	MCMark *next;
-	MCMark *previous;
-	MCRectangle clip;
-	MCMarkStroke *stroke;
-	MCMarkFill *fill;
+	OXTMarkType type;
+	OXTMark *next;
+	OXTMark *previous;
+	OXTRectangle clip;
+	OXTMarkStroke *stroke;
+	OXTMarkFill *fill;
 	union
 	{
-		MCMarkLine line;
-		MCMarkPolygon polygon;
-		MCMarkRectangle rectangle;
-		MCMarkRoundRectangle round_rectangle;
-		MCMarkArc arc;
-		MCMarkImage image;
-		MCMarkText text;
-		MCMarkTheme theme;
-		MCMarkGroup group;
-		MCMarkLink link;
-		MCMarkPath path;
+		OXTMarkLine line;
+		OXTMarkPolygon polygon;
+		OXTMarkRectangle rectangle;
+		OXTMarkRoundRectangle round_rectangle;
+		OXTMarkArc arc;
+		OXTMarkImage image;
+		OXTMarkText text;
+		OXTMarkTheme theme;
+		OXTMarkGroup group;
+		OXTMarkLink link;
+		OXTMarkPath path;
 	};
 };
 
-struct MCMarkState
+struct OXTMarkState
 {
-	MCMarkState *parent;
+	OXTMarkState *parent;
 	uint4 nesting;
-	MCMark *root;
+	OXTMark *root;
 };
 
 

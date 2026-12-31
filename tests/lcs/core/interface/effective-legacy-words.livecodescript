@@ -20,12 +20,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 OXT-Beyond: the words of a field or a button with no text colour of their
 own, on a light background colour that the stack gives the control, its
 group or its card, are dark in the dark appearance too, as LiveCode
-Community drew them (MCObject::getlegacywords). Up to 0.2.8-dp.2 they were
+Community drew them (OXTObject::getlegacywords). Up to 0.2.8-dp.2 they were
 the dark appearance's white: white on white in a field with a white
 background (seth's Windows 11 PC, 2026-11-21), and such a field's effective
 foregroundColor was 255,255,255. Words on a line's or a text run's own
 background colour are judged on that colour, not on the field's
-(MCField::getwordsback). The effective foregroundColor reads the colour the
+(OXTField::getwordsback). The effective foregroundColor reads the colour the
 words are drawn in, a chunk's too. These tests read it in the appearance
 the tests run in (with no screen there is no theme, and every one is
 black); tools/ci/dark_switch_check.py measures what Windows shows, in both.

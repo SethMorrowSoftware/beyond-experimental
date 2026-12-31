@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #undef UNICODE
 #undef _UNICODE
 
@@ -305,7 +309,7 @@ CQTVideoGrabber::CQTVideoGrabber(HWND whichwindow)
 
 @end
 
-@compatibility_alias MCQTVideoGrabberWindowObserver com_runrev_livecode_MCQTVideoGrabberWindowObserver;
+@compatibility_alias OXTQTVideoGrabberWindowObserver com_runrev_livecode_MCQTVideoGrabberWindowObserver;
 
 CQTVideoGrabber::CQTVideoGrabber(WindowPtr whichwindow)
 {
@@ -330,7 +334,7 @@ CQTVideoGrabber::CQTVideoGrabber(WindowPtr whichwindow)
     [(NSWindow *)parentwindow addChildWindow: (id)videowindow_cocoa ordered: NSWindowAbove];
 	
 	// IM-2014-07-24: [[ Bug 12863 ]] Add observer to reposition video window when parent size changes
-	m_window_observer = [[MCQTVideoGrabberWindowObserver alloc] initWithVideoGrabber:this];
+	m_window_observer = [[OXTQTVideoGrabberWindowObserver alloc] initWithVideoGrabber:this];
 	[[NSNotificationCenter defaultCenter] addObserver:(id)m_window_observer selector: @selector(windowDidResize:) name:NSWindowDidResizeNotification object:(NSWindow*)parentwindow];
 	
 	ShowWindow(videowindow);
@@ -444,7 +448,7 @@ CQTVideoGrabber::~CQTVideoGrabber()
 		
 		// IM-2014-07-24: [[ Bug 12863 ]] Remove and release observer class
 		[[NSNotificationCenter defaultCenter] removeObserver:(id)m_window_observer];
-		[(MCQTVideoGrabberWindowObserver*)m_window_observer release];
+		[(OXTQTVideoGrabberWindowObserver*)m_window_observer release];
 #endif
 	}
 	else 
@@ -799,7 +803,7 @@ void CQTVideoGrabber::AudioDefaultDialog(void)
                                                  kQTSCAudioPropertyID_MagicCookie,
                                                  NULL, &t_magic_cookie_size, NULL)) && t_magic_cookie_size)
         {
-            MCMemoryAllocate(t_magic_cookie_size, t_magic_cookie);
+            OXTMemoryAllocate(t_magic_cookie_size, t_magic_cookie);
             QTGetComponentProperty(ci, kQTPropertyClass_SCAudio,
                                    kQTSCAudioPropertyID_MagicCookie,
                                    t_magic_cookie_size, t_magic_cookie, &t_magic_cookie_size);

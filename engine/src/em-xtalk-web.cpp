@@ -60,7 +60,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * local build that did not fetch them) has a null address for its function,
  * and that library is simply not registered, so its extension's first call
  * fails as it did before the libraries were linked. The table's layout is
- * MCSLibraryStaticExport's: { symbol, address } pairs, ended by a null
+ * OXTSLibraryStaticExport's: { symbol, address } pairs, ended by a null
  * symbol. */
 
 #include <foundation.h>
@@ -68,23 +68,23 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 extern "C"
 {
-	__attribute__((weak)) const MCSLibraryStaticExport *sodiumxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *box2dxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *coinxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *datachannelxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *box3dxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *render3dxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *audioxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *xlsxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *gamepadxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *webpxt_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *barcodext_web_exports(void);
-	__attribute__((weak)) const MCSLibraryStaticExport *midixt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *sodiumxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *box2dxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *coinxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *datachannelxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *box3dxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *render3dxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *audioxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *xlsxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *gamepadxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *webpxt_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *barcodext_web_exports(void);
+	__attribute__((weak)) const OXTSLibraryStaticExport *midixt_web_exports(void);
 }
 
 /* The names are those the extensions load: their libraries' files without
  * the extension */
-static MCSLibraryStaticInfo s_mc_xtalk_web_libraries[] =
+static OXTSLibraryStaticInfo s_mc_xtalk_web_libraries[] =
 {
 	{ nullptr, "sodiumxt", nullptr },
 	{ nullptr, "box2dxt", nullptr },
@@ -103,9 +103,9 @@ static MCSLibraryStaticInfo s_mc_xtalk_web_libraries[] =
 /* Registered before main(), as em-externals.cpp's are early in startup:
  * the registry is a chain of static records that needs nothing else */
 __attribute__((constructor)) static void
-MCEmscriptenRegisterXTalkWebLibraries(void)
+OXTEmscriptenRegisterXTalkWebLibraries(void)
 {
-	const MCSLibraryStaticExport *(*t_exports[])(void) =
+	const OXTSLibraryStaticExport *(*t_exports[])(void) =
 	{
 		sodiumxt_web_exports,
 		box2dxt_web_exports,
@@ -128,6 +128,6 @@ MCEmscriptenRegisterXTalkWebLibraries(void)
 
 		s_mc_xtalk_web_libraries[i].exports = t_exports[i]();
 		if (s_mc_xtalk_web_libraries[i].exports != nullptr)
-			MCSLibraryRegisterStatic(s_mc_xtalk_web_libraries[i]);
+			OXTSLibraryRegisterStatic(s_mc_xtalk_web_libraries[i]);
 	}
 }

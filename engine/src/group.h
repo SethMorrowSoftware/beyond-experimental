@@ -19,40 +19,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCGroup class declarations
+// OXTGroup class declarations
 //
 #ifndef	GROUP_H
 #define	GROUP_H
 
 #include "mccontrol.h"
 
-class MCScrollbar;
+class OXTScrollbar;
 
-typedef MCObjectProxy<MCGroup>::Handle MCGroupHandle;
+typedef OXTObjectProxy<OXTGroup>::Handle OXTGroupHandle;
 
-class MCGroup : public MCControl, public MCMixinObjectHandle<MCGroup>
+class OXTGroup : public OXTControl, public OXTMixinObjectHandle<OXTGroup>
 {
 public:
     
     enum { kObjectType = CT_GROUP };
-    using MCMixinObjectHandle<MCGroup>::GetHandle;
+    using OXTMixinObjectHandle<OXTGroup>::GetHandle;
 
 private:
     
-	friend class MCHcbkgd;
-	friend class MCHcstak;
-	MCControl *controls;
-	MCControl *kfocused;
-	MCControl *oldkfocused;
-	MCControl *newkfocused;
-	MCControlHandle mfocused;
-	MCScrollbar *vscrollbar;
-	MCScrollbar *hscrollbar;
+	friend class OXTHcbkgd;
+	friend class OXTHcstak;
+	OXTControl *controls;
+	OXTControl *kfocused;
+	OXTControl *oldkfocused;
+	OXTControl *newkfocused;
+	OXTControlHandle mfocused;
+	OXTScrollbar *vscrollbar;
+	OXTScrollbar *hscrollbar;
 	int4 scrollx;
 	int4 scrolly;
 	uint2 scrollbarwidth;
-	MCStringRef label;
-	MCRectangle minrect;
+	OXTStringRef label;
+	OXTRectangle minrect;
 	uint2 number;
 	Boolean mgrabbed;
 	
@@ -64,7 +64,7 @@ private:
     bool m_clips_to_rect : 1;
     
 	// Whether a control is still in the group (after a message)
-	bool holds(const MCControlHandle& p_control) const;
+	bool holds(const OXTControlHandle& p_control) const;
 
 	// The keyboard leaves the control of the group that has it. False when a handler
 	// of what that sends has given it to another one of the group
@@ -72,28 +72,28 @@ private:
 
 	// Gives it to a control of the group that takes it, or notes which one is to have it
 	// when the group gets the keyboard. False when a handler has deleted the control
-	Boolean givefocus(const MCControlHandle& p_control, bool p_forward);
+	Boolean givefocus(const OXTControlHandle& p_control, bool p_forward);
 
 	// Moves the keyboard to the first control that takes it, from p_start on to the end
 	// of the group (or to its beginning). A handler of what this sends may delete any
 	// of them, or the group. False when it is for what comes after the group to take it
-	Boolean movefocus(MCControl *p_start, bool p_forward, Boolean p_from_end);
+	Boolean movefocus(OXTControl *p_start, bool p_forward, Boolean p_from_end);
 
 	static uint2 labeloffset;
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCGroup();
-	MCGroup(const MCGroup &gref, bool p_copy_ids);
-	// virtual functions from MCObject
-	virtual ~MCGroup();
+	OXTGroup();
+	OXTGroup(const OXTGroup &gref, bool p_copy_ids);
+	// virtual functions from OXTObject
+	virtual ~OXTGroup();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
-	virtual bool visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
 	virtual void open();
 	virtual void close();
@@ -101,8 +101,8 @@ public:
 	virtual Boolean kfocusnext(Boolean top);
 	virtual Boolean kfocusprev(Boolean bottom);
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual void mdrag(void);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
@@ -111,52 +111,52 @@ public:
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
 	virtual uint2 gettransient(void) const;
-	virtual void applyrect(const MCRectangle &nrect);
+	virtual void applyrect(const OXTRectangle &nrect);
 
     virtual void removereferences(void);
 	virtual Boolean del(bool p_check_flag);
 	virtual void recompute();
 
 	// MW-2012-02-14: [[ Fonts ]] Recompute the font inheritence hierarchy.
-	virtual bool recomputefonts(MCFontRef parent_font, bool force);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force);
 
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 	virtual bool savesasunicode(uint32_t p_version);
 
-	virtual Boolean kfocusset(MCControl *target);
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual Boolean kfocusset(OXTControl *target);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
 
-	virtual MCControl *findnum(Chunk_term type, uint2 &num);
-	virtual MCControl *findname(Chunk_term type, MCNameRef);
-	virtual MCControl *findid(Chunk_term type, uint4 inid, Boolean alt);
-	virtual Boolean count(Chunk_term otype, MCObject *stop, uint2 &num);
-	virtual Boolean maskrect(const MCRectangle &srect);
+	virtual OXTControl *findnum(Chunk_term type, uint2 &num);
+	virtual OXTControl *findname(Chunk_term type, OXTNameRef);
+	virtual OXTControl *findid(Chunk_term type, uint4 inid, Boolean alt);
+	virtual Boolean count(Chunk_term otype, OXTObject *stop, uint2 &num);
+	virtual Boolean maskrect(const OXTRectangle &srect);
 	virtual void endediting(void);
 	virtual void leavecards(void);
-	virtual void installaccels(MCStack *stack);
-	virtual void removeaccels(MCStack *stack);
-	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
-	virtual void replacedata(MCCdata *&data, uint4 newid);
+	virtual void installaccels(OXTStack *stack);
+	virtual void removeaccels(OXTStack *stack);
+	virtual OXTCdata *getdata(uint4 cardid, Boolean clone);
+	virtual void replacedata(OXTCdata *&data, uint4 newid);
 	virtual void compactdata();
-	virtual void resetfontindex(MCStack *oldstack);
+	virtual void resetfontindex(OXTStack *oldstack);
 	virtual Exec_stat hscroll(int4 offset, Boolean doredraw);
 	virtual Exec_stat vscroll(int4 offset, Boolean doredraw);
 	virtual void readscrollbars();
 	virtual void setsbrects();
 	virtual void resetscrollbars(Boolean move);
 	
-	virtual MCObject *hittest(int32_t x, int32_t y);
+	virtual OXTObject *hittest(int32_t x, int32_t y);
 
-	virtual void relayercontrol(MCControl *source, MCControl *target);
-	virtual void relayercontrol_remove(MCControl *control);
-	virtual void relayercontrol_insert(MCControl *control, MCControl *target);
+	virtual void relayercontrol(OXTControl *source, OXTControl *target);
+	virtual void relayercontrol_remove(OXTControl *control);
+	virtual void relayercontrol_insert(OXTControl *control, OXTControl *target);
 
 	virtual void toolchanged(Tool p_new_tool);
 	
@@ -165,13 +165,13 @@ public:
 
 	virtual void OnViewTransformChanged();
 	
-	virtual void geometrychanged(const MCRectangle &p_rect);
+	virtual void geometrychanged(const OXTRectangle &p_rect);
 
-	virtual void viewportgeometrychanged(const MCRectangle &p_rect);
+	virtual void viewportgeometrychanged(const OXTRectangle &p_rect);
 
-	virtual MCRectangle getviewportgeometry();
+	virtual OXTRectangle getviewportgeometry();
 	
-	bool getNativeContainerLayer(MCNativeLayer *&r_layer);
+	bool getNativeContainerLayer(OXTNativeLayer *&r_layer);
 	
     virtual void scheduledelete(bool p_is_child);
     
@@ -179,38 +179,38 @@ public:
     
     /* The drawselection method of the group recurses to draw all child control
      * selection decorations. */
-    virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+    virtual void drawselection(OXTDC *dc, const OXTRectangle& p_dirty);
 	virtual void dirtyhandles(void);
     
 	virtual void layer_resetattrs(void);
 	virtual bool layer_computeopaque(void);
 	virtual bool layer_computeunadorned(void);
     
-	MCControl *findchildwithid(Chunk_term type, uint4 p_id);
+	OXTControl *findchildwithid(Chunk_term type, uint4 p_id);
 
-	// MCGroup functions
-	MCControl *doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool invisible);
+	// OXTGroup functions
+	OXTControl *doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool invisible);
 
 	// attach() for a group that was just made: the card that is open is told of it, too.
 	// (A handler of these messages may delete it, what it was made from, or the card)
 	void attachnew(Object_pos p, bool invisible);
-	void drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawframe);
-	void drawbord(MCDC *dc, const MCRectangle &dirty);
-	MCControl *getchild(Chunk_term etype, MCStringRef p_expression,Chunk_term otype, Chunk_term ptype);
-    MCControl *getchildbyordinal(Chunk_term p_ordinal, Chunk_term o);
-    MCControl *getchildbyid(uinteger_t p_id, Chunk_term o);
-    MCControl *getchildbyname(MCNameRef p_name, Chunk_term o);
+	void drawthemegroup(OXTDC *dc, const OXTRectangle &dirty, Boolean drawframe);
+	void drawbord(OXTDC *dc, const OXTRectangle &dirty);
+	OXTControl *getchild(Chunk_term etype, OXTStringRef p_expression,Chunk_term otype, Chunk_term ptype);
+    OXTControl *getchildbyordinal(Chunk_term p_ordinal, Chunk_term o);
+    OXTControl *getchildbyid(uinteger_t p_id, Chunk_term o);
+    OXTControl *getchildbyname(OXTNameRef p_name, Chunk_term o);
     
-	void makegroup(MCControl *newcontrols, MCObject *newparent);
+	void makegroup(OXTControl *newcontrols, OXTObject *newparent);
 	// (Finds the layer of the group on its card first)
-	MCControl *getcontrols();
+	OXTControl *getcontrols();
 	// OXT-Beyond: Keeps the layer that the group has on its card, for 'makegroup'
 	void savenumber(void);
 	// (Does not)
-	MCControl *getfirstcontrol(void) const { return controls; }
+	OXTControl *getfirstcontrol(void) const { return controls; }
 	// (Neither does this: it only takes the control off the list, and the group forgets that it
 	// had the keyboard or the mouse)
-	MCControl *takefirstcontrol(void);
+	OXTControl *takefirstcontrol(void);
 	// OXT-Beyond: the groups that were ungrouped are kept, for a card that was not open
 	// then can still name one, and the next group to be made is one of them.
 	// (X_clear_globals and X_close call these two)
@@ -218,7 +218,7 @@ public:
 	static void deleteungrouped(void);
 	// The group to put controls into next (makegroup): one of those, or else a new one
 	// like the templateGroup
-	static MCGroup *takeungroupedornew(void);
+	static OXTGroup *takeungroupedornew(void);
 	// Makes it one of them. (Its stack has it no more)
 	void keepasungrouped(void);
 	virtual bool isungrouped(void);
@@ -227,20 +227,20 @@ public:
 	// Makes it one of the stack's again, for it gets something to hold on another
 	// card that it was on
 	void rejoinstack(void);
-	void setcontrols(MCControl *newcontrols);
-	void appendcontrol(MCControl *cptr);
-	void removecontrol(MCControl *cptr, Boolean cf);
-	virtual void takecontrol(MCControl *p_control);
-	virtual bool dropcontrol(MCControl *p_control);
-	MCControl *getkfocused();
+	void setcontrols(OXTControl *newcontrols);
+	void appendcontrol(OXTControl *cptr);
+	void removecontrol(OXTControl *cptr, Boolean cf);
+	virtual void takecontrol(OXTControl *p_control);
+	virtual bool dropcontrol(OXTControl *p_control);
+	OXTControl *getkfocused();
 	// The control that has the keyboard in a group, or is to get it with the group. Any
 	// other control is the one itself
-	static MCControl *getfocustarget(MCControl *p_control);
-	MCControl *getmfocused();
-	void clearfocus(MCControl *cptr);
-	void radio(uint4 parid, MCControl *focused);
-	MCButton *gethilitedbutton(uint4 parid);
-	MCRectangle getgrect();
+	static OXTControl *getfocustarget(OXTControl *p_control);
+	OXTControl *getmfocused();
+	void clearfocus(OXTControl *cptr);
+	void radio(uint4 parid, OXTControl *focused);
+	OXTButton *gethilitedbutton(uint4 parid);
+	OXTRectangle getgrect();
 	void computecrect();
 	bool computeminrect(Boolean scrolling);
 	void boundcontrols();
@@ -256,19 +256,19 @@ public:
 	bool isshared(void) const { return getflag(F_GROUP_SHARED); }
 	// OXT-Beyond: Returns 'true' if p_scrollbar is one of the group's own
 	//   scrollbars (its hScrollbar or vScrollbar), not a control in it.
-	bool ownsscrollbar(const MCScrollbar *p_scrollbar) const { return p_scrollbar != nil && (p_scrollbar == vscrollbar || p_scrollbar == hscrollbar); }
+	bool ownsscrollbar(const OXTScrollbar *p_scrollbar) const { return p_scrollbar != nil && (p_scrollbar == vscrollbar || p_scrollbar == hscrollbar); }
 
 	// MW-2011-08-09: Ensure that all children of the group have non-zero id.
 	virtual void ensureids(void);
 	
 	// MW-2011-09-07: Return the group's minrect (contained control bounds).
-	const MCRectangle& getminrect(void) { return minrect; }
+	const OXTRectangle& getminrect(void) { return minrect; }
 
 	// MW-2012-03-01: [[ Bug 10045 ]] Clear the mfocus setting of the group without
 	//   dispatching any messages.
 	void clearmfocus(void);
 	// The pointer has hold of a control in the group, and so of the group
-	void holdmfocus(MCControl *p_control);
+	void holdmfocus(OXTControl *p_control);
 	// The same as clearmfocus(), for the groups in this one that have the pointer too
 	void dropmfocus(void);
 	
@@ -278,150 +278,150 @@ public:
 
     bool mfocus_control(int2 x, int2 y, bool p_check_selected);
     
-	MCGroup *next()
+	OXTGroup *next()
 	{
-		return (MCGroup *)MCDLlist::next();
+		return (OXTGroup *)OXTDLlist::next();
 	}
-	MCGroup *prev()
+	OXTGroup *prev()
 	{
-		return (MCGroup *)MCDLlist::prev();
+		return (OXTGroup *)OXTDLlist::prev();
 	}
-	void totop(MCGroup *&list)
+	void totop(OXTGroup *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCGroup *&list)
+	void insertto(OXTGroup *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCGroup *&list)
+	void appendto(OXTGroup *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCGroup *node)
+	void append(OXTGroup *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCGroup *node)
+	void splitat(OXTGroup *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCGroup *remove(MCGroup *&list)
+	OXTGroup *remove(OXTGroup *&list)
 	{
-		return (MCGroup *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTGroup *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 	
 	////////// PROPERTY SUPPORT METHODS
 
-	void SetChildDisabled(MCExecContext& ctxt, uint32_t part, bool setting);
-    void GetCardProps(MCExecContext& ctxt, Properties which, uindex_t& r_count, MCStringRef*& r_list);
-    void GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id, MCStringRef& r_props);
+	void SetChildDisabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+    void GetCardProps(OXTExecContext& ctxt, Properties which, uindex_t& r_count, OXTStringRef*& r_list);
+    void GetPropList(OXTExecContext& ctxt, Properties which, uint32_t part_id, OXTStringRef& r_props);
     
     void UpdateBorder(void);
     void UpdateMargins(void);
 
 	////////// PROPERTY ACCESSORS
 
-	void GetCantDelete(MCExecContext& ctxt, bool& r_setting);
-	void SetCantDelete(MCExecContext& ctxt, bool setting);
-	void GetDontSearch(MCExecContext& ctxt, bool& r_setting);
-	void SetDontSearch(MCExecContext& ctxt, bool setting);
-	void GetShowPict(MCExecContext& ctxt, bool& r_setting);
-	void SetShowPict(MCExecContext& ctxt, bool setting);
-	void GetRadioBehavior(MCExecContext& ctxt, uint32_t part, bool& r_setting);
-	void SetRadioBehavior(MCExecContext& ctxt, uint32_t part, bool setting);
-	void GetTabGroupBehavior(MCExecContext& ctxt, bool& r_setting);
-	void SetTabGroupBehavior(MCExecContext& ctxt, bool setting);
-	void GetHilitedButton(MCExecContext& ctxt, uint32_t part, integer_t& r_button);
-	void SetHilitedButton(MCExecContext& ctxt, uint32_t part, integer_t p_button);
-	void GetHilitedButtonId(MCExecContext& ctxt, uint32_t part, integer_t& r_id);
-	void SetHilitedButtonId(MCExecContext& ctxt, uint32_t part, integer_t p_id);
-	void GetHilitedButtonName(MCExecContext& ctxt, uint32_t part, MCStringRef& r_name);
-	void SetHilitedButtonName(MCExecContext& ctxt, uint32_t part, MCStringRef p_name);
-	void GetShowName(MCExecContext& ctxt, bool& r_setting);
-	void SetShowName(MCExecContext& ctxt, bool setting);
-	void GetLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void SetLabel(MCExecContext& ctxt, MCStringRef p_label);
-	void GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label);
-	void GetHScroll(MCExecContext& ctxt, integer_t& r_scroll);
-	void SetHScroll(MCExecContext& ctxt, integer_t p_scroll);
-	void GetVScroll(MCExecContext& ctxt, integer_t& r_scroll);
-	void SetVScroll(MCExecContext& ctxt, integer_t p_scroll);
-	void GetUnboundedHScroll(MCExecContext& ctxt, bool& r_setting);
-	void SetUnboundedHScroll(MCExecContext& ctxt, bool setting);
-	void GetUnboundedVScroll(MCExecContext& ctxt, bool& r_setting);
-	void SetUnboundedVScroll(MCExecContext& ctxt, bool setting);
-	void GetHScrollbar(MCExecContext& ctxt, bool& r_setting);
-	void SetHScrollbar(MCExecContext& ctxt, bool setting);
-	void GetVScrollbar(MCExecContext& ctxt, bool& r_setting);
-	void SetVScrollbar(MCExecContext& ctxt, bool setting);
-	void GetScrollbarWidth(MCExecContext& ctxt, integer_t& r_width);
-	void SetScrollbarWidth(MCExecContext& ctxt, integer_t p_width);
-	void GetFormattedLeft(MCExecContext& ctxt, integer_t& r_left);
-	void GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height);
-	void GetFormattedTop(MCExecContext& ctxt, integer_t& r_top);
-	void GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width);
-	void GetFormattedRect(MCExecContext& ctxt, MCRectangle& r_rect);
-	void GetBackgroundBehavior(MCExecContext& ctxt, bool& r_setting);
-	void SetBackgroundBehavior(MCExecContext& ctxt, bool setting);
-	void GetSharedBehavior(MCExecContext& ctxt, bool& r_setting);
-	void SetSharedBehavior(MCExecContext& ctxt, bool setting);
-	void GetBoundingRect(MCExecContext& ctxt, MCRectangle*& r_rect);
-	void SetBoundingRect(MCExecContext& ctxt, MCRectangle* p_rect);
-	void GetBackSize(MCExecContext& ctxt, MCPoint& r_size);
-	void SetBackSize(MCExecContext& ctxt, MCPoint p_size);
-	void GetSelectGroupedControls(MCExecContext& ctxt, bool& r_setting);
-	void SetSelectGroupedControls(MCExecContext& ctxt, bool setting);
-    void GetCardNames(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_list);
-    void GetCardIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_list);
-    void GetControlNames(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_names);
-    void GetControlIds(MCExecContext& ctxt, uint32_t part_id, MCStringRef& r_ids);
-    void GetChildControlNames(MCExecContext& ctxt, MCStringRef& r_names);
-    void GetChildControlIds(MCExecContext& ctxt, MCStringRef& r_ids);
-    void GetLockUpdates(MCExecContext& ctxt, bool& r_locked);
-    void SetLockUpdates(MCExecContext& ctxt, bool p_locked);
-    void SetClipsToRect(MCExecContext& ctxt, bool p_clips_to_rect);
-    void GetClipsToRect(MCExecContext& ctxt, bool &r_clips_to_rect);
+	void GetCantDelete(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantDelete(OXTExecContext& ctxt, bool setting);
+	void GetDontSearch(OXTExecContext& ctxt, bool& r_setting);
+	void SetDontSearch(OXTExecContext& ctxt, bool setting);
+	void GetShowPict(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowPict(OXTExecContext& ctxt, bool setting);
+	void GetRadioBehavior(OXTExecContext& ctxt, uint32_t part, bool& r_setting);
+	void SetRadioBehavior(OXTExecContext& ctxt, uint32_t part, bool setting);
+	void GetTabGroupBehavior(OXTExecContext& ctxt, bool& r_setting);
+	void SetTabGroupBehavior(OXTExecContext& ctxt, bool setting);
+	void GetHilitedButton(OXTExecContext& ctxt, uint32_t part, integer_t& r_button);
+	void SetHilitedButton(OXTExecContext& ctxt, uint32_t part, integer_t p_button);
+	void GetHilitedButtonId(OXTExecContext& ctxt, uint32_t part, integer_t& r_id);
+	void SetHilitedButtonId(OXTExecContext& ctxt, uint32_t part, integer_t p_id);
+	void GetHilitedButtonName(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_name);
+	void SetHilitedButtonName(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_name);
+	void GetShowName(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowName(OXTExecContext& ctxt, bool setting);
+	void GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void SetLabel(OXTExecContext& ctxt, OXTStringRef p_label);
+	void GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label);
+	void GetHScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+	void SetHScroll(OXTExecContext& ctxt, integer_t p_scroll);
+	void GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+	void SetVScroll(OXTExecContext& ctxt, integer_t p_scroll);
+	void GetUnboundedHScroll(OXTExecContext& ctxt, bool& r_setting);
+	void SetUnboundedHScroll(OXTExecContext& ctxt, bool setting);
+	void GetUnboundedVScroll(OXTExecContext& ctxt, bool& r_setting);
+	void SetUnboundedVScroll(OXTExecContext& ctxt, bool setting);
+	void GetHScrollbar(OXTExecContext& ctxt, bool& r_setting);
+	void SetHScrollbar(OXTExecContext& ctxt, bool setting);
+	void GetVScrollbar(OXTExecContext& ctxt, bool& r_setting);
+	void SetVScrollbar(OXTExecContext& ctxt, bool setting);
+	void GetScrollbarWidth(OXTExecContext& ctxt, integer_t& r_width);
+	void SetScrollbarWidth(OXTExecContext& ctxt, integer_t p_width);
+	void GetFormattedLeft(OXTExecContext& ctxt, integer_t& r_left);
+	void GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height);
+	void GetFormattedTop(OXTExecContext& ctxt, integer_t& r_top);
+	void GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width);
+	void GetFormattedRect(OXTExecContext& ctxt, OXTRectangle& r_rect);
+	void GetBackgroundBehavior(OXTExecContext& ctxt, bool& r_setting);
+	void SetBackgroundBehavior(OXTExecContext& ctxt, bool setting);
+	void GetSharedBehavior(OXTExecContext& ctxt, bool& r_setting);
+	void SetSharedBehavior(OXTExecContext& ctxt, bool setting);
+	void GetBoundingRect(OXTExecContext& ctxt, OXTRectangle*& r_rect);
+	void SetBoundingRect(OXTExecContext& ctxt, OXTRectangle* p_rect);
+	void GetBackSize(OXTExecContext& ctxt, OXTPoint& r_size);
+	void SetBackSize(OXTExecContext& ctxt, OXTPoint p_size);
+	void GetSelectGroupedControls(OXTExecContext& ctxt, bool& r_setting);
+	void SetSelectGroupedControls(OXTExecContext& ctxt, bool setting);
+    void GetCardNames(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_list);
+    void GetCardIds(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_list);
+    void GetControlNames(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_names);
+    void GetControlIds(OXTExecContext& ctxt, uint32_t part_id, OXTStringRef& r_ids);
+    void GetChildControlNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+    void GetChildControlIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+    void GetLockUpdates(OXTExecContext& ctxt, bool& r_locked);
+    void SetLockUpdates(OXTExecContext& ctxt, bool p_locked);
+    void SetClipsToRect(OXTExecContext& ctxt, bool p_clips_to_rect);
+    void GetClipsToRect(OXTExecContext& ctxt, bool &r_clips_to_rect);
 
-	virtual void SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting);
-	virtual void SetOpaque(MCExecContext& ctxt, bool setting);
+	virtual void SetVisible(OXTExecContext& ctxt, uinteger_t part, bool setting);
+	virtual void SetOpaque(OXTExecContext& ctxt, bool setting);
 	
-	virtual void SetEnabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	virtual void SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting);
-    virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-    virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
-    virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* size);
-    virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
+	virtual void SetEnabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	virtual void SetDisabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
+    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
+    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
     
-    virtual void SetLeftMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetRightMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetTopMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetBottomMargin(MCExecContext& ctxt, integer_t p_margin);
-    virtual void SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins);
+    virtual void SetLeftMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetRightMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetTopMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetBottomMargin(OXTExecContext& ctxt, integer_t p_margin);
+    virtual void SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins);
 
 private:
-	static MCGroup *s_ungrouped;
+	static OXTGroup *s_ungrouped;
 };
 
 // OXT-Beyond: how far the groups are scrolled that what is being saved is in. Their scroll
 // is not saved: the rects and the points of what they have are written as they are without
 // it. There is one of these while a group writes what it has, which adds its own scroll,
 // and one without a scroll while a stack or a copied object is written
-class MCGroupSaveOffset
+class OXTGroupSaveOffset
 {
 public:
-	MCGroupSaveOffset(void);
-	MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y);
-	~MCGroupSaveOffset(void);
-	MCGroupSaveOffset(const MCGroupSaveOffset&) = delete;
-	MCGroupSaveOffset& operator = (const MCGroupSaveOffset&) = delete;
+	OXTGroupSaveOffset(void);
+	OXTGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y);
+	~OXTGroupSaveOffset(void);
+	OXTGroupSaveOffset(const OXTGroupSaveOffset&) = delete;
+	OXTGroupSaveOffset& operator = (const OXTGroupSaveOffset&) = delete;
 
-	static const MCPoint& Get(void) { return s_offset; }
+	static const OXTPoint& Get(void) { return s_offset; }
 
 private:
-	MCPoint m_before;
-	static MCPoint s_offset;
+	OXTPoint m_before;
+	static OXTPoint s_offset;
 };
 #endif

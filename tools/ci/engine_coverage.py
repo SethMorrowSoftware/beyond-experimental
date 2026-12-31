@@ -23,7 +23,7 @@ An engine that is built with GCC's --coverage counts how often each of its
 lines is run, and adds that to a file for each of its source files when it
 ends. This reads those files and says, for each part of the engine (those of
 engine_map.py), how much of it was run and which functions were not run at
-all. Those that take an MCExecContext, which is how a command, a function or a
+all. Those that take an OXTExecContext, which is how a command, a function or a
 property of a script comes to the engine's own code, are named first: they are
 what a script can see change without any test that notices.
 
@@ -57,7 +57,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 # A function that a script's words come to: the context of what runs is the
 # first thing it is given (what comes before its own parentheses may name
 # others: an operator is a template over the functions that do the work)
-SCRIPT = re.compile(r'\(MCExecContext\s*&')
+SCRIPT = re.compile(r'\(OXTExecContext\s*&')
 
 COMPILED = ('.cpp', '.c', '.mm', '.m')
 

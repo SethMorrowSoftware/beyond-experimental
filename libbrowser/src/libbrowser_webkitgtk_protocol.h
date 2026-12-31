@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * The engine is a GTK 2 program; WebKitGTK 4.x needs GTK 3, and GTK refuses
  * to have both in one process. So each browser is a WebKitWebView in a
  * GtkPlug of a helper process, which the engine's native layer embeds
- * (XEmbed, MCNativeLayerX11), and the two talk over a socket.
+ * (XEmbed, OXTNativeLayerX11), and the two talk over a socket.
  *
  * A message is one line: its fields joined by tabs, ended by a newline,
  * with a backslash, tab, newline and carriage return in a field written as
@@ -58,7 +58,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string>
 #include <vector>
 
-namespace MCWebKitGtkProtocol
+namespace OXTWebKitGtkProtocol
 {
 	// The line for <p_fields>, newline included
 	std::string Encode(const std::vector<std::string> &p_fields);

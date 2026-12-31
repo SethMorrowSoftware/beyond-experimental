@@ -19,46 +19,46 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCHandler class declarations
+// OXTHandler class declarations
 //
 #ifndef	STATEMENT_H
 #define	STATEMENT_H
 
-class MCScriptPoint;
-class MCParameter;
-class MCExpression;
-class MCVarref;
-class MCHandler;
+class OXTScriptPoint;
+class OXTParameter;
+class OXTExpression;
+class OXTVarref;
+class OXTHandler;
 
-class MCStatement
+class OXTStatement
 {
 protected:
 	uint2 line;
 	uint2 pos;
-	MCStatement *next;
+	OXTStatement *next;
 public:
-	MCStatement();
+	OXTStatement();
 	
-	virtual ~MCStatement();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual ~OXTStatement();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 	
 	virtual uint4 linecount();
 	
-	void setnext(MCStatement *n)
+	void setnext(OXTStatement *n)
 	{
 		next = n;
 	}
-	MCStatement *getnext()
+	OXTStatement *getnext()
 	{
 		return next;
 	}
-	uint4 countlines(MCStatement *stmp);
-	void deletestatements(MCStatement *start);
-	Parse_stat getparams(MCScriptPoint &, MCParameter **params);
-	Parse_stat getmods(MCScriptPoint &, uint2 &mstate);
-	Parse_stat gettime(MCScriptPoint &sp, MCExpression **in, Functions &units);
-	void initpoint(MCScriptPoint &);
+	uint4 countlines(OXTStatement *stmp);
+	void deletestatements(OXTStatement *start);
+	Parse_stat getparams(OXTScriptPoint &, OXTParameter **params);
+	Parse_stat getmods(OXTScriptPoint &, uint2 &mstate);
+	Parse_stat gettime(OXTScriptPoint &sp, OXTExpression **in, Functions &units);
+	void initpoint(OXTScriptPoint &);
 	uint2 getline()
 	{
 		return line;

@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 // The Linux and web engines classify characters with a table of their own
-// (MCctypetable, ISO 8859-1, through the macros of sysdefs.h). It has the
+// (OXTctypetable, ISO 8859-1, through the macros of sysdefs.h). It has the
 // first 256 characters, but the engine asks it about any character of a
 // string (date parsing asks whether a Unicode character is a digit) and
 // about the bytes of C strings, which are negative where char is signed.
@@ -41,7 +41,7 @@ static int classes_of(int c)
 TEST(ctype, the_first_256_characters_have_the_tables_classes)
 {
     for (int c = 0; c < 256; c++)
-        EXPECT_EQ(classes_of(c), MCctypetable[c] & 0x7ff) << "character " << c;
+        EXPECT_EQ(classes_of(c), OXTctypetable[c] & 0x7ff) << "character " << c;
 }
 
 TEST(ctype, the_classes_are_iso_8859_1s)

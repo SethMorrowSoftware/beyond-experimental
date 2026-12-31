@@ -42,15 +42,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <gtk/gtk.h>
 
 
-class MCEventnode : public MCDLlist
+class OXTEventnode : public OXTDLlist
 {
 public:
 	GdkEvent* event;
-	MCEventnode(GdkEvent* e)
+	OXTEventnode(GdkEvent* e)
 	{
 		event = e;
 	}
-    ~MCEventnode()
+    ~OXTEventnode()
     {
         if (event != nil)
             gdk_event_free(event);
@@ -64,39 +64,39 @@ public:
         return t_event;
     }
 
-	MCEventnode *next()
+	OXTEventnode *next()
 	{
-		return (MCEventnode *)MCDLlist::next();
+		return (OXTEventnode *)OXTDLlist::next();
 	}
-	MCEventnode *prev()
+	OXTEventnode *prev()
 	{
-		return (MCEventnode *)MCDLlist::prev();
+		return (OXTEventnode *)OXTDLlist::prev();
 	}
-	void totop(MCEventnode *&list)
+	void totop(OXTEventnode *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCEventnode *&list)
+	void insertto(OXTEventnode *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCEventnode *&list)
+	void appendto(OXTEventnode *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCEventnode *node)
+	void append(OXTEventnode *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCEventnode *node)
+	void splitat(OXTEventnode *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCEventnode *remove
-	(MCEventnode *&list)
+	OXTEventnode *remove
+	(OXTEventnode *&list)
 	{
-		return (MCEventnode *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		return (OXTEventnode *)OXTDLlist::remove
+			       ((OXTDLlist *&)list);
 	}
 };
 
@@ -105,26 +105,26 @@ public:
 // from logical (stack) coordinates to the screen's pixels: that scale while
 // usePixelScaling is true, else 1. It is exactly 1 on a desktop that does not
 // scale, and every conversion then leaves its input as it is.
-void MCLinuxReadDesktopScale(GdkDisplay *p_display);
+void OXTLinuxReadDesktopScale(GdkDisplay *p_display);
 
 // The selection that what is dragged from this program is given through
-GdkAtom MCLinuxGetDragSelection(void);
+GdkAtom OXTLinuxGetDragSelection(void);
 
 // Initialise GDK as the engine needs it: whoever uses GDK first calls this
-void MCLinuxInitGDK(void);
+void OXTLinuxInitGDK(void);
 
 // Open a display as the engine needs it, instead of with gdk_display_open
-GdkDisplay *MCLinuxOpenDisplay(const char *p_name);
+GdkDisplay *OXTLinuxOpenDisplay(const char *p_name);
 
 // The visual that the screen has without a compositor: no transparency (lnxdcs.cpp)
-GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display);
+GdkVisual *OXTLinuxGetScreenVisual(GdkDisplay *p_display);
 
 #ifdef _LINUX_GTK3
 // OXT-Beyond: [[ HiDPI ]] What the desktop itself says of its scale, whatever
 // GDK_SCALE is: the factor that GTK 3 programs scale their windows by, and how
 // much larger the desktop's fonts are for a program that does not (such as the
 // engine is for GTK). Both are 1 on a desktop that does not scale.
-void MCLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale);
+void OXTLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale);
 #endif
 
 // While one of these is in scope, a TERM signal (a desktop that logs out,
@@ -132,20 +132,20 @@ void MCLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &
 // around the browsers' loop, which can have a script run in the middle of a
 // call of its own: the engine is not to end there, but as soon as that loop has
 // done, in the engine's own.
-class MCLinuxTermHold
+class OXTLinuxTermHold
 {
 public:
-	MCLinuxTermHold(void);
-	~MCLinuxTermHold(void);
+	OXTLinuxTermHold(void);
+	~OXTLinuxTermHold(void);
 
 private:
 	// (these can be inside one another)
 	bool m_was_held;
 };
 
-MCGFloat MCLinuxGetLogicalToScreenScale(void);
+OXTGFloat OXTLinuxGetLogicalToScreenScale(void);
 
-class MCScreenDC : public MCUIDC
+class OXTScreenDC : public OXTUIDC
 {
 	bool m_application_has_focus = false; // This allows us to track if the application is at the front.
 	
@@ -153,15 +153,15 @@ class MCScreenDC : public MCUIDC
 	
 	Window NULLWindow = None;
 	
-	MCEventnode *pendingevents = nullptr;
+	OXTEventnode *pendingevents = nullptr;
 	// Whether Control-period can be among those that have come since a script last
 	// looked for it (takeabortkey)
 	bool m_has_abort_key = false;
 
 	// What other programs are being given in pieces of what was copied here
-	MCLinuxSelectionTransfers m_selection_transfers;
+	OXTLinuxSelectionTransfers m_selection_transfers;
 	
-	MCClickCounter m_clicks;
+	OXTClickCounter m_clicks;
 
 	// Whether there are windows to look at again after some time (LookAtWindows)
 	bool m_looks_at_windows = false;
@@ -177,7 +177,7 @@ class MCScreenDC : public MCUIDC
 	bool backdrop_active = false;
 	bool m_backdrop_away = false;
 	Window backdrop = None;
-	MCColor backdropcolor {0, 0, 0};
+	OXTColor backdropcolor {0, 0, 0};
 	// IM-2014-04-15: [[ Bug 11603 ]] Store converted backdrop pattern pixmap
 	Pixmap m_backdrop_pixmap = nullptr;
 
@@ -198,21 +198,21 @@ public:
 	
 	GdkDisplay *dpy = nullptr;
 
-	MCNewAutoNameRef displayname;
-	MCNewAutoNameRef vendorname;
+	OXTNewAutoNameRef displayname;
+	OXTNewAutoNameRef vendorname;
 
-	MCScreenDC();
-	virtual ~MCScreenDC();
+	OXTScreenDC();
+	virtual ~OXTScreenDC();
 
-	virtual bool hasfeature(MCPlatformFeature p_feature);
+	virtual bool hasfeature(OXTPlatformFeature p_feature);
 
 	virtual uint2 getdepth();
 	
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
-	virtual MCNameRef getdisplayname();
+	virtual OXTNameRef getdisplayname();
 	virtual void resetcursors();
-	virtual void setcursor(Window w, MCCursorRef c);
+	virtual void setcursor(Window w, OXTCursorRef c);
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
 	virtual uint2 getwidthmm();
@@ -225,9 +225,9 @@ public:
 	virtual void raisewindow(Window window);
 	virtual void iconifywindow(Window window);
 	virtual void uniconifywindow(Window window);
-	virtual void setname(Window window, MCStringRef newname);
+	virtual void setname(Window window, OXTStringRef newname);
 	// OXT-Beyond: "dark" only while the useDesktopAppearance is true
-	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+	virtual void getsystemappearance(OXTSystemAppearance &r_appearance);
 	virtual void sync(Window w);
 	virtual void flush(Window w);
 	virtual void beep();
@@ -236,29 +236,29 @@ public:
 	virtual Pixmap createpixmap(uint2 width, uint2 height,
 	                            uint2 depth, Boolean purge);
     
-	virtual MCBitmap *createimage(uint2 depth, uint2 width, uint2 height, bool set, uint1 value);
-	virtual void destroyimage(MCBitmap *image);
+	virtual OXTBitmap *createimage(uint2 depth, uint2 width, uint2 height, bool set, uint1 value);
+	virtual void destroyimage(OXTBitmap *image);
 #ifndef _LINUX_GTK3
-	virtual void putimage(Drawable dest, MCBitmap *source, int2 sx, int2 sy, int2 dx, int2 dy, uint2 w, uint2 h);
+	virtual void putimage(Drawable dest, OXTBitmap *source, int2 sx, int2 sy, int2 dx, int2 dy, uint2 w, uint2 h);
 #endif
 	
-	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
-	virtual void destroycolortransform(MCColorTransformRef transform);
-	virtual bool transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image);
+	virtual OXTColorTransformRef createcolortransform(const OXTColorSpaceInfo& info);
+	virtual void destroycolortransform(OXTColorTransformRef transform);
+	virtual bool transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *image);
 
-	MCCursorRef createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p_yhot);
-	virtual void freecursor(MCCursorRef c);
+	OXTCursorRef createcursor(OXTImageBitmap *p_image, int2 p_xhot, int2 p_yhot);
+	virtual void freecursor(OXTCursorRef c);
 
 	virtual uintptr_t dtouint(Drawable d);
     virtual Boolean uinttowindow(uintptr_t, Window &w);
     virtual void getbeep(uint4 property, int4& r_value);
 	virtual void setbeep(uint4 property, int4 beep);
-	virtual MCNameRef getvendorname(void);
+	virtual OXTNameRef getvendorname(void);
 	virtual uint2 getpad();
 	virtual Window getroot();
 
-	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
-	virtual MCImageBitmap *snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome);
+	virtual OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
+	virtual OXTImageBitmap *snapshotforscript(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size, OXTSnapshotOutcome& r_outcome);
 	
 	void destroybackdrop();
 	
@@ -270,7 +270,7 @@ public:
 
 	virtual void enablebackdrop(void);
 	virtual void disablebackdrop(void);
-	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
+	virtual void configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern);
 	virtual void assignbackdrop(Window_mode p_mode, Window p_window);
 	virtual void hidebackdrop(bool p_hide);
 	virtual void placebackdrop(void);
@@ -278,11 +278,11 @@ public:
 	// IM-2014-01-29: [[ HiDPI ]] Update device_* methods to platform-specific logical coord based methods
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
 	// Has desktopChanged sent when the list of the displays changes
 	void watchdisplays(void);
-	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
-	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
+	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
+	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
 	
@@ -291,10 +291,10 @@ public:
 	virtual void *GetNativeWindowHandle(Window p_window);
 	
 	// IM-2014-01-29: [[ HiDPI ]] Convenience methods to convert logical to screen coords and back
-	MCPoint logicaltoscreenpoint(const MCPoint &p_point);
-	MCPoint screentologicalpoint(const MCPoint &p_point);
-	MCRectangle logicaltoscreenrect(const MCRectangle &p_rect);
-	MCRectangle screentologicalrect(const MCRectangle &p_rect);
+	OXTPoint logicaltoscreenpoint(const OXTPoint &p_point);
+	OXTPoint screentologicalpoint(const OXTPoint &p_point);
+	OXTRectangle logicaltoscreenrect(const OXTRectangle &p_rect);
+	OXTRectangle screentologicalrect(const OXTRectangle &p_rect);
 
 	// OXT-Beyond: the X cursor's reach below its hot spot (lnxcursor.cpp).
 	virtual int32_t getcursorextentbelowhotspot(void);
@@ -302,8 +302,8 @@ public:
 	// IM-2013-08-12: [[ ResIndependence ]] refactored methods that return device coordinates
 	virtual uint16_t device_getwidth(void);
 	virtual uint16_t device_getheight(void);
-	virtual bool device_getwindowgeometry(Window w, MCRectangle &drect);
-	virtual void device_boundrect(MCRectangle &rect, Boolean title, Window_mode m);
+	virtual bool device_getwindowgeometry(Window w, OXTRectangle &drect);
+	virtual void device_boundrect(OXTRectangle &rect, Boolean title, Window_mode m);
 	virtual void device_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void device_setmouse(int16_t p_x, int16_t p_y);
 	
@@ -316,7 +316,7 @@ public:
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
 	virtual void flushevents(uint2 e);
 
-    virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset);
+    virtual OXTDragAction dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint* p_image_offset);
 
 	void setupcolors();
 	GdkScreen* getscreen();
@@ -325,7 +325,7 @@ public:
 #endif
 	GdkVisual* getvisual();
 	KeySym translatekeysym(KeySym sym, uint4 keycode);
-	virtual bool getkeysdown(MCListRef& r_list);
+	virtual bool getkeysdown(OXTListRef& r_list);
 	void setmods(guint state, KeySym sym, uint2 button, Boolean release);
 	Boolean handle(Boolean& r_abort);
 	
@@ -341,8 +341,8 @@ public:
 #endif
 
 	
-	virtual bool listprinters(MCStringRef& r_printers);
-	virtual MCPrinter *createprinter(void);
+	virtual bool listprinters(OXTStringRef& r_printers);
+	virtual OXTPrinter *createprinter(void);
 
     // Processes all outstanding GDK events and adds them to the event queue
     void EnqueueGdkEvents(bool p_may_block = false);
@@ -385,17 +385,17 @@ public:
 	virtual void activateIME(Boolean activate);
 	//virtual void closeIME();
     
-    virtual bool loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
-    virtual bool unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+    virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
+    virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
 
 private:
 
     // A picture of the screen, for which the user can be asked if r_outcome is not nil, and
     // the area that they draw for one (lnx-snapshot.cpp)
-    MCImageBitmap *Snapshot(MCRectangle& x_area, uint32_t p_window, MCStringRef p_display_name, const MCPoint *p_size, MCSnapshotOutcome *r_outcome);
-    MCImageBitmap *SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle& x_area, uint32_t p_window, MCSnapshotOutcome *r_outcome);
-    bool LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, MCRectangle& r_area);
-    bool LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen, MCRectangle& r_area);
+    OXTImageBitmap *Snapshot(OXTRectangle& x_area, uint32_t p_window, OXTStringRef p_display_name, const OXTPoint *p_size, OXTSnapshotOutcome *r_outcome);
+    OXTImageBitmap *SnapshotOfDisplay(GdkDisplay *p_display, OXTRectangle& x_area, uint32_t p_window, OXTSnapshotOutcome *r_outcome);
+    bool LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, OXTRectangle& r_area);
+    bool LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen, OXTRectangle& r_area);
 
     // What is done with an event (lnx-events.cpp), and whether it is one that a wait
     // for messages ends with. It can be replaced by a newer one of its kind
@@ -416,25 +416,25 @@ private:
 
 // Gives p_window the keyboard if p_layer has it, a window in it, or one of another program that
 // is embedded there (lnx-keyboard.cpp)
-void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window);
+void OXTLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window);
 
 // An image of the pixels of that picture, which has 8 bits for each of red, green, blue and
 // alpha; all of the image is opaque (lnximage.cpp)
-bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitmap);
+bool OXTImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, OXTImageBitmap *&r_bitmap);
 
 // The window of ours that the keyboard belongs in when the window manager has put it in the
 // backdrop (lnx-backdrop.cpp); nil when no stack is on the screen
-Window MCLinuxGetFocusOfBackdrop(void);
+Window OXTLinuxGetFocusOfBackdrop(void);
 
 // The cursors of a drag that began in this app (lnx-drag-cursors.cpp): made as the first one
 // starts, and freed with the screen
-void MCLinuxDragAndDropInitialize(GdkDisplay *p_display);
-void MCLinuxDragAndDropFinalize(void);
-void MCLinuxDragAndDropSetCursorDragStart(GdkWindow *p_window, MCImage *p_image);
-void MCLinuxDragAndDropSetCursorForAction(GdkWindow *p_window, MCDragAction p_action, MCImage *p_image);
+void OXTLinuxDragAndDropInitialize(GdkDisplay *p_display);
+void OXTLinuxDragAndDropFinalize(void);
+void OXTLinuxDragAndDropSetCursorDragStart(GdkWindow *p_window, OXTImage *p_image);
+void OXTLinuxDragAndDropSetCursorForAction(GdkWindow *p_window, OXTDragAction p_action, OXTImage *p_image);
 
 // Whether libgnome is there to open a document or a URL with (LaunchUrl in
 // dsklnx.cpp). An engine without windows does not look for it
-bool MCLinuxHasLibGnome(void);
+bool OXTLinuxHasLibGnome(void);
 
 #endif

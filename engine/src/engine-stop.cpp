@@ -29,7 +29,7 @@ static volatile sig_atomic_t s_aborted = 0;
 static volatile sig_atomic_t s_quitting = 0;
 static int32_t s_exit_status = 0;
 
-void MCEngineInitializeStop(void)
+void OXTEngineInitializeStop(void)
 {
 	s_aborted = 0;
 	s_quitting = 0;
@@ -38,44 +38,44 @@ void MCEngineInitializeStop(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCEngineAbortScripts(void)
+void OXTEngineAbortScripts(void)
 {
 	s_aborted = 1;
 }
 
-bool MCEngineAreScriptsAborted(void)
+bool OXTEngineAreScriptsAborted(void)
 {
 	return s_aborted != 0;
 }
 
-void MCEngineEndAbort(void)
+void OXTEngineEndAbort(void)
 {
 	s_aborted = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCEngineQuit(void)
+void OXTEngineQuit(void)
 {
 	s_quitting = 1;
 }
 
-bool MCEngineIsQuitting(void)
+bool OXTEngineIsQuitting(void)
 {
 	return s_quitting != 0;
 }
 
-void MCEngineCancelQuit(void)
+void OXTEngineCancelQuit(void)
 {
 	s_quitting = 0;
 }
 
-void MCEngineSetExitStatus(int32_t p_status)
+void OXTEngineSetExitStatus(int32_t p_status)
 {
 	s_exit_status = p_status;
 }
 
-int32_t MCEngineGetExitStatus(void)
+int32_t OXTEngineGetExitStatus(void)
 {
 	return s_exit_status;
 }

@@ -36,7 +36,7 @@ static bool __IsSpace(char p_char)
 	return p_char == ' ' || (p_char >= '\t' && p_char <= '\r');
 }
 
-bool MCUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count)
+bool OXTUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count)
 {
 	// An argument takes one character at least and the one after it, but for
 	// an empty one at the end
@@ -90,7 +90,7 @@ static void __Connect(int p_from, int p_to)
 // handlers and all. A signal that comes then would be handled as the engine's
 // own (it asks the stack whether to quit, say) and never get to the program. So
 // signals wait until the handlers are gone.
-static pid_t __Start(const MCUnixProgram& p_program, const sigset_t& p_blocked)
+static pid_t __Start(const OXTUnixProgram& p_program, const sigset_t& p_blocked)
 {
 	pid_t t_pid = fork();
 	if (t_pid != 0)
@@ -133,7 +133,7 @@ static pid_t __Start(const MCUnixProgram& p_program, const sigset_t& p_blocked)
 
 struct __StartInThread
 {
-	const MCUnixProgram *program;
+	const OXTUnixProgram *program;
 	sigset_t blocked;
 	pid_t pid;
 	int error;
@@ -153,7 +153,7 @@ static void *__RunStartInThread(void *x_start)
 
 #endif
 
-pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
+pid_t OXTUnixStartProgram(const OXTUnixProgram& p_program)
 {
 	sigset_t t_signals, t_before;
 
@@ -164,7 +164,7 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 	t_start.program = &p_program;
 	pthread_sigmask(SIG_SETMASK, nullptr, &t_start.blocked);
 	pthread_t t_thread;
-	if (MCUnixStartThread(__RunStartInThread, &t_start, t_thread))
+	if (OXTUnixStartThread(__RunStartInThread, &t_start, t_thread))
 	{
 		pthread_join(t_thread, nullptr);
 		errno = t_start.error;
@@ -188,18 +188,18 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 	return t_pid;
 }
 
-bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+bool OXTUnixStartProgramWithPipes(const OXTUnixProgram& p_program, OXTUnixPipe *x_input, OXTUnixPipe *x_output, pid_t& r_pid)
 {
 	if ((x_input != nullptr && !x_input->Open()) ||
 		(x_output != nullptr && !x_output->Open()))
 		return false;
 
-	MCUnixProgram t_program = p_program;
+	OXTUnixProgram t_program = p_program;
 	if (x_input != nullptr)
 		t_program.input = x_input->GetReadEnd();
 	if (x_output != nullptr)
 		t_program.output = x_output->GetWriteEnd();
-	r_pid = MCUnixStartProgram(t_program);
+	r_pid = OXTUnixStartProgram(t_program);
 
 	int t_error = errno;
 	if (x_input != nullptr)
@@ -217,7 +217,7 @@ static bool __TryAgain(int p_error)
 	return p_error == EAGAIN || p_error == EWOULDBLOCK || p_error == EINTR;
 }
 
-MCUnixOutput::Result MCUnixOutput::Read(int p_fd)
+OXTUnixOutput::Result OXTUnixOutput::Read(int p_fd)
 {
 	const size_t kChunk = 65536;
 	char *t_room = MakeRoom(kChunk);
@@ -233,10 +233,10 @@ MCUnixOutput::Result MCUnixOutput::Read(int p_fd)
 	return t_read == -1 && __TryAgain(errno) ? kNothingYet : kEnd;
 }
 
-bool MCUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, MCUnixOutput& x_output)
+bool OXTUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, OXTUnixOutput& x_output)
 {
-	MCUnixSetNonBlocking(p_input);
-	MCUnixSetNonBlocking(p_output);
+	OXTUnixSetNonBlocking(p_input);
+	OXTUnixSetNonBlocking(p_output);
 
 	bool t_has_output = true;
 	size_t t_written = 0;
@@ -254,10 +254,10 @@ bool MCUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_outp
 
 		if (t_ends[1].revents != 0)
 		{
-			MCUnixOutput::Result t_result = x_output.Read(p_output);
-			if (t_result == MCUnixOutput::kTooMuch)
+			OXTUnixOutput::Result t_result = x_output.Read(p_output);
+			if (t_result == OXTUnixOutput::kTooMuch)
 				return false;
-			t_has_output = t_result != MCUnixOutput::kEnd;
+			t_has_output = t_result != OXTUnixOutput::kEnd;
 		}
 
 		if (t_ends[0].revents != 0)

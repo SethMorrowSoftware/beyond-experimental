@@ -33,97 +33,97 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef __LINUX__
-const char *__MCSysCharset;
+const char *__OXTSysCharset;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCInitialize(void)
+bool OXTInitialize(void)
 {
-    if (!__MCUnicodeInitialize())
+    if (!__OXTUnicodeInitialize())
         return false;
     
-    if (!__MCValueInitialize())
+    if (!__OXTValueInitialize())
 		return false;
     
-	if (!__MCStringInitialize())
+	if (!__OXTStringInitialize())
 		return false;
     
-	if (!__MCNameInitialize())
+	if (!__OXTNameInitialize())
 		return false;
     
-    if (!__MCErrorInitialize())
+    if (!__OXTErrorInitialize())
         return false;
     
-    if (!__MCTypeInfoInitialize())
+    if (!__OXTTypeInfoInitialize())
         return false;
     
-    if (!__MCForeignValueInitialize())
+    if (!__OXTForeignValueInitialize())
         return false;
     
-    if (!__MCNumberInitialize())
+    if (!__OXTNumberInitialize())
         return false;
     
-	if (!__MCArrayInitialize())
+	if (!__OXTArrayInitialize())
 		return false;
     
-	if (!__MCListInitialize())
+	if (!__OXTListInitialize())
 		return false;
     
-	if (!__MCSetInitialize())
+	if (!__OXTSetInitialize())
 		return false;
     
-    if (!__MCDataInitialize())
+    if (!__OXTDataInitialize())
         return false;
     
-    if (!__MCRecordInitialize())
+    if (!__OXTRecordInitialize())
         return false;
     
-    if (!__MCLocaleInitialize())
+    if (!__OXTLocaleInitialize())
         return false;
 
-    if (!__MCProperListInitialize())
+    if (!__OXTProperListInitialize())
         return false;
     
-    if (!__MCStreamInitialize())
+    if (!__OXTStreamInitialize())
         return false;
     
-    if (!__MCJavaInitialize())
+    if (!__OXTJavaInitialize())
         return false;
     
-    if (!__MCObjcInitialize())
+    if (!__OXTObjcInitialize())
         return false;
 
 	return true;
 }
 
-void MCFinalize(void)
+void OXTFinalize(void)
 {
-    __MCStreamFinalize();
-    __MCProperListFinalize();
-	__MCLocaleFinalize();
-    __MCRecordFinalize();
-    __MCDataFinalize();
-    __MCSetFinalize();
-	__MCListFinalize();
-	__MCArrayFinalize();
-    __MCNumberFinalize();
-    __MCForeignValueFinalize();
-    __MCTypeInfoFinalize();
-    __MCErrorFinalize();
-	__MCNameFinalize();
-	__MCStringFinalize();
-    __MCUnicodeFinalize();
-    __MCJavaFinalize();
-    __MCObjcFinalize();
+    __OXTStreamFinalize();
+    __OXTProperListFinalize();
+	__OXTLocaleFinalize();
+    __OXTRecordFinalize();
+    __OXTDataFinalize();
+    __OXTSetFinalize();
+	__OXTListFinalize();
+	__OXTArrayFinalize();
+    __OXTNumberFinalize();
+    __OXTForeignValueFinalize();
+    __OXTTypeInfoFinalize();
+    __OXTErrorFinalize();
+	__OXTNameFinalize();
+	__OXTStringFinalize();
+    __OXTUnicodeFinalize();
+    __OXTJavaFinalize();
+    __OXTObjcFinalize();
 
     // Finalize values last
-	__MCValueFinalize();
+	__OXTValueFinalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMemoryIsWatched(void)
+bool OXTMemoryIsWatched(void)
 {
 #if defined(__SANITIZE_ADDRESS__) || __has_feature(address_sanitizer)
 	return true;
@@ -138,8 +138,8 @@ bool MCMemoryIsWatched(void)
 
 //////////
 
-MC_DLLEXPORT_DEF
-bool MCMemoryAllocate(size_t p_size, void*& r_block)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryAllocate(size_t p_size, void*& r_block)
 {
 	void *t_block;
 	t_block = malloc(p_size != 0 ? p_size : 4);
@@ -148,22 +148,22 @@ bool MCMemoryAllocate(size_t p_size, void*& r_block)
 		r_block = t_block;
 		return true;
 	}
-	return MCErrorThrowOutOfMemory();
+	return OXTErrorThrowOutOfMemory();
 }
 
-MC_DLLEXPORT_DEF
-bool MCMemoryAllocateCopy(const void *p_block, size_t p_block_size, void*& r_block)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryAllocateCopy(const void *p_block, size_t p_block_size, void*& r_block)
 {
-	if (MCMemoryAllocate(p_block_size, r_block))
+	if (OXTMemoryAllocate(p_block_size, r_block))
 	{
-		MCMemoryCopy(r_block, p_block, p_block_size);
+		OXTMemoryCopy(r_block, p_block, p_block_size);
 		return true;
 	}
-	return MCErrorThrowOutOfMemory();
+	return OXTErrorThrowOutOfMemory();
 }
 
-MC_DLLEXPORT_DEF
-bool MCMemoryReallocate(void *p_block, size_t p_new_size, void*& r_new_block)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryReallocate(void *p_block, size_t p_new_size, void*& r_new_block)
 {
 	void *t_new_block;
 	t_new_block = realloc(p_block, p_new_size != 0 ? p_new_size : 4);
@@ -172,25 +172,25 @@ bool MCMemoryReallocate(void *p_block, size_t p_new_size, void*& r_new_block)
 		r_new_block = t_new_block;
 		return true;
 	}
-	return MCErrorThrowOutOfMemory();
+	return OXTErrorThrowOutOfMemory();
 }
 
-MC_DLLEXPORT_DEF
-void MCMemoryDeallocate(void *p_block)
+OXT_DLLEXPORT_DEF
+void OXTMemoryDeallocate(void *p_block)
 {
 	free(p_block);
 }
 
 //////////
 
-bool __MCMemoryGrow(void*& x_block, size_t p_size, uindex_t p_needed, uindex_t p_added, bool p_is_growing, uindex_t& r_count)
+bool __OXTMemoryGrow(void*& x_block, size_t p_size, uindex_t p_needed, uindex_t p_added, bool p_is_growing, uindex_t& r_count)
 {
 	// The number of elements goes into an uindex_t, and their size in bytes
 	// into a size_t.
 	uint64_t t_limit;
-	t_limit = MCMin(uint64_t(UINDEX_MAX), uint64_t(SIZE_MAX / p_size));
+	t_limit = OXTMin(uint64_t(UINDEX_MAX), uint64_t(SIZE_MAX / p_size));
 	if (p_needed > t_limit)
-		return MCErrorThrowOutOfMemory();
+		return OXTErrorThrowOutOfMemory();
 
 	uint64_t t_count;
 	if (p_is_growing && p_added <= p_needed / 8)
@@ -211,14 +211,14 @@ bool __MCMemoryGrow(void*& x_block, size_t p_size, uindex_t p_needed, uindex_t p
 		}
 	}
 
-	t_count = MCMin((uint64_t(p_needed) + 63) & ~uint64_t(63), t_limit);
-	if (!MCMemoryReallocate(x_block, size_t(t_count * p_size), x_block))
+	t_count = OXTMin((uint64_t(p_needed) + 63) & ~uint64_t(63), t_limit);
+	if (!OXTMemoryReallocate(x_block, size_t(t_count * p_size), x_block))
 		return false;
 	r_count = uindex_t(t_count);
 	return true;
 }
 
-bool __MCMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity)
+bool __OXTMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity)
 {
 	return p_count >= 16384 &&
 	       p_capacity >= p_count &&
@@ -227,59 +227,59 @@ bool __MCMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity)
 
 //////////
 
-MC_DLLEXPORT_DEF
-bool MCMemoryNew(size_t p_size, void*& r_record)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryNew(size_t p_size, void*& r_record)
 {
-	if (MCMemoryAllocate(p_size, r_record))
+	if (OXTMemoryAllocate(p_size, r_record))
 	{
-		MCMemoryClear(r_record, p_size);
+		OXTMemoryClear(r_record, p_size);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-void MCMemoryDelete(void *p_record)
+OXT_DLLEXPORT_DEF
+void OXTMemoryDelete(void *p_record)
 {
-	MCMemoryDeallocate(p_record);
+	OXTMemoryDeallocate(p_record);
 }
 
 //////////
 
-bool MCMemoryNewArray(uindex_t p_count, size_t p_size, void*& r_array)
+bool OXTMemoryNewArray(uindex_t p_count, size_t p_size, void*& r_array)
 {
-	if (MCMemoryAllocate(p_count * p_size, r_array))
+	if (OXTMemoryAllocate(p_count * p_size, r_array))
 	{
-		MCMemoryClear(r_array, p_count * p_size);
+		OXTMemoryClear(r_array, p_count * p_size);
 		return true;
 	}
 	return false;
 }
 
-bool MCMemoryNewArray(uindex_t p_count, size_t p_size, void*& r_array, uindex_t& r_count)
+bool OXTMemoryNewArray(uindex_t p_count, size_t p_size, void*& r_array, uindex_t& r_count)
 {
-	if (MCMemoryAllocate(p_count * p_size, r_array))
+	if (OXTMemoryAllocate(p_count * p_size, r_array))
 	{
-		MCMemoryClear(r_array, p_count * p_size);
+		OXTMemoryClear(r_array, p_count * p_size);
 		r_count = p_count;
 		return true;
 	}
 	return false;
 }
 
-bool MCMemoryResizeArray(uindex_t p_new_count, size_t p_size, void*& x_array, uindex_t& x_count)
+bool OXTMemoryResizeArray(uindex_t p_new_count, size_t p_size, void*& x_array, uindex_t& x_count)
 {
-	if (MCMemoryReallocate(x_array, p_new_count * p_size, x_array))
+	if (OXTMemoryReallocate(x_array, p_new_count * p_size, x_array))
 	{
 		if (p_new_count > x_count)
-			MCMemoryClear(static_cast<char *>(x_array) + x_count * p_size, (p_new_count - x_count) * p_size);
+			OXTMemoryClear(static_cast<char *>(x_array) + x_count * p_size, (p_new_count - x_count) * p_size);
 		x_count = p_new_count;
 		return true;
 	}
 	return false;
 }
 
-bool MCMemoryExtendArray(uindex_t p_new_count, size_t p_size, void*& x_array, uindex_t& x_count, uindex_t& x_room)
+bool OXTMemoryExtendArray(uindex_t p_new_count, size_t p_size, void*& x_array, uindex_t& x_count, uindex_t& x_room)
 {
 	// (An array of no elements is one too, and has a pointer.)
 	if (x_array == nil || p_new_count > x_room)
@@ -293,14 +293,14 @@ bool MCMemoryExtendArray(uindex_t p_new_count, size_t p_size, void*& x_array, ui
 
 		uindex_t t_count;
 		t_count = x_count;
-		if (!MCMemoryResizeArray(t_room, p_size, x_array, t_count))
+		if (!OXTMemoryResizeArray(t_room, p_size, x_array, t_count))
 		{
 			// What was asked for can still fit.
 			if (t_room == p_new_count)
 				return false;
-			MCErrorReset();
+			OXTErrorReset();
 			t_room = p_new_count;
-			if (!MCMemoryResizeArray(t_room, p_size, x_array, t_count))
+			if (!OXTMemoryResizeArray(t_room, p_size, x_array, t_count))
 				return false;
 		}
 		x_room = t_room;
@@ -309,25 +309,25 @@ bool MCMemoryExtendArray(uindex_t p_new_count, size_t p_size, void*& x_array, ui
 	return true;
 }
 
-void MCMemoryDeleteArray(void *p_array)
+void OXTMemoryDeleteArray(void *p_array)
 {
-	MCMemoryDeallocate(p_array);
+	OXTMemoryDeallocate(p_array);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 /* Securely clear the memory located at dst, using volatile to try to
  * ensure that the compiler doesn't optimise it out. */
-MC_DLLEXPORT
-void MCMemoryClearSecure(byte_t* dst,
+OXT_DLLEXPORT
+void OXTMemoryClearSecure(byte_t* dst,
                          size_t size)
 {
 #if defined(__WINDOWS__)
     SecureZeroMemory(dst, size);
 #else
-    MCMemoryClear(dst, size);
+    OXTMemoryClear(dst, size);
     /* Add a barrier to prevent the compiler from optimizing the above
-     * MCMemoryClear() call away.  Without this, both clang and GCC
+     * OXTMemoryClear() call away.  Without this, both clang and GCC
      * will optimise out the memory clear.*/
     __asm__ __volatile__ ( "" : : "r"(dst) : "memory" );
 #endif
@@ -335,119 +335,119 @@ void MCMemoryClearSecure(byte_t* dst,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-hash_t MCHashBool(bool b)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashBool(bool b)
 {
     return hash_t(b);
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashInteger(integer_t i)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashInteger(integer_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
 
-MC_DLLEXPORT_DEF
+OXT_DLLEXPORT_DEF
 hash_t
-MCHashUInteger (uinteger_t i)
+OXTHashUInteger (uinteger_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
 
-MC_DLLEXPORT_DEF
+OXT_DLLEXPORT_DEF
 hash_t
-MCHashSize (ssize_t i)
+OXTHashSize (ssize_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
 
-MC_DLLEXPORT_DEF
+OXT_DLLEXPORT_DEF
 hash_t
-MCHashUSize (size_t i)
+OXTHashUSize (size_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
 
-MC_DLLEXPORT_DEF
+OXT_DLLEXPORT_DEF
 hash_t
-MCHashInt64(int64_t i)
+OXTHashInt64(int64_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
 
 hash_t
-MCHashUInt64(uint64_t i)
+OXTHashUInt64(uint64_t i)
 {
-	return MCHashInt(i);
+	return OXTHashInt(i);
 }
-MC_DLLEXPORT_DEF
-hash_t MCHashPointer(const void *p)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashPointer(const void *p)
 {
-	return MCHashInt(reinterpret_cast<uintptr_t>(p));
-}
-
-MC_DLLEXPORT_DEF
-hash_t MCHashDouble(double d)
-{
-    return MCHashFloatingPoint(d);
+	return OXTHashInt(reinterpret_cast<uintptr_t>(p));
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashBytes(const void *p_bytes, size_t length)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashDouble(double d)
 {
-    MCHashBytesContext t_context;
+    return OXTHashFloatingPoint(d);
+}
+
+OXT_DLLEXPORT_DEF
+hash_t OXTHashBytes(const void *p_bytes, size_t length)
+{
+    OXTHashBytesContext t_context;
     t_context.consume(reinterpret_cast<const byte_t *>(p_bytes), length);
     return t_context;
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashBytes(MCSpan<const byte_t> p_bytes)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashBytes(OXTSpan<const byte_t> p_bytes)
 {
-    return MCHashBytes(p_bytes.data(), p_bytes.size());
+    return OXTHashBytes(p_bytes.data(), p_bytes.size());
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashBytesStream(hash_t p_start, const void *p_bytes, size_t length)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashBytesStream(hash_t p_start, const void *p_bytes, size_t length)
 {
-    MCHashBytesContext t_context(p_start);
+    OXTHashBytesContext t_context(p_start);
     t_context.consume(reinterpret_cast<const byte_t *>(p_bytes), length);
     return t_context;
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashBytesStream(hash_t p_start, MCSpan<const byte_t> p_bytes)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashBytesStream(hash_t p_start, OXTSpan<const byte_t> p_bytes)
 {
-    return MCHashBytesStream(p_start, p_bytes.data(), p_bytes.size());
+    return OXTHashBytesStream(p_start, p_bytes.data(), p_bytes.size());
 }
 
 template <typename CodeUnit>
 static hash_t hash_chars(CodeUnit *p_chars, size_t char_count)
 {
-    MCHashCharsContext t_context;
+    OXTHashCharsContext t_context;
     while (char_count-- > 0) t_context.consume(*p_chars++);
     return t_context;
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashNativeChars(const char_t *chars, size_t char_count)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashNativeChars(const char_t *chars, size_t char_count)
 {
     return hash_chars(chars, char_count);
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashNativeChars(MCSpan<const char_t> p_chars)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashNativeChars(OXTSpan<const char_t> p_chars)
 {
     return hash_chars(p_chars.data(), p_chars.size());
 }
 
-MC_DLLEXPORT
-hash_t MCHashChars(const unichar_t *chars, size_t char_count)
+OXT_DLLEXPORT
+hash_t OXTHashChars(const unichar_t *chars, size_t char_count)
 {
     return hash_chars(chars, char_count);
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCHashChars(MCSpan<const unichar_t> p_chars)
+OXT_DLLEXPORT_DEF
+hash_t OXTHashChars(OXTSpan<const unichar_t> p_chars)
 {
     return hash_chars(p_chars.data(), p_chars.size());
 }

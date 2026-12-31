@@ -36,18 +36,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // script. What it does with them is in debug.cpp. Everything that is deleted or closed tells the
 // debugger to forget it, and needs no more than this.
 
-static MCDebuggerState s_state;
+static OXTDebuggerState s_state;
 
-MCDebuggerState& MCDebuggerGetState(void)
+OXTDebuggerState& OXTDebuggerGetState(void)
 {
 	return s_state;
 }
 
-MCStackHandle MCDebugger::s_trace_stack;
-bool MCDebugger::s_trace_return = true;
-Window MCDebugger::s_window = nil;
+OXTStackHandle OXTDebugger::s_trace_stack;
+bool OXTDebugger::s_trace_return = true;
+Window OXTDebugger::s_window = nil;
 
-void MCDebugger::Initialize(void)
+void OXTDebugger::Initialize(void)
 {
 	Finalize();
 	s_is_stepping = false;
@@ -58,7 +58,7 @@ void MCDebugger::Initialize(void)
 	s_state.in_trace_error = false;
 }
 
-void MCDebugger::Finalize(void)
+void OXTDebugger::Finalize(void)
 {
 	s_state.watched_variables.clear();
 	s_watch_count = 0;
@@ -70,44 +70,44 @@ void MCDebugger::Finalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCDebugger::GetTraceStack(void)
+OXTStack *OXTDebugger::GetTraceStack(void)
 {
 	return s_trace_stack.IsValid() ? s_trace_stack.Get() : nil;
 }
 
-void MCDebugger::SetTraceStack(MCStack *p_stack)
+void OXTDebugger::SetTraceStack(OXTStack *p_stack)
 {
 	s_trace_stack = p_stack;
 }
 
-bool MCDebugger::GetTraceAbort(void)
+bool OXTDebugger::GetTraceAbort(void)
 {
 	return s_state.trace_abort;
 }
 
-void MCDebugger::SetTraceAbort(bool p_abort)
+void OXTDebugger::SetTraceAbort(bool p_abort)
 {
 	s_state.trace_abort = p_abort;
 }
 
-uint4 MCDebugger::GetTraceUntil(void)
+uint4 OXTDebugger::GetTraceUntil(void)
 {
 	return s_state.trace_until;
 }
 
-void MCDebugger::SetTraceUntil(uint4 p_until)
+void OXTDebugger::SetTraceUntil(uint4 p_until)
 {
 	s_state.trace_until = p_until;
 }
 
-void MCDebugger::LetGo(void)
+void OXTDebugger::LetGo(void)
 {
 	s_trace_stack = nil;
 	s_state.trace_abort = true;
 	s_trace_return = true;
 }
 
-void MCDebugger::ForgetWindow(Window p_window)
+void OXTDebugger::ForgetWindow(Window p_window)
 {
 	if (s_window == p_window)
 		s_window = nil;
@@ -115,11 +115,11 @@ void MCDebugger::ForgetWindow(Window p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDebugger::ForgetObject(MCObject *p_object)
+void OXTDebugger::ForgetObject(OXTObject *p_object)
 {
 	// (They stay in the list, with no object: as long as there is one there, the debugger
 	// hears of what fails)
-	for (MCBreakpoint& t_breakpoint : s_state.breakpoints)
+	for (OXTBreakpoint& t_breakpoint : s_state.breakpoints)
 	{
 		if (!t_breakpoint.object || t_breakpoint.object == p_object)
 		{
@@ -130,56 +130,56 @@ void MCDebugger::ForgetObject(MCObject *p_object)
 	}
 }
 
-bool MCDebugger::CopyBreakpoints(MCStringRef& r_text)
+bool OXTDebugger::CopyBreakpoints(OXTStringRef& r_text)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	for (const MCBreakpoint& t_breakpoint : s_state.breakpoints)
+	for (const OXTBreakpoint& t_breakpoint : s_state.breakpoints)
 	{
 		// MW-2005-06-26: Fix breakpoint crash issue - ignore any breakpoints with NULL object
 		if (!t_breakpoint.object)
 			continue;
 
-		MCAutoListRef t_items;
-		MCAutoValueRef t_id;
-		MCAutoStringRef t_line;
-		if (!MCListCreateMutable(',', &t_items) ||
+		OXTAutoListRef t_items;
+		OXTAutoValueRef t_id;
+		OXTAutoStringRef t_line;
+		if (!OXTListCreateMutable(',', &t_items) ||
 			!t_breakpoint.object->names(P_LONG_ID, &t_id) ||
-			!MCListAppend(*t_items, *t_id) ||
-			!MCStringFormat(&t_line, "%d", t_breakpoint.line) ||
-			!MCListAppend(*t_items, *t_line) ||
-			(!MCStringIsEmpty(*t_breakpoint.info) && !MCListAppend(*t_items, *t_breakpoint.info)) ||
-			!MCListAppend(*t_list, *t_items))
+			!OXTListAppend(*t_items, *t_id) ||
+			!OXTStringFormat(&t_line, "%d", t_breakpoint.line) ||
+			!OXTListAppend(*t_items, *t_line) ||
+			(!OXTStringIsEmpty(*t_breakpoint.info) && !OXTListAppend(*t_items, *t_breakpoint.info)) ||
+			!OXTListAppend(*t_list, *t_items))
 			return false;
 	}
 
-	return MCListCopyAsString(*t_list, r_text);
+	return OXTListCopyAsString(*t_list, r_text);
 }
 
-bool MCDebugger::CopyWatchedVariables(MCStringRef& r_text)
+bool OXTDebugger::CopyWatchedVariables(OXTStringRef& r_text)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	for (const MCWatchedVariable& t_watched : s_state.watched_variables)
+	for (const OXTWatchedVariable& t_watched : s_state.watched_variables)
 	{
-		MCAutoListRef t_items;
-		MCAutoValueRef t_id;
-		if (!MCListCreateMutable(',', &t_items) ||
+		OXTAutoListRef t_items;
+		OXTAutoValueRef t_id;
+		if (!OXTListCreateMutable(',', &t_items) ||
 			(t_watched.object && !t_watched.object->names(P_LONG_ID, &t_id)) ||
-			!MCListAppend(*t_items, t_id.IsSet() ? *t_id : kMCEmptyString) ||
-			!MCListAppend(*t_items, t_watched.handlername.IsSet() ? *t_watched.handlername : kMCEmptyName) ||
-			!MCListAppend(*t_items, *t_watched.varname) ||
+			!OXTListAppend(*t_items, t_id.IsSet() ? *t_id : kOXTEmptyString) ||
+			!OXTListAppend(*t_items, t_watched.handlername.IsSet() ? *t_watched.handlername : kOXTEmptyName) ||
+			!OXTListAppend(*t_items, *t_watched.varname) ||
 			// SN-2014-09-18: [[ Bug 13453 ]] A watched variable's expression is never nil
-			!MCListAppend(*t_items, *t_watched.expression) ||
-			!MCListAppend(*t_list, *t_items))
+			!OXTListAppend(*t_items, *t_watched.expression) ||
+			!OXTListAppend(*t_list, *t_items))
 			return false;
 	}
 
-	return MCListCopyAsString(*t_list, r_text);
+	return OXTListCopyAsString(*t_list, r_text);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

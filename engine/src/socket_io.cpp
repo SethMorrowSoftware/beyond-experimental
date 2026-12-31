@@ -53,28 +53,28 @@ extern "C" char *strdup(const char *);
 ////////////////////////////////////////////////////////////////////////////////
 
 // PM-2015-01-20: [[ Bug 14409 ]] Return nil in case of failure
-MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const char *until, MCNameRef mptr)
+OXTDataRef OXTS_read_socket(OXTSocket *s, OXTExecContext &ctxt, uint4 length, const char *until, OXTNameRef mptr)
 {
-    MCDataRef t_data;
+    OXTDataRef t_data;
     t_data = nil;
     
 	if (s->datagram)
 	{
-        MCValueAssign(s->message, mptr);
+        OXTValueAssign(s->message, mptr);
 		s->object = ctxt . GetObject();
 	}
 	else if (s->accepting)
-		MCsockets.GetScriptHost()->SetResult("can't read from this socket");
+		OXTsockets.GetScriptHost()->SetResult("can't read from this socket");
 	else
 	{
-		MCSocketread *eptr = new (nothrow) MCSocketread(length, until != nil ? strdup(until) : nil, ctxt . GetObject(), mptr);
+		OXTSocketread *eptr = new (nothrow) OXTSocketread(length, until != nil ? strdup(until) : nil, ctxt . GetObject(), mptr);
 		eptr->appendto(s->revents);
 		s->setselect();
 		if (until == NULL)
 		{
 			if (length > s->rsize - s->nread)
 			{
-				MCU_realloc((char **)&s->rbuffer, s->nread,
+				OXTU_realloc((char **)&s->rbuffer, s->nread,
 				            length + s->nread, sizeof(char));
 				s->rsize = length + s->nread;
 			}
@@ -82,18 +82,18 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 		if (mptr != NULL)
 		{
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-			if (!MCStartupHasUI())
+			if (!OXTStartupHasUI())
 			{
 				s->doread = True;
-				SetEvent(MCWindowsGetSocketEvent());
+				SetEvent(OXTWindowsGetSocketEvent());
 			}
 			else
-				PostMessageA(MCWindowsGetSocketWindow(), s->windowmessage(), s->fd, FD_OOB);
+				PostMessageA(OXTWindowsGetSocketWindow(), s->windowmessage(), s->fd, FD_OOB);
 #else
 			s->doread = True;
 #endif
 			s->processreadqueue();
-			MCsockets.GetScriptHost()->ClearResult();
+			OXTsockets.GetScriptHost()->ClearResult();
 			
 		}
 		else
@@ -103,7 +103,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			// SN-2015-05-11: [[ Bug 14466 ]] On a native Windows machine,
 			//  the time between the call to WSAAsyncSelect in setselect()
 			//  and the call to s->read_done() below might not be enough
-			//  to let Windows send the message to MCWindowProc.
+			//  to let Windows send the message to OXTWindowProc.
             //  If that occurs, with a read until empty, no byte will be
 			//  found by read_done, and the read will always return an
 			//  an empty value the first time.
@@ -120,10 +120,10 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			//  when reading until empty.
 			bool t_continue;
 			t_continue = true;
-			MCSocketsUpdateWatch();
-			if (MCsockets.GetScriptHost()->Wait(0.0, true))
+			OXTSocketsUpdateWatch();
+			if (OXTsockets.GetScriptHost()->Wait(0.0, true))
 			{
-				MCsockets.GetScriptHost()->SetResult("interrupted");
+				OXTsockets.GetScriptHost()->SetResult("interrupted");
 				t_continue = false;
 			}
 
@@ -135,7 +135,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 					if (until != NULL && *until == '\n' && !*(until + 1)
 					        && size && s->rbuffer[size - 1] == '\r')
 						size--;
-					/* UNCHECKED */ MCDataCreateWithBytes((const byte_t *)s->rbuffer, size, t_data);
+					/* UNCHECKED */ OXTDataCreateWithBytes((const byte_t *)s->rbuffer, size, t_data);
 					s->nread -= eptr->size;
 					// MW-2010-11-19: [[ Bug 9182 ]] This should be a memmove (I think)
 					memmove(s->rbuffer, s->rbuffer + eptr->size, s->nread);
@@ -143,23 +143,23 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 				}
 				if (s->error != NULL)
 				{
-					MCsockets.GetScriptHost()->SetResult(s->error);
+					OXTsockets.GetScriptHost()->SetResult(s->error);
 					break;
 				}
 				if (s->fd == 0)
 				{
-					MCsockets.GetScriptHost()->SetResult("eof");
+					OXTsockets.GetScriptHost()->SetResult("eof");
 					break;
 				}
-				if (MCS_lasttime() > eptr->timeout)
+				if (OXTS_lasttime() > eptr->timeout)
 				{
-					MCsockets.GetScriptHost()->SetResult("timeout");
+					OXTsockets.GetScriptHost()->SetResult("timeout");
 					break;
 				}
-				MCsockets.GetScriptHost()->KeepPlaying();
-				if (MCsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
+				OXTsockets.GetScriptHost()->KeepPlaying();
+				if (OXTsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
 				{
-					MCsockets.GetScriptHost()->SetResult("interrupted");
+					OXTsockets.GetScriptHost()->SetResult("interrupted");
 					break;
 				}
 			}
@@ -168,19 +168,19 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			s->waiting = False;
 		}
 	}
-	MCSocketsUpdateWatch();
+	OXTSocketsUpdateWatch();
 
     // SN-2015-01-29: [[ Bug 14409 ]] The function must return something
     return t_data;
 }
 
-void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRef mptr)
+void OXTS_write_socket(const OXTStringRef d, OXTSocket *s, OXTObject *optr, OXTNameRef mptr)
 {
 	if (s->datagram)
 	{
         // OXT-Beyond: (as long as it is itself: the text can have more units
         // than it has chars, and what is behind them in the memory went out)
-        MCAutoStringRefAsCString temp_d;
+        OXTAutoStringRefAsCString temp_d;
         /* UNCHECKED */ temp_d.Lock(d);
 
         // OXT-Beyond: a sender's name whose listener has closed answers
@@ -190,12 +190,12 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
         if (s->shared && s->orphaned)
         {
             mptr = NULL;
-            MCsockets.GetScriptHost()->SetResult("error sending datagram");
+            OXTsockets.GetScriptHost()->SetResult("error sending datagram");
         }
         else if (s->shared)
 		{
-            MCAutoCustomPointer<char,MCMemoryDeleteArray> t_name_copy;
-            /* UNCHECKED */ MCStringConvertToCString(MCNameGetString(s->name),
+            OXTAutoCustomPointer<char,OXTMemoryDeleteArray> t_name_copy;
+            /* UNCHECKED */ OXTStringConvertToCString(OXTNameGetString(s->name),
                                                      &t_name_copy);
 
 			char *portptr = strchr(*t_name_copy, ':');
@@ -204,23 +204,23 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 			memset((char *)&to, 0, sizeof(to));
 			to.sin_family = AF_INET;
 			uint2 port = atoi(portptr + 1);
-			to.sin_port = MCSwapInt16HostToNetwork(port);
+			to.sin_port = OXTSwapInt16HostToNetwork(port);
 			if (!inet_aton(*t_name_copy, (in_addr *)&to.sin_addr.s_addr)
 				|| sendto(s->fd, *temp_d, temp_d.Size(), 0,
 						  (sockaddr *)&to, sizeof(to)) < 0)
 			{
 				mptr = NULL;
-				MCsockets.GetScriptHost()->SetResult("error sending datagram");
+				OXTsockets.GetScriptHost()->SetResult("error sending datagram");
 			}
 		}
 		else if (send(s->fd, *temp_d, temp_d.Size(), 0) < 0)
 		{
 			mptr = NULL;
-			MCsockets.GetScriptHost()->SetResult("error sending datagram");
+			OXTsockets.GetScriptHost()->SetResult("error sending datagram");
 		}
 		if (mptr != NULL)
 		{
-			MCsockets.GetScriptHost()->Send(optr, mptr, MCNameGetString(s->name));
+			OXTsockets.GetScriptHost()->Send(optr, mptr, OXTNameGetString(s->name));
 			s->added = True;
 		}
 	}
@@ -228,7 +228,7 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 	{
 		// MM-2014-02-12: [[ SecureSocket ]] Store against the write if it should be encrypted.
 		//  This way, upon securing a socket, all pending writes will remain unencrypted whilst all new writes will be encrypted.
-		MCSocketwrite *eptr = new (nothrow) MCSocketwrite(d, optr, mptr, s->secure);
+		OXTSocketwrite *eptr = new (nothrow) OXTSocketwrite(d, optr, mptr, s->secure);
 		eptr->appendto(s->wevents);
 		s->setselect();
 		if (mptr == NULL)
@@ -240,28 +240,28 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 			{
 				if (s->error != NULL)
 				{
-					MCsockets.GetScriptHost()->SetResult(s->error);
+					OXTsockets.GetScriptHost()->SetResult(s->error);
 					break;
 				}
 				if (s->fd == 0)
 				{
-					MCsockets.GetScriptHost()->SetResult("socket closed");
+					OXTsockets.GetScriptHost()->SetResult("socket closed");
 					break;
 				}
-				if (MCS_lasttime() > eptr->timeout)
+				if (OXTS_lasttime() > eptr->timeout)
 				{
-					MCsockets.GetScriptHost()->SetResult("timeout");
+					OXTsockets.GetScriptHost()->SetResult("timeout");
 					break;
 				}
 				if (s->wevents != NULL && eptr == s->wevents
 				        && eptr->done == eptr->size)
 					break;
-				MCsockets.GetScriptHost()->KeepPlaying();
+				OXTsockets.GetScriptHost()->KeepPlaying();
 				// (it can be the first that has to wait to be written)
-				MCSocketsUpdateWatch();
-				if (MCsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
+				OXTSocketsUpdateWatch();
+				if (OXTsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
 				{
-					MCsockets.GetScriptHost()->SetResult("interrupted");
+					OXTsockets.GetScriptHost()->SetResult("interrupted");
 					break;
 				}
 			}
@@ -278,66 +278,66 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 				s->writesome();
 	}
     
-	MCSocketsUpdateWatch();
+	OXTSocketsUpdateWatch();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
+OXTSocketread::OXTSocketread(uint4 s, char *u, OXTObject *o, OXTNameRef m)
 {
 	size = s;
 	until = u;
-	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = OXTS_lasttime() + OXTNetworkConnectionSettings() . socket_timeout;
 	optr = o;
 	if (m != nil)
-        message = MCValueRetain(m);
+        message = OXTValueRetain(m);
     else
 		message = nil;
 }
 
-MCSocketread::~MCSocketread()
+OXTSocketread::~OXTSocketread()
 {
-	MCValueRelease(message);
+	OXTValueRelease(message);
 	// OXT-Beyond: until is a strdup (malloc)
 	free(until);
 }
 
-MCSocketwrite::MCSocketwrite(MCStringRef d, MCObject *o, MCNameRef m, Boolean securewrite)
+OXTSocketwrite::OXTSocketwrite(OXTStringRef d, OXTObject *o, OXTNameRef m, Boolean securewrite)
 {
     char *temp_d;
-    /* UNCHECKED */ MCStringConvertToCString(d, temp_d);
+    /* UNCHECKED */ OXTStringConvertToCString(d, temp_d);
 	
     buffer = temp_d;
-	size = MCStringGetLength(d);
-	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
+	size = OXTStringGetLength(d);
+	timeout = OXTS_lasttime() + OXTNetworkConnectionSettings() . socket_timeout;
 	secure = securewrite;
 	optr = o;
 	done = 0;
 	if (m != nil)
-        message = MCValueRetain(m);
+        message = OXTValueRetain(m);
 	else
 		message = nil;
 }
 
-MCSocketwrite::~MCSocketwrite()
+OXTSocketwrite::~OXTSocketwrite()
 {
 	if (message != NULL)
-		MCValueRelease(message);
+		OXTValueRelease(message);
 	// OXT-Beyond: buffer is the C string the constructor made with
-	//   MCStringConvertToCString (malloc). It was freed with delete, and
+	//   OXTStringConvertToCString (malloc). It was freed with delete, and
 	//   only when the write had a message: a write without one leaked it
-	MCMemoryDeallocate(buffer);
+	OXTMemoryDeallocate(buffer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d, MCSocketHandle sock, Boolean a, Boolean s, Boolean issecure)
+OXTSocket::OXTSocket(OXTNameRef n, OXTNameRef f, OXTObject *o, OXTNameRef m, Boolean d, OXTSocketHandle sock, Boolean a, Boolean s, Boolean issecure)
     : from(f)
 {
-	name = MCValueRetain(n);
+	name = OXTValueRetain(n);
 	object = o;
 	if (m != nil)
-        message = MCValueRetain(m);
+        message = OXTValueRetain(m);
 	else
 		message = nil;
 	datagram = d;
@@ -346,57 +346,57 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
-	number = MCsockets.NewNumber();
+	number = OXTsockets.NewNumber();
 	closing = doread = added = waiting = False;
 	revents = NULL;
 	wevents = NULL;
 	rbuffer = NULL;
 	error = NULL;
 	rsize = nread = 0;
-	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = OXTS_lasttime() + OXTNetworkConnectionSettings() . socket_timeout;
 	_ssl_context = NULL;
 	_ssl_conn = NULL;
 	sslstate = SSTATE_NONE; // Not on Mac?
 	sslverify = False;
 	secure = issecure;
-	resolve_state = kMCSocketStateNew;
+	resolve_state = kOXTSocketStateNew;
 	init(fd);
 	
 	// MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
-	endhostname = MCValueRetain(kMCEmptyName);
+	endhostname = OXTValueRetain(kOXTEmptyName);
 }
 
-MCSocket::~MCSocket()
+OXTSocket::~OXTSocket()
 {
-	MCValueRelease(name);
-	MCValueRelease(message);
+	OXTValueRelease(name);
+	OXTValueRelease(message);
 	deletereads();
 	deletewrites();
 
-	// OXT-Beyond: MCU_realloc made the read buffer with new[]
+	// OXT-Beyond: OXTU_realloc made the read buffer with new[]
 	delete[] rbuffer;
     
     delete[] error;
 	
 	// MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
-	MCValueRelease(endhostname);
+	OXTValueRelease(endhostname);
 }
 
-void MCSocket::deletereads()
+void OXTSocket::deletereads()
 {
 	while (revents != NULL)
 	{
-		MCSocketread *eptr = revents->remove(revents);
+		OXTSocketread *eptr = revents->remove(revents);
 		delete eptr;
 	}
 	nread = 0;
 }
 
-void MCSocket::deletewrites()
+void OXTSocket::deletewrites()
 {
 	while (wevents != NULL)
 	{
-		MCSocketwrite *eptr = wevents->remove(wevents);
+		OXTSocketwrite *eptr = wevents->remove(wevents);
 		delete eptr;
 	}
 	if (fd != 0)
@@ -416,17 +416,17 @@ void MCSocket::deletewrites()
 }
 
 // OXT-Beyond: see deletewrites.
-void MCSocket::orphansharers()
+void OXTSocket::orphansharers()
 {
-	for (uindex_t i = 0 ; i < MCsockets.GetCount() ; i++)
+	for (uindex_t i = 0 ; i < OXTsockets.GetCount() ; i++)
 	{
-		MCSocket *t_socket = MCsockets[i];
+		OXTSocket *t_socket = OXTsockets[i];
 		if (t_socket != this && t_socket->shared && t_socket->fd == fd)
 			t_socket->orphaned = True;
 	}
 }
 
-Boolean MCSocket::read_done()
+Boolean OXTSocket::read_done()
 {
 	if (revents->until != NULL)
 	{
@@ -434,7 +434,7 @@ Boolean MCSocket::read_done()
 		{
 			revents->size = nread;
 			if (fd == 0)
-				MCsockets.GetScriptHost()->SetResult("eof");
+				OXTsockets.GetScriptHost()->SetResult("eof");
 			return True;
 		}
 		if (*revents->until != '\004')
@@ -474,7 +474,7 @@ Boolean MCSocket::read_done()
 				{
 					revents->size = nread;
 					if (fd == 0)
-						MCsockets.GetScriptHost()->SetResult("eof");
+						OXTsockets.GetScriptHost()->SetResult("eof");
 				}
 			}
 			return True;
@@ -483,7 +483,7 @@ Boolean MCSocket::read_done()
 	if (fd == 0 && error == NULL)
 	{
 		revents->size = nread;
-		MCsockets.GetScriptHost()->SetResult("eof");
+		OXTsockets.GetScriptHost()->SetResult("eof");
 		return True;
 	}
 	return False;
@@ -492,53 +492,53 @@ Boolean MCSocket::read_done()
 // A connection has come to this listener. The script is told the name of a socket
 // of its own for it, which on Windows ends in the number of its handle and not in
 // the port that it came from.
-void MCSocket::acceptone()
+void OXTSocket::acceptone()
 {
 	struct sockaddr_in t_address;
 	socklen_t t_length = sizeof(t_address);
-	MCSocketHandle t_handle = MCS_take_socket(accept(fd, (struct sockaddr *)&t_address, &t_length));
-	if (!MCS_valid_socket(t_handle))
+	OXTSocketHandle t_handle = OXTS_take_socket(accept(fd, (struct sockaddr *)&t_address, &t_length));
+	if (!OXTS_valid_socket(t_handle))
 		return;
 
 	// (nobody is left who could be told of it, or close it)
 	if (!object . IsValid())
 	{
-		MCS_destroy_socket(t_handle);
+		OXTS_destroy_socket(t_handle);
 		return;
 	}
 
 	unsigned long t_no_waiting = 1;
-	MCS_socket_ioctl(t_handle, FIONBIO, t_no_waiting);
+	OXTS_socket_ioctl(t_handle, FIONBIO, t_no_waiting);
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	int t_number = (int)t_handle;
 	// (it is not secured there, as in LiveCode)
 	Boolean t_secure = False;
 #else
-	int t_number = MCSwapInt16NetworkToHost(t_address.sin_port);
+	int t_number = OXTSwapInt16NetworkToHost(t_address.sin_port);
 	Boolean t_secure = secure;
 #endif
 
-	MCAutoStringRef t_name_string;
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCStringFormat(&t_name_string, "%s:%d", inet_ntoa(t_address.sin_addr), t_number);
-	/* UNCHECKED */ MCNameCreate(*t_name_string, &t_name);
+	OXTAutoStringRef t_name_string;
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTStringFormat(&t_name_string, "%s:%d", inet_ntoa(t_address.sin_addr), t_number);
+	/* UNCHECKED */ OXTNameCreate(*t_name_string, &t_name);
 
-	MCSocket *t_socket;
-	t_socket = new (nothrow) MCSocket(*t_name, NULL, object, NULL, False, t_handle, False, False, t_secure);
+	OXTSocket *t_socket;
+	t_socket = new (nothrow) OXTSocket(*t_name, NULL, object, NULL, False, t_handle, False, False, t_secure);
 	if (t_socket != NULL)
 	{
-		MCSocketsAppendToSocketList(t_socket);
+		OXTSocketsAppendToSocketList(t_socket);
 		t_socket -> connected = True;
 		if (t_secure)
 			t_socket -> sslaccept();
 		t_socket -> setselect();
 	}
-	MCsockets.GetScriptHost()->Send(object, message, MCNameGetString(*t_name), MCNameGetString(name));
+	OXTsockets.GetScriptHost()->Send(object, message, OXTNameGetString(*t_name), OXTNameGetString(name));
 	added = True;
 }
 
-void MCSocket::readsome()
+void OXTSocket::readsome()
 {
 	struct sockaddr_in addr;
 	socklen_t addrsize = sizeof(addr);
@@ -546,7 +546,7 @@ void MCSocket::readsome()
 	{
 		int l = 0;
 		unsigned long t_available;
-		MCS_socket_ioctl(fd, FIONREAD, t_available);
+		OXTS_socket_ioctl(fd, FIONREAD, t_available);
 		l = t_available;
 
 		char *dbuffer = new (nothrow) char[l + 1]; // don't allocate 0
@@ -579,21 +579,21 @@ void MCSocket::readsome()
 			if (message != NULL && object . IsValid())
 			{
 				char *t = inet_ntoa(addr.sin_addr);
-				MCAutoStringRef n;
-				MCNewAutoNameRef t_name;
-				/* UNCHECKED */ MCStringCreateMutable(strlen(t) + U2L, &n);
-				/* UNCHECKED */ MCStringAppendFormat(*n, "%s:%d", t, MCSwapInt16NetworkToHost(addr.sin_port));
-				/* UNCHECKED */ MCNameCreate(*n, &t_name);
+				OXTAutoStringRef n;
+				OXTNewAutoNameRef t_name;
+				/* UNCHECKED */ OXTStringCreateMutable(strlen(t) + U2L, &n);
+				/* UNCHECKED */ OXTStringAppendFormat(*n, "%s:%d", t, OXTSwapInt16NetworkToHost(addr.sin_port));
+				/* UNCHECKED */ OXTNameCreate(*n, &t_name);
 				uindex_t index;
 				if (accepting && !IO_findsocket(*t_name, index))
 				{
-                    MCSocket *t_socket;
-                    t_socket = new (nothrow) MCSocket(*t_name, NULL, object, NULL, True, fd, False, True,False);
+                    OXTSocket *t_socket;
+                    t_socket = new (nothrow) OXTSocket(*t_name, NULL, object, NULL, True, fd, False, True,False);
                     if (t_socket != NULL)
-                        MCSocketsAppendToSocketList(t_socket);
+                        OXTSocketsAppendToSocketList(t_socket);
 				}
-				else if (accepting && MCsockets[index]->shared
-				         && MCsockets[index]->orphaned)
+				else if (accepting && OXTsockets[index]->shared
+				         && OXTsockets[index]->orphaned)
 				{
 					// OXT-Beyond: the sender's name was left by a listener
 					// that has closed. Answering it goes through this one
@@ -601,14 +601,14 @@ void MCSocket::readsome()
 					// held the closed listener's descriptor number, which
 					// was this listener only when it happened to be given
 					// the same number.)
-					MCsockets[index]->fd = fd;
-					MCsockets[index]->object = object;
-					MCsockets[index]->orphaned = False;
+					OXTsockets[index]->fd = fd;
+					OXTsockets[index]->object = object;
+					OXTsockets[index]->orphaned = False;
 				}
 				
-				MCAutoDataRef t_data;
-				if (MCDataCreateWithBytes((const byte_t *)dbuffer, l, &t_data))
-					MCsockets.GetScriptHost()->SendData(object, message, *t_name, *t_data, name);
+				OXTAutoDataRef t_data;
+				if (OXTDataCreateWithBytes((const byte_t *)dbuffer, l, &t_data))
+					OXTsockets.GetScriptHost()->SendData(object, message, *t_name, *t_data, name);
 			}
 			delete[] dbuffer;
 		}
@@ -632,7 +632,7 @@ void MCSocket::readsome()
 				else
 				{
 					unsigned long t_available;
-					MCS_socket_ioctl(fd, FIONREAD, t_available);
+					OXTS_socket_ioctl(fd, FIONREAD, t_available);
 					l = t_available;
 
 					if (l == 0) l++; // don't read 0
@@ -641,7 +641,7 @@ void MCSocket::readsome()
 				if (newsize > rsize)
 				{
 					newsize += READ_SOCKET_SIZE;
-					MCU_realloc((char **)&rbuffer, nread, newsize, sizeof(char));
+					OXTU_realloc((char **)&rbuffer, nread, newsize, sizeof(char));
 					if (rbuffer == NULL)
 					{
 						error = strclone("Out of memory");
@@ -696,7 +696,7 @@ void MCSocket::readsome()
 				{
 					nread += l;
 					if (revents != NULL)
-						revents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
+						revents->timeout = OXTS_lasttime() + OXTNetworkConnectionSettings() . socket_timeout;
 				}
 			}
 			doread = False;
@@ -707,9 +707,9 @@ void MCSocket::readsome()
 
 // Answers the reads with a message that enough has come for. One without a message
 // is that of a command that waits, and always the last: it takes what is there
-// itself, when its turn has come (MCS_read_socket). The others are answered while a
+// itself, when its turn has come (OXTS_read_socket). The others are answered while a
 // command waits too. LiveCode left them for later then, which could be never.
-void MCSocket::processreadqueue()
+void OXTSocket::processreadqueue()
 {
 	while (revents != NULL && revents->message != NULL)
 	{
@@ -720,16 +720,16 @@ void MCSocket::processreadqueue()
 			        && !*(revents->until + 1) && rbuffer[size - 1] == '\r')
 				rbuffer[--size] = '\n';
 
-			MCAutoDataRef t_data;
-			/* UNCHECKED */ MCDataCreateWithBytes((const byte_t *)rbuffer, size, &t_data);
+			OXTAutoDataRef t_data;
+			/* UNCHECKED */ OXTDataCreateWithBytes((const byte_t *)rbuffer, size, &t_data);
 			
 			nread -= revents->size;
 			// MW-2010-11-19: [[ Bug 9182 ]] This should be a memmove (I think)
 			memmove(rbuffer, rbuffer + revents->size, nread);
-			MCSocketread *e = revents->remove
+			OXTSocketread *e = revents->remove
 			                  (revents);
 			if (e -> optr . IsValid())
-				MCsockets.GetScriptHost()->SendData(e->optr, e->message, name, *t_data);
+				OXTsockets.GetScriptHost()->SendData(e->optr, e->message, name, *t_data);
 			delete e;
 			if (nread == 0 && fd == 0)
 			{
@@ -738,7 +738,7 @@ void MCSocket::processreadqueue()
 				while (revents != NULL && revents->message != NULL)
 					delete revents->remove(revents);
 				if (object . IsValid())
-					MCsockets.GetScriptHost()->Send(object, MCM_socket_closed, MCNameGetString(name));
+					OXTsockets.GetScriptHost()->Send(object, OXTM_socket_closed, OXTNameGetString(name));
 			}
 			added = True;
 		}
@@ -747,7 +747,7 @@ void MCSocket::processreadqueue()
 	}
 }
 
-void MCSocket::writesome()
+void OXTSocket::writesome()
 {
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	if (!connected && message != NULL && object . IsValid())
@@ -756,9 +756,9 @@ void MCSocket::writesome()
 	if (!accepting && !connected && message != NULL && object . IsValid())
 	{
 #endif
-		MCsockets.GetScriptHost()->Send(object, message, MCNameGetString(name));
+		OXTsockets.GetScriptHost()->Send(object, message, OXTNameGetString(name));
 		added = True;
-		MCValueRelease(message);
+		OXTValueRelease(message);
 		message = NULL;
 	}
 
@@ -796,13 +796,13 @@ void MCSocket::writesome()
 		else
 		{
 			wevents->done += nwritten;
-			wevents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
+			wevents->timeout = OXTS_lasttime() + OXTNetworkConnectionSettings() . socket_timeout;
 			if (wevents->done == wevents->size && wevents->message != NULL)
 			{
-				MCSocketwrite *e = wevents->remove
+				OXTSocketwrite *e = wevents->remove
 				                   (wevents);
                 if (e -> optr . IsValid())
-                    MCsockets.GetScriptHost()->Send(e->optr, e->message, MCNameGetString(name));
+                    OXTsockets.GetScriptHost()->Send(e->optr, e->message, OXTNameGetString(name));
 				
                 added = True;
 				delete e;
@@ -823,7 +823,7 @@ void MCSocket::writesome()
 	}
 }
 
-void MCSocket::doclose()
+void OXTSocket::doclose()
 {
 	deletewrites();
 
@@ -833,9 +833,9 @@ void MCSocket::doclose()
 		{
             if (object . IsValid())
             {
-                MCAutoStringRef t_error;
-                /* UNCHECKED */ MCStringCreateWithCString(error, &t_error);
-                MCsockets.GetScriptHost()->Send(object, MCM_socket_error, MCNameGetString(name), *t_error);
+                OXTAutoStringRef t_error;
+                /* UNCHECKED */ OXTStringCreateWithCString(error, &t_error);
+                OXTsockets.GetScriptHost()->Send(object, OXTM_socket_error, OXTNameGetString(name), *t_error);
             }
 			added = True;
 		}
@@ -843,7 +843,7 @@ void MCSocket::doclose()
 			if (nread == 0)
 			{
 				if (object . IsValid())
-                    MCsockets.GetScriptHost()->Send(object, MCM_socket_closed, MCNameGetString(name));
+                    OXTsockets.GetScriptHost()->Send(object, OXTM_socket_closed, OXTNameGetString(name));
 				added = True;
 			}
 	}
@@ -853,20 +853,20 @@ void MCSocket::doclose()
 // more: this is the time to give it what there is ("until eof" waits for nothing
 // else), and the last one sends socketClosed. That was so in a Windows engine with
 // windows; the others left such a read to its timeout, again and again.
-void MCSocket::doend()
+void OXTSocket::doend()
 {
 	doclose();
 	if (error == NULL && nread != 0)
 		processreadqueue();
 }
 
-Boolean MCSocket::init(MCSocketHandle newfd)
+Boolean OXTSocket::init(OXTSocketHandle newfd)
 {
 	fd = newfd;
 	return True;
 }
 
-void MCSocket::close()
+void OXTSocket::close()
 {
 
 	if (fd)
@@ -883,12 +883,12 @@ void MCSocket::close()
 		fd = 0;
 		// (as long as the descriptor is watched, the other end does not hear of
 		// this on Linux)
-		MCSocketsUpdateWatch();
+		OXTSocketsUpdateWatch();
 	}
 }
 
 // MM-2014-02-12: [[ SecureSocket ]] Updated to pass in if this write should be encrypted, rather than checking against socket.
-int4 MCSocket::write(const char *buffer, uint4 towrite, Boolean securewrite)
+int4 OXTSocket::write(const char *buffer, uint4 towrite, Boolean securewrite)
 {
 	if (securewrite)
 		return sslwrite(buffer, towrite);
@@ -901,7 +901,7 @@ int4 MCSocket::write(const char *buffer, uint4 towrite, Boolean securewrite)
 }
 
 // MM-2014-02-12: [[ SecureSocket ]] Updated to pass in if this read is encrypted, rather than checking against socket.
-int4 MCSocket::read(char *buffer, uint4 toread, Boolean secureread)
+int4 OXTSocket::read(char *buffer, uint4 toread, Boolean secureread)
 {
 	if (secureread)
 		return sslread(buffer, toread);

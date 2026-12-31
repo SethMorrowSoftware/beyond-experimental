@@ -28,9 +28,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What the theme draws is kept as a picture, for when the same is drawn again
 
 // What a picture is of. Where all of this is the same, so is what the theme draws
-struct MCThemePictureKey
+struct OXTThemePictureKey
 {
-	MCThemeGtkWidget widget;
+	OXTThemeGtkWidget widget;
 	int32_t width;
 	int32_t height;
 
@@ -40,7 +40,7 @@ struct MCThemePictureKey
 	}
 };
 
-inline bool operator == (const MCThemePictureKey& p_left, const MCThemePictureKey& p_right)
+inline bool operator == (const OXTThemePictureKey& p_left, const OXTThemePictureKey& p_right)
 {
 	return p_left . widget == p_right . widget &&
 		p_left . width == p_right . width &&
@@ -51,7 +51,7 @@ inline bool operator == (const MCThemePictureKey& p_left, const MCThemePictureKe
 
 // As many pictures as have so many pixels in all, the newest first. Release is what takes a
 // picture away
-template<typename Picture, typename Release> class MCThemePictures
+template<typename Picture, typename Release> class OXTThemePictures
 {
 public:
 	typedef std::unique_ptr<Picture, Release> PictureRef;
@@ -62,7 +62,7 @@ public:
 	static const int64_t kMaxPixelsOfOne = 4000000;
 
 	// The picture of this, if there is one. It is the newest then
-	Picture *Find(const MCThemePictureKey& p_key)
+	Picture *Find(const OXTThemePictureKey& p_key)
 	{
 		for (auto t_entry = m_entries . begin(); t_entry != m_entries . end(); ++t_entry)
 			if (t_entry -> first == p_key)
@@ -74,7 +74,7 @@ public:
 	}
 
 	// Takes the picture, unless it is too large. The oldest go where they are too many
-	void Keep(const MCThemePictureKey& p_key, PictureRef& x_picture)
+	void Keep(const OXTThemePictureKey& p_key, PictureRef& x_picture)
 	{
 		if (p_key . GetPixels() > kMaxPixelsOfOne)
 			return;
@@ -89,7 +89,7 @@ public:
 	}
 
 private:
-	std::list<std::pair<MCThemePictureKey, PictureRef>> m_entries;
+	std::list<std::pair<OXTThemePictureKey, PictureRef>> m_entries;
 	int64_t m_pixels = 0;
 };
 

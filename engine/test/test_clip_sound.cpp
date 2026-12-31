@@ -35,9 +35,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-template <size_t N> MCClipSamples samples_of(const uint8_t (&p_bytes)[N], int p_format, uint32_t p_channels, uint32_t p_width)
+template <size_t N> OXTClipSamples samples_of(const uint8_t (&p_bytes)[N], int p_format, uint32_t p_channels, uint32_t p_width)
 {
-	MCClipSamples t_samples;
+	OXTClipSamples t_samples;
 	t_samples . data = p_bytes;
 	t_samples . size = N;
 	t_samples . format = p_format;
@@ -47,16 +47,16 @@ template <size_t N> MCClipSamples samples_of(const uint8_t (&p_bytes)[N], int p_
 	return t_samples;
 }
 
-std::vector<uint8_t> played(const MCClipSamples& p_samples, uint32_t p_width)
+std::vector<uint8_t> played(const OXTClipSamples& p_samples, uint32_t p_width)
 {
-	MCClipFile t_file;
-	if (!t_file . make(kMCAudioFileWave, p_samples))
+	OXTClipFile t_file;
+	if (!t_file . make(kOXTAudioFileWave, p_samples))
 		return std::vector<uint8_t>();
-	MCClipSamples t_wave = t_file . samples();
+	OXTClipSamples t_wave = t_file . samples();
 	EXPECT_EQ(p_width, t_wave . width);
 	EXPECT_EQ(p_samples . channels, t_wave . channels);
 	EXPECT_EQ(p_samples . rate, t_wave . rate);
-	EXPECT_EQ(kMCAudioSampleUnsignedLinear, t_wave . format);
+	EXPECT_EQ(kOXTAudioSampleUnsignedLinear, t_wave . format);
 	return std::vector<uint8_t>(t_wave . data, t_wave . data + t_wave . size);
 }
 
@@ -66,9 +66,9 @@ typedef std::vector<uint8_t> Bytes;
 
 TEST(clip_sound, formats_are_those_of_a_clip)
 {
-	EXPECT_EQ((int)AF_SLINEAR, (int)kMCAudioSampleSignedLinear);
-	EXPECT_EQ((int)AF_MULAW, (int)kMCAudioSampleMulaw);
-	EXPECT_EQ((int)AF_ULINEAR, (int)kMCAudioSampleUnsignedLinear);
+	EXPECT_EQ((int)AF_SLINEAR, (int)kOXTAudioSampleSignedLinear);
+	EXPECT_EQ((int)AF_MULAW, (int)kOXTAudioSampleMulaw);
+	EXPECT_EQ((int)AF_ULINEAR, (int)kOXTAudioSampleUnsignedLinear);
 }
 
 TEST(clip_sound, samples_are_as_players_want_them)
@@ -92,14 +92,14 @@ TEST(clip_sound, samples_are_as_players_want_them)
 TEST(clip_sound, file_is_made_again)
 {
 	static const uint8_t kOne[] = { 1, 2 }, kOther[] = { 3 };
-	MCClipFile t_file;
+	OXTClipFile t_file;
 	EXPECT_EQ(nullptr, t_file . data());
-	ASSERT_TRUE(t_file . make(kMCAudioFileWave, samples_of(kOne, AF_ULINEAR, 1, 1)));
+	ASSERT_TRUE(t_file . make(kOXTAudioFileWave, samples_of(kOne, AF_ULINEAR, 1, 1)));
 	EXPECT_EQ(2u, t_file . samples() . size);
-	ASSERT_TRUE(t_file . make(kMCAudioFileWave, samples_of(kOther, AF_ULINEAR, 1, 1)));
+	ASSERT_TRUE(t_file . make(kOXTAudioFileWave, samples_of(kOther, AF_ULINEAR, 1, 1)));
 	EXPECT_EQ(1u, t_file . samples() . size);
 	EXPECT_EQ(3, t_file . samples() . data[0]);
-	ASSERT_TRUE(t_file . make(kMCAudioFileAu, samples_of(kOne, AF_ULINEAR, 1, 1)));
+	ASSERT_TRUE(t_file . make(kOXTAudioFileAu, samples_of(kOne, AF_ULINEAR, 1, 1)));
 	EXPECT_EQ(26u, t_file . size());
 	EXPECT_EQ(0, memcmp(t_file . data(), ".snd", 4));
 }
@@ -107,10 +107,10 @@ TEST(clip_sound, file_is_made_again)
 TEST(clip_sound, what_nothing_can_play)
 {
 	static const uint8_t kBytes[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-	MCClipFile t_file;
-	EXPECT_FALSE(t_file . make(kMCAudioFileWave, samples_of(kBytes, AF_ULINEAR, 1, 4)));
-	EXPECT_FALSE(t_file . make(kMCAudioFileWave, samples_of(kBytes, AF_ULINEAR, 1, 0)));
-	EXPECT_FALSE(t_file . make(kMCAudioFileWave, samples_of(kBytes, AF_ULINEAR, 0, 1)));
+	OXTClipFile t_file;
+	EXPECT_FALSE(t_file . make(kOXTAudioFileWave, samples_of(kBytes, AF_ULINEAR, 1, 4)));
+	EXPECT_FALSE(t_file . make(kOXTAudioFileWave, samples_of(kBytes, AF_ULINEAR, 1, 0)));
+	EXPECT_FALSE(t_file . make(kOXTAudioFileWave, samples_of(kBytes, AF_ULINEAR, 0, 1)));
 	EXPECT_EQ(nullptr, t_file . data());
 }
 
@@ -143,7 +143,7 @@ TEST(clip_sound, samples_are_made_quieter)
 	for (size_t i = 0; i < sizeof(kCases) / sizeof(kCases[0]); i++)
 	{
 		Bytes t_samples = kCases[i] . before;
-		MCClipSamplesMakeQuieter(t_samples . data(), t_samples . size(), kCases[i] . width, kCases[i] . thousandths);
+		OXTClipSamplesMakeQuieter(t_samples . data(), t_samples . size(), kCases[i] . width, kCases[i] . thousandths);
 		EXPECT_EQ(kCases[i] . after, t_samples) << i;
 	}
 }
@@ -153,12 +153,12 @@ TEST(clip_sound, loudness_is_read_back_as_it_was_set)
 {
 	for (int t_loudness = 0; t_loudness <= 100; t_loudness++)
 	{
-		int t_volume = MCClipSoundGetVolume((uint2)t_loudness);
+		int t_volume = OXTClipSoundGetVolume((uint2)t_loudness);
 		EXPECT_EQ(t_loudness * 0xFFFF / 100, t_volume);
 		// (a system can keep it as another kind of number)
 		for (int t_beside = -2; t_beside <= 2; t_beside++)
 			if (t_volume + t_beside >= 0 && t_volume + t_beside <= 0xFFFF)
-				EXPECT_EQ(t_loudness, MCClipSoundGetLoudness((uint2)(t_volume + t_beside))) << t_volume + t_beside;
+				EXPECT_EQ(t_loudness, OXTClipSoundGetLoudness((uint2)(t_volume + t_beside))) << t_volume + t_beside;
 	}
 }
 
@@ -168,8 +168,8 @@ TEST(clip_sound, loudness_of_other_volumes)
 	int t_others = 0;
 	for (int t_volume = 0; t_volume <= 0xFFFF; t_volume++)
 	{
-		int t_before = MCU_min(t_volume * 100 / 0xFFFF + 1, 100);
-		int t_now = MCClipSoundGetLoudness((uint2)t_volume);
+		int t_before = OXTU_min(t_volume * 100 / 0xFFFF + 1, 100);
+		int t_now = OXTClipSoundGetLoudness((uint2)t_volume);
 		if (t_now == t_before)
 			continue;
 		// (just above a whole hundredth)

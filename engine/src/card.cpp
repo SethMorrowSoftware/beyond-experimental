@@ -78,29 +78,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uncaughterror.h"
 
 
-MCRectangle MCCard::selrect;
-int2 MCCard::startx;
-int2 MCCard::starty;
-MCObjptr *MCCard::removedcontrol;
+OXTRectangle OXTCard::selrect;
+int2 OXTCard::startx;
+int2 OXTCard::starty;
+OXTObjptr *OXTCard::removedcontrol;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The rest of the engine, as cards and what is on them know it (card-host.h)
-static MCCardHost *s_card_host = nil;
+static OXTCardHost *s_card_host = nil;
 
-void MCCardSetHost(MCCardHost *p_host)
+void OXTCardSetHost(OXTCardHost *p_host)
 {
 	s_card_host = p_host;
 }
 
-MCCardHost *MCCardGetHost(void)
+OXTCardHost *OXTCardGetHost(void)
 {
 	return s_card_host;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCard::MCCard()
+OXTCard::OXTCard()
 {
 	objptrs = NULL;
 	flags &= ~F_SHOW_BORDER;
@@ -118,19 +118,19 @@ MCCard::MCCard()
 	m_is_losing_focus = false;
 }
 
-MCCard::MCCard(const MCCard &cref) : MCObject(cref)
+OXTCard::OXTCard(const OXTCard &cref) : OXTObject(cref)
 {
 	objptrs = NULL;
 	if (cref.objptrs != NULL)
 	{
-		MCObjptr *tptr = cref.objptrs;
+		OXTObjptr *tptr = cref.objptrs;
 		do
 		{
-			MCObjptr *newoptr = new (nothrow) MCObjptr;
+			OXTObjptr *newoptr = new (nothrow) OXTObjptr;
 			newoptr->setparent(this);
 			newoptr->setid(tptr->getid());
 			newoptr->appendto(objptrs);
-			tptr = (MCObjptr *)tptr->next();
+			tptr = (OXTObjptr *)tptr->next();
 		}
 		while (tptr != cref.objptrs);
 	}
@@ -148,54 +148,54 @@ MCCard::MCCard(const MCCard &cref) : MCObject(cref)
 	m_is_losing_focus = false;
 }
 
-MCCard::~MCCard()
+OXTCard::~OXTCard()
 {
 	while (opened)
 		close();
 	while (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs->remove(objptrs);
+		OXTObjptr *optr = objptrs->remove(objptrs);
 		delete optr;
 	}
 	while (savedata != NULL)
 	{
-		MCDLlist *optr = savedata->remove(savedata);
+		OXTDLlist *optr = savedata->remove(savedata);
 		delete optr;
 	}
 }
 
-Chunk_term MCCard::gettype() const
+Chunk_term OXTCard::gettype() const
 {
 	return CT_CARD;
 }
 
-const char *MCCard::gettypestring()
+const char *OXTCard::gettypestring()
 {
-	return MCcardstring;
+	return OXTcardstring;
 }
 
-bool MCCard::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTCard::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	// If the card doesn't match the part number, we do nothing.
 	if (p_part != 0 && getid() != p_part)
 		return true;
 
-	return MCObject::visit(p_options, p_part, p_visitor);
+	return OXTObject::visit(p_options, p_part, p_visitor);
 }
 
-bool MCCard::visit_self(MCObjectVisitor *p_visitor)
+bool OXTCard::visit_self(OXTObjectVisitor *p_visitor)
 {
 	return p_visitor -> OnCard(this);
 }
 
-bool MCCard::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTCard::visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	bool t_continue;
 	t_continue = true;
 
 	if (t_continue && objptrs != NULL)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = objptrs;
 		do
 		{
@@ -208,18 +208,18 @@ bool MCCard::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, M
 	return t_continue;
 }
 
-void MCCard::open()
+void OXTCard::open()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	clean();
-	MCObject::open();
+	OXTObject::open();
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
-			MCControl *control = tptr->getref();
+			OXTControl *control = tptr->getref();
 			control->setparent(this);
 			control->open();
 			
@@ -228,7 +228,7 @@ void MCCard::open()
 			//   it. Therefore, we make sure we recompute fonts and recompute it
 			//   (This ensures correct inherited fonts and such are used).
 			if (control -> gettype() == CT_GROUP &&
-				static_cast<MCGroup *>(control) -> isshared() &&
+				static_cast<OXTGroup *>(control) -> isshared() &&
 				control -> getopened() > 1)
 				if (control -> recomputefonts(m_font))
 					control -> recompute();
@@ -242,7 +242,7 @@ void MCCard::open()
 	mfocused = kfocused = oldkfocused = NULL;
 }
 
-void MCCard::close()
+void OXTCard::close()
 {
 	if (!opened)
 		return;
@@ -250,18 +250,18 @@ void MCCard::close()
 	{
 		// A handler of what this sends may go to another card, or delete the card or
 		// the stack, all of which close the card. That sends no more of these
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 		m_is_losing_focus = true;
 		kunfocus();
 		m_is_losing_focus = false;
 		if (!opened)
 			return;
 	}
-	MCSelectedObjectsClosing t_closing;
-	MCObject::close();
+	OXTSelectedObjectsClosing t_closing;
+	OXTObject::close();
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			tptr->getref()->close();
@@ -271,19 +271,19 @@ void MCCard::close()
 		clear();
 	}
 	defbutton = odefbutton = NULL;
-	MCCardGetHost()->ForgetCard(this);
+	OXTCardGetHost()->ForgetCard(this);
 }
 
-void MCCard::kfocus()
+void OXTCard::kfocus()
 {
 	// (A handler of what this sends may delete the card)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (oldkfocused != NULL && kfocused == NULL)
 	{
 		kfocused = oldkfocused;
         // MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
         //   (otherwise the engine state can change due to script).
-        MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
+        OXTscreen -> controlgainedfocus(getstack(), kfocused -> getid());
 		// Mark card as focused
 		setstate(true, CS_KFOCUSED);
 		kfocused->getref()->kfocus();
@@ -292,30 +292,30 @@ void MCCard::kfocus()
 		kfocusnext(True);
 }
 
-bool MCCard::losefocus(void)
+bool OXTCard::losefocus(void)
 {
 	oldkfocused = kfocused;
 	kfocused = NULL;
 	if (oldkfocused == NULL)
 		return true;
 
-	MCField *t_active = MCField::getactive();
+	OXTField *t_active = OXTField::getactive();
 	if (t_active != nil && oldkfocused->getref() == t_active
 	        && !t_active->getflag(F_LIST_BEHAVIOR))
 		t_active->unselect(False, True);
 	// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
 	//   (otherwise the engine state can change due to script).
-	MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
+	OXTscreen -> controllostfocus(getstack(), oldkfocused -> getid());
 	// Mark card as unfocused
 	setstate(false, CS_KFOCUSED);
 	oldkfocused->getref()->kunfocus();
 	return oldkfocused != NULL;
 }
 
-bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done)
+bool OXTCard::findfocus(OXTObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done)
 {
 	uindex_t t_places = 0;
-	MCObjptr *t_counted = objptrs;
+	OXTObjptr *t_counted = objptrs;
 	do
 	{
 		t_places++;
@@ -323,12 +323,12 @@ bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Bo
 	}
 	while (t_counted != objptrs);
 
-	MCObjptr *t_place = p_place;
+	OXTObjptr *t_place = p_place;
 	while (t_places-- > 0)
 	{
 		// (Only a group that has the keyboard sends something for this question)
-		MCControlHandle t_control(t_place->getref());
-		MCControlHandle t_after((p_forward ? t_place->next() : t_place->prev())->getref());
+		OXTControlHandle t_control(t_place->getref());
+		OXTControlHandle t_after((p_forward ? t_place->next() : t_place->prev())->getref());
 		uint32_t t_places_deleted = m_places_deleted;
 		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
 		if (isdeleted())
@@ -338,7 +338,7 @@ bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Bo
 
 		if (t_takes && t_place != NULL)
 		{
-			MCControlHandle t_target(MCGroup::getfocustarget(t_control));
+			OXTControlHandle t_target(OXTGroup::getfocustarget(t_control));
 			if (kfocused != t_place)
 			{
 				if (!losefocus())
@@ -354,7 +354,7 @@ bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Bo
 			{
 				// MW-2014-07-29: [[ Bug 13001 ]] Sync the view focus before the engine state
 				//   (otherwise the engine state can change due to script).
-				MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
+				OXTscreen -> controlgainedfocus(getstack(), kfocused -> getid());
 				// Mark card as focused
 				setstate(true, CS_KFOCUSED);
 				kfocused->getref()->kfocus();
@@ -389,14 +389,14 @@ bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Bo
 	return true;
 }
 
-bool MCCard::followfocus(MCControl *p_control)
+bool OXTCard::followfocus(OXTControl *p_control)
 {
 	if (opened && kfocused == NULL)
 		kfocusset(p_control);
 	return kfocused != NULL;
 }
 
-Boolean MCCard::kfocusnext(Boolean top)
+Boolean OXTCard::kfocusnext(Boolean top)
 {
 	if (!opened)
 		return False;
@@ -405,7 +405,7 @@ Boolean MCCard::kfocusnext(Boolean top)
 		kfocused = oldkfocused = NULL;
 		return False;
 	}
-	MCObjptr *startptr;
+	OXTObjptr *startptr;
 	if (kfocused == NULL || top)
 		startptr = objptrs;
 	else
@@ -413,7 +413,7 @@ Boolean MCCard::kfocusnext(Boolean top)
 	Boolean done = False;
 	defbutton = NULL;
 	// (A handler of what these send may delete the card)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (!findfocus(startptr, true, top, done))
 		return False;
 	if (!done && kfocused != NULL)
@@ -421,11 +421,11 @@ Boolean MCCard::kfocusnext(Boolean top)
 	if (done && odefbutton != NULL && defbutton != odefbutton)
 		odefbutton->setdefault(defbutton == NULL);
 	if (!done)
-		message(MCM_focus_in);
+		message(OXTM_focus_in);
 	return True;
 }
 
-Boolean MCCard::kfocusprev(Boolean bottom)
+Boolean OXTCard::kfocusprev(Boolean bottom)
 {
 	if (!opened)
 		return False;
@@ -434,7 +434,7 @@ Boolean MCCard::kfocusprev(Boolean bottom)
 		kfocused = oldkfocused = NULL;
 		return False;
 	}
-	MCObjptr *startptr;
+	OXTObjptr *startptr;
 	if (kfocused == NULL || bottom)
 		startptr = objptrs->prev();
 	else
@@ -442,7 +442,7 @@ Boolean MCCard::kfocusprev(Boolean bottom)
 	Boolean done = False;
 	defbutton = NULL;
 	// (A handler of what these send may delete the card)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (!findfocus(startptr, false, bottom, done))
 		return False;
 	if (!done && kfocused != NULL)
@@ -452,7 +452,7 @@ Boolean MCCard::kfocusprev(Boolean bottom)
 	return True;
 }
 
-void MCCard::kunfocus()
+void OXTCard::kunfocus()
 {
 	if (kfocused != NULL)
 	{
@@ -460,36 +460,36 @@ void MCCard::kunfocus()
 		kfocused = NULL;
         // MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
         //   (otherwise the engine state can change due to script).
-        MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
+        OXTscreen -> controllostfocus(getstack(), oldkfocused -> getid());
 		// Mark card as unfocused
 		setstate(false, CS_KFOCUSED);
 		oldkfocused->getref()->kunfocus();
 	}
 	else
 	{
-		message(MCM_focus_out);
+		message(OXTM_focus_out);
 		oldkfocused = NULL;
 	}
 }
 
-Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTCard::kdown(OXTStringRef p_string, KeySym key)
 {
-	MCCardGetHost()->CloseToolTip();
+	OXTCardGetHost()->CloseToolTip();
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return MCKeptControl(kfocused->getref())->kdown(p_string, key);
-	if (MCObject::kdown(p_string, key))
+		return OXTKeptControl(kfocused->getref())->kdown(p_string, key);
+	if (OXTObject::kdown(p_string, key))
 		return True;
 	return False;
 }
 
-Boolean MCCard::kup(MCStringRef p_string, KeySym key)
+Boolean OXTCard::kup(OXTStringRef p_string, KeySym key)
 {
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return MCKeptControl(kfocused->getref())->kup(p_string, key);
-	return MCObject::kup(p_string, key);
+		return OXTKeptControl(kfocused->getref())->kup(p_string, key);
+	return OXTObject::kup(p_string, key);
 }
 
-void MCCard::mdrag(void)
+void OXTCard::mdrag(void)
 {
 	if (!mgrabbed)
 		return;
@@ -499,12 +499,12 @@ void MCCard::mdrag(void)
 
 	if (mfocused != NULL)
 	{
-		MCKeptControl(mfocused -> getref()) -> mdrag();
+		OXTKeptControl(mfocused -> getref()) -> mdrag();
 	}
 	else
 	{
-		message(MCM_drag_start);
-		MCDragDropSetCandidate(this);
+		message(OXTM_drag_start);
+		OXTDragDropSetCandidate(this);
 	}
 }
 
@@ -512,12 +512,12 @@ void MCCard::mdrag(void)
 // (The caller keeps the card.) A handler of what this sends can change all of it: it may delete
 // the control, move it, put it into a group, leave the card or delete it. So after each control
 // its place is looked for again when a place has gone.
-bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
+bool OXTCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
     if (objptrs == nil)
         return false;
     
-    MCObjptr *tptr = objptrs->prev();
+    OXTObjptr *tptr = objptrs->prev();
     
     // One that had the pointer was gone when it had been told
     bool t_is_gone = false;
@@ -525,7 +525,7 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
     bool t_from_top;
     do
     {
-        MCControlHandle t_control = tptr -> getref() -> GetHandle();
+        OXTControlHandle t_control = tptr -> getref() -> GetHandle();
         uint32_t t_places_deleted = m_places_deleted;
         
         t_from_top = false;
@@ -552,11 +552,11 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
             // Make sure we still call mfocus as it updates the control's stored
             // mouse coordinates
             if (t_focused)
-                MCKeptControl(t_control) -> mfocus(x, y);
+                OXTKeptControl(t_control) -> mfocus(x, y);
         }
         else
         {
-            t_focused = MCKeptControl(t_control) -> mfocus(x, y);
+            t_focused = OXTKeptControl(t_control) -> mfocus(x, y);
         }
         
         if (isdeleted())
@@ -572,9 +572,9 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
             Boolean newfocused = tptr != mfocused;
             if (newfocused && mfocused != NULL)
             {
-                MCControl *oldfocused = mfocused->getref();
+                OXTControl *oldfocused = mfocused->getref();
                 mfocused = tptr;
-                MCKeptControl(oldfocused)->munfocus();
+                OXTKeptControl(oldfocused)->munfocus();
                 
                 // (A handler of mouseLeave may delete the card)
                 if (isdeleted())
@@ -589,17 +589,17 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
 #ifdef WIDGETS_HANDLE_DND
                 mfocused -> getref() -> gettype() != CT_WIDGET)
 #else
-                (MCDragDropIsTarget() ||
+                (OXTDragDropIsTarget() ||
                  mfocused -> getref() -> gettype() != CT_WIDGET))
 #endif
             {
-                MCKeptControl(mfocused->getref())->enter();
+                OXTKeptControl(mfocused->getref())->enter();
                 
                 // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
                 //   It is possible for mfocused to become NULL if its deleted in mouseEnter so
                 //   we check first.
                 if (mfocused != NULL && !isdeleted())
-                    MCKeptControl(mfocused->getref())->mfocus(x, y);
+                    OXTKeptControl(mfocused->getref())->mfocus(x, y);
             }
             
             return true;
@@ -616,9 +616,9 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
             if (mfocused -> getref() -> gettype() != CT_GROUP
                 || mfocused -> getrefasgroup() -> getmfocused() != nil)
             {
-                MCControl *oldfocused = mfocused->getref();
+                OXTControl *oldfocused = mfocused->getref();
                 mfocused = NULL;
-                MCKeptControl(oldfocused)->munfocus();
+                OXTKeptControl(oldfocused)->munfocus();
             }
             else
             {
@@ -653,18 +653,18 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
     return false;
 }
 
-Boolean MCCard::mfocus(int2 x, int2 y)
+Boolean OXTCard::mfocus(int2 x, int2 y)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mfocus(x, y);
+		return OXTObject::mfocus(x, y);
 
 	// (A handler of what this sends may delete the card)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
-	MCControlDragSetPointer(this, x, y);
+	OXTControlDragSetPointer(this, x, y);
 	if (!mgrabbed)
-		MCCardGetHost()->PointerMoved(this, x, y);
-	if (mgrabbed || MCU_point_in_rect(rect, x, y))
+		OXTCardGetHost()->PointerMoved(this, x, y);
+	if (mgrabbed || OXTU_point_in_rect(rect, x, y))
 		state |= CS_INSIDE;
 	else
 		state &= ~CS_INSIDE;
@@ -673,14 +673,14 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	{
 		// MW-2007-10-29: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
-		if (MCDragDropIsTarget())
-			message_with_args(MCM_drag_move, x, y);
+		if (OXTDragDropIsTarget())
+			message_with_args(OXTM_drag_move, x, y);
 		else
-			message_with_args(MCM_mouse_move, x, y);
+			message_with_args(OXTM_mouse_move, x, y);
 		mfocused = NULL; 
 		return False;
 	}
-	if (mfocused == NULL || !(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y)))
+	if (mfocused == NULL || !(mgrabbed && OXTKeptControl(mfocused->getref())->mfocus(x, y)))
 	{
 		if (isdeleted())
 			return True;
@@ -688,12 +688,12 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 		{
 			if (state & CS_SIZE)
 			{
-				MCRedrawLockScreen();
+				OXTRedrawLockScreen();
 				
-				MCRectangle oldrect = selrect;
-				selrect = MCU_compute_rect(startx, starty, x, y);
-				std::vector<MCControlHandle> t_controls;
-				MCObjptr *optr = objptrs;
+				OXTRectangle oldrect = selrect;
+				selrect = OXTU_compute_rect(startx, starty, x, y);
+				std::vector<OXTControlHandle> t_controls;
+				OXTObjptr *optr = objptrs;
 				do
 				{
 					if (optr->getref() != nil)
@@ -703,7 +703,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 				while (optr != objptrs);
 				updateselection(t_controls, oldrect, selrect);
 
-				MCRedrawUnlockScreen();
+				OXTRedrawUnlockScreen();
 				if (isdeleted())
 					return true;
 
@@ -712,11 +712,11 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 				dirtyselection(oldrect);
                 dirtyselection(selrect);
 			}
-			message_with_args(MCM_mouse_move, x, y);
+			message_with_args(OXTM_mouse_move, x, y);
 			return true;
 		}
 		if (mgrabbed)
-			MCKeptControl(mfocused->getref())->mfocus(x, y);
+			OXTKeptControl(mfocused->getref())->mfocus(x, y);
 		mgrabbed = False;
 		if (isdeleted())
 			return true;
@@ -727,46 +727,46 @@ Boolean MCCard::mfocus(int2 x, int2 y)
         if (mfocus_control(x, y, false))
             return true;
         
-		MCCardGetHost()->ClearToolTip();
+		OXTCardGetHost()->ClearToolTip();
 		// MW-2007-07-09: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
-		if (MCDragDropIsTarget())
-			message_with_args(MCM_drag_move, x, y);
+		if (OXTDragDropIsTarget())
+			message_with_args(OXTM_drag_move, x, y);
 		else
-			message_with_args(MCM_mouse_move, x, y);
+			message_with_args(OXTM_mouse_move, x, y);
 		return False;
 	}
 	else
 		return True;
 }
 
-void MCCard::mfocustake(MCControl *target)
+void OXTCard::mfocustake(OXTControl *target)
 {
 	// (A handler of mouseLeave may delete the control, or the card, or wait until the button is up)
-	MCObjectKeeper t_keeper(this);
-	MCControlHandle t_target = target->GetHandle();
+	OXTObjectKeeper t_keeper(this);
+	OXTControlHandle t_target = target->GetHandle();
 
-	MCObjptr *newmfocused = getobjptrforcontrol(target);
+	OXTObjptr *newmfocused = getobjptrforcontrol(target);
 	if (newmfocused == nil || newmfocused != mfocused)
 	{
 		munfocus();
-		if (isdeleted() || !t_target.IsValid() || !MCControlDragIsOn())
+		if (isdeleted() || !t_target.IsValid() || !OXTControlDragIsOn())
 			return;
 	}
 	holdmfocus(target);
-	MCKeptControl(target)->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+	OXTKeptControl(target)->mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 }
 
-void MCCard::holdmfocus(MCControl *p_control)
+void OXTCard::holdmfocus(OXTControl *p_control)
 {
-	MCControl *t_control = p_control;
-	MCObjptr *t_place;
+	OXTControl *t_control = p_control;
+	OXTObjptr *t_place;
 	while ((t_place = getobjptrforcontrol(t_control)) == nil)
 	{
-		MCObject *t_parent = t_control->getparent();
+		OXTObject *t_parent = t_control->getparent();
 		if (t_parent == nil || t_parent->gettype() != CT_GROUP)
 			return;
-		MCGroup *t_group = static_cast<MCGroup *>(t_parent);
+		OXTGroup *t_group = static_cast<OXTGroup *>(t_parent);
 		t_group->holdmfocus(t_control);
 		t_control = t_group;
 	}
@@ -779,66 +779,66 @@ void MCCard::holdmfocus(MCControl *p_control)
 	mgrabbed = True;
 }
 
-void MCCard::munfocus()
+void OXTCard::munfocus()
 {
-	MCCardGetHost()->ClearToolTip();
+	OXTCardGetHost()->ClearToolTip();
 	state &= ~CS_INSIDE;
 	if (mfocused != NULL && !mgrabbed)
 	{
-		MCControl *oldfocused = mfocused->getref();
+		OXTControl *oldfocused = mfocused->getref();
 		mfocused = NULL;
-		MCKeptControl(oldfocused)->munfocus();
+		OXTKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
-		if (MCDragDropIsTarget())
-			message(MCM_drag_leave);
+		if (OXTDragDropIsTarget())
+			message(OXTM_drag_leave);
 		else
-			message(MCM_mouse_leave);
+			message(OXTM_mouse_leave);
 	}
 }
 
-Boolean MCCard::mdown(uint2 which)
+Boolean OXTCard::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
-	MCCardGetHost()->CloseToolTip();
-	MCControl *cptr = NULL;
+		return OXTObject::mdown(which);
+	OXTCardGetHost()->CloseToolTip();
+	OXTControl *cptr = NULL;
 
 	// (A handler of what this sends may delete the card)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
-	MCField::forgetclicked();
+	OXTField::forgetclicked();
 	mgrabbed = True;
 	if (mfocused != NULL)
 	{
-		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
+		OXTControlHandle oldfocused = mfocused->getref()->GetHandle();
         
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer if the object handles mouseStillDown in the behavior chain.
         // MW-2014-07-29: [[ Bug 13010 ]] Make sure we use the deepest mfocused child.
-        MCControl *t_child_oldfocused = getmfocused();
+        OXTControl *t_child_oldfocused = getmfocused();
         if (t_child_oldfocused != NULL &&
-            t_child_oldfocused -> handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+            t_child_oldfocused -> handlesmessage(OXTM_mouse_still_down))
+            OXTscreen->addtimer(t_child_oldfocused, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 
-		if (!MCKeptControl(mfocused->getref())->mdown(which)
+		if (!OXTKeptControl(mfocused->getref())->mdown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 		{
-            message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+            message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 		}
-		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
+		if (!(OXTInputGetButtons() & (0x1L << (which - 1))))
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			if (!mup(which, false) && oldfocused.IsValid())
-				MCKeptControl(oldfocused)->mup(which, false);
+				OXTKeptControl(oldfocused)->mup(which, false);
 		}
 		return True;
 	}
 	else
 	{
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer to the card if it handles mouseStillDown in the behavior chain.
-        if (handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+        if (handlesmessage(OXTM_mouse_still_down))
+            OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
         
 		switch (which)
 		{
@@ -853,58 +853,58 @@ Boolean MCCard::mdown(uint2 which)
 #ifdef _MOBILE
 				// Make sure the IME has gone away on mobile if due to an explicit card
 				// click.
-				MCscreen -> closeIME();
+				OXTscreen -> closeIME();
 #endif
-				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-				if (!(MCInputGetButtons() & (0x1L << (which - 1))))
+				message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
+				if (!(OXTInputGetButtons() & (0x1L << (which - 1))))
 				{
-					MCMessagesLocked t_locked;
+					OXTMessagesLocked t_locked;
 					mup(which, false);
 				}
 				break;
 			case T_POINTER:
 				// MW-2010-10-15: [[ Bug 9055 ]] Make sure the card script gets a chance to cancel selection handling
-				if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
+				if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("1")) == ES_NORMAL && !OXTExitToTop::IsAsked())
 					return True;
 
 				// MW-2010-11-24: [[ Bug 9194 ]] Make sure we reset exitall, otherwise the selectedObjectChanged message
 				//   won't be sent.
-				MCExitToTop::SetAsked(false);
+				OXTExitToTop::SetAsked(false);
 
-				if (!(MCInputGetModifiers() & MS_SHIFT))
-					MCSelectedObjectsClear(true);
+				if (!(OXTInputGetModifiers() & MS_SHIFT))
+					OXTSelectedObjectsClear(true);
 				state |= CS_SIZE;
-				startx = MCInputGetMouseX();
-				starty = MCInputGetMouseY();
-				MCU_set_rect(selrect, startx, starty, 1, 1);
+				startx = OXTInputGetMouseX();
+				starty = OXTInputGetMouseY();
+				OXTU_set_rect(selrect, startx, starty, 1, 1);
 				break;
 			case T_HELP:
 				break;
 			case T_BUTTON:
-				cptr = new (nothrow) MCButton(*MCTemplatesGetButton());
+				cptr = new (nothrow) OXTButton(*OXTTemplatesGetButton());
 				break;
 			case T_SCROLLBAR:
-				cptr = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+				cptr = new (nothrow) OXTScrollbar(*OXTTemplatesGetScrollbar());
 				break;
 			case T_PLAYER:
-				cptr = new (nothrow) MCPlayer(*MCTemplatesGetPlayer());
+				cptr = new (nothrow) OXTPlayer(*OXTTemplatesGetPlayer());
 				break;
 			case T_GRAPHIC:
-				cptr = new (nothrow) MCGraphic(*MCTemplatesGetGraphic());
+				cptr = new (nothrow) OXTGraphic(*OXTTemplatesGetGraphic());
 				break;
 			case T_FIELD:
-				cptr = new (nothrow) MCField(*MCTemplatesGetField());
+				cptr = new (nothrow) OXTField(*OXTTemplatesGetField());
 				break;
 			case T_IMAGE:
-				cptr = new (nothrow) MCImage(*MCTemplatesGetImage());
+				cptr = new (nothrow) OXTImage(*OXTTemplatesGetImage());
 				break;
 			case T_DROPPER:
 				// IM-2013-09-23: [[ FullscreenMode ]] Get mouse loc in view coordinates
-				MCStack *t_mousestack;
-				MCPoint t_mouseloc;
-				MCscreen->getmouseloc(t_mousestack, t_mouseloc);
-				MCscreen->dropper(getw(), t_mouseloc.x, t_mouseloc.y, NULL);
-				message(MCM_color_changed);
+				OXTStack *t_mousestack;
+				OXTPoint t_mouseloc;
+				OXTscreen->getmouseloc(t_mousestack, t_mouseloc);
+				OXTscreen->dropper(getw(), t_mouseloc.x, t_mouseloc.y, NULL);
+				message(OXTM_color_changed);
 				break;
 			case T_BRUSH:
 			case T_BUCKET:
@@ -921,7 +921,7 @@ Boolean MCCard::mdown(uint2 which)
 				{
 					if (objptrs != NULL)
 					{
-						MCObjptr *optr = objptrs;
+						OXTObjptr *optr = objptrs;
 						do
 						{
 							if (optr->getref()->gettype() == CT_IMAGE)
@@ -930,8 +930,8 @@ Boolean MCCard::mdown(uint2 which)
 						}
 						while (optr != objptrs);
 					}
-					MCImage *iptr = createimage();
-					iptr->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+					OXTImage *iptr = createimage();
+					iptr->mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 					iptr->mdown(which);
 				}
 				break;
@@ -941,7 +941,7 @@ Boolean MCCard::mdown(uint2 which)
 			break;
 		case Button2:
 		case Button3:
-			message_with_args(MCM_mouse_down, which);
+			message_with_args(OXTM_mouse_down, which);
 			return False;
 		}
 	}
@@ -956,37 +956,37 @@ Boolean MCCard::mdown(uint2 which)
         
 		getstack()->appendcontrol(cptr);
 		mfocused = newcontrol(cptr, False);
-		cptr->create(MCInputGetMouseX(), MCInputGetMouseY());
+		cptr->create(OXTInputGetMouseX(), OXTInputGetMouseY());
 	}
 	return True;
 }
 
-Boolean MCCard::mup(uint2 which, bool p_release)
+Boolean OXTCard::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 
-	MCControlHandle t_dragged;
+	OXTControlHandle t_dragged;
 	if (which == Button1)
-		t_dragged = MCControlDragEnd();
+		t_dragged = OXTControlDragEnd();
 	Boolean t_handled = mup_control(which, p_release);
-	MCControlDragFinish(t_dragged, !t_handled, p_release);
+	OXTControlDragFinish(t_dragged, !t_handled, p_release);
 	return t_handled;
 }
 
-Boolean MCCard::mup_control(uint2 which, bool p_release)
+Boolean OXTCard::mup_control(uint2 which, bool p_release)
 {
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return MCKeptControl(mfocused->getref())->mup(which, p_release);
+		return OXTKeptControl(mfocused->getref())->mup(which, p_release);
 	}
 	else
 	{
 		if (state & (CS_INSIDE | CS_SIZE))
 		{
 			// (A handler of what this sends may delete the card)
-			MCObjectKeeper t_keeper(this);
+			OXTObjectKeeper t_keeper(this);
 			switch (which)
 			{
 			case Button1:
@@ -1002,7 +1002,7 @@ Boolean MCCard::mup_control(uint2 which, bool p_release)
 					if (m_selecting_objects)
 					{
 						m_selecting_objects = false;
-						message(MCM_object_selection_ended);
+						message(OXTM_object_selection_ended);
 					}
 				}
 				switch (getstack()->gettool(this))
@@ -1011,9 +1011,9 @@ Boolean MCCard::mup_control(uint2 which, bool p_release)
 				case T_BROWSE:
 					// MW-2010-10-15: [[ Bug 9055 ]] Mouse message consistency improvement
                     if (p_release)
-                        message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+                        message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
                     else
-                        message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+                        message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 					break;
 				case T_HELP:
 					help();
@@ -1026,9 +1026,9 @@ Boolean MCCard::mup_control(uint2 which, bool p_release)
 			case Button3:
                 // MW-2014-07-24: [[ Bug 12882 ]] Make sure we pass through correct button number.
                 if (p_release)
-                    message_with_valueref_args(MCM_mouse_release, which == Button2 ? MCSTR("2") : MCSTR("3"));
+                    message_with_valueref_args(OXTM_mouse_release, which == Button2 ? OXTSTR("2") : OXTSTR("3"));
                 else
-                    message_with_valueref_args(MCM_mouse_up, which == Button2 ? MCSTR("2") : MCSTR("3"));
+                    message_with_valueref_args(OXTM_mouse_up, which == Button2 ? OXTSTR("2") : OXTSTR("3"));
 				break;
 			}
 			mgrabbed = False;
@@ -1039,22 +1039,22 @@ Boolean MCCard::mup_control(uint2 which, bool p_release)
 	return False;
 }
 
-Boolean MCCard::doubledown(uint2 which)
+Boolean OXTCard::doubledown(uint2 which)
 {
 	if (mfocused != NULL)
 	{
 		// (A handler of what this sends may delete the card)
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 		mgrabbed = True;
-		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
-		if (!MCKeptControl(mfocused->getref())->doubledown(which)
+		OXTControlHandle oldfocused = mfocused->getref()->GetHandle();
+		if (!OXTKeptControl(mfocused->getref())->doubledown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
-			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
-		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
+			message_with_valueref_args(OXTM_mouse_double_down, OXTSTR("1"));
+		if (!(OXTInputGetButtons() & (0x1L << (which - 1))))
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			if (!doubleup(which) && oldfocused.IsValid())
-				MCKeptControl(oldfocused)->doubleup(which);
+				OXTKeptControl(oldfocused)->doubleup(which);
 		}
 	}
 	else
@@ -1067,7 +1067,7 @@ Boolean MCCard::doubledown(uint2 which)
 			{
 			case T_BROWSE:
 			case T_POINTER:
-				message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
+				message_with_valueref_args(OXTM_mouse_double_down, OXTSTR("1"));
 				break;
 			default:
 				break;
@@ -1075,19 +1075,19 @@ Boolean MCCard::doubledown(uint2 which)
 			break;
 		case Button2:
 		case Button3:
-			message_with_args(MCM_mouse_double_down, which);
+			message_with_args(OXTM_mouse_double_down, which);
 			break;
 		}
 	}
 	return True;
 }
 
-Boolean MCCard::doubleup(uint2 which)
+Boolean OXTCard::doubleup(uint2 which)
 {
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return MCKeptControl(mfocused->getref())->doubleup(which);
+		return OXTKeptControl(mfocused->getref())->doubleup(which);
 	}
 	else
 	{
@@ -1098,16 +1098,16 @@ Boolean MCCard::doubleup(uint2 which)
 			switch (getstack()->gettool(this))
 			{
 			case T_BROWSE:
-				message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
+				message_with_valueref_args(OXTM_mouse_double_up, OXTSTR("1"));
 				break;
 			case T_POINTER:
-				MCControlGetHost()->SetKeyFocus(getstack(), NULL);
-				if (MCInputGetModifiers() & MS_MOD1)
+				OXTControlGetHost()->SetKeyFocus(getstack(), NULL);
+				if (OXTInputGetModifiers() & MS_MOD1)
 					editscript();
 				else
 				{
-					MCSelectedObjectsReplace(this);
-					message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
+					OXTSelectedObjectsReplace(this);
+					message_with_valueref_args(OXTM_mouse_double_up, OXTSTR("1"));
 				}
 				break;
 			default:
@@ -1116,27 +1116,27 @@ Boolean MCCard::doubleup(uint2 which)
 			break;
 		case Button2:
 		case Button3:
-			message_with_args(MCM_mouse_double_up, which);
+			message_with_args(OXTM_mouse_double_up, which);
 			break;
 		}
 	}
 	return True;
 }
 
-void MCCard::timer(MCNameRef mptr, MCParameter *params)
+void OXTCard::timer(OXTNameRef mptr, OXTParameter *params)
 {
-	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_idle))
 	{
 		if (opened)
 		{
 			Boolean again = False;
 			Tool tool =  getstack()->gettool(this);
-			if (mfocused == NULL && MCInputGetButtons())
+			if (mfocused == NULL && OXTInputGetButtons())
 			{
 				if (tool == T_BROWSE)
 				{
-					if (message(MCM_mouse_still_down) == ES_ERROR)
-						MCUncaughtErrorOfRepeatedMessage(this);
+					if (message(OXTM_mouse_still_down) == ES_ERROR)
+						OXTUncaughtErrorOfRepeatedMessage(this);
 					else
 						again = True;
 				}
@@ -1145,39 +1145,39 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 			{
 				if (tool == T_BROWSE)
 				{
-					if (message(MCM_idle) == ES_ERROR)
-						MCUncaughtErrorOfRepeatedMessage(this);
+					if (message(OXTM_idle) == ES_ERROR)
+						OXTUncaughtErrorOfRepeatedMessage(this);
 					else
 						again = True;
 				}
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+				OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
-		MCObject::timer(mptr, params);
+		OXTObject::timer(mptr, params);
 }
 
-bool MCCard::isdeletable(bool p_check_flag)
+bool OXTCard::isdeletable(bool p_check_flag)
 {
     if (!parent || getscriptdepth() != 0 ||
        (p_check_flag && getflag(F_C_CANT_DELETE)) ||
        getstack() -> isediting())
     {
-        MCAutoValueRef t_long_name;
+        OXTAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
-        MCeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
+        OXTeerror->add(EE_OBJECT_CANTREMOVE, 0, 0, *t_long_name);
         return false;
     }
 
     if (objptrs != NULL)
     {
-        MCObjptr *t_object_ptr = objptrs;
+        OXTObjptr *t_object_ptr = objptrs;
         do
         {
-            MCControl *t_control = t_object_ptr->getref();
-            MCGroup * t_group = t_object_ptr->getrefasgroup();
+            OXTControl *t_control = t_object_ptr->getref();
+            OXTGroup * t_group = t_object_ptr->getrefasgroup();
             
             if (t_group != nil && t_group->isshared())
             {
@@ -1194,29 +1194,29 @@ bool MCCard::isdeletable(bool p_check_flag)
     return true;
 }
 
-Boolean MCCard::del(bool p_check_flag)
+Boolean OXTCard::del(bool p_check_flag)
 {
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
     clean();
     
-	MCSelectedObjectsRemove(this);
+	OXTSelectedObjectsRemove(this);
 	
 	// A handler of these messages may delete the card, or one of those that the
 	// next card gets from removecard
-	MCObjectKeeper t_keeper(this);
-	MCObjectDeletion t_deletion(this);
+	OXTObjectKeeper t_keeper(this);
+	OXTObjectDeletion t_deletion(this);
 
 	// MW-2008-10-31: [[ ParentScripts ]] Make sure we close the controls
-	if (MCObjectDeletion::sends(this, MCM_close_control))
+	if (OXTObjectDeletion::sends(this, OXTM_close_control))
 		closecontrols();
-	t_deletion.message(MCM_close_card);
-	t_deletion.message(MCM_delete_card);
+	t_deletion.message(OXTM_close_card);
+	t_deletion.message(OXTM_delete_card);
 	if (isdeleted())
 		return False;
 	
-	MCUndoForget();
+	OXTUndoForget();
 	state |= CS_NO_MESSAGES;
 	getstack()->removecard(this);
 	// (It is still open when setcard() is just leaving it, and this happens in
@@ -1234,19 +1234,19 @@ Boolean MCCard::del(bool p_check_flag)
 	if (objptrs != NULL)
 	{
 		// (What closes on other cards sends selectedObjectChanged when all of this is done)
-		MCSelectedObjectsClosing t_closing;
-		MCObjptr *optr = objptrs;
+		OXTSelectedObjectsClosing t_closing;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			// MW-2011-08-09: [[ Groups ]] Shared groups just get reparented, rather
 			//   than removed from the stack since they cannot be 'owned' by the card.
-			if (optr->getref()->gettype() == CT_GROUP && static_cast<MCGroup *>(optr->getref())->isshared())
+			if (optr->getref()->gettype() == CT_GROUP && static_cast<OXTGroup *>(optr->getref())->isshared())
 			{
 				// OK-2010-02-18: [[Bug 8268]] - If the group's parent is the card being deleted, reset 
 				// its parent to the stack to prevent dangling reference and crash.
 				// (The card that is open may show it, too)
-				MCControl *cptr = optr->getref();
-				MCCard *t_card = getstack()->getcurcard();
+				OXTControl *cptr = optr->getref();
+				OXTCard *t_card = getstack()->getcurcard();
 				if (cptr->getopened() && cptr->getparent() == this && t_card->checkid(cptr->getid()))
 					cptr->setparent(t_card);
 				else if (!cptr->getopened() || cptr->getparent() == this)
@@ -1254,11 +1254,11 @@ Boolean MCCard::del(bool p_check_flag)
 			}
 			else
 			{
-                MCControl *cptr = optr->getref();
+                OXTControl *cptr = optr->getref();
                 
 				// (A shared group that is in this one can be on this card as well)
 				if (cptr->gettype() == CT_GROUP)
-					getstack()->removecontentsfromcards(static_cast<MCGroup *>(cptr), this);
+					getstack()->removecontentsfromcards(static_cast<OXTGroup *>(cptr), this);
                 cptr->removereferences();
 				getstack()->removecontrol(cptr);
                 cptr->scheduledelete();
@@ -1272,12 +1272,12 @@ Boolean MCCard::del(bool p_check_flag)
     
     removereferences();
     
-    // MCObject now does things on del(), so we must make sure we finish by
+    // OXTObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
-    return MCObject::del(p_check_flag);
+    return OXTObject::del(p_check_flag);
 }
 
-struct UpdateDataIdsVisitor: public MCObjectVisitor
+struct UpdateDataIdsVisitor: public OXTObjectVisitor
 {
 	unsigned int card_id;
 
@@ -1286,11 +1286,11 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 	{
 	}
 
-	bool OnField(MCField *p_field)
+	bool OnField(OXTField *p_field)
 	{
 		if (!p_field -> getflag(F_SHARED_TEXT))
 		{
-			MCCdata *t_data;
+			OXTCdata *t_data;
 			t_data = p_field -> getcarddata(0);
 			if (t_data != NULL)
 				t_data -> setid(card_id);
@@ -1299,11 +1299,11 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 		return true;
 	}
 
-	bool OnButton(MCButton *p_button)
+	bool OnButton(OXTButton *p_button)
 	{
 		if (!p_button -> getflag(F_SHARED_HILITE))
 		{
-			MCCdata *t_data;
+			OXTCdata *t_data;
 			t_data = p_button -> getdata(0, False);
 			if (t_data != NULL)
 				t_data -> setid(card_id);
@@ -1313,9 +1313,9 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 	}
 };
 
-void MCCard::paste(void)
+void OXTCard::paste(void)
 {
-	MCStackHandle t_stack = MCDefaultStackGet() -> GetHandle();
+	OXTStackHandle t_stack = OXTDefaultStackGet() -> GetHandle();
 	if (t_stack -> islocked())
 		return;
 
@@ -1335,11 +1335,11 @@ void MCCard::paste(void)
 	setparent(t_stack);
 	if (objptrs != NULL)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = objptrs;
 		do
 		{
-			MCControl *t_control;
+			OXTControl *t_control;
 			t_control = t_objptr -> getref();
 			t_control -> setid(t_stack -> newid());
 			// (Without a parent it could not be deleted, nor could the card and the stack,
@@ -1354,7 +1354,7 @@ void MCCard::paste(void)
 	t_stack -> appendcard(this);
 }
 
-Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)
+Exec_stat OXTCard::handle(Handler_type htype, OXTNameRef mess, OXTParameter *params, OXTObject *pass_from)
 {
 	if (!opened)
 		clean();
@@ -1371,11 +1371,11 @@ Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params
 			bool t_has_passed;
 			t_has_passed = false;
 			
-			MCObjptr *tptr = objptrs->prev();
+			OXTObjptr *tptr = objptrs->prev();
 			do
 			{
 				// MW-2011-08-08: [[ Groups ]] Use 'getrefasgroup()' to test for groupness.
-				MCGroup *optr = tptr->getrefasgroup();
+				OXTGroup *optr = tptr->getrefasgroup();
 				// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 				if (optr != pass_from && optr != nil && optr -> isbackground())
 				{
@@ -1404,12 +1404,12 @@ Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params
 	}
 
 	if (stat == ES_ERROR)
-		MCUncaughtErrorLeaves(this);
+		OXTUncaughtErrorLeaves(this);
 
 	return stat;
 }
 
-Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter *params, MCCard *p_static_card)
+Exec_stat OXTCard::handledynamic(Handler_type htype, OXTNameRef mess, OXTParameter *params, OXTCard *p_static_card)
 {
 	if (!opened)
 		clean();
@@ -1417,7 +1417,7 @@ Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter 
 	// In HyperCard the dynamic path was the card a handler had gone to, its
 	//   background and its stack, after the static path's stack, and no
 	//   object got the message twice: this card if the message did not come
-	//   up from it, and then, as MCCard::handle passes it, each background
+	//   up from it, and then, as OXTCard::handle passes it, each background
 	//   of this card that the card it came up from does not have.
 	Exec_stat stat;
 	stat = ES_NOT_HANDLED;
@@ -1431,10 +1431,10 @@ Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter 
 		bool t_has_passed;
 		t_has_passed = false;
 
-		MCObjptr *tptr = objptrs->prev();
+		OXTObjptr *tptr = objptrs->prev();
 		do
 		{
-			MCGroup *optr = tptr->getrefasgroup();
+			OXTGroup *optr = tptr->getrefasgroup();
 			if (optr != nil && optr -> isbackground() &&
 				(p_static_card == nil || p_static_card -> getobjptrforcontrol(optr) == nil))
 			{
@@ -1457,18 +1457,18 @@ Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter 
 		stat = ES_PASS;
 
 	if (stat == ES_ERROR)
-		MCUncaughtErrorLeaves(this);
+		OXTUncaughtErrorLeaves(this);
 
 	return stat;
 }
 
-void MCCard::recompute()
+void OXTCard::recompute()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			optr->getref()->recompute();
@@ -1478,11 +1478,11 @@ void MCCard::recompute()
 	}
 }
 
-void MCCard::toolchanged(Tool p_new_tool)
+void OXTCard::toolchanged(Tool p_new_tool)
 {
     if (objptrs != NULL)
     {
-        MCObjptr *optr = objptrs;
+        OXTObjptr *optr = objptrs;
         do
         {
             optr->getref()->toolchanged(p_new_tool);
@@ -1492,14 +1492,14 @@ void MCCard::toolchanged(Tool p_new_tool)
     }
 }
 
-void MCCard::OnViewTransformChanged()
+void OXTCard::OnViewTransformChanged()
 {
 	if (objptrs != nil)
 	{
-		MCObjptr *t_ptr = objptrs;
+		OXTObjptr *t_ptr = objptrs;
 		do
 		{
-			MCObject *t_obj = t_ptr->getref();
+			OXTObject *t_obj = t_ptr->getref();
 			if (t_obj != nil)
 				t_obj->OnViewTransformChanged();
 			t_ptr = t_ptr->next();
@@ -1508,14 +1508,14 @@ void MCCard::OnViewTransformChanged()
 	}
 }
 
-void MCCard::OnAttach()
+void OXTCard::OnAttach()
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
-			MCObject *t_obj = optr->getref();
+			OXTObject *t_obj = optr->getref();
 			if (t_obj != nil)
 				t_obj->OnAttach();
 			optr = optr->next();
@@ -1524,14 +1524,14 @@ void MCCard::OnAttach()
 	}
 }
 
-void MCCard::OnDetach()
+void OXTCard::OnDetach()
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
-			MCObject *t_obj = optr->getref();
+			OXTObject *t_obj = optr->getref();
 			if (t_obj != nil)
 				t_obj->OnDetach();
 			optr = optr->next();
@@ -1540,18 +1540,18 @@ void MCCard::OnDetach()
 	}
 }
 
-void MCCard::kfocusset(MCControl *target)
+void OXTCard::kfocusset(OXTControl *target)
 {
 	if (objptrs != NULL)
 	{
-		MCObjectKeeper t_keeper(this);
-		MCObjptr *tkfocused = kfocused;
+		OXTObjectKeeper t_keeper(this);
+		OXTObjptr *tkfocused = kfocused;
 		if (tkfocused != NULL && tkfocused->getref() != target)
 		{
 			kfocused = NULL;
             // MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
             //   (otherwise the engine state can change due to script).
-            MCscreen -> controllostfocus(getstack(), tkfocused -> getid());
+            OXTscreen -> controllostfocus(getstack(), tkfocused -> getid());
 			// Mark card as unfocused
 			setstate(false, CS_KFOCUSED);
 			tkfocused->getref()->kunfocus();
@@ -1567,7 +1567,7 @@ void MCCard::kfocusset(MCControl *target)
 			{
                 // MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
                 //   (otherwise the engine state can change due to script).
-                MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
+                OXTscreen -> controlgainedfocus(getstack(), kfocused -> getid());
 				// Mark card as focused
 				setstate(true, CS_KFOCUSED);
 				kfocused->getref()->kfocus();
@@ -1594,35 +1594,35 @@ void MCCard::kfocusset(MCControl *target)
 	}
 }
 
-MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
+OXTCard *OXTCard::clone(Boolean attach, Boolean controls, OXTStack *p_parent)
 {
 	clean();
 	// A handler of the messages about the new card may delete it, this one or
 	// their stack
-	MCObjectKeeper t_keeper(this);
-	MCCard *newcptr = new (nothrow) MCCard(*this);
+	OXTObjectKeeper t_keeper(this);
+	OXTCard *newcptr = new (nothrow) OXTCard(*this);
     if (p_parent == nullptr)
     {
-        p_parent = MCDefaultStackGet();
+        p_parent = OXTDefaultStackGet();
     }
 	newcptr->parent = p_parent;
-	Boolean diffstack = getstack() != MCDefaultStackGet();
+	Boolean diffstack = getstack() != OXTDefaultStackGet();
 	if (controls)
 	{
 		if (objptrs != NULL)
 		{
 			newcptr->clonedata(this);
-			MCObjptr *newoptr = newcptr->objptrs;
-			MCObjptr *optr = objptrs;
+			OXTObjptr *newoptr = newcptr->objptrs;
+			OXTObjptr *optr = objptrs;
 			do
 			{
 				// MW-2011-08-09: [[ Groups ]] If a group is shared then it needs
 				//   special handling.
-				if (optr->getref()->gettype() == CT_GROUP && static_cast<MCGroup *>(optr -> getref()) -> isshared())
+				if (optr->getref()->gettype() == CT_GROUP && static_cast<OXTGroup *>(optr -> getref()) -> isshared())
 				{
 					if (diffstack)
 					{
-						MCControl *newcontrol = optr->getref()->clone(False, OP_NONE, false);
+						OXTControl *newcontrol = optr->getref()->clone(False, OP_NONE, false);
 						newcontrol->setid(newcptr->getstack()->newid());
 						newcontrol->setparent(newcptr);
 						newcptr->getstack()->appendcontrol(newcontrol);
@@ -1632,8 +1632,8 @@ MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
 				}
 				else
 				{
-					MCControl *oldcontrol = optr->getref();
-					MCControl *newcontrol = oldcontrol->clone(False, OP_NONE, false);
+					OXTControl *oldcontrol = optr->getref();
+					OXTControl *newcontrol = oldcontrol->clone(False, OP_NONE, false);
 					if (diffstack)
 						newcontrol->setparent(newcptr);
 					if (attach)
@@ -1666,17 +1666,17 @@ MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
 	{
 		// This is invoked when creating a new card. In this instance, we ensure
 		// all backgrounds on 'this card' are auto-placed.
-		MCCard *sourceptr = newcptr->getstack()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+		OXTCard *sourceptr = newcptr->getstack()->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
 		if (sourceptr != NULL && sourceptr->objptrs != NULL)
 		{
-			MCObjptr *optr = sourceptr->objptrs;
+			OXTObjptr *optr = sourceptr->objptrs;
 			do
 			{
 				// MW-2011-08-09: [[ Groups ]] If a group is a background then auto
 				//   place it on the new card.
-				if (optr->getref()->gettype() == CT_GROUP && static_cast<MCGroup *>(optr -> getref()) -> isbackground())
+				if (optr->getref()->gettype() == CT_GROUP && static_cast<OXTGroup *>(optr -> getref()) -> isbackground())
 				{
-					MCObjptr *newoptr = new (nothrow) MCObjptr;
+					OXTObjptr *newoptr = new (nothrow) OXTObjptr;
 					newoptr->setparent(newcptr);
 					newoptr->setid(optr->getid());
 					newoptr->appendto(newcptr->objptrs);
@@ -1693,14 +1693,14 @@ MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
 	return newcptr;
 }
 
-void MCCard::clonedata(MCCard *source)
+void OXTCard::clonedata(OXTCard *source)
 {
 	if (source->savedata != NULL)
 	{
-		MCCdata *cptr = source->savedata;
+		OXTCdata *cptr = source->savedata;
 		do
 		{
-			MCCdata *dptr = new (nothrow) MCCdata(*cptr);
+			OXTCdata *dptr = new (nothrow) OXTCdata(*cptr);
 			dptr->appendto(savedata);
 			cptr = cptr->next();
 		}
@@ -1710,10 +1710,10 @@ void MCCard::clonedata(MCCard *source)
 	{
 		if (source->objptrs != NULL)
 		{
-			MCObjptr *optr = source->objptrs;
+			OXTObjptr *optr = source->objptrs;
 			do
 			{
-				MCCdata *dptr = optr->getref()->getdata(source->obj_id, True);
+				OXTCdata *dptr = optr->getref()->getdata(source->obj_id, True);
 				if (dptr != NULL)
 					dptr->appendto(savedata);
 				optr = optr->next();
@@ -1723,13 +1723,13 @@ void MCCard::clonedata(MCCard *source)
 	}
 }
 
-void MCCard::replacedata(MCStack *source)
+void OXTCard::replacedata(OXTStack *source)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			optr->getref()->replacedata(savedata, obj_id);
@@ -1741,14 +1741,14 @@ void MCCard::replacedata(MCStack *source)
 	}
 }
 
-void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
+void OXTCard::relayercontrol(OXTControl *p_source, OXTControl *p_target)
 {
 	// If source == target then there is nothing to do.
 	if (p_source == p_target)
 		return;
 
 	// Get the objptrs.
-	MCObjptr *t_source_ptr, *t_target_ptr;
+	OXTObjptr *t_source_ptr, *t_target_ptr;
 	t_source_ptr = getobjptrforcontrol(p_source);
 	if (p_target != nil)
 		t_target_ptr = getobjptrforcontrol(p_target);
@@ -1756,7 +1756,7 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 		t_target_ptr = nil;
 
 	// If the source control already precedes the target then we are done.
-	MCObjptr *t_next_ptr;
+	OXTObjptr *t_next_ptr;
 	t_next_ptr = t_source_ptr -> next();
 	if (t_next_ptr == objptrs)
 		t_next_ptr = nil;
@@ -1782,9 +1782,9 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	p_source->layerchanged();
 }
 
-void MCCard::relayercontrol_remove(MCControl *p_control)
+void OXTCard::relayercontrol_remove(OXTControl *p_control)
 {
-	MCObjptr *t_control_ptr;
+	OXTObjptr *t_control_ptr;
 	t_control_ptr = getobjptrforcontrol(p_control);
 	
 	// Remove the control from the card's objptr list.
@@ -1797,13 +1797,13 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 	layer_removed(p_control);
 }
 
-void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
+void OXTCard::relayercontrol_insert(OXTControl *p_control, OXTControl *p_target)
 {	
 	removeshared(p_control);
 
 	// Add the control to the card's objptr list.
-	MCObjptr *t_control_ptr;
-	t_control_ptr = new (nothrow) MCObjptr;
+	OXTObjptr *t_control_ptr;
+	t_control_ptr = new (nothrow) OXTObjptr;
 	t_control_ptr -> setparent(this);
 	t_control_ptr -> setref(p_control);
 	p_control -> setparent(this);
@@ -1812,7 +1812,7 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	getstack() -> appendcontrol(p_control);
 
 	// Compute the objptr for the target
-	MCObjptr *t_target_ptr;
+	OXTObjptr *t_target_ptr;
 	if (p_target != nil)
 		t_target_ptr = getobjptrforcontrol(p_target);
 	else
@@ -1833,9 +1833,9 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	p_control->layerchanged();
 }
 
-Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
+Exec_stat OXTCard::relayer(OXTControl *optr, uint2 newlayer)
 {
-	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+	if (!opened || (!OXTInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
 		return ES_ERROR;
 	// (A group that a handler ungrouped meanwhile belongs to its stack, and is on no card)
 	if (optr->getparent()->gettype() == CT_STACK)
@@ -1845,27 +1845,27 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 	if (getstack()->getediting() != nil && getstack()->isingroup(getstack()->getediting(), optr))
 		return ES_ERROR;
 	uint2 oldlayer = 0;
-	if (!MCInterfaceControlSettings() . relayer_grouped_controls)
+	if (!OXTInterfaceControlSettings() . relayer_grouped_controls)
 		count(CT_LAYER, CT_UNDEFINED, optr, oldlayer, True);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	optr->open(); // removing closes object
-	MCObject *oldparent = optr->getparent();
+	OXTObject *oldparent = optr->getparent();
 	if (oldparent == this)
 	{
-		removecontrol((MCControl *)optr, False, False);
+		removecontrol((OXTControl *)optr, False, False);
 		getstack()->removecontrol(optr);
 	}
 	else
 	{
-		MCGroup *gptr = (MCGroup *)optr->getparent();
-		gptr->removecontrol((MCControl *)optr, False);
+		OXTGroup *gptr = (OXTGroup *)optr->getparent();
+		gptr->removecontrol((OXTControl *)optr, False);
 	}
 	removeshared(optr);
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 
-	MCObjptr *tptr = objptrs;
-	MCControl *foundobj = NULL;
+	OXTObjptr *tptr = objptrs;
+	OXTControl *foundobj = NULL;
 	if (newlayer > 1 && objptrs != NULL)
 	{
 		uint2 layer = newlayer - 2;
@@ -1879,22 +1879,22 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 	}
 
 	// (A shared group can be on the card and in this one as well: not into that)
-	if (MCInterfaceControlSettings() . relayer_grouped_controls && foundobj != NULL
+	if (OXTInterfaceControlSettings() . relayer_grouped_controls && foundobj != NULL
 	        && (foundobj->gettype() == CT_GROUP
 	            || foundobj->getparent()->gettype() == CT_GROUP)
 	        && !getstack()->isingroup(foundobj, optr))
 	{
-		MCGroup *gptr;
+		OXTGroup *gptr;
 		if (foundobj->gettype() == CT_GROUP)
 		{
-			gptr = (MCGroup *)foundobj;
-			MCControl *cptr = gptr->getcontrols();
+			gptr = (OXTGroup *)foundobj;
+			OXTControl *cptr = gptr->getcontrols();
 			optr->insertto(cptr);
 			gptr->setcontrols(optr);
 		}
 		else
 		{
-			gptr = (MCGroup *)foundobj->getparent();
+			gptr = (OXTGroup *)foundobj->getparent();
 			foundobj->append(optr);
 		}
 		optr->setparent(gptr);
@@ -1909,7 +1909,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
         /* Find place in the object pointer list at which the
          * relayered object should be placed.  If t_before, the object
          * should be placed immediately before the iterator. */
-        MCObjptr *t_insert_iter = objptrs;
+        OXTObjptr *t_insert_iter = objptrs;
         bool t_before = false;
         if (foundobj == nullptr)
         {
@@ -1921,7 +1921,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
              * relayering is banned, then we need to find the outer
              * group of the target object. */
             bool t_found_in_group = false;
-            if (!MCInterfaceControlSettings() . relayer_grouped_controls &&
+            if (!OXTInterfaceControlSettings() . relayer_grouped_controls &&
                 foundobj != tptr->getref())
             {
                 foundobj = tptr->getref();
@@ -1952,7 +1952,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
         }
 
         /* Create and insert an object pointer */
-        MCObjptr *newptr = new (nothrow) MCObjptr();
+        OXTObjptr *newptr = new (nothrow) OXTObjptr();
         if (newptr == nullptr)
             return ES_ERROR;
         newptr->setparent(this);
@@ -1980,7 +1980,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 
 	if (oldparent == this)
 	{
-		MCObjptr *newoptr = NULL;
+		OXTObjptr *newoptr = NULL;
 		tptr = objptrs;
 		do
 		{
@@ -1996,35 +1996,35 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 	}
 	else if (optr->getparent() != oldparent)
 	{
-		MCGroup *gptr = (MCGroup *)oldparent;
+		OXTGroup *gptr = (OXTGroup *)oldparent;
 		gptr->clearfocus(optr);
 	}
 
     optr->layerchanged();
     
-	if (getstack() == MCInputGetMouseStack()
-	        && MCU_point_in_rect(optr->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
-		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+	if (getstack() == OXTInputGetMouseStack()
+	        && OXTU_point_in_rect(optr->getrect(), OXTInputGetMouseX(), OXTInputGetMouseY()))
+		mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 
 	return ES_NORMAL;
 }
 
 // The group with that id, when it is the control or in it
-static MCGroup *findgroup(MCControl *p_control, uint4 p_id)
+static OXTGroup *findgroup(OXTControl *p_control, uint4 p_id)
 {
 	if (p_control->gettype() != CT_GROUP)
 		return nullptr;
-	MCGroup *t_group = static_cast<MCGroup *>(p_control);
+	OXTGroup *t_group = static_cast<OXTGroup *>(p_control);
 	if (t_group->getid() == p_id)
 		return t_group;
 
-	MCControl *t_controls = t_group->getcontrols();
+	OXTControl *t_controls = t_group->getcontrols();
 	if (t_controls == nullptr)
 		return nullptr;
-	MCControl *t_control = t_controls;
+	OXTControl *t_control = t_controls;
 	do
 	{
-		MCGroup *t_found = findgroup(t_control, p_id);
+		OXTGroup *t_found = findgroup(t_control, p_id);
 		if (t_found != nullptr)
 			return t_found;
 		t_control = t_control->next();
@@ -2033,15 +2033,15 @@ static MCGroup *findgroup(MCControl *p_control, uint4 p_id)
 	return nullptr;
 }
 
-void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
+void OXTCard::restorecontrol(OXTControl *p_control, uint2 p_layer, uint4 p_group)
 {
 	// The one that was before it, and what that is in
-	MCControl *t_previous = nullptr;
-	MCObjptr *t_previous_ptr = nullptr;
+	OXTControl *t_previous = nullptr;
+	OXTObjptr *t_previous_ptr = nullptr;
 	if (p_layer > 1)
 	{
 		uint2 t_layer = p_layer - 2;
-		MCObjptr *t_ptr = objptrs;
+		OXTObjptr *t_ptr = objptrs;
 		do
 		{
 			if (t_ptr->getref() != p_control)
@@ -2055,10 +2055,10 @@ void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
 
 	// The group, if it is still on the card. (That is not said by the one before: it can
 	// be the last of a group that the control came after)
-	MCGroup *t_group = nullptr;
+	OXTGroup *t_group = nullptr;
 	if (p_group != 0)
 	{
-		MCObjptr *t_ptr = objptrs;
+		OXTObjptr *t_ptr = objptrs;
 		do
 		{
 			if (t_ptr->getref() != p_control)
@@ -2069,15 +2069,15 @@ void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
 	}
 
 	// The one that comes after it, or none
-	MCControl *t_next = nullptr;
+	OXTControl *t_next = nullptr;
 	if (t_group != nullptr)
 	{
-		MCControl *t_controls = t_group->getcontrols();
+		OXTControl *t_controls = t_group->getcontrols();
 		if (t_previous == t_group)
 			t_next = t_controls;
 		else if (t_previous != nullptr && t_controls != nullptr)
 		{
-			MCControl *t_control = t_controls;
+			OXTControl *t_control = t_controls;
 			do
 			{
 				if (getstack()->isingroup(t_previous, t_control))
@@ -2113,49 +2113,49 @@ void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
 		}
 	}
 
-	if (opened && getstack() == MCInputGetMouseStack()
-	        && MCU_point_in_rect(p_control->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
-		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+	if (opened && getstack() == OXTInputGetMouseStack()
+	        && OXTU_point_in_rect(p_control->getrect(), OXTInputGetMouseX(), OXTInputGetMouseY()))
+		mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct ViewportChangedVisitor: public MCObjectVisitor
+struct ViewportChangedVisitor: public OXTObjectVisitor
 {
-	MCRectangle m_viewport_rect;
+	OXTRectangle m_viewport_rect;
 
-	ViewportChangedVisitor(const MCRectangle &p_viewport_rect)
+	ViewportChangedVisitor(const OXTRectangle &p_viewport_rect)
 		: m_viewport_rect(p_viewport_rect)
 	{
 	}
 
-	bool OnObject(MCObject *p_object)
+	bool OnObject(OXTObject *p_object)
 	{
 		p_object->viewportgeometrychanged(m_viewport_rect);
 		return true;
 	}
 };
 
-void MCCard::geometrychanged(const MCRectangle &p_rect)
+void OXTCard::geometrychanged(const OXTRectangle &p_rect)
 {
-	MCObject::geometrychanged(p_rect);
+	OXTObject::geometrychanged(p_rect);
 
 	// notify children of viewport change
 	ViewportChangedVisitor t_visitor(p_rect);
-	visit_children(kMCObjectVisitorHeirarchical, 0, &t_visitor);
+	visit_children(kOXTObjectVisitorHeirarchical, 0, &t_visitor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCCard::groupmessage(MCNameRef gmessage, MCCard *other)
+Exec_stat OXTCard::groupmessage(OXTNameRef gmessage, OXTCard *other)
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			// MW-2011-08-08: [[ Groups ]] Use 'getrefasgroup()' to test for groupness.
-			MCGroup *t_group;
+			OXTGroup *t_group;
 			t_group = optr -> getrefasgroup();
 			// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 			if (t_group != nil && t_group -> isbackground() && (other == NULL || !other->getchildid(optr->getid())))
@@ -2168,12 +2168,12 @@ Exec_stat MCCard::groupmessage(MCNameRef gmessage, MCCard *other)
 	return ES_NORMAL;
 }
 
-void MCCard::installaccels(MCStack *stack)
+void OXTCard::installaccels(OXTStack *stack)
 {
 	clean();
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			tptr->getref()->installaccels(stack);
@@ -2185,12 +2185,12 @@ void MCCard::installaccels(MCStack *stack)
 	}
 }
 
-void MCCard::removeaccels(MCStack *stack)
+void OXTCard::removeaccels(OXTStack *stack)
 {
 	clean();
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			tptr->getref()->removeaccels(stack);
@@ -2202,7 +2202,7 @@ void MCCard::removeaccels(MCStack *stack)
 	}
 }
 
-void MCCard::resize(uint2 width, uint2 height)
+void OXTCard::resize(uint2 width, uint2 height)
 {
 	rect.x = rect.y = 0;
 	rect.width = width;
@@ -2211,11 +2211,11 @@ void MCCard::resize(uint2 width, uint2 height)
 	geometrychanged(rect);
 }
 
-MCImage *MCCard::createimage()
+OXTImage *OXTCard::createimage()
 {
-	MCTemplatesGetImage()->setrect(rect);
-	MCImage *iptr = new (nothrow) MCImage(*MCTemplatesGetImage());
-	// Assign a proper ID so the MCObjptr can resolve this image after
+	OXTTemplatesGetImage()->setrect(rect);
+	OXTImage *iptr = new (nothrow) OXTImage(*OXTTemplatesGetImage());
+	// Assign a proper ID so the OXTObjptr can resolve this image after
 	// card close/reopen (clearref() nulls the pointer; getref() re-binds
 	// by ID — without an ID the image is permanently lost on navigation).
 	iptr->setid(getstack()->newid());
@@ -2224,16 +2224,16 @@ MCImage *MCCard::createimage()
 	return iptr;
 }
 
-Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
+Boolean OXTCard::removecontrol(OXTControl *cptr, Boolean needredraw, Boolean cf)
 {
 	removedcontrol = NULL;
 	if (objptrs == NULL)
 		return False;
 
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = getstack();
 
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	do
 	{
 		if (optr->getref() == cptr)
@@ -2256,7 +2256,7 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 			if (opened)
 			{
 				// (A handler of selectedObjectChanged may delete the stack)
-				MCObjectKeeper t_keeper(t_stack);
+				OXTObjectKeeper t_keeper(t_stack);
 				cptr->close();
 				cptr->setparent(t_stack);
 			}
@@ -2270,14 +2270,14 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	return False;
 }
 
-void MCCard::takecontrol(MCControl *p_control)
+void OXTCard::takecontrol(OXTControl *p_control)
 {
-	MCCard *t_card = p_control->getcard(obj_id);
+	OXTCard *t_card = p_control->getcard(obj_id);
 	p_control->getstack()->appendcontrol(p_control);
 	t_card->newcontrol(p_control, True);
 }
 
-bool MCCard::dropcontrol(MCControl *p_control)
+bool OXTCard::dropcontrol(OXTControl *p_control)
 {
 	if (!removecontrol(p_control, False, True))
 		return false;
@@ -2289,9 +2289,9 @@ bool MCCard::dropcontrol(MCControl *p_control)
 	return true;
 }
 
-void MCCard::erasefocus(MCObject *p_object)
+void OXTCard::erasefocus(OXTObject *p_object)
 {
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	do
 	{
 		if (optr->getref() == p_object)
@@ -2305,27 +2305,27 @@ void MCCard::erasefocus(MCObject *p_object)
 	while (optr != objptrs);
 }
 
-void MCCard::removeshared(MCControl *p_control)
+void OXTCard::removeshared(OXTControl *p_control)
 {
-	if (p_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(p_control)->isshared() || !checkid(p_control->getid()))
+	if (p_control->gettype() != CT_GROUP || !static_cast<OXTGroup *>(p_control)->isshared() || !checkid(p_control->getid()))
 		return;
 	if (!opened || !removecontrol(p_control, False, True))
 		removeid(p_control->getid());
 }
 
-MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
+OXTObjptr *OXTCard::newcontrol(OXTControl *cptr, Boolean needredraw)
 {
 	removeshared(cptr);
 	cptr->setparent(this);
 
-	MCObjptr *newptr = new (nothrow) MCObjptr;
+	OXTObjptr *newptr = new (nothrow) OXTObjptr;
 	newptr->setparent(this);
 	newptr->setref(cptr);
 	newptr->appendto(objptrs);
 
 	// OXT-Beyond: 'makegroup' puts a group back to the layer that it has here
 	if (cptr->gettype() == CT_GROUP)
-		static_cast<MCGroup *>(cptr)->savenumber();
+		static_cast<OXTGroup *>(cptr)->savenumber();
 
 	// MW-2011-08-19: [[ Layers ]] Notify the stack that a layer may have ben inserted.
 	layer_added(cptr);
@@ -2336,11 +2336,11 @@ MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 	return newptr;
 }
 
-void MCCard::removeid(uint4 controlid)
+void OXTCard::removeid(uint4 controlid)
 {
 	if (objptrs == NULL)
 		return;
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	do
 	{
 		if (optr->getid() == controlid)
@@ -2353,7 +2353,7 @@ void MCCard::removeid(uint4 controlid)
 	while (optr != objptrs);
 }
 
-Boolean MCCard::find(MCExecContext &ctxt, Find_mode mode, MCStringRef tofind,
+Boolean OXTCard::find(OXTExecContext &ctxt, Find_mode mode, OXTStringRef tofind,
                      Boolean firstcard, Boolean firstword)
 {
 	if (flags & F_C_DONT_SEARCH)
@@ -2369,15 +2369,15 @@ Boolean MCCard::find(MCExecContext &ctxt, Find_mode mode, MCStringRef tofind,
 	uint2 i;
 	for (i = 0 ; i < nfields ; i++)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		uint2 num = i;
 		do
 		{
-			MCControl *cptr = optr->getref();
-			MCField *fptr = (MCField *)cptr->findnum(CT_FIELD, num);
-			if (fptr != NULL && (!firstcard || fptr == MCField::getfound()))
+			OXTControl *cptr = optr->getref();
+			OXTField *fptr = (OXTField *)cptr->findnum(CT_FIELD, num);
+			if (fptr != NULL && (!firstcard || fptr == OXTField::getfound()))
 			{
-				MCObject *gptr = fptr->getparent();
+				OXTObject *gptr = fptr->getparent();
 				while (gptr->gettype() == CT_GROUP)
 				{
 					if (gptr->getflag(F_G_DONT_SEARCH))
@@ -2402,7 +2402,7 @@ Boolean MCCard::find(MCExecContext &ctxt, Find_mode mode, MCStringRef tofind,
 	return False;
 }
 
-void MCCard::setmark(Boolean newstate)
+void OXTCard::setmark(Boolean newstate)
 {
 	if (newstate)
 		flags |= F_MARKED;
@@ -2410,26 +2410,26 @@ void MCCard::setmark(Boolean newstate)
 		flags &= ~F_MARKED;
 }
 
-bool MCCard::selectedbutton(integer_t p_family, bool p_background, MCStringRef& r_string)
+bool OXTCard::selectedbutton(integer_t p_family, bool p_background, OXTStringRef& r_string)
 {
 	Chunk_term ptype = p_background ? CT_BACKGROUND : CT_CARD;
 	integer_t i = 1;
-	MCButton *bptr;
-	while (nil != (bptr = (MCButton *)getnumberedchild(i, CT_BUTTON, ptype)))
+	OXTButton *bptr;
+	while (nil != (bptr = (OXTButton *)getnumberedchild(i, CT_BUTTON, ptype)))
 	{
 		if (bptr->getfamily() == p_family && !(bptr->gethilite(obj_id).isFalse()))
 		{
 			uint2 bnum = 0;
 			getcard()->count(CT_BUTTON, ptype, bptr, bnum, True);
-			return MCStringFormat(r_string, p_background ? "bkgnd button %d" : "card button %d", bnum);
+			return OXTStringFormat(r_string, p_background ? "bkgnd button %d" : "card button %d", bnum);
 		}
 		i++;
 	}
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-void MCCard::freedefbutton(MCButton *btn)
+void OXTCard::freedefbutton(OXTButton *btn)
 {
 	if (defbutton == btn)
 		defbutton = NULL;
@@ -2439,13 +2439,13 @@ void MCCard::freedefbutton(MCButton *btn)
 		odefbutton = NULL;
 }
 
-MCRectangle MCCard::computecrect()
+OXTRectangle OXTCard::computecrect()
 {
-	MCRectangle minrect;
-	MCU_set_rect(minrect, rect.width >> 1,  rect.height >> 1, 0, 0);
+	OXTRectangle minrect;
+	OXTU_set_rect(minrect, rect.width >> 1,  rect.height >> 1, 0, 0);
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			if (optr->getref()->isvisible())
@@ -2453,7 +2453,7 @@ MCRectangle MCCard::computecrect()
 				if (minrect.width == 0)
 					minrect = optr->getref()->getrect();
 				else
-					minrect = MCU_union_rect(optr->getref()->getrect(), minrect);
+					minrect = OXTU_union_rect(optr->getref()->getrect(), minrect);
 			}
 			optr = optr->next();
 		}
@@ -2466,47 +2466,47 @@ MCRectangle MCCard::computecrect()
 // of the card, or of a group on it, are selected if they have come into it, and are not any more if
 // they are out of it. A handler of the messages about that can delete them, and when it leaves the
 // card, that is all.
-void MCCard::updateselection(const std::vector<MCControlHandle>& p_controls,
-                             const MCRectangle &oldrect, const MCRectangle &p_selrect)
+void OXTCard::updateselection(const std::vector<OXTControlHandle>& p_controls,
+                             const OXTRectangle &oldrect, const OXTRectangle &p_selrect)
 {
 	for (size_t i = 0; i < p_controls.size() && opened; i++)
 		if (p_controls[i].IsValid())
 			updateselection(p_controls[i], oldrect, p_selrect);
 }
 
-void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
-                             const MCRectangle &p_selrect)
+void OXTCard::updateselection(OXTControl *cptr, const OXTRectangle &oldrect,
+                             const OXTRectangle &p_selrect)
 {
 	// MW-2008-01-30: [[ Bug 5749 ]] Make sure we check to see if the object is
 	//   selectable - this will recurse up the object tree as necessary.
 	if (!cptr -> isselectable()
-	        && (!MCInterfaceControlSettings() . select_grouped_controls || cptr->gettype() != CT_GROUP))
+	        && (!OXTInterfaceControlSettings() . select_grouped_controls || cptr->gettype() != CT_GROUP))
 		return;
 	
 	// MW-2008-12-04: [[ Bug ]] Make sure we honour group-local selectGrouped for
 	//   select-tool drags
-	if (MCInterfaceControlSettings() . select_grouped_controls && cptr->gettype() == CT_GROUP)
+	if (OXTInterfaceControlSettings() . select_grouped_controls && cptr->gettype() == CT_GROUP)
 	{
-        MCGroup *gptr = MCObjectCast<MCGroup>(cptr);
+        OXTGroup *gptr = OXTObjectCast<OXTGroup>(cptr);
 
 		if (gptr->getcontrols() != NULL && gptr->getflag(F_VISIBLE) && !gptr->getflag(F_SELECT_GROUP))
 		{
-			MCRectangle t_group_rect;
+			OXTRectangle t_group_rect;
 			t_group_rect = gptr -> getrect();
 			
-			MCRectangle t_group_oldrect;
-			t_group_oldrect = MCU_intersect_rect(oldrect, t_group_rect);
+			OXTRectangle t_group_oldrect;
+			t_group_oldrect = OXTU_intersect_rect(oldrect, t_group_rect);
 			
-			MCRectangle t_group_selrect;
-			t_group_selrect = MCU_intersect_rect(p_selrect, t_group_rect);
+			OXTRectangle t_group_selrect;
+			t_group_selrect = OXTU_intersect_rect(p_selrect, t_group_rect);
 			
-			std::vector<MCControlHandle> t_controls;
+			std::vector<OXTControlHandle> t_controls;
 			cptr = gptr->getcontrols();
 			do
 			{
-			    MCRectangle t_rect;
+			    OXTRectangle t_rect;
 			    t_rect = cptr -> getrect();
-			    if (MCU_line_intersect_rect(t_group_rect, t_rect))
+			    if (OXTU_line_intersect_rect(t_group_rect, t_rect))
 					t_controls.push_back(cptr->GetHandle());
 			    
 			    cptr = cptr->next();
@@ -2518,48 +2518,48 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 	else
 	{
 		Boolean was, is;
-		if (MCInterfaceControlSettings() . select_intersecting)
+		if (OXTInterfaceControlSettings() . select_intersecting)
 		{
             was = cptr->maskrect(oldrect);
             is = cptr->maskrect(p_selrect);
 
             // AL-2015-10-07:: [[ External Handles ]] If either dimension is 0,
             //  recheck the selection intersect
-            MCRectangle t_rect;
+            OXTRectangle t_rect;
             t_rect = cptr -> getrect();
 
             if (t_rect . width == 0 || t_rect . height == 0)
             {
                 if (!was)
-                    was = MCU_line_intersect_rect(oldrect, t_rect);
+                    was = OXTU_line_intersect_rect(oldrect, t_rect);
                 
                 if (!is)
-                    is = MCU_line_intersect_rect(p_selrect, t_rect);
+                    is = OXTU_line_intersect_rect(p_selrect, t_rect);
             }
 		}
 		else
 		{
-			was = MCU_rect_in_rect(cptr->getrect(), oldrect);
-			is = MCU_rect_in_rect(cptr->getrect(), p_selrect);
+			was = OXTU_rect_in_rect(cptr->getrect(), oldrect);
+			is = OXTU_rect_in_rect(cptr->getrect(), p_selrect);
 		}
 		if (is != was)
 		{
 			if (is)
-				MCSelectedObjectsAdd(cptr);
+				OXTSelectedObjectsAdd(cptr);
 			else
-				MCSelectedObjectsRemove(cptr);
+				OXTSelectedObjectsRemove(cptr);
 			
 			// MM-2012-11-05: [[ Object selection started/ended message ]]
 			if (!m_selecting_objects && !isdeleted())
 			{
 				m_selecting_objects = true;
-				message(MCM_object_selection_started);
+				message(OXTM_object_selection_started);
 			}
 		}
 	}
 }
 
-int2 MCCard::getborderwidth(void)
+int2 OXTCard::getborderwidth(void)
 {
 	if (!getflag(F_SHOW_BORDER))
 		return 0;
@@ -2571,7 +2571,7 @@ int2 MCCard::getborderwidth(void)
 	return borderwidth;
 }
 
-void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
+void OXTCard::drawcardborder(OXTDC *dc, const OXTRectangle &dirty)
 {
 	int2 bwidth;
 	if (IsMacLF()
@@ -2598,7 +2598,7 @@ void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
 			drawborder(dc, rect, borderwidth);
 			rect.width++;
 			rect.height++;
-			MCPoint p[3];
+			OXTPoint p[3];
 			p[0].x = p[1].x = 1;
 			p[2].x = rect.width - 3;
 			p[0].y = rect.height - 3;
@@ -2630,32 +2630,32 @@ void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
 //  Redraw Management
 
 // IM-2013-09-13: [[ RefactorGraphics ]] Factor out card background drawing to separate method
-void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
+void OXTCard::drawbackground(OXTContext *p_context, const OXTRectangle &p_dirty)
 {
-	if (MCThemeGetCurrent() != nil && getstack() -> ismetal() && MCThemeGetCurrent() -> drawmetalbackground(p_context, p_dirty, rect, parent))
+	if (OXTThemeGetCurrent() != nil && getstack() -> ismetal() && OXTThemeGetCurrent() -> drawmetalbackground(p_context, p_dirty, rect, parent))
 		return;
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] [[ Bug 11175 ]] Rework card background drawing to handle transparent background patterns
 	// transparent backgrounds will now draw on top of the stack background, which in turn draws on top of solid black if transparent
-	MCColor color;
-	MCPatternRef t_pattern = nil;
+	OXTColor color;
+	OXTPatternRef t_pattern = nil;
 	int2 x, y;
 	
-	MCPatternRef t_stack_pattern = nil;
+	OXTPatternRef t_stack_pattern = nil;
 	int16_t t_stack_x, t_stack_y;
 	
 	Window_mode wm = getstack()->getmode();
 	
 	Boolean t_hilite;
-	t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
+	t_hilite = OXTThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
 	
 	bool t_opaque;
-	t_opaque = getforecolor(DI_BACK, False, t_hilite, color, t_pattern, x, y, p_context -> gettype(), this) || MCPatternIsOpaque(t_pattern);
+	t_opaque = getforecolor(DI_BACK, False, t_hilite, color, t_pattern, x, y, p_context -> gettype(), this) || OXTPatternIsOpaque(t_pattern);
 	
 	// If the card background is a pattern with transparency, then draw the stack background first
 	if (!t_opaque)
 	{
-		t_opaque = parent->getforecolor(DI_BACK, False, t_hilite, color, t_stack_pattern, t_stack_x, t_stack_y, p_context -> gettype(), parent) || MCPatternIsOpaque(t_stack_pattern);
+		t_opaque = parent->getforecolor(DI_BACK, False, t_hilite, color, t_stack_pattern, t_stack_x, t_stack_y, p_context -> gettype(), parent) || OXTPatternIsOpaque(t_stack_pattern);
 		
 		// And if the stack background is a pattern with transparency, then fill with black first
 		if (!t_opaque)
@@ -2689,15 +2689,15 @@ void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 
 /* The card's drawselection method first renders the selections of all children
  * and then renders the marquee. */
-void MCCard::drawselection(MCContext *p_context, const MCRectangle& p_dirty)
+void OXTCard::drawselection(OXTContext *p_context, const OXTRectangle& p_dirty)
 {
-    MCObjptr *tptr = objptrs;
+    OXTObjptr *tptr = objptrs;
     if (tptr == nil)
         return;
 
     do
     {
-        MCControl *t_control = tptr->getref();
+        OXTControl *t_control = tptr->getref();
         if (t_control != nullptr &&
             t_control->getopened() != 0 &&
             (t_control->getflag(F_VISIBLE) || showinvisible()))
@@ -2715,25 +2715,25 @@ void MCCard::drawselection(MCContext *p_context, const MCRectangle& p_dirty)
     }
 }
 
-void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
+void OXTCard::draw(OXTDC *dc, const OXTRectangle& dirty, bool p_isolated)
 {
 	bool t_draw_cardborder;
 	t_draw_cardborder = true;
 
 	// MW-2011-09-23: If we are a menuwindow, then draw a themed menu background
 	//   otherwise fill a metal background, otherwise fill with background color.
-	if (MCThemeGetCurrent() != nil && getstack() -> menuwindow &&
-		MCThemeGetCurrent() -> drawmenubackground(dc, dirty, getrect(), true))
+	if (OXTThemeGetCurrent() != nil && getstack() -> menuwindow &&
+		OXTThemeGetCurrent() -> drawmenubackground(dc, dirty, getrect(), true))
 		t_draw_cardborder = false;
 	else
 		drawbackground(dc, dirty);
 
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
-            MCControl *t_control = tptr->getref();
+            OXTControl *t_control = tptr->getref();
             if (t_control != nullptr)
                 t_control->redraw(dc, dirty);
 			tptr = tptr->next();
@@ -2750,19 +2750,19 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
     drawselection(dc, dirty);
 }
 
-void MCCard::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+void OXTCard::drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect)
 {
 	draw(dc, p_rect, true);
 }
 
-MCObject *MCCard::hittest(int32_t x, int32_t y)
+OXTObject *OXTCard::hittest(int32_t x, int32_t y)
 {
 	if (objptrs != nil)
 	{
-		MCObjptr *tptr = objptrs->prev();
+		OXTObjptr *tptr = objptrs->prev();
 		do
 		{
-			MCObject *t_object;
+			OXTObject *t_object;
 			t_object = tptr -> getref() -> hittest(x, y);
 			if (t_object != nil)
 				return t_object;
@@ -2776,9 +2776,9 @@ MCObject *MCCard::hittest(int32_t x, int32_t y)
 }
 
 // MW-2011-09-20: [[ Collision ]] The card's shape is its rect.
-bool MCCard::lockshape(MCObjectShape& r_shape)
+bool OXTCard::lockshape(OXTObjectShape& r_shape)
 {
-	r_shape . type = kMCObjectShapeRectangle;
+	r_shape . type = kOXTObjectShapeRectangle;
 	
 	// Object shapes are in card-relative co-ords.
 	r_shape . bounds = getrect();
@@ -2787,17 +2787,17 @@ bool MCCard::lockshape(MCObjectShape& r_shape)
 	return true;
 }
 
-void MCCard::unlockshape(MCObjectShape& p_shape)
+void OXTCard::unlockshape(OXTObjectShape& p_shape)
 {
 }
 
 // MW-2012-02-14: [[ FontRefs ]] Update the card's font and then (if necessary) recurse
 //   through all controls to do the same.
-bool MCCard::recomputefonts(MCFontRef p_parent_font, bool p_force)
+bool OXTCard::recomputefonts(OXTFontRef p_parent_font, bool p_force)
 {
 	// First update the font referenced by the card object. If this doesn't change
 	// then none of the card's children will have either.
-	if (!MCObject::recomputefonts(p_parent_font, p_force))
+	if (!OXTObject::recomputefonts(p_parent_font, p_force))
 		return false;
 
 	// Now iterate through all objects on the card, keeping track of whether any
@@ -2807,7 +2807,7 @@ bool MCCard::recomputefonts(MCFontRef p_parent_font, bool p_force)
 
 	if (objptrs != NULL)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = objptrs;
 		do
 		{
@@ -2823,28 +2823,28 @@ bool MCCard::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	return t_changed;
 }
 
-void MCCard::scheduledelete(bool p_is_child)
+void OXTCard::scheduledelete(bool p_is_child)
 {
-    MCObject::scheduledelete(p_is_child);
+    OXTObject::scheduledelete(p_is_child);
     
     /* No need to recurse through children, as they are scheduled for
      * deletion in ::del */
 }
 
-MCPlatformControlType MCCard::getcontroltype()
+OXTPlatformControlType OXTCard::getcontroltype()
 {
-    MCPlatformControlType t_type;
-    t_type = MCObject::getcontroltype();
+    OXTPlatformControlType t_type;
+    t_type = OXTObject::getcontroltype();
     
-    if (t_type != kMCPlatformControlTypeGeneric)
+    if (t_type != kOXTPlatformControlTypeGeneric)
         return t_type;
     else
-        return kMCPlatformControlTypeWindow;
+        return kOXTPlatformControlTypeWindow;
 }
 
-MCPlatformControlPart MCCard::getcontrolsubpart()
+OXTPlatformControlPart OXTCard::getcontrolsubpart()
 {
-    return kMCPlatformControlPartNone;
+    return kOXTPlatformControlPartNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2853,7 +2853,7 @@ MCPlatformControlPart MCCard::getcontrolsubpart()
 // a new layer in the next frame, and no layer until then. What was cached for the place where
 // it is now, or was before, goes when that frame is put together.
 
-void MCCard::layer_added(MCControl *p_control)
+void OXTCard::layer_added(OXTControl *p_control)
 {
 	layer_dirtyrect(p_control -> geteffectiverect());
 
@@ -2864,17 +2864,17 @@ void MCCard::layer_added(MCControl *p_control)
 		p_control -> layer_computeattrs(true);
 }
 
-void MCCard::layer_removed(MCControl *p_control)
+void OXTCard::layer_removed(OXTControl *p_control)
 {
 	layer_dirtyrect(p_control -> geteffectiverect());
 
 	p_control -> layer_resetattrs();
 }
 
-void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height)
+void OXTCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height)
 {
 	// Get the current rect, before updating it.
-	MCRectangle t_old_rect;
+	OXTRectangle t_old_rect;
 	t_old_rect = rect;
 	
 	// Update the rect.
@@ -2887,9 +2887,9 @@ void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_
 	if (!getflag(F_SHOW_BORDER))
 	{
 	if (p_width > t_old_rect.width)
-		layer_dirtyrect(MCU_make_rect(t_old_rect.width, 0, p_width - t_old_rect.width, p_height));
+		layer_dirtyrect(OXTU_make_rect(t_old_rect.width, 0, p_width - t_old_rect.width, p_height));
 	if (p_height > t_old_rect.height)
-		layer_dirtyrect(MCU_make_rect(0, t_old_rect.height, p_width, p_height - t_old_rect.height));
+		layer_dirtyrect(OXTU_make_rect(0, t_old_rect.height, p_width, p_height - t_old_rect.height));
 }
 	else
 		layer_dirtyrect(rect);

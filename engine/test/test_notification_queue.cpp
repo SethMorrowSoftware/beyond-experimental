@@ -100,7 +100,7 @@ protected:
 
 	bool add_always(const char *p_name, bool p_safe = false)
 	{
-		return m_queue.Add(reinterpret_cast<MCNotificationQueue::Function>(run_always), step(p_name), false, p_safe, true);
+		return m_queue.Add(reinterpret_cast<OXTNotificationQueue::Function>(run_always), step(p_name), false, p_safe, true);
 	}
 
 	// Waits on another thread, until p_name has been added there
@@ -116,7 +116,7 @@ protected:
 			std::this_thread::yield();
 	}
 
-	MCNotificationQueue m_queue;
+	OXTNotificationQueue m_queue;
 	std::string m_log;
 };
 
@@ -170,9 +170,9 @@ TEST_F(notification_queue, wakes_the_main_thread_for_each)
 // has what was added then, and is not locked
 TEST_F(notification_queue, wakes_the_main_thread_when_it_is_there)
 {
-	static MCNotificationQueue *s_queue;
+	static OXTNotificationQueue *s_queue;
 	static bool s_dispatched;
-	MCNotificationQueue t_queue([] { s_dispatched = s_queue->Dispatch(false); });
+	OXTNotificationQueue t_queue([] { s_dispatched = s_queue->Dispatch(false); });
 	s_queue = &t_queue;
 	s_dispatched = false;
 	t_queue.Open();
@@ -284,7 +284,7 @@ TEST_F(notification_queue, the_main_thread_does_not_wait_for_itself)
 	add("a");
 	EXPECT_TRUE(m_queue.Add(run, step("now"), true, false, false));
 	EXPECT_EQ(m_log, "now ");
-	EXPECT_TRUE(m_queue.Add(reinterpret_cast<MCNotificationQueue::Function>(run_always), step("now2"), true, false, true));
+	EXPECT_TRUE(m_queue.Add(reinterpret_cast<OXTNotificationQueue::Function>(run_always), step("now2"), true, false, true));
 	EXPECT_EQ(m_log, "now now2 ");
 
 	// It may not be the time for a safe one, and there will be none
@@ -319,7 +319,7 @@ TEST_F(notification_queue, a_closed_one_takes_nothing)
 	m_queue.Close();
 	s_wakes = 0;
 	Step t_step{this, "never"};
-	MCNotificationQueue::Function t_always = reinterpret_cast<MCNotificationQueue::Function>(run_always);
+	OXTNotificationQueue::Function t_always = reinterpret_cast<OXTNotificationQueue::Function>(run_always);
 	EXPECT_FALSE(m_queue.Add(run, &t_step, false, false, false));
 	EXPECT_FALSE(m_queue.Add(run, &t_step, false, true, false));
 	EXPECT_FALSE(m_queue.Add(t_always, &t_step, false, false, true));
@@ -363,7 +363,7 @@ TEST_F(notification_queue, a_thread_that_waits_goes_on_when_it_is_closed)
 // Before the engine has a screen, and with it a queue, it can have threads
 TEST_F(notification_queue, what_comes_before_it_is_opened_is_kept)
 {
-	MCNotificationQueue t_queue(count_wake);
+	OXTNotificationQueue t_queue(count_wake);
 	EXPECT_FALSE(t_queue.IsOpen());
 	EXPECT_TRUE(t_queue.Add(run, step("early"), false, false, false));
 	t_queue.Open();

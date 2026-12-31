@@ -14,54 +14,58 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __GLCONTEXT_H__
 #define __GLCONTEXT_H__
 
 #include <graphics.h>
 
-struct __MCGLContext;
-typedef __MCGLContext* MCGLContextRef;
+struct __OXTGLContext;
+typedef __OXTGLContext* OXTGLContextRef;
 
-struct MCGLColorVertex
+struct OXTGLColorVertex
 {
 	GLshort position[2];
 	// color in RGBA byte order
 	uint32_t color;
 };
 
-struct MCGLTextureVertex
+struct OXTGLTextureVertex
 {
 	GLshort position[2];
 	GLubyte texture_position[2];
 };
 
-enum MCGLProgramType
+enum OXTGLProgramType
 {
-	kMCGLProgramTypeNone,
-	kMCGLProgramTypeColor,
-	kMCGLProgramTypeTexture,
+	kOXTGLProgramTypeNone,
+	kOXTGLProgramTypeColor,
+	kOXTGLProgramTypeTexture,
 };
 
-extern bool MCGLCheckError(const char *p_prefix);
+extern bool OXTGLCheckError(const char *p_prefix);
 
-extern bool MCGLContextCreate(MCGLContextRef &r_context);
-extern void MCGLContextDestroy(MCGLContextRef p_context);
-extern bool MCGLContextInit(MCGLContextRef p_context);
-extern void MCGLContextReset(MCGLContextRef p_context);
+extern bool OXTGLContextCreate(OXTGLContextRef &r_context);
+extern void OXTGLContextDestroy(OXTGLContextRef p_context);
+extern bool OXTGLContextInit(OXTGLContextRef p_context);
+extern void OXTGLContextReset(OXTGLContextRef p_context);
 
-extern bool MCGLContextSetProjectionTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
-extern bool MCGLContextConcatProjectionTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
-extern bool MCGLContextSetWorldTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
-extern bool MCGLContextConcatWorldTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
-extern bool MCGLContextSetTextureTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
-extern bool MCGLContextConcatTextureTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform);
+extern bool OXTGLContextSetProjectionTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
+extern bool OXTGLContextConcatProjectionTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
+extern bool OXTGLContextSetWorldTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
+extern bool OXTGLContextConcatWorldTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
+extern bool OXTGLContextSetTextureTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
+extern bool OXTGLContextConcatTextureTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform);
 
-extern bool MCGLContextSelectProgram(MCGLContextRef p_context, MCGLProgramType p_program);
+extern bool OXTGLContextSelectProgram(OXTGLContextRef p_context, OXTGLProgramType p_program);
 
 
-extern void MCPlatformEnableOpenGLMode(void);
-extern void MCPlatformDisableOpenGLMode(void);
-extern MCGLContextRef MCPlatformGetOpenGLContext(void);
+extern void OXTPlatformEnableOpenGLMode(void);
+extern void OXTPlatformDisableOpenGLMode(void);
+extern OXTGLContextRef OXTPlatformGetOpenGLContext(void);
 
 
 #endif // __GLCONTEXT_H__

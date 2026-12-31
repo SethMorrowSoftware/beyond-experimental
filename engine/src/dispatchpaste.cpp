@@ -41,35 +41,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // We have three contexts to be concerned with:
-//   - text editing : MCField::getactive() != NULL
-//   - image editing : MCImage::getactive() != NULL
+//   - text editing : OXTField::getactive() != NULL
+//   - image editing : OXTImage::getactive() != NULL
 //   - stack editing
 //
 // We try each of these in turn, attempting appropriate things in each case.
 //
-bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
+bool OXTDispatch::dopaste(OXTObject*& r_objptr, bool p_explicit)
 {
     // We haven't created a new object as the result of this paste (yet...)
     r_objptr = NULL;
 
 	// MW-2012-03-16: [[ Bug ]] Fetch the current active field since it can be
 	//   unset as a result of pasting (due to scrollbarDrag).
-	if (MCField *t_field = MCField::getactive())
+	if (OXTField *t_field = OXTField::getactive())
 	{
         // There is an active field so paste the clipboard into it.
-        MCParagraph *t_paragraphs;
-        t_paragraphs = MCClipboard::GetSystemClipboard()->CopyAsParagraphs(t_field);
+        OXTParagraph *t_paragraphs;
+        t_paragraphs = OXTClipboard::GetSystemClipboard()->CopyAsParagraphs(t_field);
 
 		if (t_paragraphs != NULL)
 		{
 			// (A handler of undoChanged may delete the field)
-			MCObjectKeeper t_keeper(t_field);
+			OXTObjectKeeper t_keeper(t_field);
 
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
-			MCRedrawLockScreen();
+			OXTRedrawLockScreen();
 			t_field -> pastetext(t_paragraphs, true);
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 
 			// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 			//   was called as a result of a user action (paste cmd, paste key).
@@ -78,18 +78,18 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		}
 	}
 	
-	MCImage *t_active = MCImage::getactive();
-	if (t_active != nil && MCClipboard::GetSystemClipboard()->HasImage())
+	OXTImage *t_active = OXTImage::getactive();
+	if (t_active != nil && OXTClipboard::GetSystemClipboard()->HasImage())
 	{
         // There is a selected image object and there is an image on the
         // clipboard so paste the image into it.
-        MCAutoDataRef t_data;
-		if (MCClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
+        OXTAutoDataRef t_data;
+		if (OXTClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
         {
-            MCExecContext ctxt(nil, nil, nil);
+            OXTExecContext ctxt(nil, nil, nil);
 
-			MCImage *t_image;
-			t_image = new (nothrow) MCImage;
+			OXTImage *t_image;
+			t_image = new (nothrow) OXTImage;
 			t_image -> open();
 			t_image -> openimage();
 			t_image -> SetText(ctxt, *t_data);
@@ -104,36 +104,36 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		return false;
 	}
 	
-	if (MCDefaultStackGet() != nil && (p_explicit || MCDefaultStackGet() -> gettool(MCDefaultStackGet()) == T_POINTER))
+	if (OXTDefaultStackGet() != nil && (p_explicit || OXTDefaultStackGet() -> gettool(OXTDefaultStackGet()) == T_POINTER))
 	{
-		MCObject *t_objects;
+		OXTObject *t_objects;
 		t_objects = NULL;
 
         // Lock the clipboard so we have a consistent view while we check for
         // various pasteable data formats.
-		MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard());
+		OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard());
 		if (!t_lock.IsCurrent())
 			return false;
         
         // Does the clipboard contain LiveCode objects?
-		if (MCClipboard::GetSystemClipboard()->HasLiveCodeObjects())
+		if (OXTClipboard::GetSystemClipboard()->HasLiveCodeObjects())
 		{
-			MCAutoDataRef t_data;
-			if (MCClipboard::GetSystemClipboard()->CopyAsLiveCodeObjects(&t_data))
-				t_objects = MCObject::unpickle(*t_data, MCDefaultStackGet());
+			OXTAutoDataRef t_data;
+			if (OXTClipboard::GetSystemClipboard()->CopyAsLiveCodeObjects(&t_data))
+				t_objects = OXTObject::unpickle(*t_data, OXTDefaultStackGet());
 		}
         // What about image data (limited to the formats LiveCode can understand
         // natively)?
-		else if (MCClipboard::GetSystemClipboard()->HasImage())
+		else if (OXTClipboard::GetSystemClipboard()->HasImage())
 		{
-			MCAutoDataRef t_data;
-			if (MCClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
+			OXTAutoDataRef t_data;
+			if (OXTClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
             {
-                MCExecContext ctxt(nil, nil, nil);
+                OXTExecContext ctxt(nil, nil, nil);
 				
-				t_objects = new (nothrow) MCImage(*MCTemplatesGetImage());
+				t_objects = new (nothrow) OXTImage(*OXTTemplatesGetImage());
 				t_objects -> open();
-				static_cast<MCImage *>(t_objects) -> SetText(ctxt, *t_data);
+				static_cast<OXTImage *>(t_objects) -> SetText(ctxt, *t_data);
 				t_objects -> close();
 			}
 		}
@@ -143,21 +143,21 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 		if (t_objects != NULL)
 		{
-			MCSelectedObjectsClear(false);
-			MCSelectedObjectsSetKept(true);
+			OXTSelectedObjectsClear(false);
+			OXTSelectedObjectsSetKept(true);
 
 			// (A handler of the messages about one may delete it, or those before)
-			MCObjectHandle t_pasted;
+			OXTObjectHandle t_pasted;
 			while(t_objects != NULL)
 			{
-				MCObject *t_object;
+				OXTObject *t_object;
 				t_object = t_objects -> remove(t_objects);
 
 				// OXT-Beyond: a handler of the messages about it may delete it, or
 				// its card. Then it goes as all that is deleted does.
 				bool t_has_no_owner;
 				{
-					MCObjectKeeper t_keeper(t_object);
+					OXTObjectKeeper t_keeper(t_object);
 					t_object -> paste();
 
 					// OK-2009-04-02: [[Bug 7881]] - Parentscripts broken by cut and pasting object
@@ -173,7 +173,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 					delete t_object;
 			}
 
-			MCSelectedObjectsSetKept(false);
+			OXTSelectedObjectsSetKept(false);
 			r_objptr = t_pasted . IsValid() ? t_pasted . Get() : nil;
 	
 			return true;

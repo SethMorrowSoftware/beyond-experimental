@@ -30,11 +30,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCStdioFileHandle: public MCSystemFileHandle
+class OXTStdioFileHandle: public OXTSystemFileHandle
 {
 public:
     
-    MCStdioFileHandle(FILE* p_fptr)
+    OXTStdioFileHandle(FILE* p_fptr)
     {
         m_stream = p_fptr;
     }
@@ -129,15 +129,15 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path);
-bool apk_file_exists(MCStringRef p_apk_path);
-bool apk_get_file_length(MCStringRef p_apk_path, int32_t &r_length);
-bool apk_get_file_offset(MCStringRef p_apk_path, int32_t &r_offset);
+bool path_to_apk_path(OXTStringRef p_path, OXTStringRef &r_apk_path);
+bool apk_file_exists(OXTStringRef p_apk_path);
+bool apk_get_file_length(OXTStringRef p_apk_path, int32_t &r_length);
+bool apk_get_file_offset(OXTStringRef p_apk_path, int32_t &r_offset);
 
-class MCAssetFileHandle: public MCSystemFileHandle
+class OXTAssetFileHandle: public OXTSystemFileHandle
 {
 public:
-    MCAssetFileHandle(FILE* p_fptr, uint32_t p_size, uint32_t p_offset)
+    OXTAssetFileHandle(FILE* p_fptr, uint32_t p_size, uint32_t p_offset)
     {
         m_stream = p_fptr;
         m_size = p_size;
@@ -155,7 +155,7 @@ public:
 	{
 		size_t t_amount;
 		size_t t_toread;
-		t_toread = MCU_min((signed)p_length, m_size - m_position);
+		t_toread = OXTU_min((signed)p_length, m_size - m_position);
 		t_amount = fread(p_buffer, 1, t_toread, m_stream);
 		r_read = t_amount;
 		
@@ -251,28 +251,28 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_handle MCAndroidSystem::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p_map)
+IO_handle OXTAndroidSystem::OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean p_map)
 {
 	static const char *s_modes[] = { "r", "w", "r+", "a" };
     
     uint32_t t_mode;
     switch(p_mode)
     {
-    case kMCOpenFileModeRead:
+    case kOXTOpenFileModeRead:
         t_mode = 0;
         break;
-    case kMCOpenFileModeWrite:
+    case kOXTOpenFileModeWrite:
         t_mode = 1;
         break;
-    case kMCOpenFileModeUpdate:
+    case kOXTOpenFileModeUpdate:
         t_mode = 2;
         break;
-    case kMCOpenFileModeAppend:
+    case kOXTOpenFileModeAppend:
         t_mode = 3;
         break;
     }
 
-	MCAutoStringRef t_apk_path;
+	OXTAutoStringRef t_apk_path;
     IO_handle t_handle;
     t_handle = nil;
     
@@ -282,14 +282,14 @@ IO_handle MCAndroidSystem::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolea
 		int32_t t_size = 0;
 		int32_t t_offset = 0;
         
-        if (p_mode != kMCOpenFileModeRead)
+        if (p_mode != kOXTOpenFileModeRead)
 			return NULL;
         
 		if (!apk_get_file_length(*t_apk_path, t_size) || !apk_get_file_offset(*t_apk_path, t_offset))
 			return NULL;
         
-        MCAutoStringRefAsUTF8String t_utf8_mccmd;
-        /* UNCHECKED */ t_utf8_mccmd . Lock(MCStartupGetEnginePath());
+        OXTAutoStringRefAsUTF8String t_utf8_mccmd;
+        /* UNCHECKED */ t_utf8_mccmd . Lock(OXTStartupGetEnginePath());
 		t_stream = fopen(*t_utf8_mccmd, s_modes[t_mode]);
 		if (t_stream == NULL)
 			return NULL;
@@ -300,31 +300,31 @@ IO_handle MCAndroidSystem::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolea
 			return NULL;
 		}
         
-		t_handle = new (nothrow) MCAssetFileHandle(t_stream, t_size, t_offset);
+		t_handle = new (nothrow) OXTAssetFileHandle(t_stream, t_size, t_offset);
     }
 	else
 	{
         FILE *t_stream;
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         /* UNCHECKED */ t_utf8_path . Lock(p_path);
         t_stream = fopen(*t_utf8_path, s_modes[t_mode]);
         
         // SN-2015-01-28: [[ Bug 14383 ]] Removed code: we want to check that we
         //  are not updating before returning because of a NULL FILE*
         
-		if (t_stream == NULL && p_mode == kMCOpenFileModeUpdate)
+		if (t_stream == NULL && p_mode == kOXTOpenFileModeUpdate)
 			t_stream = fopen(*t_utf8_path, "w+");
         
         if (t_stream == NULL)
             return NULL;
         
-        t_handle = new (nothrow) MCStdioFileHandle(t_stream);
+        t_handle = new (nothrow) OXTStdioFileHandle(t_stream);
 	}
     
     return t_handle;
 }
 
-IO_handle MCAndroidSystem::OpenFd(uint32_t fd, intenum_t p_mode)
+IO_handle OXTAndroidSystem::OpenFd(uint32_t fd, intenum_t p_mode)
 {
 	static const char *s_modes[] = { "r", "w", "w" };
     
@@ -333,10 +333,10 @@ IO_handle MCAndroidSystem::OpenFd(uint32_t fd, intenum_t p_mode)
     if (t_stream == NULL)
         return NULL;
     
-	return new MCStdioFileHandle(t_stream);
+	return new OXTStdioFileHandle(t_stream);
 }
 
-IO_handle MCAndroidSystem::OpenDevice(MCStringRef p_path, intenum_t p_mode)
+IO_handle OXTAndroidSystem::OpenDevice(OXTStringRef p_path, intenum_t p_mode)
 {
 	return NULL;
 }

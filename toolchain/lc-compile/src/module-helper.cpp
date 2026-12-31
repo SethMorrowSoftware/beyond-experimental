@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 
 // This file exists only to hold a reference to every other built-in module
@@ -85,69 +89,69 @@ builtin_module_descriptor* g_builtin_modules[] =
 
 unsigned int g_builtin_module_count = sizeof(g_builtin_modules) / sizeof(builtin_module_descriptor*);
 
-extern void (*MCArithmeticExecAddIntegerToInteger)();
-extern void (*MCArrayEvalKeysOf)();
-extern void (*MCBinaryEvalConcatenateBytes)();
-extern void (*MCBitwiseEvalBitwiseAnd)();
-extern void (*MCByteEvalNumberOfBytesIn)();
-extern void (*MCCharEvalNumberOfCharsIn)();
-extern void (*MCCodeunitEvalNumberOfCodeunitsIn)();
-extern void (*MCDateExecGetLocalDate)();
-extern void (*MCFileExecGetContents)();
-extern void (*MCListEvalHeadOf)();
-extern void (*MCLogicEvalNot)();
-extern void (*MCMathEvalRealToPowerOfReal)();
-extern void (*MCMathFoundationExecRoundRealToNearest)();
-extern void (*MCSortExecSortListAscendingText)();
-extern void (*MCStreamExecWriteToStream)();
-extern void (*MCStringEvalConcatenate)();
-extern void (*MCSystemExecGetOperatingSystem)();
-extern void (*MCTypeEvalIsEmpty)();
-extern void (*MCTypeConvertExecSplitStringByDelimiter)();
+extern void (*OXTArithmeticExecAddIntegerToInteger)();
+extern void (*OXTArrayEvalKeysOf)();
+extern void (*OXTBinaryEvalConcatenateBytes)();
+extern void (*OXTBitwiseEvalBitwiseAnd)();
+extern void (*OXTByteEvalNumberOfBytesIn)();
+extern void (*OXTCharEvalNumberOfCharsIn)();
+extern void (*OXTCodeunitEvalNumberOfCodeunitsIn)();
+extern void (*OXTDateExecGetLocalDate)();
+extern void (*OXTFileExecGetContents)();
+extern void (*OXTListEvalHeadOf)();
+extern void (*OXTLogicEvalNot)();
+extern void (*OXTMathEvalRealToPowerOfReal)();
+extern void (*OXTMathFoundationExecRoundRealToNearest)();
+extern void (*OXTSortExecSortListAscendingText)();
+extern void (*OXTStreamExecWriteToStream)();
+extern void (*OXTStringEvalConcatenate)();
+extern void (*OXTSystemExecGetOperatingSystem)();
+extern void (*OXTTypeEvalIsEmpty)();
+extern void (*OXTTypeConvertExecSplitStringByDelimiter)();
 
 // Pull in a reference to all of the module-*.cpp objects too
 void *g_builtin_ptrs[] =
 {
-    &MCArithmeticExecAddIntegerToInteger,
-    &MCArrayEvalKeysOf,
-    &MCBinaryEvalConcatenateBytes,
-    &MCBitwiseEvalBitwiseAnd,
-    &MCByteEvalNumberOfBytesIn,
-    &MCCharEvalNumberOfCharsIn,
-    &MCCodeunitEvalNumberOfCodeunitsIn,
-    &MCDateExecGetLocalDate,
-    &MCFileExecGetContents,
-    &MCListEvalHeadOf,
-    &MCLogicEvalNot,
-    &MCMathEvalRealToPowerOfReal,
-    &MCMathFoundationExecRoundRealToNearest,
-    &MCSortExecSortListAscendingText,
-    &MCStreamExecWriteToStream,
-    &MCStringEvalConcatenate,
-    &MCSystemExecGetOperatingSystem,
-    &MCTypeEvalIsEmpty,
-    &MCTypeConvertExecSplitStringByDelimiter
+    &OXTArithmeticExecAddIntegerToInteger,
+    &OXTArrayEvalKeysOf,
+    &OXTBinaryEvalConcatenateBytes,
+    &OXTBitwiseEvalBitwiseAnd,
+    &OXTByteEvalNumberOfBytesIn,
+    &OXTCharEvalNumberOfCharsIn,
+    &OXTCodeunitEvalNumberOfCodeunitsIn,
+    &OXTDateExecGetLocalDate,
+    &OXTFileExecGetContents,
+    &OXTListEvalHeadOf,
+    &OXTLogicEvalNot,
+    &OXTMathEvalRealToPowerOfReal,
+    &OXTMathFoundationExecRoundRealToNearest,
+    &OXTSortExecSortListAscendingText,
+    &OXTStreamExecWriteToStream,
+    &OXTStringEvalConcatenate,
+    &OXTSystemExecGetOperatingSystem,
+    &OXTTypeEvalIsEmpty,
+    &OXTTypeConvertExecSplitStringByDelimiter
 };
 
 }
 
-extern bool MCForeignModuleInitialize(void);
-extern bool MCMathModuleInitialize(void);
+extern bool OXTForeignModuleInitialize(void);
+extern bool OXTMathModuleInitialize(void);
 
-bool MCModulesInitialize(void)
+bool OXTModulesInitialize(void)
 {
-    if (!MCForeignModuleInitialize())
+    if (!OXTForeignModuleInitialize())
         return false;
-	if (!MCMathModuleInitialize())
+	if (!OXTMathModuleInitialize())
 		return false;
     return true;
 }
 
-extern void MCForeignModuleFinalize(void);
-extern void MCMathModuleFinalize(void);
+extern void OXTForeignModuleFinalize(void);
+extern void OXTMathModuleFinalize(void);
 
-void MCModulesFinalize(void)
+void OXTModulesFinalize(void)
 {
-	MCMathModuleFinalize();
-    MCForeignModuleFinalize();
+	OXTMathModuleFinalize();
+    OXTForeignModuleFinalize();
 }

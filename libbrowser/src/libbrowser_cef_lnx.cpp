@@ -27,11 +27,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCCefLinuxBrowser : public MCCefBrowserBase
+class OXTCefLinuxBrowser : public OXTCefBrowserBase
 {
 public:
-	MCCefLinuxBrowser(Display *p_display, Window p_parent_window);
-	virtual ~MCCefLinuxBrowser(void);
+	OXTCefLinuxBrowser(Display *p_display, Window p_parent_window);
+	virtual ~OXTCefLinuxBrowser(void);
 
 	bool GetXDisplay(Display *&r_display);
 	bool GetXWindow(Window &r_window);
@@ -42,9 +42,9 @@ public:
 	virtual bool PlatformSetVisible(bool p_visible);
 	virtual bool PlatformGetVisible(bool &r_visible);
 
-	virtual bool PlatformGetRect(MCBrowserRect &r_rect);
-	virtual bool PlatformSetRect(const MCBrowserRect &p_rect);
-	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request);
+	virtual bool PlatformGetRect(OXTBrowserRect &r_rect);
+	virtual bool PlatformSetRect(const OXTBrowserRect &p_rect);
+	virtual bool PlatformRequestAuthCredentials(const OXTCefAuthRequest &p_request);
 	virtual void PlatformResetAuthRequests(bool p_page_left);
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction);
@@ -57,25 +57,25 @@ private:
 
 //////////
 
-MCCefLinuxBrowser::MCCefLinuxBrowser(Display *p_display, Window p_parent_window)
+OXTCefLinuxBrowser::OXTCefLinuxBrowser(Display *p_display, Window p_parent_window)
 {
 	m_display = p_display;
 	m_parent_window = p_parent_window;
 }
 
-MCCefLinuxBrowser::~MCCefLinuxBrowser()
+OXTCefLinuxBrowser::~OXTCefLinuxBrowser()
 {
 }
 
 //////////
 
-bool MCCefLinuxBrowser::GetXDisplay(Display *&r_display)
+bool OXTCefLinuxBrowser::GetXDisplay(Display *&r_display)
 {
 	r_display = m_display;
 	return true;
 }
 
-bool MCCefLinuxBrowser::GetXWindow(Window &r_window)
+bool OXTCefLinuxBrowser::GetXWindow(Window &r_window)
 {
 	CefRefPtr<CefBrowser> t_browser;
 	t_browser = GetCefBrowser();
@@ -96,19 +96,19 @@ bool MCCefLinuxBrowser::GetXWindow(Window &r_window)
 
 //////////
 
-bool MCCefLinuxBrowser::PlatformGetNativeLayer(void *&r_layer)
+bool OXTCefLinuxBrowser::PlatformGetNativeLayer(void *&r_layer)
 {
 	return GetXWindow((Window&)r_layer);
 }
 
-void MCCefLinuxBrowser::PlatformConfigureWindow(CefWindowInfo &r_info)
+void OXTCefLinuxBrowser::PlatformConfigureWindow(CefWindowInfo &r_info)
 {
 	// Only the parent: the size stays CEF's default, as when the root
 	// window was the parent, and the native layer sets the real one
-	r_info.parent_window = MCCefLinuxGetHolderWindow(m_display);
+	r_info.parent_window = OXTCefLinuxGetHolderWindow(m_display);
 }
 
-bool MCCefLinuxBrowser::PlatformGetRect(MCBrowserRect &r_rect)
+bool OXTCefLinuxBrowser::PlatformGetRect(OXTBrowserRect &r_rect)
 {
 	Display *t_display;
 	if (!GetXDisplay(t_display))
@@ -132,7 +132,7 @@ bool MCCefLinuxBrowser::PlatformGetRect(MCBrowserRect &r_rect)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformSetRect(const MCBrowserRect &p_rect)
+bool OXTCefLinuxBrowser::PlatformSetRect(const OXTBrowserRect &p_rect)
 {
 	Display *t_display;
 	if (!GetXDisplay(t_display))
@@ -147,7 +147,7 @@ bool MCCefLinuxBrowser::PlatformSetRect(const MCBrowserRect &p_rect)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformGetVisible(bool &r_visible)
+bool OXTCefLinuxBrowser::PlatformGetVisible(bool &r_visible)
 {
 	Display *t_display;
 	if (!GetXDisplay(t_display))
@@ -166,7 +166,7 @@ bool MCCefLinuxBrowser::PlatformGetVisible(bool &r_visible)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformSetVisible(bool p_visible)
+bool OXTCefLinuxBrowser::PlatformSetVisible(bool p_visible)
 {
 	Display *t_display;
 	if (!GetXDisplay(t_display))
@@ -184,24 +184,24 @@ bool MCCefLinuxBrowser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request)
+bool OXTCefLinuxBrowser::PlatformRequestAuthCredentials(const OXTCefAuthRequest &p_request)
 {
 	/* TODO - implement */
 	return false;
 }
 
-void MCCefLinuxBrowser::PlatformResetAuthRequests(bool p_page_left)
+void OXTCefLinuxBrowser::PlatformResetAuthRequests(bool p_page_left)
 {
 }
 
-bool MCCefLinuxBrowser::PlatformGetAllowUserInteraction(bool &r_value)
+bool OXTCefLinuxBrowser::PlatformGetAllowUserInteraction(bool &r_value)
 {
 	/* TODO - implement */
 	r_value = true;
 	return false;
 }
 
-bool MCCefLinuxBrowser::PlatformSetAllowUserInteraction(bool p_value)
+bool OXTCefLinuxBrowser::PlatformSetAllowUserInteraction(bool p_value)
 {
 	/* TODO - implement */
 	return false;
@@ -209,10 +209,10 @@ bool MCCefLinuxBrowser::PlatformSetAllowUserInteraction(bool p_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCefPlatformCreateBrowser(void *p_display, void *p_window_id, MCCefBrowserBase *&r_browser)
+bool OXTCefPlatformCreateBrowser(void *p_display, void *p_window_id, OXTCefBrowserBase *&r_browser)
 {
-	MCCefLinuxBrowser *t_browser;
-	t_browser = new (nothrow) MCCefLinuxBrowser((Display*)p_display, (Window)p_window_id);
+	OXTCefLinuxBrowser *t_browser;
+	t_browser = new (nothrow) OXTCefLinuxBrowser((Display*)p_display, (Window)p_window_id);
 	
 	if (t_browser == nil)
 		return false;
@@ -224,12 +224,12 @@ bool MCCefPlatformCreateBrowser(void *p_display, void *p_window_id, MCCefBrowser
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCefPlatformEnableHiDPI()
+bool OXTCefPlatformEnableHiDPI()
 {
     return true;
 }
 
-bool MCCefPlatformGetHiDPIEnabled()
+bool OXTCefPlatformGetHiDPIEnabled()
 {
     return false;
 }
@@ -237,13 +237,13 @@ bool MCCefPlatformGetHiDPIEnabled()
 // OXT-Beyond: [[ HiDPI ]] The engine's scale from points to the screen's
 // pixels (lnxdc.cpp), weak so that an engine without the desktop's display
 // code (the server engine, which never makes a browser) still links.
-extern "C" double MCLinuxGetBrowserDeviceScale(void) __attribute__((weak));
+extern "C" double OXTLinuxGetBrowserDeviceScale(void) __attribute__((weak));
 
-double MCCefPlatformGetDeviceScaleFactor()
+double OXTCefPlatformGetDeviceScaleFactor()
 {
-	if (MCLinuxGetBrowserDeviceScale == nullptr)
+	if (OXTLinuxGetBrowserDeviceScale == nullptr)
 		return 1.0;
-	return MCLinuxGetBrowserDeviceScale();
+	return OXTLinuxGetBrowserDeviceScale();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

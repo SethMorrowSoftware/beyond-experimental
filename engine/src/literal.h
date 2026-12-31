@@ -19,34 +19,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCLiteral class declarations
+// OXTLiteral class declarations
 //
 #ifndef	LITERAL_H
 #define	LITERAL_H
 
 #include "express.h"
 
-class MCLiteral : public MCExpression
+class OXTLiteral : public OXTExpression
 {
-	MCValueRef value;
+	OXTValueRef value;
 public:
-	MCLiteral(MCValueRef v)
+	OXTLiteral(OXTValueRef v)
 	{
-		/* UNCHECKED */ value = MCValueRetain(v);
+		/* UNCHECKED */ value = OXTValueRetain(v);
 	}
-	~MCLiteral(void)
+	~OXTLiteral(void)
 	{
-		MCValueRelease(value);
+		OXTValueRelease(value);
 	}
 
-    virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+    virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
     // OXT-Beyond: a literal, an engine constant and a script's constant are
-    // the same wherever they are worked out (MCExpression::findnonstatic)
-    virtual MCExpression *findnonstatic(void) { return nil; }
+    // the same wherever they are worked out (OXTExpression::findnonstatic)
+    virtual OXTExpression *findnonstatic(void) { return nil; }
 
 	// OXT-Beyond: the compiled tier (operator.cpp)
-	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
+	virtual bool compile(OXTExpressionCompiler& p_compiler, bool p_truth);
 };
 
 // OXT-Beyond: a literal array, as in LiveCode 10: a sequence,
@@ -57,17 +57,17 @@ public:
 // one, as the caseSensitive says, gives that element its value, as "put"
 // into the element would. "[" and "{" begin no expression otherwise, so
 // the parser reads one only where what holds it did not compile without
-// it (MCNewSyntax): every script that compiled before compiles as it did.
+// it (OXTNewSyntax): every script that compiled before compiles as it did.
 // It reads none in text worked out only if it compiles, and left as text
 // otherwise, a merge template's or a parameter of send given as text
-// (MCScriptPoint::m_literal_arrays), so that such text is left as it was
-class MCArrayLiteral : public MCExpression
+// (OXTScriptPoint::m_literal_arrays), so that such text is left as it was
+class OXTArrayLiteral : public OXTExpression
 {
 	// An element as written: its key (nil in a sequence) and its value
 	struct Element
 	{
-		MCExpression *key;
-		MCExpression *value;
+		OXTExpression *key;
+		OXTExpression *value;
 	};
 
 	// Whether it is "{...}", of keys and values
@@ -77,16 +77,16 @@ class MCArrayLiteral : public MCExpression
 	uindex_t m_count;
 	uindex_t m_room;
 
-	Parse_stat parseelements(MCScriptPoint &sp);
+	Parse_stat parseelements(OXTScriptPoint &sp);
 
 public:
-	MCArrayLiteral(bool p_keyed);
-	~MCArrayLiteral(void);
+	OXTArrayLiteral(bool p_keyed);
+	~OXTArrayLiteral(void);
 
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
-	// OXT-Beyond: as its keys and values are (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
+	// OXT-Beyond: as its keys and values are (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
 #endif

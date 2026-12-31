@@ -39,7 +39,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCOSXCreateCGContextForBitmap(MCImageBitmap *p_bitmap, CGContextRef &r_context);
+extern bool OXTOSXCreateCGContextForBitmap(OXTImageBitmap *p_bitmap, CGContextRef &r_context);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -62,19 +62,19 @@ static float menu_screen_height(void)
 	return NSMaxY([t_screen frame]);
 }
 
-static CGRect carbon_rect_from_mcrect(MCRectangle p_rect)
+static CGRect carbon_rect_from_mcrect(OXTRectangle p_rect)
 {
 	return CGRectMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
-static MCRectangle mcrect_from_cocoa(NSRect p_rect)
+static OXTRectangle mcrect_from_cocoa(NSRect p_rect)
 {
-	return MCRectangleMake(p_rect.origin.x, menu_screen_height() - (p_rect.origin.y + p_rect.size.height),
+	return OXTRectangleMake(p_rect.origin.x, menu_screen_height() - (p_rect.origin.y + p_rect.size.height),
 						   p_rect.size.width, p_rect.size.height);
 }
 
 // The window over all the screens in which the user draws the area
-@interface MCSnapshotWindow : NSWindow
+@interface OXTSnapshotWindow : NSWindow
 {
 	NSBox *m_region;
 
@@ -103,7 +103,7 @@ static MCRectangle mcrect_from_cocoa(NSRect p_rect)
 - (void)mouseDragged: (NSEvent *)event;
 @end
 
-@implementation MCSnapshotWindow
+@implementation OXTSnapshotWindow
 
 - (id)init
 {
@@ -162,7 +162,7 @@ static MCRectangle mcrect_from_cocoa(NSRect p_rect)
 
 - (NSRect)area
 {
-	return NSMakeRect(MCMin(m_start . x, m_end . x), MCMin(m_start . y, m_end . y),
+	return NSMakeRect(OXTMin(m_start . x, m_end . x), OXTMin(m_start . y, m_end . y),
 					  fabs(m_end . x - m_start . x), fabs(m_end . y - m_start . y));
 }
 
@@ -177,7 +177,7 @@ static MCRectangle mcrect_from_cocoa(NSRect p_rect)
 	[self displayIfNeeded];
 
 	// MW-2014-03-11: [[ Bug 11654 ]] Make sure we force the wait to finish.
-	MCPlatformBreakWait();
+	OXTPlatformBreakWait();
 }
 
 - (void)cancel
@@ -231,7 +231,7 @@ static MCRectangle mcrect_from_cocoa(NSRect p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCMacPlatformCGImageToMCImageBitmap(CGImageRef p_image, MCPoint p_size, MCImageBitmap*& r_bitmap)
+static void OXTMacPlatformCGImageToOXTImageBitmap(CGImageRef p_image, OXTPoint p_size, OXTImageBitmap*& r_bitmap)
 {
 	if (p_image != nil)
 	{
@@ -242,17 +242,17 @@ static void MCMacPlatformCGImageToMCImageBitmap(CGImageRef p_image, MCPoint p_si
 		t_width = p_size . x;
 		t_height = p_size . y;
 		
-		MCGFloat t_hscale, t_vscale;
-		t_hscale = (MCGFloat)t_width / (MCGFloat)t_image_width;
-		t_vscale = (MCGFloat)t_height / (MCGFloat)t_image_height;
+		OXTGFloat t_hscale, t_vscale;
+		t_hscale = (OXTGFloat)t_width / (OXTGFloat)t_image_width;
+		t_vscale = (OXTGFloat)t_height / (OXTGFloat)t_image_height;
 		
-		MCImageBitmap *t_bitmap;
-		/* UNCHECKED */ MCImageBitmapCreate(t_width, t_height, t_bitmap);
+		OXTImageBitmap *t_bitmap;
+		/* UNCHECKED */ OXTImageBitmapCreate(t_width, t_height, t_bitmap);
 		
-		MCImageBitmapClear(t_bitmap);
+		OXTImageBitmapClear(t_bitmap);
 		
 		CGContextRef t_context;
-		/* UNCHECKED */ MCOSXCreateCGContextForBitmap(t_bitmap, t_context);
+		/* UNCHECKED */ OXTOSXCreateCGContextForBitmap(t_bitmap, t_context);
 		
 		// Draw the image scaled down onto the bitmap
 		CGContextScaleCTM(t_context, t_hscale, t_vscale);
@@ -275,7 +275,7 @@ static bool s_display_link_fired;
 static CVReturn MyDisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeStamp* now, const CVTimeStamp* outputTime, CVOptionFlags flagsIn, CVOptionFlags* flagsOut, void* displayLinkContext)
 {
     s_display_link_fired = true;
-    MCPlatformBreakWait();
+    OXTPlatformBreakWait();
     return kCVReturnSuccess;
 }
 
@@ -296,12 +296,12 @@ static void wait_for_refresh(void)
     s_display_link_fired = false;
     
     while(!s_display_link_fired)
-		MCPlatformWaitForEvent(60.0, true);
+		OXTPlatformWaitForEvent(60.0, true);
     
     s_display_link_fired = false;
     
     while(!s_display_link_fired)
-		MCPlatformWaitForEvent(60.0, true);
+		OXTPlatformWaitForEvent(60.0, true);
     
     CVDisplayLinkStop(t_link);
     
@@ -317,7 +317,7 @@ static void wait_for_refresh(void)
 
 // Whether an area of the screen has only windows of this program in it, as far as these windows
 // of the screen tell, from that one on. (They are in order, from the one in front)
-static bool MCMacPlatformIsOwnArea(CGRect p_area, NSArray *p_windows, NSUInteger p_first)
+static bool OXTMacPlatformIsOwnArea(CGRect p_area, NSArray *p_windows, NSUInteger p_first)
 {
 	if (CGRectIsEmpty(p_area))
 		return true;
@@ -352,20 +352,20 @@ static bool MCMacPlatformIsOwnArea(CGRect p_area, NSArray *p_windows, NSUInteger
 			continue;
 
 		// What is left of the area is above the window, below it, and on both sides
-		return MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(p_area),
+		return OXTMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(p_area),
 												 CGRectGetWidth(p_area), CGRectGetMinY(t_part) - CGRectGetMinY(p_area)), p_windows, i + 1) &&
-			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMaxY(t_part),
+			   OXTMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMaxY(t_part),
 												 CGRectGetWidth(p_area), CGRectGetMaxY(p_area) - CGRectGetMaxY(t_part)), p_windows, i + 1) &&
-			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(t_part),
+			   OXTMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(t_part),
 												 CGRectGetMinX(t_part) - CGRectGetMinX(p_area), CGRectGetHeight(t_part)), p_windows, i + 1) &&
-			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMaxX(t_part), CGRectGetMinY(t_part),
+			   OXTMacPlatformIsOwnArea(CGRectMake(CGRectGetMaxX(t_part), CGRectGetMinY(t_part),
 												 CGRectGetMaxX(p_area) - CGRectGetMaxX(t_part), CGRectGetHeight(t_part)), p_windows, i + 1);
 	}
 	return false;
 }
 
 // The same for all that an area has on the screens. (Beside them there is nothing to see for anybody)
-static bool MCMacPlatformIsOwnAreaOfScreens(CGRect p_area, NSArray *p_windows)
+static bool OXTMacPlatformIsOwnAreaOfScreens(CGRect p_area, NSArray *p_windows)
 {
 	CGDirectDisplayID t_screens[32];
 	uint32_t t_count;
@@ -373,14 +373,14 @@ static bool MCMacPlatformIsOwnAreaOfScreens(CGRect p_area, NSArray *p_windows)
 		return false;
 
 	for(uint32_t i = 0; i < t_count; i++)
-		if (!MCMacPlatformIsOwnArea(CGRectIntersection(p_area, CGDisplayBounds(t_screens[i])), p_windows, 0))
+		if (!OXTMacPlatformIsOwnArea(CGRectIntersection(p_area, CGDisplayBounds(t_screens[i])), p_windows, 0))
 			return false;
 	return true;
 }
 
 // The picture that CGWindowListCreateImage gives without the user's leave, of these windows of the
 // screen. As they are named here, macOS doesn't ask for it
-static CGImageRef MCMacPlatformCreateImageOfSharedWindows(CGRect p_area, NSArray *p_windows)
+static CGImageRef OXTMacPlatformCreateImageOfSharedWindows(CGRect p_area, NSArray *p_windows)
 {
 	CFMutableArrayRef t_shared;
 	t_shared = CFArrayCreateMutable(kCFAllocatorDefault, 0, NULL);
@@ -396,14 +396,14 @@ static CGImageRef MCMacPlatformCreateImageOfSharedWindows(CGRect p_area, NSArray
 
 //////////
 
-void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap)
+void OXTPlatformScreenSnapshotOfUserArea(OXTPoint *p_size, OXTSnapshotOutcome& r_outcome, OXTImageBitmap*& r_bitmap)
 {
 	// Create a window that covers the whole screen.
-	MCSnapshotWindow *t_window;
-	t_window = [[MCSnapshotWindow alloc] init];
+	OXTSnapshotWindow *t_window;
+	t_window = [[OXTSnapshotWindow alloc] init];
 	[t_window orderFront: nil];
 	
-    MCMacPlatformLockCursor();
+    OXTMacPlatformLockCursor();
     
 	// Set the cursor to cross.
 	[[NSCursor crosshairCursor] push];
@@ -421,14 +421,14 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_ou
 
 	// Wait until the mouse has been released.
 	while(![t_window isDone])
-		MCPlatformWaitForEvent(60.0, false);
+		OXTPlatformWaitForEvent(60.0, false);
 
 	[NSEvent removeMonitor: t_monitor];
 
 	// The rectangle to grab, in screen co-ords.
 	bool t_cancelled;
 	t_cancelled = [t_window isCancelled];
-	MCRectangle t_screen_rect;
+	OXTRectangle t_screen_rect;
 	t_screen_rect = mcrect_from_cocoa([t_window area]);
 
 	// Remove the window from display.
@@ -438,11 +438,11 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_ou
 	// Return the cursor to arrow.
 	[NSCursor pop];
     
-    MCMacPlatformUnlockCursor();
+    OXTMacPlatformUnlockCursor();
     
 	if (t_cancelled)
 	{
-		r_outcome = kMCSnapshotOutcomeComplete;
+		r_outcome = kOXTSnapshotOutcomeComplete;
 		r_bitmap = nil;
 		return;
 	}
@@ -451,13 +451,13 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_ou
 	//  6.1 behaviour was to default to snapshot of the whole screen.
 	if (t_screen_rect . width == 0 || t_screen_rect . height == 0)
 	{
-		t_screen_rect = MCscreen -> getdisplays() . get_main() . viewport;
+		t_screen_rect = OXTscreen -> getdisplays() . get_main() . viewport;
 	}
     
-	MCPlatformScreenSnapshot(t_screen_rect, p_size, r_outcome, r_bitmap);
+	OXTPlatformScreenSnapshot(t_screen_rect, p_size, r_outcome, r_bitmap);
 }
 
-void MCMacPlatformScreenSnapshotOfWindowWithinBounds(uint32_t p_window_id, MCRectangle p_bounds, MCPoint *p_size, MCImageBitmap *&r_bitmap)
+void OXTMacPlatformScreenSnapshotOfWindowWithinBounds(uint32_t p_window_id, OXTRectangle p_bounds, OXTPoint *p_size, OXTImageBitmap *&r_bitmap)
 {
     // MW-2014-06-11: [[ Bug 12436 ]] Wait for the screen to be up to date.
     wait_for_refresh();
@@ -465,17 +465,17 @@ void MCMacPlatformScreenSnapshotOfWindowWithinBounds(uint32_t p_window_id, MCRec
 	CGImageRef t_image;
 	t_image = CGWindowListCreateImage(carbon_rect_from_mcrect(p_bounds), kCGWindowListOptionIncludingWindow, p_window_id, kCGWindowImageBoundsIgnoreFraming);
 	
-	MCPoint t_size;
+	OXTPoint t_size;
 	if (p_size == 0)
-		t_size = MCPointMake(p_bounds . width, p_bounds . height);
+		t_size = OXTPointMake(p_bounds . width, p_bounds . height);
 	else
 		t_size = *p_size;
 	
-	MCMacPlatformCGImageToMCImageBitmap(t_image, t_size, r_bitmap);
+	OXTMacPlatformCGImageToOXTImageBitmap(t_image, t_size, r_bitmap);
 	CGImageRelease(t_image);
 }
 
-void MCPlatformScreenSnapshotOfWindow(uint32_t p_window_id, MCPoint *p_size, MCImageBitmap*& r_bitmap)
+void OXTPlatformScreenSnapshotOfWindow(uint32_t p_window_id, OXTPoint *p_size, OXTImageBitmap*& r_bitmap)
 {
 	// IM-2014-04-03: [[ Bug 12085 ]] Update to use Cocoa API to get window bounds
 	NSWindow *t_window;
@@ -492,11 +492,11 @@ void MCPlatformScreenSnapshotOfWindow(uint32_t p_window_id, MCPoint *p_size, MCI
 	
 	NSRect t_rect = NSOffsetRect(t_content_rect, t_frame_rect.origin.x, t_frame_rect.origin.y);
 	
-	MCMacPlatformScreenSnapshotOfWindowWithinBounds(p_window_id, mcrect_from_cocoa(t_rect), p_size, r_bitmap);
+	OXTMacPlatformScreenSnapshotOfWindowWithinBounds(p_window_id, mcrect_from_cocoa(t_rect), p_size, r_bitmap);
 }
 
 // IM-2014-04-03: [[ Bug 12115 ]] Implement snapshot of rect of window
-void MCPlatformScreenSnapshotOfWindowArea(uint32_t p_window_id, MCRectangle p_area, MCPoint *p_size, MCImageBitmap*& r_bitmap)
+void OXTPlatformScreenSnapshotOfWindowArea(uint32_t p_window_id, OXTRectangle p_area, OXTPoint *p_size, OXTImageBitmap*& r_bitmap)
 {
 	NSWindow *t_window;
 	t_window = [NSApp windowWithWindowNumber: p_window_id];
@@ -514,48 +514,48 @@ void MCPlatformScreenSnapshotOfWindowArea(uint32_t p_window_id, MCRectangle p_ar
 	t_content_top = menu_screen_height() - (t_frame_rect.origin.y + t_content_rect.origin.y + t_content_rect.size.height);
 	t_content_left = t_frame_rect.origin.x + t_content_rect.origin.x;
 	
-	MCRectangle t_rect;
-	t_rect = MCRectangleMake(p_area.x + t_content_left, p_area.y + t_content_top, p_area.width, p_area.height);
+	OXTRectangle t_rect;
+	t_rect = OXTRectangleMake(p_area.x + t_content_left, p_area.y + t_content_top, p_area.width, p_area.height);
 	
-	MCMacPlatformScreenSnapshotOfWindowWithinBounds(p_window_id, t_rect, p_size, r_bitmap);
+	OXTMacPlatformScreenSnapshotOfWindowWithinBounds(p_window_id, t_rect, p_size, r_bitmap);
 }
 
-void MCPlatformScreenSnapshot(MCRectangle p_screen_rect, MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap)
+void OXTPlatformScreenSnapshot(OXTRectangle p_screen_rect, OXTPoint *p_size, OXTSnapshotOutcome& r_outcome, OXTImageBitmap*& r_bitmap)
 {
     // MW-2014-06-11: [[ Bug 12436 ]] Wait for the screen to be up to date.
     wait_for_refresh();
     
 	// IM-2017-04-21: [[ Bug 19529 ]] CGWindowListCreateImage assumes coords with origin at top-left of primary screen,
 	//    so our capture area needs to be offset onto that coordinate system
-	MCRectangle t_origin;
-	MCPlatformGetScreenViewport(0, t_origin);
+	OXTRectangle t_origin;
+	OXTPlatformGetScreenViewport(0, t_origin);
 	
 	CGRect t_area;
 	t_area = CGRectMake(p_screen_rect.x - t_origin.x, p_screen_rect.y - t_origin.y, p_screen_rect.width, p_screen_rect.height);
 	
 	CGImageRef t_image;
 	t_image = nil;
-	r_outcome = kMCSnapshotOutcomeComplete;
+	r_outcome = kOXTSnapshotOutcomeComplete;
 	if (!CGPreflightScreenCaptureAccess())
 	{
 		NSArray *t_windows;
 		t_windows = (NSArray *)CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID);
-		if (MCMacPlatformIsOwnAreaOfScreens(t_area, t_windows))
-			t_image = MCMacPlatformCreateImageOfSharedWindows(t_area, t_windows);
+		if (OXTMacPlatformIsOwnAreaOfScreens(t_area, t_windows))
+			t_image = OXTMacPlatformCreateImageOfSharedWindows(t_area, t_windows);
 		else if (@available(macOS 27.0, *))
-			r_outcome = kMCSnapshotOutcomeNotAllowed;
+			r_outcome = kOXTSnapshotOutcomeNotAllowed;
 		[t_windows release];
 	}
 	if (t_image == nil)
 		t_image = CGWindowListCreateImage(t_area, kCGWindowListOptionOnScreenOnly, kCGNullWindowID, kCGWindowImageDefault);
 	
-	MCPoint t_size;
+	OXTPoint t_size;
 	if (p_size == nil)
-		t_size = MCPointMake(p_screen_rect . width, p_screen_rect . height);
+		t_size = OXTPointMake(p_screen_rect . width, p_screen_rect . height);
 	else
 		t_size = *p_size;
 	
-	MCMacPlatformCGImageToMCImageBitmap(t_image, t_size, r_bitmap);
+	OXTMacPlatformCGImageToOXTImageBitmap(t_image, t_size, r_bitmap);
 	CGImageRelease(t_image);
 }
 

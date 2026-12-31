@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "text.h"
@@ -23,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // p_output - pointer to buffer to hold output
 // r_used - returns amount of input consumed
 // r_made - returns amount of output used
-void MCTextRunnify(const unichar_t *p_input, uint4 p_input_length, char_t *p_output, uint4& r_used, uint4& r_made)
+void OXTTextRunnify(const unichar_t *p_input, uint4 p_input_length, char_t *p_output, uint4& r_used, uint4& r_made)
 {
 	uint4 t_index;
 	t_index = 0;
@@ -40,23 +44,23 @@ void MCTextRunnify(const unichar_t *p_input, uint4 p_input_length, char_t *p_out
 		t_start = t_index;
 
 		uint4 t_codepoint;
-		t_codepoint = MCUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
+		t_codepoint = OXTUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
 
 		while(t_index < t_length)
 		{
 			uint4 t_old_index;
 			t_old_index = t_index;
 
-			t_codepoint = MCUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
+			t_codepoint = OXTUnicodeCodepointAdvance((const unichar_t*)p_input, p_input_length, t_index);
 
-			if (MCUnicodeCodepointIsBase(t_codepoint))
+			if (OXTUnicodeCodepointIsBase(t_codepoint))
 			{
 				t_index = t_old_index;
 				break;
 			}
 		}
 
-		if (MCUnicodeMapToNative((const unichar_t*)p_input + t_start, t_index - t_start, p_output[t_native_length]))
+		if (OXTUnicodeMapToNative((const unichar_t*)p_input + t_start, t_index - t_start, p_output[t_native_length]))
 		{
 			if (t_start > 0 && t_native_length == 0)
 			{
@@ -85,9 +89,9 @@ void MCTextRunnify(const unichar_t *p_input, uint4 p_input_length, char_t *p_out
 //  Text Conversion to Unicode
 //
 
-bool MCSTextConvertToUnicode(MCTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used);
+bool OXTSTextConvertToUnicode(OXTTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used);
 
-bool MCTextEncodeToUnicode(MCTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
+bool OXTTextEncodeToUnicode(OXTTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
 {
 	bool t_converted;
 	t_converted = false;
@@ -97,11 +101,11 @@ bool MCTextEncodeToUnicode(MCTextEncoding p_input_encoding, const void *p_input,
 
 	switch(p_input_encoding)
 	{
-	case kMCTextEncodingUndefined:
+	case kOXTTextEncodingUndefined:
 		t_converted = true;
 	break;
 
-	case kMCTextEncodingASCII:
+	case kOXTTextEncodingASCII:
 		if (p_input_length >= p_output_length)
 		{
 			for(uint4 i = 0; i < p_input_length; ++i)
@@ -112,7 +116,7 @@ bool MCTextEncodeToUnicode(MCTextEncoding p_input_encoding, const void *p_input,
 	break;
 
 	default:
-		t_converted = MCSTextConvertToUnicode(p_input_encoding, p_input, p_input_length, p_output, p_output_length, t_used);
+		t_converted = OXTSTextConvertToUnicode(p_input_encoding, p_input, p_input_length, p_output, p_output_length, t_used);
 	break;
 	}
 

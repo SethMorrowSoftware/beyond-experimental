@@ -79,53 +79,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stacktile.h"
 
-void MCStack::external_idle()
+void OXTStack::external_idle()
 {
 	if (idlefunc != NULL)
 		(*idlefunc)();
 }
 
-void MCStack::setidlefunc(void (*newfunc)())
+void OXTStack::setidlefunc(void (*newfunc)())
 {
 	idlefunc = newfunc;
 	m_script . SetIsKnownToHear(HH_IDLE);
-	MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+	OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 }
 
 // MW-2014-10-24: [[ Bug 13796 ]] Separate script setting from commandline from other cases.
-Boolean MCStack::setscript_from_commandline(MCStringRef newscript)
+Boolean OXTStack::setscript_from_commandline(OXTStringRef newscript)
 {
 	setscript(newscript);
 	m_script . Recompile();
 	if (gethandlers() == NULL)
 	{
 		uint2 line, pos;
-		MCperror->geterrorloc(line, pos);
-		MCDiagnosticsWriteEngineLine("Script parsing error at line %d, column %d", line, pos);
+		OXTperror->geterrorloc(line, pos);
+		OXTDiagnosticsWriteEngineLine("Script parsing error at line %d, column %d", line, pos);
 		return False;
 	}
 	if (!gethandlers()->hashandlers())
 	{
-		MCDiagnosticsWriteEngineLine("Script has no handlers");
+		OXTDiagnosticsWriteEngineLine("Script has no handlers");
 		return False;
 	}
 	return True;
 }
 
-void MCStack::checkdestroy()
+void OXTStack::checkdestroy()
 {
 	// A handler of the messages of its closing may have done it
 	if (isdeleted())
 		return;
 
-	if (MCdispatcher->ismainstack(this))
+	if (OXTdispatcher->ismainstack(this))
 	{
-		if (opened == 0 && MCdispatcher->gethome() != this)
+		if (opened == 0 && OXTdispatcher->gethome() != this)
 			if (flags & F_DESTROY_STACK)
 			{
 				if (substacks != NULL)
 				{
-					MCStack *sptr = substacks;
+					OXTStack *sptr = substacks;
 					do
 					{
 						if (sptr->opened)
@@ -134,30 +134,30 @@ void MCStack::checkdestroy()
 					}
 					while (sptr != substacks);
 				}
-                MCClosedStacksAdd(this);
+                OXTClosedStacksAdd(this);
 			}
 	}
 	// (The templateStack is on nothing)
-	else if (parent && !MCdispatcher -> is_transient_stack(this))
+	else if (parent && !OXTdispatcher -> is_transient_stack(this))
 	{
-		MCStack *sptr = parent.GetAs<MCStack>();
+		OXTStack *sptr = parent.GetAs<OXTStack>();
 		sptr->checkdestroy();
 	}
 }
 
-void MCStack::resize(uint2 oldw, uint2 oldh)
+void OXTStack::resize(uint2 oldw, uint2 oldh)
 {
 	uint2 newy = getscroll();
 	
 	// IM-2014-01-07: [[ StackScale ]] compare old & new card rects and notify if changed
-	MCRectangle t_new_cardrect;
+	OXTRectangle t_new_cardrect;
 	t_new_cardrect = getcardrect();
 	
-	MCRectangle t_old_cardrect;
+	OXTRectangle t_old_cardrect;
 	t_old_cardrect = curcard->getrect();
 	
 	// MW-2011-08-18: [[ Redraw ]] Use global screen lock, rather than stack.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	if (t_old_cardrect.width != t_new_cardrect.width || t_old_cardrect.height != t_new_cardrect.height)
 	{
 		updatecardsize();
@@ -167,12 +167,12 @@ void MCStack::resize(uint2 oldw, uint2 oldh)
 		curcard -> signallisteners(P_RECTANGLE);
 		signallisteners(P_RECTANGLE);	
 		
-		curcard->message_with_args(MCM_resize_stack, rect.width, rect.height + newy, oldw, oldh);
+		curcard->message_with_args(OXTM_resize_stack, rect.width, rect.height + newy, oldw, oldh);
 	}
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 }
 
-static bool _MCStackConfigureCallback(MCStack *p_stack, void *p_context)
+static bool _OXTStackConfigureCallback(OXTStack *p_stack, void *p_context)
 {
 	p_stack->configure(True);
 	
@@ -182,17 +182,17 @@ static bool _MCStackConfigureCallback(MCStack *p_stack, void *p_context)
 // MW-2007-07-03: [[ Bug 2332 ]] - It makes more sense for resize to be issue before move.
 //   Not doing so results in the stack's rect property being incorrect size-wise during execution
 //   of moveStack.
-void MCStack::configure(Boolean user)
+void OXTStack::configure(Boolean user)
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	if (MCRedrawIsScreenLocked() || state & CS_NO_CONFIG || !haswindow() || !opened)
+	if (OXTRedrawIsScreenLocked() || state & CS_NO_CONFIG || !haswindow() || !opened)
 		return;
 #ifdef TARGET_PLATFORM_LINUX
  	if (!getflag(F_VISIBLE))
 		return;
 #endif
 	Boolean beenchanged = False;
-	MCRectangle trect;
+	OXTRectangle trect;
 	// IM-2014-01-16: [[ StackScale ]] Get stack viewport from the view
 	trect = view_getstackviewport();
 	
@@ -220,30 +220,30 @@ void MCStack::configure(Boolean user)
 			state |= CS_BEEN_MOVED;
 			// MM-2012-09-05: [[ Property Listener ]] Make sure a stack move sends the propertyChanged message to any listeners.
 			signallisteners(P_RECTANGLE);
-			curcard->message_with_args(MCM_move_stack, rect.x, rect.y);
+			curcard->message_with_args(OXTM_move_stack, rect.x, rect.y);
 		}
 	}
 	if (beenchanged)
-		foreachchildstack(_MCStackConfigureCallback, nil);
+		foreachchildstack(_OXTStackConfigureCallback, nil);
 }
 
-void MCStack::iconify()
+void OXTStack::iconify()
 {
 	if (changestate(true, CS_ICONIC))
     {
-        MCCardGetHost() -> ClearToolTip();
-		MCOpenStacksTop(nil);
+        OXTCardGetHost() -> ClearToolTip();
+		OXTOpenStacksTop(nil);
 		redrawicon();
-		curcard->message(MCM_iconify_stack);
+		curcard->message(OXTM_iconify_stack);
 	}
 }
 
-void MCStack::uniconify()
+void OXTStack::uniconify()
 {
 	if (changestate(false, CS_ICONIC))
 	{
-		MCOpenStacksTop(this);
-		curcard->message(MCM_uniconify_stack);
+		OXTOpenStacksTop(this);
+		curcard->message(OXTM_uniconify_stack);
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 		dirtyall();
 		resetcursor(True);
@@ -251,21 +251,21 @@ void MCStack::uniconify()
 	}
 }
 
-void MCStack::hidecursor()
+void OXTStack::hidecursor()
 {
-	if (MCInputGetMouseStack() == this)
+	if (OXTInputGetMouseStack() == this)
 	{
-		cursor = MCCursorsGetStandard(PI_NONE);
-		MCscreen->setcursor(window, cursor);
+		cursor = OXTCursorsGetStandard(PI_NONE);
+		OXTscreen->setcursor(window, cursor);
 	}
 }
 
-void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
+void OXTStack::setcursor(OXTCursorRef newcursor, Boolean force)
 {
 	if (window == NULL)
 		return;
 	
-	newcursor = MCCursorsChoose(newcursor);
+	newcursor = OXTCursorsChoose(newcursor);
 	if (force || cursor != newcursor)
 	{
 		cursor = newcursor;
@@ -273,11 +273,11 @@ void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
 	}
 }
 
-MCCursorRef MCStack::getcursor()
+OXTCursorRef OXTStack::getcursor()
 {
 	Tool t;
 	if (controls != NULL && controls->gettype() == CT_MAGNIFY)
-		t = MCToolsGetCurrent();
+		t = OXTToolsGetCurrent();
 	else
 		t = gettool(this);
 	uint2 cindex;
@@ -329,24 +329,24 @@ MCCursorRef MCStack::getcursor()
 		if (ibeam)
 			cindex = PI_IBEAM;
 		else
-			return MCCursorsGetDefault();
+			return OXTCursorsGetDefault();
 		break;
 	}
-	return MCCursorsGetStandard(cindex);
+	return OXTCursorsGetStandard(cindex);
 }
 
-void MCStack::resetcursor(Boolean force)
+void OXTStack::resetcursor(Boolean force)
 {
 	setcursor(getcursor(), force);
 }
 
-void MCStack::clearcursor(void)
+void OXTStack::clearcursor(void)
 {
-	if (MCCursorsIsStandard(cursor))
+	if (OXTCursorsIsStandard(cursor))
 		cursor = nil;
 }
 
-void MCStack::setibeam()
+void OXTStack::setibeam()
 {
 	if (opened)
 	{
@@ -355,7 +355,7 @@ void MCStack::setibeam()
 	}
 }
 
-void MCStack::clearibeam()
+void OXTStack::clearibeam()
 {
 	if (opened)
 	{
@@ -368,31 +368,31 @@ void MCStack::clearibeam()
 }
 
 // MW-2012-09-07: [[ Bug 10372 ]] If 'force' is set then ignores current settings of substacks.
-void MCStack::extraopen(bool p_force)
+void OXTStack::extraopen(bool p_force)
 {
 	if (substacks != NULL || p_force)
 	{
 		setextendedstate(true, ECS_ISEXTRAOPENED);
-		MCObject::open();
+		OXTObject::open();
 		opened--;
 	}
 }
 
 
 // MW-2012-09-07: [[ Bug 10372 ]] If 'force' is set then ignores current settings of substacks.
-void MCStack::extraclose(bool p_force)
+void OXTStack::extraclose(bool p_force)
 {
 	if (substacks != NULL || p_force)
 	{
 		setextendedstate(false, ECS_ISEXTRAOPENED);
 		opened++;
-		MCObject::close();
+		OXTObject::close();
 		}
 	}
 
-void MCStack::setparentstack(MCStack *p_parent)
+void OXTStack::setparentstack(OXTStack *p_parent)
 {
-	MCStack *t_parent = getparentstack();
+	OXTStack *t_parent = getparentstack();
 	
 	if (t_parent == p_parent)
 		return;
@@ -403,14 +403,14 @@ void MCStack::setparentstack(MCStack *p_parent)
         m_parent_stack = nil;
 }
 
-static bool _MCStackTakeWindowCallback(MCStack *p_stack, void *p_context)
+static bool _OXTStackTakeWindowCallback(OXTStack *p_stack, void *p_context)
 {
-	p_stack->setparentstack((MCStack*)p_context);
+	p_stack->setparentstack((OXTStack*)p_context);
 	
 	return true;
 }
 
-Boolean MCStack::takewindow(MCStack *sptr)
+Boolean OXTStack::takewindow(OXTStack *sptr)
 {
 	// If there is no window ptr and we 'have' a window (i.e. plugin)
 	// we can't take another one's window.
@@ -422,10 +422,10 @@ Boolean MCStack::takewindow(MCStack *sptr)
 	
 	// MW-2008-10-31: [[ ParentScripts ]] Send closeControl messages appropriately
 	if (sptr -> curcard -> closecontrols() == ES_ERROR ||
-		sptr->curcard->message(MCM_close_card) == ES_ERROR ||
-		//sptr->curcard->groupmessage(MCM_close_background, NULL) == ES_ERROR
+		sptr->curcard->message(OXTM_close_card) == ES_ERROR ||
+		//sptr->curcard->groupmessage(OXTM_close_background, NULL) == ES_ERROR
 		sptr -> curcard -> closebackgrounds(NULL) == ES_ERROR ||
-		sptr->curcard->message(MCM_close_stack) == ES_ERROR)
+		sptr->curcard->message(OXTM_close_stack) == ES_ERROR)
 		return False;
 	// A handler of these has deleted this one
 	if (isdeleted())
@@ -435,16 +435,16 @@ Boolean MCStack::takewindow(MCStack *sptr)
 		stop_externals();
 		destroywindow();
 		cursor = None;
-		MCValueAssign(titlestring, kMCEmptyString);
+		OXTValueAssign(titlestring, kOXTEmptyString);
 	}
-	MCValueAssign(sptr -> titlestring, kMCEmptyString);
+	OXTValueAssign(sptr -> titlestring, kOXTEmptyString);
 	window = sptr->window;
 	iconid = sptr->iconid;
 	sptr->stop_externals();
 	sptr->window = NULL;
 	
 	// IM-2014-07-23: [[ Bug 12930 ]] Update the child stacks of sptr to be child stacks of this.
-	MCdispatcher->foreachchildstack(sptr, _MCStackTakeWindowCallback, this);
+	OXTdispatcher->foreachchildstack(sptr, _OXTStackTakeWindowCallback, this);
 	
 	state = sptr->state;
 	state &= ~(CS_IGNORE_CLOSE | CS_NO_FOCUS | CS_DELETE_STACK);
@@ -479,12 +479,12 @@ Boolean MCStack::takewindow(MCStack *sptr)
     //   props to this stack.
     view_copy(*sptr);
     
-	if (MCInputGetMouseStack() == sptr)
-		MCInputSetMouseStack(this);
+	if (OXTInputGetMouseStack() == sptr)
+		OXTInputSetMouseStack(this);
 	start_externals();
     
 #ifdef _MOBILE
-    // MW-2014-03-14: [[ Bug 11813 ]] Make sure we tell MCScreenDC that the top window
+    // MW-2014-03-14: [[ Bug 11813 ]] Make sure we tell OXTScreenDC that the top window
     //   has changed, and mark our stack as its own window.
 	// IM-2014-09-23: [[ Bug 13349 ]] Reset mobile window back to this stack, then call openwindow()
 	//   to perform any shared window initialisation.
@@ -498,10 +498,10 @@ Boolean MCStack::takewindow(MCStack *sptr)
 	return True;
 }
 
-Boolean MCStack::setwindow(Window w)
+Boolean OXTStack::setwindow(Window w)
 {
-	MCRectangle t_rect;
-	if (!MCscreen->getwindowgeometry(window, t_rect))
+	OXTRectangle t_rect;
+	if (!OXTscreen->getwindowgeometry(window, t_rect))
 		return False;
 	rect = t_rect;
 	window = w;
@@ -509,7 +509,7 @@ Boolean MCStack::setwindow(Window w)
 	return True;
 }
 
-bool MCStack::createwindow()
+bool OXTStack::createwindow()
 {
 	if (window != nil)
 		return true;
@@ -523,32 +523,32 @@ bool MCStack::createwindow()
 	return true;
 }
 
-void MCStack::destroywindow()
+void OXTStack::destroywindow()
 {
 	if (window == nil)
 		return;
 	
 	OnDetach();
 	
-	MCDebugger::ForgetWindow(window);
-	MCscreen->destroywindow(window);
+	OXTDebugger::ForgetWindow(window);
+	OXTscreen->destroywindow(window);
 }
 
-void MCStack::kfocusset(MCControl *target)
+void OXTStack::kfocusset(OXTControl *target)
 {
 	if (!opened)
 		return;
 
 	// A handler of the messages about the focus may delete the target or the stack
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	t_keeper.keep(target);
-	MCField *t_active = MCField::getactive();
+	OXTField *t_active = OXTField::getactive();
 	if (t_active != nil && target != NULL && t_active != target)
 	{
 		t_active->unselect(False, True);
 		
 		// (It is not the active one any more unless it has the focus)
-		t_active = MCField::getactive();
+		t_active = OXTField::getactive();
 		if (t_active != nil)
         {
 			if (t_active->getstack() == this)
@@ -565,7 +565,7 @@ void MCStack::kfocusset(MCControl *target)
 		if (isdeleted())
 			return;
 	}
-	if (MCField::getactive() != nil && target != NULL)
+	if (OXTField::getactive() != nil && target != NULL)
 	{
 		curcard->kfocus();
 		return;
@@ -575,37 +575,37 @@ void MCStack::kfocusset(MCControl *target)
 	                      | CS_ICONIC | CS_IGNORE_CLOSE)))
 	{
 		mode_takefocus();
-		MCscreen->waitfocus();
+		OXTscreen->waitfocus();
 	}
 
 	if (target != NULL)
 		curcard->kfocusset(target);	
 }
 
-MCStack *MCStack::clone()
+OXTStack *OXTStack::clone()
 {
 	leaveedit();
-	MCStack *newsptr = nil;
-	/* UNCHECKED */ MCStackSecurityCopyStack(this, newsptr);
-	MCdispatcher->appendstack(newsptr);
-	newsptr->parent = MCdispatcher->gethome();
-	if (this != MCTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
+	OXTStack *newsptr = nil;
+	/* UNCHECKED */ OXTStackSecurityCopyStack(this, newsptr);
+	OXTdispatcher->appendstack(newsptr);
+	newsptr->parent = OXTdispatcher->gethome();
+	if (this != OXTTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
 	{
-		newsptr->positionrel(MCDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
-		newsptr->rect.x += MCcloneoffset;
-		newsptr->rect.y += MCcloneoffset;
+		newsptr->positionrel(OXTDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
+		newsptr->rect.x += OXTcloneoffset;
+		newsptr->rect.y += OXTcloneoffset;
 	}
-	newsptr->message(MCM_new_stack);
+	newsptr->message(OXTM_new_stack);
 	return newsptr;
 }
 
-void MCStack::compact()
+void OXTStack::compact()
 {
 	if (editing != NULL)
 		stopedit();
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			cptr->compactdata();
@@ -615,7 +615,7 @@ void MCStack::compact()
 	}
 	if (substacks != NULL)
 	{
-		MCStack *sptr = substacks;
+		OXTStack *sptr = substacks;
 		do
 		{
 			sptr->compact();
@@ -625,18 +625,18 @@ void MCStack::compact()
 	}
 }
 
-MCStack *MCStack::findname(Chunk_term type, MCNameRef p_name)
+OXTStack *OXTStack::findname(Chunk_term type, OXTNameRef p_name)
 { // should do case-sensitive match on filename on UNIX...
 	if (type == CT_STACK)
 	{
-		if (MCU_matchname(p_name, CT_STACK, getname()))
+		if (OXTU_matchname(p_name, CT_STACK, getname()))
 			return this;
 		
-		if (!MCStringIsEmpty(filename))
+		if (!OXTStringIsEmpty(filename))
 		{
-			MCNewAutoNameRef t_filename_name;
-			/* UNCHECKED */ MCNameCreate(filename, &t_filename_name);
-			if (MCU_matchname(p_name, CT_STACK, *t_filename_name))
+			OXTNewAutoNameRef t_filename_name;
+			/* UNCHECKED */ OXTNameCreate(filename, &t_filename_name);
+			if (OXTU_matchname(p_name, CT_STACK, *t_filename_name))
 				return this;
 		}
 	}
@@ -644,7 +644,7 @@ MCStack *MCStack::findname(Chunk_term type, MCNameRef p_name)
 	return NULL;
 }
 
-MCStack *MCStack::findid(Chunk_term type, uint4 inid, Boolean alt)
+OXTStack *OXTStack::findid(Chunk_term type, uint4 inid, Boolean alt)
 {
 	if (type == CT_STACK && (inid == obj_id || (alt && inid == altid)))
 		return this;
@@ -652,24 +652,24 @@ MCStack *MCStack::findid(Chunk_term type, uint4 inid, Boolean alt)
 		return NULL;
 }
 
-void MCStack::setmark()
+void OXTStack::setmark()
 {
 	state |= CS_MARKED;
 }
 
-void MCStack::clearmark()
+void OXTStack::clearmark()
 {
 	state &= ~CS_MARKED;
 }
 
-void MCStack::ungroup(MCGroup *source)
+void OXTStack::ungroup(OXTGroup *source)
 {
 	// A handler of the messages about the selection may go to another card, or
 	// delete the controls, the group, the card or the stack
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	t_keeper.keep(source);
 
-	MCSelectedObjectsClear(true);
+	OXTSelectedObjectsClear(true);
 	if (isdeleted() || source->isdeleted())
 		return;
 
@@ -688,8 +688,8 @@ void MCStack::ungroup(MCGroup *source)
 	}
 
 	// The controls that wait for their turn stay with the group
-	MCCardHandle t_card = curcard->GetHandle();
-	MCControl *tptr;
+	OXTCardHandle t_card = curcard->GetHandle();
+	OXTControl *tptr;
 	while (!source->isdeleted() && (tptr = source->takefirstcontrol()) != NULL)
 	{
 		// MW-2013-06-21: [[ Bug 10976 ]] Make sure we uncache the object from the id
@@ -704,13 +704,13 @@ void MCStack::ungroup(MCGroup *source)
 
 		// Among the controls of the stack it comes to the place of the group, and it
 		// does so first: there its card, and a handler, look for it
-		MCControl *t_place = source;
+		OXTControl *t_place = source;
 		tptr->appendto(t_place);
 
 		if (!t_card)
 			t_card = curcard->GetHandle();
 		t_card->newcontrol(tptr, False);
-		MCSelectedObjectsAdd(tptr);
+		OXTSelectedObjectsAdd(tptr);
 		if (isdeleted())
 			return;
 	}
@@ -729,21 +729,21 @@ void MCStack::ungroup(MCGroup *source)
 #define ECS "This is not the card script, and all changes to this script\n\
 will be discarded when you stop editing this background."
 
-void MCStack::startedit(MCGroup *group)
+void OXTStack::startedit(OXTGroup *group)
 {
 	if (!opened)
 		return;
 
 	// A handler of these messages may delete the group or the stack, close the
 	// stack, or start to edit a group itself
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	t_keeper.keep(group);
 	stoplooking();
 	if (editing != NULL)
 		stopedit();
 	else
 	{
-		MCSelectedObjectsClear(true);
+		OXTSelectedObjectsClear(true);
 		kunfocus();
 	}
 	if (isdeleted() || group->isdeleted() || !opened || editing != NULL)
@@ -752,7 +752,7 @@ void MCStack::startedit(MCGroup *group)
 	// A card that closes while no window has the focus gets focusOut. A handler of
 	// that may do any of these things as well, or go to another card, which is then
 	// the one to close.
-	MCCard *t_card;
+	OXTCard *t_card;
 	do
 	{
 		t_card = curcard;
@@ -768,7 +768,7 @@ void MCStack::startedit(MCGroup *group)
 	}
 	while (curcard != t_card);
 
-	MCscreen->cancelmessageobject(curcard, NULL);
+	OXTscreen->cancelmessageobject(curcard, NULL);
 	// (When the stack is just leaving the card of the group, that is still open: this
 	// happens in the last messages about its focus. The controls would stay open after it)
 	while (group->getopened())
@@ -793,17 +793,17 @@ void MCStack::startedit(MCGroup *group)
 	editing->setcontrols(NULL);
 
 	// Create a temporary card
-	cards = curcard = new (nothrow) MCCard;
+	cards = curcard = new (nothrow) OXTCard;
 
 	// Link the card to the parent, give it the same id as the current card and give it a temporary script
 	curcard->setparent(this);
 	curcard->setid(savecard->getid());
-	curcard->setsprop(P_SCRIPT, MCSTR(ECS));
+	curcard->setsprop(P_SCRIPT, OXTSTR(ECS));
 
 	// Now add references for each control in the group being edited to the card
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			curcard->newcontrol(cptr, False);
@@ -820,11 +820,11 @@ void MCStack::startedit(MCGroup *group)
 }
 
 // Whether a control is one of a list of a stack or a group
-static bool isinlist(MCControl *p_control, MCControl *p_list)
+static bool isinlist(OXTControl *p_control, OXTControl *p_list)
 {
 	if (p_list == NULL)
 		return false;
-	MCControl *t_control = p_list;
+	OXTControl *t_control = p_list;
 	do
 	{
 		if (t_control == p_control)
@@ -835,19 +835,19 @@ static bool isinlist(MCControl *p_control, MCControl *p_list)
 	return false;
 }
 
-void MCStack::stopedit()
+void OXTStack::stopedit()
 {
 	if (editing == NULL)
 		return;
 
 	// A handler of a message that these send may stop the editing itself, as
 	// deleting the stack or going to another card does
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	stoplooking();
-	MCSelectedObjectsClear(true);
+	OXTSelectedObjectsClear(true);
 	if (editing == NULL)
 		return;
-	MCCard *t_card = curcard;
+	OXTCard *t_card = curcard;
 	t_card->close();
 	if (editing == NULL)
 		return;
@@ -855,23 +855,23 @@ void MCStack::stopedit()
 	{
 		// (A handler has stopped it and begun to edit again. That ends, too, without
 		// messages)
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		curcard->close();
 	}
 
 	// The group takes back what is on its card, in the order that it has there. What
 	// is not on it any more, as a group that was removed from the card, stays with the
 	// stack, as it does when it is removed from any other card.
-	MCControl *t_controls = NULL;
-	MCObjptr *t_refs = curcard->getobjptrs();
+	OXTControl *t_controls = NULL;
+	OXTObjptr *t_refs = curcard->getobjptrs();
 	if (t_refs != NULL)
 	{
-		MCObjptr *t_ref = t_refs;
+		OXTObjptr *t_ref = t_refs;
 		do
 		{
-			MCControl *t_control = t_ref->getref();
+			OXTControl *t_control = t_ref->getref();
 			// (A shared group can be on it, and in a group or with the other cards)
-			if (t_control != NULL && (t_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(t_control)->isshared() || isinlist(t_control, controls)))
+			if (t_control != NULL && (t_control->gettype() != CT_GROUP || !static_cast<OXTGroup *>(t_control)->isshared() || isinlist(t_control, controls)))
 			{
 				t_control->remove(controls);
 				t_control->appendto(t_controls);
@@ -880,7 +880,7 @@ void MCStack::stopedit()
 		}
 		while (t_ref != t_refs);
 	}
-	MCControl *t_others = controls;
+	OXTControl *t_others = controls;
 	controls = t_controls;
 	
 	// MW-2007-05-07: [[ Bug 4866 ]] It seems computeminrect can cause the parents of controls to be reset
@@ -891,14 +891,14 @@ void MCStack::stopedit()
 	controls = savecontrols;
 	while (t_others != NULL)
 	{
-		MCControl *t_control = t_others->remove(t_others);
+		OXTControl *t_control = t_others->remove(t_others);
 		t_control->setparent(this);
 		t_control->appendto(controls);
 	}
 	cards = savecards;
-	MCObject *oldcard = curcard;
+	OXTObject *oldcard = curcard;
 	curcard = savecard;
-	MCGroupHandle t_edited = editing->GetHandle();
+	OXTGroupHandle t_edited = editing->GetHandle();
 	editing = NULL;
 	
     // MM-2013-02-21: [[ Bug 10620 ]] Remove the card created for the edit from the cache.
@@ -916,10 +916,10 @@ void MCStack::stopedit()
 	dirtywindowname();
 	// (A handler of the messages about the focus may delete the group, or leave its card)
 	if (t_edited.IsValid() && t_edited->getopened() && gettool(this) == T_POINTER)
-		MCSelectedObjectsAdd(t_edited);
+		OXTSelectedObjectsAdd(t_edited);
 }
 
-void MCStack::updatemenubar()
+void OXTStack::updatemenubar()
 {
 	// tperry 19-09-2025 [menubar fix on MacOS]
 	// Guard against recursive menu updates that can occur on macOS 14 Sonoma, and above
@@ -928,62 +928,62 @@ void MCStack::updatemenubar()
 	if (s_updating_menubar)
 		return;
 	
-	if (opened && state & CS_KFOCUSED && !MCMenusAreLocked())
+	if (opened && state & CS_KFOCUSED && !OXTMenusAreLocked())
 	{
 		s_updating_menubar = true;
 		
 		if (!hasmenubar() || (state & CS_EDIT_MENUS
 			&& mode < WM_PULLDOWN && mode != WM_PALETTE)
-			|| (gettool(this) != T_BROWSE && MCMenusGetDefaultMenubar() != nil))
+			|| (gettool(this) != T_BROWSE && OXTMenusGetDefaultMenubar() != nil))
 		{
-			MCMenusSetMenubar(nil);
+			OXTMenusSetMenubar(nil);
 		}
 		
 		else
 		{
-			MCMenusSetMenubar(MCObjectCast<MCGroup>(getobjname(CT_GROUP, (getmenubar()))));
+			OXTMenusSetMenubar(OXTObjectCast<OXTGroup>(getobjname(CT_GROUP, (getmenubar()))));
 		}
-		MCscreen->updatemenubar(False);
+		OXTscreen->updatemenubar(False);
 		s_updating_menubar = false;
 	}
 }
 
 // MW-2011-09-12: [[ MacScroll ]] Compute the scroll as it should be now taking
 //   into account the menubar and such.
-int32_t MCStack::getnextscroll(bool p_ignore_opened)
+int32_t OXTStack::getnextscroll(bool p_ignore_opened)
 {
 #ifdef _MACOSX
-	MCControl *mbptr;
+	OXTControl *mbptr;
 	if (!(state & CS_EDIT_MENUS) && hasmenubar()
-	        && (mbptr = curcard->getchild(CT_EXPRESSION, MCNameGetString(getmenubar()), CT_GROUP, CT_UNDEFINED)) != NULL
+	        && (mbptr = curcard->getchild(CT_EXPRESSION, OXTNameGetString(getmenubar()), CT_GROUP, CT_UNDEFINED)) != NULL
 	        && (p_ignore_opened || mbptr->getopened()) && mbptr->isvisible())
 	{
-		MCRectangle r = mbptr->getrect();
+		OXTRectangle r = mbptr->getrect();
 		return (r.y + r.height);
 	}
 #endif
 	return 0;
 }
 
-void MCStack::scrollintoview()
+void OXTStack::scrollintoview()
 {
-	MCControl *cptr = curcard->getkfocused();
+	OXTControl *cptr = curcard->getkfocused();
 	if (cptr != NULL)
 	{
-		MCRectangle r = cptr->getrect();
+		OXTRectangle r = cptr->getrect();
 		if (menuy + menuheight > rect.height
 		        && r.y + r.height > rect.height - MENU_ARROW_SIZE)
-			scrollmenu(MCU_max(rect.height - menuy - menuheight,
+			scrollmenu(OXTU_max(rect.height - menuy - menuheight,
 			                   rect.height - MENU_ARROW_SIZE - r.y - r.height), True);
 		if (menuy < 0 && r.y < MENU_ARROW_SIZE)
-			scrollmenu(MCU_min(-menuy, MENU_ARROW_SIZE - r.y), True);
+			scrollmenu(OXTU_min(-menuy, MENU_ARROW_SIZE - r.y), True);
 	}
 }
 
-void MCStack::scrollmenu(int2 offset, Boolean draw)
+void OXTStack::scrollmenu(int2 offset, Boolean draw)
 {
-	MCRectangle crect;
-	MCControl *cptr = controls;
+	OXTRectangle crect;
+	OXTControl *cptr = controls;
 	do
 	{
 		crect = cptr->getrect();
@@ -1004,19 +1004,19 @@ void MCStack::scrollmenu(int2 offset, Boolean draw)
 // seen; there they are white now, as a submenu's arrow and the marks of the
 // items are (buttondraw.cpp). p_themed says that the theme has drawn what is
 // behind the arrow, which only Windows' does, in the colours of the
-// appearance (MCNativeTheme::drawmenubackground). Elsewhere it is the menu's
+// appearance (OXTNativeTheme::drawmenubackground). Elsewhere it is the menu's
 // own background colour (a pattern counts as light, as before)
-static bool MCStackMenuIsDark(MCStack *p_menu, MCContext *p_context, bool p_themed)
+static bool OXTStackMenuIsDark(OXTStack *p_menu, OXTContext *p_context, bool p_themed)
 {
 	if (p_themed)
 	{
-		MCSystemAppearance t_appearance;
-		MCscreen -> getsystemappearance(t_appearance);
-		return t_appearance == kMCSystemAppearanceDark;
+		OXTSystemAppearance t_appearance;
+		OXTscreen -> getsystemappearance(t_appearance);
+		return t_appearance == kOXTSystemAppearanceDark;
 	}
 
-	MCColor t_color;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_color;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!p_menu -> getforecolor(DI_BACK, False, False, t_color, t_pattern, t_x, t_y, p_context -> gettype(), p_menu) || t_pattern != nil)
 		return false;
@@ -1027,17 +1027,17 @@ static bool MCStackMenuIsDark(MCStack *p_menu, MCContext *p_context, bool p_them
 	return t_luma < 32768;
 }
 
-void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
+void OXTStack::clipmenu(OXTContext *context, OXTRectangle &crect)
 {
 	if (!IsNativeWin() && context != NULL)
 		{
 			draw3d(context, curcard->getrect(), ETCH_RAISED, borderwidth);
-			crect = MCU_clip_rect(crect, DEFAULT_BORDER, DEFAULT_BORDER,
+			crect = OXTU_clip_rect(crect, DEFAULT_BORDER, DEFAULT_BORDER,
 								  rect.width - DEFAULT_BORDER,
 								  rect.height - DEFAULT_BORDER);
 		}
 
-	MCPoint p[3];
+	OXTPoint p[3];
 	if (menuy < 0 && crect.y < MENU_ARROW_SIZE)
 	{
 		if (crect.height < MENU_ARROW_SIZE - crect.y)
@@ -1049,26 +1049,26 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			if (context != NULL)
 			{
 				// Blank out the entry bit
-				MCRectangle dirty;
-					MCU_set_rect(dirty, 0, 0, rect.width, MENU_ARROW_SIZE);
+				OXTRectangle dirty;
+					OXTU_set_rect(dirty, 0, 0, rect.width, MENU_ARROW_SIZE);
 				// OXT-Beyond: when the theme has not drawn it, as below. This
 				// was the other way round: with a theme that leaves menus to
 				// the engine, as Linux's does, nothing was drawn here, and
 				// the arrow was black on a black bar
 				bool t_themed;
-				t_themed = MCThemeGetCurrent() != nil &&
-					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				t_themed = OXTThemeGetCurrent() != nil &&
+					OXTThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
 				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 
-					//if ( MCThemeGetLook() == LF_WIN95 && MCThemeGetCurrent() != NULL )
+					//if ( OXTThemeGetLook() == LF_WIN95 && OXTThemeGetCurrent() != NULL )
 					if ( IsNativeWin() )
-						MCU_set_rect(dirty, DEFAULT_BORDER - 1, DEFAULT_BORDER - 1,
+						OXTU_set_rect(dirty, DEFAULT_BORDER - 1, DEFAULT_BORDER - 1,
 									 rect.width - DEFAULT_BORDER,
 									 MENU_ARROW_SIZE - DEFAULT_BORDER); 
 					else
-						MCU_set_rect(dirty, DEFAULT_BORDER , DEFAULT_BORDER ,
+						OXTU_set_rect(dirty, DEFAULT_BORDER , DEFAULT_BORDER ,
 									 rect.width - ( DEFAULT_BORDER<<1),
 									 MENU_ARROW_SIZE - DEFAULT_BORDER); 
 
@@ -1078,7 +1078,7 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				}
 				
 				// Draw the arrow
-				context->setforeground(MCStackMenuIsDark(this, context, t_themed) ? MCscreen->getwhite() : MCscreen->getblack());
+				context->setforeground(OXTStackMenuIsDark(this, context, t_themed) ? OXTscreen->getwhite() : OXTscreen->getblack());
 				context->setfillstyle(FillSolid, nil, 0, 0);
 				p[0].x = rect.width >> 1;
 				p[1].x = p[0].x + 5;
@@ -1100,20 +1100,20 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			crect.height = rect.height - MENU_ARROW_SIZE - crect.y;
 			if (context != NULL)
 			{
-				MCRectangle dirty;
-					MCU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
+				OXTRectangle dirty;
+					OXTU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
 				bool t_themed;
-				t_themed = MCThemeGetCurrent() != nil &&
-					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				t_themed = OXTThemeGetCurrent() != nil &&
+					OXTThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
 				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 					if (IsNativeWin() )
-						MCU_set_rect(dirty, DEFAULT_BORDER-1, (rect.height - MENU_ARROW_SIZE) + 1,
+						OXTU_set_rect(dirty, DEFAULT_BORDER-1, (rect.height - MENU_ARROW_SIZE) + 1,
 									 rect.width - DEFAULT_BORDER ,
 									 ( MENU_ARROW_SIZE - DEFAULT_BORDER));
 					else
-						MCU_set_rect(dirty, DEFAULT_BORDER, rect.height - MENU_ARROW_SIZE,
+						OXTU_set_rect(dirty, DEFAULT_BORDER, rect.height - MENU_ARROW_SIZE,
 									 rect.width - ( DEFAULT_BORDER << 1),
 									 ( MENU_ARROW_SIZE - DEFAULT_BORDER));
 
@@ -1121,7 +1121,7 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 					context->fillrect(dirty);
 				}
 				
-				context->setforeground(MCStackMenuIsDark(this, context, t_themed) ? MCscreen->getwhite() : MCscreen->getblack());
+				context->setforeground(OXTStackMenuIsDark(this, context, t_themed) ? OXTscreen->getwhite() : OXTscreen->getblack());
 				context->setfillstyle(FillSolid, nil, 0, 0);
 				p[0].x = rect.width >> 1;
 				p[1].x = p[0].x + 5;
@@ -1134,7 +1134,7 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 	}
 }
 
-MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
+OXTObject *OXTStack::getAV(Chunk_term etype, OXTStringRef s, Chunk_term otype)
 {
 	uint2 num = 0;
 
@@ -1165,7 +1165,7 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 			num >>= 1;
 			break;
 		case CT_ANY:
-			num = MCU_any(num);
+			num = OXTU_any(num);
 			break;
 		default:
 			break;
@@ -1173,15 +1173,15 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 		break;
 	case CT_ID:
 		uint4 inid;
-		if (MCU_stoui4(s, inid))
+		if (OXTU_stoui4(s, inid))
 			return getAVid(otype, inid);
 		return NULL;
 	case CT_EXPRESSION:
-		if (!MCU_stoui2(s, num))
+		if (!OXTU_stoui2(s, num))
 		{
-			MCNewAutoNameRef t_name;
-			/* UNCHECKED */ MCNameCreate(s, &t_name);
-			MCObject* t_object;
+			OXTNewAutoNameRef t_name;
+			/* UNCHECKED */ OXTNameCreate(s, &t_name);
+			OXTObject* t_object;
 			if (getAVname(otype, *t_name, t_object))
 				return t_object;
 			else
@@ -1194,7 +1194,7 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 	default:
 		return NULL;
 	}
-	MCObject *objs;
+	OXTObject *objs;
 	if (otype == CT_AUDIO_CLIP)
 		objs = aclips;
 	else
@@ -1202,7 +1202,7 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 
 	if (objs == NULL)
 		return NULL;
-	MCObject *tobj = objs;
+	OXTObject *tobj = objs;
 	while (num--)
 	{
 		tobj = tobj->next();
@@ -1212,17 +1212,17 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 	return tobj;
 }
 
-MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
+OXTCard *OXTStack::getchildbyordinal(Chunk_term p_ordinal)
 {
 	uint2 num = 0;
     
 	if (cards == NULL)
 	{
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
+		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
-    MCCard *cptr;
+    OXTCard *cptr;
     
 	switch (p_ordinal)
 	{
@@ -1275,7 +1275,7 @@ MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
                 num >>= 1;
                 break;
             case CT_ANY:
-                num = MCU_any(num);
+                num = OXTU_any(num);
                 break;
             default:
                 break;
@@ -1287,25 +1287,25 @@ MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
     return NULL;
 }
 
-MCCard *MCStack::getchildbyid(uinteger_t p_id)
+OXTCard *OXTStack::getchildbyid(uinteger_t p_id)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
+		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
     // OK-2007-04-09 : Allow cards to be found by ID when in edit group mode.
-    MCCard *cptr;
+    OXTCard *cptr;
     if (editing != nil && savecards != nil)
         cptr = savecards;
     else
         cptr = cards;
     
-    MCCard *found = nil;
+    OXTCard *found = nil;
 
     // OK-2008-06-27: <Bug where looking up a card by id when in edit group mode could cause an infinite loop>
-    MCCard *t_cards = cptr;
+    OXTCard *t_cards = cptr;
     
     // OK-2007-04-09 : Allow cards to be found by ID when in edit group mode.
     if (editing == nil)
@@ -1327,15 +1327,15 @@ MCCard *MCStack::getchildbyid(uinteger_t p_id)
     return found;
 }
 
-MCCard *MCStack::getchildbyname(MCNameRef p_name)
+OXTCard *OXTStack::getchildbyname(OXTNameRef p_name)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
+		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
-    MCCard *cptr, *cptr_sentinal;
+    OXTCard *cptr, *cptr_sentinal;
     if (editing != NULL && savecards != NULL)
     {
         cptr_sentinal = cptr = savecards;
@@ -1346,7 +1346,7 @@ MCCard *MCStack::getchildbyname(MCNameRef p_name)
     }
     
     uint2 t_num = 0;
-    if (MCU_stoui2(MCNameGetString(p_name), t_num))
+    if (OXTU_stoui2(OXTNameGetString(p_name), t_num))
     {
         if (t_num < 1)
             return nil;
@@ -1361,7 +1361,7 @@ MCCard *MCStack::getchildbyname(MCNameRef p_name)
         while (cptr != cptr_sentinal);
         return nil;
     }
-    MCCard *found = nil;
+    OXTCard *found = nil;
     do
     {
         found = cptr->findname(CT_CARD, p_name);
@@ -1375,18 +1375,18 @@ MCCard *MCStack::getchildbyname(MCNameRef p_name)
     return found;
 }
 
-MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
+OXTGroup *OXTStack::getbackground(Chunk_term etype, OXTStringRef p_string,
                                 Chunk_term otype)
 {
 	if (otype != CT_GROUP)
 		return NULL;
 
-	MCControl *cptr;
+	OXTControl *cptr;
 	if (editing != NULL)
 		cptr = savecontrols;
 	else
 		cptr = controls;
-	MCControl *startcptr = cptr;
+	OXTControl *startcptr = cptr;
 	if (cptr == NULL)
 		return NULL;
 
@@ -1396,7 +1396,7 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 	case CT_THIS:
 		if  (editing != 0)
 			return editing;
-		return (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, otype, CT_BACKGROUND);
+		return (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
 	case CT_FIRST:
 	case CT_SECOND:
 	case CT_THIRD:
@@ -1411,7 +1411,7 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 		break;
 	case CT_NEXT:
 		{
-			MCGroup *gptr = (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, otype, CT_BACKGROUND);
+			OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
 			// OXT-Beyond: a card with no background has no next one (this
 			//   went on from no group, and the engine crashed)
 			if (gptr == NULL)
@@ -1426,7 +1426,7 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 		break;
 	case CT_PREV:
 		{
-			MCGroup *gptr = (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, otype, CT_BACKGROUND);
+			OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
 			// OXT-Beyond: nor a previous one
 			if (gptr == NULL)
 				return NULL;
@@ -1451,7 +1451,7 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 			num >>= 1;
 			break;
 		case CT_ANY:
-			num = MCU_any(num);
+			num = OXTU_any(num);
 			break;
 		default:
 			break;
@@ -1459,18 +1459,18 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 		break;
 	case CT_ID:
 		uint4 inid;
-		if (MCU_stoui4(p_string, inid))
+		if (OXTU_stoui4(p_string, inid))
 			do
 			{
-				MCControl *found = cptr->findid(otype, inid, True);
+				OXTControl *found = cptr->findid(otype, inid, True);
 				if (found != NULL)
-					return (MCGroup *)found;
+					return (OXTGroup *)found;
 				cptr = cptr->next();
 			}
 			while (cptr != startcptr);
 		return NULL;
 	case CT_EXPRESSION:
-		if (MCU_stoui2(p_string, num))
+		if (OXTU_stoui2(p_string, num))
 		{
 			if (num < 1)
 				return NULL;
@@ -1481,11 +1481,11 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 		{
 			do
 			{
-				MCNewAutoNameRef t_name;
-				/* UNCHECKED */ MCNameCreate(p_string, &t_name);
-				MCControl *found = cptr->findname(otype, *t_name);
+				OXTNewAutoNameRef t_name;
+				/* UNCHECKED */ OXTNameCreate(p_string, &t_name);
+				OXTControl *found = cptr->findname(otype, *t_name);
 				if (found != NULL)
-					return (MCGroup *)found;
+					return (OXTGroup *)found;
 				cptr = cptr->next();
 			}
 			while (cptr != startcptr);
@@ -1497,16 +1497,16 @@ MCGroup *MCStack::getbackground(Chunk_term etype, MCStringRef p_string,
 	}
 	do
 	{
-		MCControl *foundobj = cptr->findnum(otype, num);
+		OXTControl *foundobj = cptr->findnum(otype, num);
 		if (foundobj != NULL)
-			return (MCGroup *)foundobj;
+			return (OXTGroup *)foundobj;
 		cptr = cptr->next();
 	}
 	while (cptr != startcptr);
 	return NULL;
 }
 
-MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
+OXTGroup *OXTStack::getbackgroundbyordinal(Chunk_term p_ordinal)
 {    
 	uint2 num = 0;
 	switch (p_ordinal)
@@ -1519,7 +1519,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
             //   went to no card, and the engine crashed)
             if (curcard == nil)
                 return NULL;
-            return (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
+            return (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
         case CT_FIRST:
         case CT_SECOND:
         case CT_THIRD:
@@ -1534,7 +1534,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
             break;
         case CT_NEXT:
 		{
-			MCGroup *gptr = curcard == nil ? NULL : (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
+			OXTGroup *gptr = curcard == nil ? NULL : (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
 			// OXT-Beyond: a card with no background has no next one (this
 			//   went on from no group, and the engine crashed)
 			if (gptr == NULL)
@@ -1549,7 +1549,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
             break;
         case CT_PREV:
 		{
-			MCGroup *gptr = curcard == nil ? NULL : (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
+			OXTGroup *gptr = curcard == nil ? NULL : (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
 			// OXT-Beyond: nor a previous one
 			if (gptr == NULL)
 				return NULL;
@@ -1574,7 +1574,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
                 num >>= 1;
                 break;
             case CT_ANY:
-                num = MCU_any(num);
+                num = OXTU_any(num);
                 break;
             default:
                 break;
@@ -1586,40 +1586,40 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
     return NULL;
 }
 
-MCGroup *MCStack::getbackgroundbyid(uinteger_t p_id)
+OXTGroup *OXTStack::getbackgroundbyid(uinteger_t p_id)
 {
-	MCControl *cptr;
+	OXTControl *cptr;
 	if (editing != NULL)
 		cptr = savecontrols;
 	else
 		cptr = controls;
-	MCControl *startcptr = cptr;
+	OXTControl *startcptr = cptr;
 	if (cptr == NULL)
 		return NULL;
     do
     {
-        MCControl *found = cptr->findid(CT_GROUP, p_id, True);
+        OXTControl *found = cptr->findid(CT_GROUP, p_id, True);
         if (found != NULL)
-            return (MCGroup *)found;
+            return (OXTGroup *)found;
         cptr = cptr->next();
     }
     while (cptr != startcptr);
     return NULL;
 }
 
-MCGroup *MCStack::getbackgroundbyname(MCNameRef p_name)
+OXTGroup *OXTStack::getbackgroundbyname(OXTNameRef p_name)
 {
-	MCControl *cptr;
+	OXTControl *cptr;
 	if (editing != nil)
 		cptr = savecontrols;
 	else
 		cptr = controls;
-	MCControl *startcptr = cptr;
+	OXTControl *startcptr = cptr;
 	if (cptr == nil)
 		return nil;
     
     uint2 t_num = 0;
-    if (MCU_stoui2(MCNameGetString(p_name), t_num))
+    if (OXTU_stoui2(OXTNameGetString(p_name), t_num))
     {
         if (t_num < 1)
             return nil;
@@ -1627,9 +1627,9 @@ MCGroup *MCStack::getbackgroundbyname(MCNameRef p_name)
         
         do
         {
-            MCControl *foundobj = cptr->findnum(CT_GROUP, t_num);
+            OXTControl *foundobj = cptr->findnum(CT_GROUP, t_num);
             if (foundobj != nil)
-                return (MCGroup *)foundobj;
+                return (OXTGroup *)foundobj;
             cptr = cptr->next();
         }
         while (cptr != startcptr);
@@ -1638,16 +1638,16 @@ MCGroup *MCStack::getbackgroundbyname(MCNameRef p_name)
     
     do
     {
-        MCControl *found = cptr->findname(CT_GROUP, p_name);
+        OXTControl *found = cptr->findname(CT_GROUP, p_name);
         if (found != nil)
-            return (MCGroup *)found;
+            return (OXTGroup *)found;
         cptr = cptr->next();
     }
     while (cptr != startcptr);
     return nil;
 }
 
-void MCStack::setwindowname()
+void OXTStack::setwindowname()
 {
 	if (!opened || isunnamed() || window == NULL)
 		return;
@@ -1655,53 +1655,53 @@ void MCStack::setwindowname()
 	char *t_utf8_name;
 	t_utf8_name = NULL;
 
-	MCStringRef tptr;
-	if (MCStringIsEmpty(title))
-		tptr = MCNameGetString(getname());
+	OXTStringRef tptr;
+	if (OXTStringIsEmpty(title))
+		tptr = OXTNameGetString(getname());
 	else
 		tptr = title;
 
-	MCAutoStringRef newname;
+	OXTAutoStringRef newname;
 	if (editing != NULL)
 	{
-		MCAutoValueRef bgname;
+		OXTAutoValueRef bgname;
 		/* UNCHECKED */ editing->names(P_SHORT_NAME, &bgname);
-		/* UNCHECKED */ MCStringFormat(&newname, "%@ (%s \"%@\")", tptr, MCbackgroundstring, *bgname);
+		/* UNCHECKED */ OXTStringFormat(&newname, "%@ (%s \"%@\")", tptr, OXTbackgroundstring, *bgname);
 	}
 	else
 	{
-		if (MCStringIsEmpty(title) && mode == WM_TOP_LEVEL && MCdispatcher->cut(True))
+		if (OXTStringIsEmpty(title) && mode == WM_TOP_LEVEL && OXTdispatcher->cut(True))
 		{
 			if ((cards->next()) == cards)
-				/* UNCHECKED */ MCStringFormat(&newname, "%@ *", tptr);
+				/* UNCHECKED */ OXTStringFormat(&newname, "%@ *", tptr);
 			else
 			{
 				uint2 num;
 				count(CT_CARD, CT_UNDEFINED, curcard, num);
-				/* UNCHECKED */ MCStringFormat(&newname, "%@ (%d) *", tptr, num);
+				/* UNCHECKED */ OXTStringFormat(&newname, "%@ (%d) *", tptr, num);
 			}
 		}
 		else
-			if (MCStringIsEmpty(title) && mode == WM_TOP_LEVEL_LOCKED
+			if (OXTStringIsEmpty(title) && mode == WM_TOP_LEVEL_LOCKED
 			        && cards->next() != cards)
 			{
 				uint2 num;
 				count(CT_CARD, CT_UNDEFINED, curcard, num);
-				/* UNCHECKED */ MCStringFormat(&newname, "%@ (%d)", tptr, num);
+				/* UNCHECKED */ OXTStringFormat(&newname, "%@ (%d)", tptr, num);
 			}
 			else
 				newname = tptr;
 	}
-	if (!MCStringIsEqualTo(*newname, titlestring, kMCStringOptionCompareExact))
+	if (!OXTStringIsEqualTo(*newname, titlestring, kOXTStringOptionCompareExact))
 	{
-		MCValueAssign(titlestring, *newname);
-		MCscreen->setname(window, titlestring);
+		OXTValueAssign(titlestring, *newname);
+		OXTscreen->setname(window, titlestring);
 	}
 	
 	state &= ~CS_TITLE_CHANGED;
 }
 
-void MCStack::reopenwindow()
+void OXTStack::reopenwindow()
 {
 	// PM-2016-02-09: [[ Bug 16889 ]] Exit if window is NULL
 	if (state & CS_FOREIGN_WINDOW || window == NULL)
@@ -1711,10 +1711,10 @@ void MCStack::reopenwindow()
 
 	// MW-2006-05-23: Only close and open the window if it is visible
 	if (getflag(F_VISIBLE))
-		MCscreen->closewindow(window);
+		OXTscreen->closewindow(window);
 
 	destroywindow();
-	MCValueAssign(titlestring, kMCEmptyString);
+	OXTValueAssign(titlestring, kOXTEmptyString);
 	if (getstyleint(flags) != 0)
 		mode = (Window_mode)(getstyleint(flags) + WM_TOP_LEVEL_LOCKED);
 
@@ -1730,14 +1730,14 @@ void MCStack::reopenwindow()
 	}
 
 	// MW-2011-08-18: [[ Redraw ]] Use global screen lock
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	createwindow();
 	sethints();
 	
 	// IM-2014-01-16: [[ StackScale ]] Call configure to update the stack rect after fullscreen change
 	configure(True);
 	
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 
 	dirtywindowname();
 
@@ -1748,7 +1748,7 @@ void MCStack::reopenwindow()
 // What the stack's window is made with has changed: it gets another one, now
 // or, when the stack is closed, as it opens. A closed stack keeps its window,
 // and that one had what it was made with when the stack opened again
-void MCStack::remakewindow()
+void OXTStack::remakewindow()
 {
 	if (opened)
 		reopenwindow();
@@ -1756,34 +1756,34 @@ void MCStack::remakewindow()
 	{
 		stop_externals();
 		destroywindow();
-		MCValueAssign(titlestring, kMCEmptyString);
+		OXTValueAssign(titlestring, kOXTEmptyString);
 	}
 }
 
 // Brings what comes up at p_place (a menu, a popup, a tooltip) to the screen of that place,
 // where the most of it would be on another
-static void bring_to_display_of(const MCRectangle& p_place, MCRectangle& x_rect)
+static void bring_to_display_of(const OXTRectangle& p_place, OXTRectangle& x_rect)
 {
-	MCDisplay t_display, t_other;
-	if (!MCscreen -> getnearestdisplay(p_place, t_display) ||
-		!MCscreen -> getnearestdisplay(x_rect, t_other) || t_other . index == t_display . index)
+	OXTDisplay t_display, t_other;
+	if (!OXTscreen -> getnearestdisplay(p_place, t_display) ||
+		!OXTscreen -> getnearestdisplay(x_rect, t_other) || t_other . index == t_display . index)
 		return;
 
-	const MCRectangle& t_room = t_display . workarea;
-	x_rect . x = MCU_max(t_room . x, MCU_min(x_rect . x, t_room . x + t_room . width - x_rect . width));
-	x_rect . y = MCU_max(t_room . y, MCU_min(x_rect . y, t_room . y + t_room . height - x_rect . height));
+	const OXTRectangle& t_room = t_display . workarea;
+	x_rect . x = OXTU_max(t_room . x, OXTU_min(x_rect . x, t_room . x + t_room . width - x_rect . width));
+	x_rect . y = OXTU_max(t_room . y, OXTU_min(x_rect . y, t_room . y + t_room . height - x_rect . height));
 }
 
-Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentptr, Window_position wpos,  Object_pos walign)
+Exec_stat OXTStack::openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *parentptr, Window_position wpos,  Object_pos walign)
 {
 	if (state & (CS_IGNORE_CLOSE | CS_NO_FOCUS | CS_DELETE_STACK))
 		return ES_NORMAL;
     
 	// A handler of the messages below may delete the stack: it closes that way,
 	// and there is nothing to open any more. That is no error
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
-    MCClosedStacksRemove(this);
+    OXTClosedStacksRemove(this);
 	if (wm == WM_LAST)
     {
 		if (opened)
@@ -1797,10 +1797,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         }
     }
 	if (wm == WM_TOP_LEVEL
-	        && (flags & F_CANT_MODIFY || m_is_ide_stack || !MCdispatcher->cut(True)))
+	        && (flags & F_CANT_MODIFY || m_is_ide_stack || !OXTdispatcher->cut(True)))
 		wm = WM_TOP_LEVEL_LOCKED;
 
-	bool oldlock = MCMessagesAreLocked();
+	bool oldlock = OXTMessagesAreLocked();
 	bool reopening = false;
 	
 	// MW-2005-07-18: If this stack has substacks that have been opened, then it is marked as open even though
@@ -1815,34 +1815,34 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 			if (state & CS_ICONIC)
 			{
-				MCscreen->uniconifywindow(window);
+				OXTscreen->uniconifywindow(window);
 				state &= ~CS_ICONIC;
 			}
-			else if (!(state & CS_LOCK_SCREEN) && !MCRedrawIsScreenLocked())
+			else if (!(state & CS_LOCK_SCREEN) && !OXTRedrawIsScreenLocked())
 			{
 				// MW-2008-03-27: [[ Bug 3880 ]] Make sure we move the window to the top of the stack
 				//   list to before raising windows.
 				t_topped = true;
-				MCOpenStacksTop(this);
-				MCscreen->raisewindow(window);
+				OXTOpenStacksTop(this);
+				OXTscreen->raisewindow(window);
 				if (mode < WM_PULLDOWN && mode != WM_PALETTE)
 					kfocusset(NULL);
 			}
 			else
 			{
 				state |= CS_NEED_RESIZE;
-				MCRedrawScheduleUpdateForStack(this);
+				OXTRedrawScheduleUpdateForStack(this);
 			}
 			if (!t_topped)
-				MCOpenStacksTop(this);
+				OXTOpenStacksTop(this);
 			if (flags & F_DYNAMIC_PATHS)
-				MCMessagePathSetDynamicCard(curcard);
+				OXTMessagePathSetDynamicCard(curcard);
 			return ES_NORMAL;
 		}
 		else
 		{
 			reopening = true;
-			MCMessagesSetLocked(true);
+			OXTMessagesSetLocked(true);
 			close();
 		}
 	}
@@ -1858,14 +1858,14 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		if (parentptr == NULL)
 		{
-			if (MCDefaultStackGet() -> getwindow() != NULL)
-				parentptr = MCDefaultStackGet();
-			else if (MCTopStackGet() != NULL && MCTopStackGet() -> getwindow() != NULL)
-				parentptr = MCTopStackGet();
+			if (OXTDefaultStackGet() -> getwindow() != NULL)
+				parentptr = OXTDefaultStackGet();
+			else if (OXTTopStackGet() != NULL && OXTTopStackGet() -> getwindow() != NULL)
+				parentptr = OXTTopStackGet();
 		}
 
-		extern bool MCPlatformIsWindowVisible(MCPlatformWindowRef window);
-		if (parentptr == NULL || parentptr -> getwindow() == NULL || !MCPlatformIsWindowVisible(parentptr -> getwindow()))
+		extern bool OXTPlatformIsWindowVisible(OXTPlatformWindowRef window);
+		if (parentptr == NULL || parentptr -> getwindow() == NULL || !OXTPlatformIsWindowVisible(parentptr -> getwindow()))
 			wm = WM_MODAL;
 	}
 #endif
@@ -1880,7 +1880,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		stop_externals();
 		destroywindow();
-		MCValueAssign(titlestring, kMCEmptyString);
+		OXTValueAssign(titlestring, kOXTEmptyString);
 	}
 	mode = wm;
 	wposition = wpos;
@@ -1904,7 +1904,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		opened++;
 	else
 	{
-		MCObject::open();
+		OXTObject::open();
 	}
     
     if (t_had_window)
@@ -1912,15 +1912,15 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         view_setstackviewport(rect);
     }
     
-	MCRectangle trect;
+	OXTRectangle trect;
 	// Where a menu, a popup or a tooltip is asked for
-	MCRectangle t_place;
-	MCU_set_rect(t_place, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
+	OXTRectangle t_place;
+	OXTU_set_rect(t_place, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
 	switch (mode)
 	{
 	case WM_TOP_LEVEL:
 	case WM_TOP_LEVEL_LOCKED:
-		MCDefaultStackSetForLater(this);
+		OXTDefaultStackSetForLater(this);
 	case WM_MODELESS:
 	case WM_PALETTE:
 		break;
@@ -1932,7 +1932,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			Object_pos wpx = OP_CENTER;
 			Object_pos wpy = OP_MIDDLE;
-			if (!kMCThemeIsAqua)
+			if (!kOXTThemeIsAqua)
 			{
 				if (parentptr)
 				{
@@ -1940,23 +1940,23 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 					switch (wposition)
 					{
 					case WP_PARENTRIGHT:
-						rect.height = MCU_min(parentptr->getrect().height,rect.height);
+						rect.height = OXTU_min(parentptr->getrect().height,rect.height);
 						wpx = OP_RIGHT;
 						trect.width += 18;
 						break;
 					case WP_PARENTTOP:
-						rect.width = MCU_min(parentptr->getrect().width,rect.width);
+						rect.width = OXTU_min(parentptr->getrect().width,rect.width);
 						wpy = OP_TOP;
 						trect.y -= 25;
 						break;
 					case WP_PARENTBOTTOM:
-						rect.width = MCU_min(parentptr->getrect().width,rect.width);
+						rect.width = OXTU_min(parentptr->getrect().width,rect.width);
 						wpy = OP_BOTTOM;
 						trect.height += 25;
 						break;
 					case WP_PARENTLEFT:
 					default:
-						rect.height = MCU_min(parentptr->getrect().height, rect.height);
+						rect.height = OXTU_min(parentptr->getrect().height, rect.height);
 						trect.x -= 18;
 						wpx = OP_LEFT;
 						break;
@@ -1967,7 +1967,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			break;
 		}
 	case WM_OPTION:
-		if (MCThemeGetLook() != LF_WIN95)
+		if (OXTThemeGetLook() != LF_WIN95)
 		{
 			trect = rel;
 			trect.y -= lasty - (trect.height >> 1);
@@ -1983,9 +1983,9 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		//   tooltips place nice with the taskbar and other furniture.
 		// OXT-Beyond: an engine without windows (-ui, the server) has no screen
 		//   to keep a menu on, and it ended here and below. There is room then.
-		MCDisplay t_display;
-		MCRectangle t_workarea;
-		t_workarea = MCscreen -> getnearestdisplay(t_place, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		OXTDisplay t_display;
+		OXTRectangle t_workarea;
+		t_workarea = OXTscreen -> getnearestdisplay(t_place, t_display) ? t_display . workarea : OXTRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		if (rel.y + rel.height + rect.height > t_workarea . y + t_workarea . height - MENU_SPACE
 		        && rel.y - rect.height > t_workarea . y + MENU_SPACE)
 			positionrel(rel, OP_ALIGN_LEFT, OP_TOP);
@@ -1997,18 +1997,18 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         if (wpos == WP_ASRECT)
         {
             rect = rel;
-            MCU_set_rect(t_place, rel.x, rel.y, 1, 1);
+            OXTU_set_rect(t_place, rel.x, rel.y, 1, 1);
         }
         else
         {
-            if (MCInputGetMouseStack() == nil)
-                MCscreen->querymouse(trect.x, trect.y);
+            if (OXTInputGetMouseStack() == nil)
+                OXTscreen->querymouse(trect.x, trect.y);
             else
             {
                 //WEBREV
-                // IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
-                MCPoint t_globalloc;
-                t_globalloc = MCInputGetMouseStack()->stacktogloballoc(MCPointMake(MCInputGetMouseX(), MCInputGetMouseY()));
+                // IM-2013-10-09: [[ FullscreenMode ]] Reimplement using OXTStack::stacktogloballoc
+                OXTPoint t_globalloc;
+                t_globalloc = OXTInputGetMouseStack()->stacktogloballoc(OXTPointMake(OXTInputGetMouseX(), OXTInputGetMouseY()));
 
                 trect.x = t_globalloc.x;
                 trect.y = t_globalloc.y;
@@ -2033,7 +2033,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	
 	if (cards == NULL)
 	{
-		cards = MCTemplatesGetCard()->clone(False, False);
+		cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 	
@@ -2041,9 +2041,9 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		curcard = cards;
 	
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	sethints();
-	MCOpenStacksAdd(this);
+	OXTOpenStacksAdd(this);
 	
 	curcard->open();
 	m_own_card = nil;
@@ -2053,24 +2053,24 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	applyscroll();
 	updatecardsize();
 	
-	MCCard *startcard = curcard;
+	OXTCard *startcard = curcard;
 
 	// IM-2014-09-23: [[ Bug 13349 ]] Store the lockscreen state to restore once the rest of the state is saved.
 	uint16_t t_lock_screen;
-	MCRedrawSaveLockScreen(t_lock_screen);
+	OXTRedrawSaveLockScreen(t_lock_screen);
 	
 	// MW-2011-08-18: [[ Redraw ]] Make sure we don't save our lock.
-	MCRedrawUnlockScreen();
-	MCSaveprops sp;
-	MCU_saveprops(sp);
+	OXTRedrawUnlockScreen();
+	OXTSaveprops sp;
+	OXTU_saveprops(sp);
 	
-	MCRedrawRestoreLockScreen(t_lock_screen);
+	OXTRedrawRestoreLockScreen(t_lock_screen);
 
 	if (mode >= WM_MODELESS)
 	{
 		// IM-2014-09-23: [[ Bug 13349 ]] Restore lockscreen with other props.
-		MCU_resetprops(True);
-		MCRedrawRestoreLockScreen(t_lock_screen);
+		OXTU_resetprops(True);
+		OXTRedrawRestoreLockScreen(t_lock_screen);
 	}
 	trect = rect;
 	
@@ -2080,25 +2080,25 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		if ((mode >= WM_PULLDOWN && mode <= WM_COMBO) || mode == WM_TOOLTIP)
 			bring_to_display_of(t_place, rect);
-		MCscreen->boundrect(rect, (!(flags & F_DECORATIONS) || decorations & WD_TITLE), mode, getflag(F_RESIZABLE));
+		OXTscreen->boundrect(rect, (!(flags & F_DECORATIONS) || decorations & WD_TITLE), mode, getflag(F_RESIZABLE));
 	}
-	const MCRectangle t_as_placed = rect;
+	const OXTRectangle t_as_placed = rect;
 	
 	state |= CS_NO_FOCUS;
 	if (flags & F_DYNAMIC_PATHS)
-		MCMessagePathSetDynamicCard(curcard);
+		OXTMessagePathSetDynamicCard(curcard);
     
 #ifdef FEATURE_PLATFORM_PLAYER
     // PM-2014-10-13: [[ Bug 13569 ]] Detach all players before any messages are sent
-    MCPlayer::DetachPlayers(curcard -> getstack());
+    OXTPlayer::DetachPlayers(curcard -> getstack());
 #endif
 		
 	// MW-2008-10-31: [[ ParentScripts ]] Send preOpenControl appropriately
-	if (curcard->message(MCM_preopen_stack) == ES_ERROR
+	if (curcard->message(OXTM_preopen_stack) == ES_ERROR
 	        || curcard != startcard
 			|| curcard -> openbackgrounds(true, NULL) == ES_ERROR
 	        || curcard != startcard
-	        || curcard->message(MCM_preopen_card) == ES_ERROR
+	        || curcard->message(OXTM_preopen_card) == ES_ERROR
 			|| curcard != startcard
 			|| curcard -> opencontrols(true) == ES_ERROR
 	        || curcard != startcard)
@@ -2106,7 +2106,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			if (isdeleted())
 			{
-				MCRedrawUnlockScreen();
+				OXTRedrawUnlockScreen();
 				return ES_ERROR;
 			}
 
@@ -2114,7 +2114,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			setgeom();
 			state &= ~(CS_LOCK_SCREEN | CS_KFOCUSED | CS_NO_FOCUS);
 			dirtyall();
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 			openwindow(mode >= WM_PULLDOWN);
 			return ES_ERROR;
 		}
@@ -2125,26 +2125,26 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		if (p_with_props)
 		{
 			// IM-2014-09-23: [[ Bug 13349 ]] Restore lockscreen with other props.
-			MCU_restoreprops(sp);
-			MCRedrawRestoreLockScreen(t_lock_screen);
-			MCRedrawUnlockScreen();
+			OXTU_restoreprops(sp);
+			OXTRedrawRestoreLockScreen(t_lock_screen);
+			OXTRedrawUnlockScreen();
 		}
 		if (reopening)
-			MCMessagesSetLocked(oldlock);
+			OXTMessagesSetLocked(oldlock);
 	};
 
 	if (isdeleted())
 	{
-		MCRedrawUnlockScreen();
+		OXTRedrawUnlockScreen();
 		t_restore(mode >= WM_MODELESS);
 		return ES_NORMAL;
 	}
 
 #ifdef FEATURE_PLATFORM_PLAYER
     // PM-2014-10-13: [[ Bug 13569 ]] after any messages are sent, attach all players previously detached
-    MCPlayer::AttachPlayers(curcard -> getstack());
+    OXTPlayer::AttachPlayers(curcard -> getstack());
 #endif
-	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MCThemeGetLook() != LF_WIN95))
+	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && OXTThemeGetLook() != LF_WIN95))
 	{
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.
@@ -2159,13 +2159,13 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		t_fullscreen_menu = false ;
 
 		// (A handler of the messages above may have taken it to another screen)
-		MCRectangle t_nearest = t_place;
-		if (!MCU_equal_rect(rect, t_as_placed))
-			MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
+		OXTRectangle t_nearest = t_place;
+		if (!OXTU_equal_rect(rect, t_as_placed))
+			OXTU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
 
-		MCDisplay t_display;
-		MCRectangle t_workarea;
-		t_workarea = MCscreen -> getnearestdisplay(t_nearest, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		OXTDisplay t_display;
+		OXTRectangle t_workarea;
+		t_workarea = OXTscreen -> getnearestdisplay(t_nearest, t_display) ? t_display . workarea : OXTRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		
 		// Make sure that we are not starting our menu off the top of the screen.
 		if (rect . y < t_workarea . y + MENU_SPACE)
@@ -2276,7 +2276,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	setgeom();
 	
 	// MW-2011-08-18: [[ Redraw ]] Use global screen lock
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 	
 	if (curcard == startcard)
 	{
@@ -2284,7 +2284,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 		//   IDE stack.
 		if ((mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED) && !m_is_ide_stack)
-			MCRecentCardsAdd(curcard);
+			OXTRecentCardsAdd(curcard);
 
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 		dirtyall();
@@ -2292,7 +2292,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	}
 	if (iconid != 0)
 	{
-		MCImage *iptr = (MCImage *)getobjid(CT_IMAGE, iconid);
+		OXTImage *iptr = (OXTImage *)getobjid(CT_IMAGE, iconid);
 		if (iptr != NULL)
 			iptr->open();
 	}
@@ -2317,11 +2317,11 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		}
 
 		// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
-		if (curcard->message(MCM_open_stack) == ES_ERROR
+		if (curcard->message(OXTM_open_stack) == ES_ERROR
 		        || curcard != startcard
 				|| curcard -> openbackgrounds(false, NULL) == ES_ERROR
 		        || curcard != startcard
-		        || curcard->message(MCM_open_card) == ES_ERROR
+		        || curcard->message(OXTM_open_card) == ES_ERROR
 				|| curcard != startcard
 				|| curcard -> opencontrols(false) == ES_ERROR
 		        || curcard != startcard)
@@ -2339,30 +2339,30 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 
 		state &= ~CS_NO_FOCUS;
 		int2 x, y;
-		MCscreen->querymouse(x, y);
-		if (MCU_point_in_rect(curcard->getrect(), x, y))
+		OXTscreen->querymouse(x, y);
+		if (OXTU_point_in_rect(curcard->getrect(), x, y))
 			resetcursor(True);
 
 		if (mode == WM_MODAL || mode == WM_SHEET)
 		{
 			while (opened &&
                    (mode == WM_MODAL || mode == WM_SHEET) &&
-                   !MCEngineIsQuitting() &&
-                   !MCEngineAreScriptsAborted())
+                   !OXTEngineIsQuitting() &&
+                   !OXTEngineAreScriptsAborted())
 			{
-				MCU_resetprops(True);
+				OXTU_resetprops(True);
 				// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
-				MCRedrawUpdateScreen();
-				MCscreen->siguser();
-				if (MCscreen->wait(REFRESH_INTERVAL, True, True))
+				OXTRedrawUpdateScreen();
+				OXTscreen->siguser();
+				if (OXTscreen->wait(REFRESH_INTERVAL, True, True))
                 {
-                    MCeerror->add(EE_WAIT_ABORT, 0, 0);
+                    OXTeerror->add(EE_WAIT_ABORT, 0, 0);
                     t_stat = ES_ERROR;
                     break;
                 }
 			}
-			if (MCEngineIsQuitting())
-				MCEngineEndAbort();
+			if (OXTEngineIsQuitting())
+				OXTEngineEndAbort();
 
             // If there was no error, make sure the mode is reset to closed so
             // it can be reopened. Otherwise, do the equivalent of 'close this
@@ -2385,11 +2385,11 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	else
 	{
  		// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
-		if (curcard->message(MCM_open_stack) == ES_ERROR
+		if (curcard->message(OXTM_open_stack) == ES_ERROR
 		        || curcard != startcard
 				|| curcard -> openbackgrounds(false, NULL) == ES_ERROR
 		        || curcard != startcard
-		        || curcard->message(MCM_open_card) == ES_ERROR
+		        || curcard->message(OXTM_open_card) == ES_ERROR
 		        || curcard != startcard
 				|| curcard -> opencontrols(false) == ES_ERROR
 				|| curcard != startcard)
@@ -2407,36 +2407,36 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 }
 
 
-bool MCStack::getstackfiles(MCStringRef& r_stackfiles)
+bool OXTStack::getstackfiles(OXTStringRef& r_stackfiles)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoListRef t_file_list;
+	OXTAutoListRef t_file_list;
 	
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_file_list);
+		t_success = OXTListCreateMutable('\n', &t_file_list);
 	
 	for (uint2 i = 0; i < nstackfiles; i++)
 	{
-		MCAutoStringRef t_filename;
+		OXTAutoStringRef t_filename;
 		
 		if (t_success)
-			t_success = MCStringFormat(&t_filename, "%@,%@", stackfiles[i].stackname, stackfiles[i].filename);
+			t_success = OXTStringFormat(&t_filename, "%@,%@", stackfiles[i].stackname, stackfiles[i].filename);
 		
 		if (t_success)
-			t_success = MCListAppend(*t_file_list, *t_filename);
+			t_success = OXTListAppend(*t_file_list, *t_filename);
 	}
 	
 	if (t_success)
-		t_success = MCListCopyAsString(*t_file_list, r_stackfiles);
+		t_success = OXTListCopyAsString(*t_file_list, r_stackfiles);
 	
 	return t_success;
 }
 
-bool MCStack::stringtostackfiles(MCStringRef d_strref, MCStackfile **sf, uint2 &nf)
+bool OXTStack::stringtostackfiles(OXTStringRef d_strref, OXTStackfile **sf, uint2 &nf)
 {
-	MCStackfile *newsf = NULL;
+	OXTStackfile *newsf = NULL;
 	uint2 nnewsf = 0;
 
     bool t_success;
@@ -2448,28 +2448,28 @@ bool MCStack::stringtostackfiles(MCStringRef d_strref, MCStackfile **sf, uint2 &
 	t_new_offset = 0;
     
 	uindex_t t_length;
-	t_length = MCStringGetLength(d_strref);
+	t_length = OXTStringGetLength(d_strref);
     
 	while (t_success && t_old_offset <= t_length)
 	{
-		MCAutoStringRef t_line;
+		OXTAutoStringRef t_line;
 		
-		if (!MCStringFirstIndexOfChar(d_strref, '\n', t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(d_strref, '\n', t_old_offset, kOXTCompareExact, t_new_offset))
 			t_new_offset = t_length;
         
-		t_success = MCStringCopySubstring(d_strref, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_line);
+		t_success = OXTStringCopySubstring(d_strref, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_line);
 		if (t_success && t_new_offset > t_old_offset)
 		{
-			MCAutoStringRef t_stack_name;
-			MCAutoStringRef t_file_name;
+			OXTAutoStringRef t_stack_name;
+			OXTAutoStringRef t_file_name;
             
-			t_success = MCStringDivideAtChar(*t_line, ',', kMCCompareExact, &t_stack_name, &t_file_name);
+			t_success = OXTStringDivideAtChar(*t_line, ',', kOXTCompareExact, &t_stack_name, &t_file_name);
             
-			if (t_success && MCStringGetLength(*t_file_name) != 0)
+			if (t_success && OXTStringGetLength(*t_file_name) != 0)
 			{
-				MCU_realloc((char **)&newsf, nnewsf, nnewsf + 1, sizeof(MCStackfile));
-				newsf[nnewsf].stackname = MCValueRetain(*t_stack_name);
-				newsf[nnewsf].filename = MCValueRetain(*t_file_name);
+				OXTU_realloc((char **)&newsf, nnewsf, nnewsf + 1, sizeof(OXTStackfile));
+				newsf[nnewsf].stackname = OXTValueRetain(*t_stack_name);
+				newsf[nnewsf].filename = OXTValueRetain(*t_file_name);
 				nnewsf++;
 			}
 		}
@@ -2493,56 +2493,56 @@ bool MCStack::stringtostackfiles(MCStringRef d_strref, MCStackfile **sf, uint2 &
     return t_success;
 }
 
-void MCStack::setstackfiles(MCStringRef s)
+void OXTStack::setstackfiles(OXTStringRef s)
 {
 	while (nstackfiles--)
 	{
-		MCValueRelease(stackfiles[nstackfiles].stackname);
-		MCValueRelease(stackfiles[nstackfiles].filename);
+		OXTValueRelease(stackfiles[nstackfiles].stackname);
+		OXTValueRelease(stackfiles[nstackfiles].filename);
 	}
 	delete stackfiles;
 	stringtostackfiles(s, &stackfiles, nstackfiles);
 }
 
-void MCStack::getstackfile(MCStringRef p_name, MCStringRef &r_name)
+void OXTStack::getstackfile(OXTStringRef p_name, OXTStringRef &r_name)
 {
 	if (stackfiles != NULL)
 	{
 		uint2 i;
 		for (i = 0 ; i < nstackfiles ; i++)
-			if (MCStringIsEqualTo(stackfiles[i].stackname, p_name, kMCStringOptionCompareCaseless))
+			if (OXTStringIsEqualTo(stackfiles[i].stackname, p_name, kOXTStringOptionCompareCaseless))
 			{
-				if (MCStringIsEmpty(filename) || MCStringGetCharAtIndex(stackfiles[i].filename, 0) == '/' || MCStringGetCharAtIndex(stackfiles[i].filename, 1) == ':')
+				if (OXTStringIsEmpty(filename) || OXTStringGetCharAtIndex(stackfiles[i].filename, 0) == '/' || OXTStringGetCharAtIndex(stackfiles[i].filename, 1) == ':')
 				{
-					r_name = MCValueRetain(stackfiles[i].filename);
+					r_name = OXTValueRetain(stackfiles[i].filename);
 					return;
 				}
 
 				uindex_t t_index;
-				if (!MCStringLastIndexOfChar(filename, PATH_SEPARATOR, -1, kMCStringOptionCompareExact, t_index))
+				if (!OXTStringLastIndexOfChar(filename, PATH_SEPARATOR, -1, kOXTStringOptionCompareExact, t_index))
 				{
-					r_name = MCValueRetain(filename);
+					r_name = OXTValueRetain(filename);
 					return;
 				}
 				
-				MCStringRef t_filename;
-				/* UNCHECKED */ MCStringMutableCopySubstring(filename, MCRangeMake(0, t_index + 1), t_filename);
-				/* UNCHECKED */ MCStringAppend(t_filename, stackfiles[i].filename);
-				/* UNCHECKED */ MCStringCopyAndRelease(t_filename, r_name);
+				OXTStringRef t_filename;
+				/* UNCHECKED */ OXTStringMutableCopySubstring(filename, OXTRangeMake(0, t_index + 1), t_filename);
+				/* UNCHECKED */ OXTStringAppend(t_filename, stackfiles[i].filename);
+				/* UNCHECKED */ OXTStringCopyAndRelease(t_filename, r_name);
 				return;
 			}
 	}
-	r_name = MCValueRetain(kMCEmptyString);
+	r_name = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCStack::setfilename(MCStringRef f)
+void OXTStack::setfilename(OXTStringRef f)
 {
-	MCAutoStringRef out_filename_string;
-	MCU_fix_path(f, &out_filename_string);
-	MCValueAssign(filename, *out_filename_string);
+	OXTAutoStringRef out_filename_string;
+	OXTU_fix_path(f, &out_filename_string);
+	OXTValueAssign(filename, *out_filename_string);
 }
 
-void MCStack::loadwindowshape()
+void OXTStack::loadwindowshape()
 {
 	// MW-2009-07-22: We only set the windowShape *if* the window 'needstoopen'.
 	if (windowshapeid)
@@ -2550,17 +2550,17 @@ void MCStack::loadwindowshape()
 		destroywindowshape(); //just in case
 		
 #if defined(_DESKTOP)
-		MCImage *t_image;
+		OXTImage *t_image;
 		// MW-2009-02-02: [[ Improved image search ]] Search for the appropriate image object using the standard method.
 		t_image = resolveimageid(windowshapeid);
 		if (t_image != NULL)
 		{
-			MCWindowShape *t_new_mask;
+			OXTWindowShape *t_new_mask;
 			t_image->setflag(True, F_I_ALWAYS_BUFFER);
 			t_image->open();
 
 			// IM-2014-10-22: [[ Bug 13746 ]] Scale window shape to both stack scale and backing buffer scale
-			MCGFloat t_scale;
+			OXTGFloat t_scale;
 			t_scale = view_getbackingscale();
 			t_scale *= view_get_content_scale();
 			
@@ -2568,7 +2568,7 @@ void MCStack::loadwindowshape()
 			t_width = t_image->getrect().width;
 			t_height = t_image->getrect().height;
 			
-			t_new_mask = t_image -> makewindowshape(MCGIntegerSizeMake(t_width * t_scale, t_height * t_scale));
+			t_new_mask = t_image -> makewindowshape(OXTGIntegerSizeMake(t_width * t_scale, t_height * t_scale));
 			t_image->close();
 			// MW-2014-06-11: [[ Bug 12495 ]] Refactored action as different whether using platform API or not.
 			if (t_new_mask != NULL)
@@ -2583,33 +2583,33 @@ void MCStack::loadwindowshape()
 
 // OpenGL stuff must be done on the system thread, so the iOS version of this handler
 // does it on a block.
-void MCStack::updatetilecache(void)
+void OXTStack::updatetilecache(void)
 {
 	// IM-2013-10-03: [[ FullsceenMode ]] Move implementation to stackview
 	view_updatetilecache();
 }
 
-// MW-2013-06-26: [[ Bug 10990 ]] For non-iOS, we can run the MCTileCacheDeactivate
+// MW-2013-06-26: [[ Bug 10990 ]] For non-iOS, we can run the OXTTileCacheDeactivate
 //   method on the main thread.
-void MCStack::deactivatetilecache(void)
+void OXTStack::deactivatetilecache(void)
 {
 	// IM-2013-10-03: [[ FullsceenMode ]] Move implementation to stackview
 	view_deactivatetilecache();
 }
 
-bool MCStack::snapshottilecache(MCRectangle p_area, MCGImageRef& r_pixmap)
+bool OXTStack::snapshottilecache(OXTRectangle p_area, OXTGImageRef& r_pixmap)
 {
 	// IM-2013-10-03: [[ FullsceenMode ]] Move implementation to stackview
 	return view_snapshottilecache(p_area, r_pixmap);
 }
 
 
-void MCStack::applyupdates(void)
+void OXTStack::applyupdates(void)
 {
 	// MW-2011-09-13: [[ Effects ]] Ditch any snapshot.
 	if (m_snapshot != nil)
 	{
-		MCGImageRelease(m_snapshot);
+		OXTGImageRelease(m_snapshot);
 		m_snapshot = nil;
 	}
 	
@@ -2632,20 +2632,20 @@ void MCStack::applyupdates(void)
 #endif
 }
 
-void MCStack::render(MCGContextRef p_context, const MCRectangle &p_rect)
+void OXTStack::render(OXTGContextRef p_context, const OXTRectangle &p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Apply stack transform to context
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = gettransform();
 	
-	MCGContextConcatCTM(p_context, t_transform);
+	OXTGContextConcatCTM(p_context, t_transform);
 
 	// IM-2014-01-07: [[ StackScale ]] Use inverse stack transform to get redraw rect in card coords
-	MCRectangle t_rect;
-	t_rect = MCRectangleGetTransformedBounds(p_rect, MCGAffineTransformInvert(t_transform));
+	OXTRectangle t_rect;
+	t_rect = OXTRectangleGetTransformedBounds(p_rect, OXTGAffineTransformInvert(t_transform));
 	
-	MCGraphicsContext *t_old_context = nil;
-	t_old_context = new (nothrow) MCGraphicsContext(p_context);
+	OXTGraphicsContext *t_old_context = nil;
+	t_old_context = new (nothrow) OXTGraphicsContext(p_context);
 	if (t_old_context != nil)
 		render(t_old_context, t_rect);
 	delete t_old_context;
@@ -2653,12 +2653,12 @@ void MCStack::render(MCGContextRef p_context, const MCRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MM-2014-07-31: [[ ThreadedRendering ]] MCStackTile wraps a MCStackSurface and allows for the locking and rendring of the given region.
+// MM-2014-07-31: [[ ThreadedRendering ]] OXTStackTile wraps a OXTStackSurface and allows for the locking and rendring of the given region.
 //  This way we can easily split the stack surface into multiple regions and render each on a separate thread.
-class MCGContextStackTile: public MCStackTile
+class OXTGContextStackTile: public OXTStackTile
 {
 public:
-    MCGContextStackTile(MCStack *p_stack, MCStackSurface *p_surface, const MCGIntegerRectangle &p_region)
+    OXTGContextStackTile(OXTStack *p_stack, OXTStackSurface *p_surface, const OXTGIntegerRectangle &p_region)
     {
         m_stack = p_stack;
         m_surface = p_surface;
@@ -2666,7 +2666,7 @@ public:
         m_context = NULL;
     }
     
-    ~MCGContextStackTile()
+    ~OXTGContextStackTile()
     {
     }
     
@@ -2684,47 +2684,47 @@ public:
     {
 #ifndef _MAC_DESKTOP
         // IM-2014-01-24: [[ HiDPI ]] Use view backing scale to transform surface -> logical coords
-        MCGFloat t_backing_scale;
+        OXTGFloat t_backing_scale;
         t_backing_scale = m_stack -> view_getbackingscale();
         
         // p_region is in surface coordinates, translate to user-space coords & ensure any fractional pixels are accounted for
-        MCRectangle t_rect;
-        t_rect = MCRectangleGetScaledBounds(MCRectangleFromMCGIntegerRectangle(m_region), 1 / t_backing_scale);
+        OXTRectangle t_rect;
+        t_rect = OXTRectangleGetScaledBounds(OXTRectangleFromOXTGIntegerRectangle(m_region), 1 / t_backing_scale);
         
         // scale user -> surface space
-        MCGContextScaleCTM(m_context, t_backing_scale, t_backing_scale);
+        OXTGContextScaleCTM(m_context, t_backing_scale, t_backing_scale);
         
         m_stack -> view_render(m_context, t_rect);
 #else
-        m_stack -> view_render(m_context, MCRectangleFromMCGIntegerRectangle(m_region));
+        m_stack -> view_render(m_context, OXTRectangleFromOXTGIntegerRectangle(m_region));
 #endif
     }
     
 private:
-    MCStack             *m_stack;
-    MCStackSurface      *m_surface;
-    MCGIntegerRectangle m_region;
-    MCGContextRef       m_context;
-    MCGRaster           m_raster;
+    OXTStack             *m_stack;
+    OXTStackSurface      *m_surface;
+    OXTGIntegerRectangle m_region;
+    OXTGContextRef       m_context;
+    OXTGRaster           m_raster;
 };
 
-void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef p_region)
+void OXTStack::view_surface_redrawwindow(OXTStackSurface *p_surface, OXTGRegionRef p_region)
 {
-	MCTileCacheRef t_tilecache;
+	OXTTileCacheRef t_tilecache;
 	t_tilecache = view_gettilecache();
 	
     // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
-    MCPlayer::SyncPlayers(this, nil);
+    OXTPlayer::SyncPlayers(this, nil);
 
 	// OXT-Beyond: A tilecache that is clean has no tiles yet. The system can ask for the
 	// window's picture before the next frame makes them, and while the screen is locked
 	// there is no next frame: the window was black then.
-	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache) || MCTileCacheIsClean(t_tilecache))
+	if (t_tilecache == nil || !OXTTileCacheIsValid(t_tilecache) || OXTTileCacheIsClean(t_tilecache))
 	{
-        MCGIntegerRectangle t_bounds;
-        t_bounds = MCGRegionGetBounds(p_region);
+        OXTGIntegerRectangle t_bounds;
+        t_bounds = OXTGRegionGetBounds(p_region);
     
-        MCGContextStackTile t_tile(this, p_surface, t_bounds);
+        OXTGContextStackTile t_tile(this, p_surface, t_bounds);
         if (t_tile . Lock())
         {
             t_tile . Render();
@@ -2733,25 +2733,25 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	}
 	else
 		// We have a valid tilecache, so get it to composite.
-		MCTileCacheComposite(t_tilecache, p_surface, p_region);
+		OXTTileCacheComposite(t_tilecache, p_surface, p_region);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 
-void MCStack::takewindowsnapshot(MCStack *p_other_stack)
+void OXTStack::takewindowsnapshot(OXTStack *p_other_stack)
 {
-	MCGImageRelease(m_snapshot);
+	OXTGImageRelease(m_snapshot);
 	m_snapshot = p_other_stack -> m_snapshot;
 	p_other_stack -> m_snapshot = nil;
 }
 
-void MCStack::snapshotwindow(const MCRectangle& p_area)
+void OXTStack::snapshotwindow(const OXTRectangle& p_area)
 {
 	// Dispose of any existing snapshot.
 	if (m_snapshot != nil)
 	{
-		MCGImageRelease(m_snapshot);
+		OXTGImageRelease(m_snapshot);
 		m_snapshot = nil;
 	}
 
@@ -2761,11 +2761,11 @@ void MCStack::snapshotwindow(const MCRectangle& p_area)
 	
 	// MW-2011-10-18: [[ Bug 9822 ]] Make sure we restrict the snapshot to the visible
 	//   region of the card (taking into account menuscroll).
-	MCRectangle t_effect_area;
+	OXTRectangle t_effect_area;
 	t_effect_area = curcard -> getrect();
 	t_effect_area . y = getscroll();
 	t_effect_area . height -= t_effect_area . y;
-	t_effect_area = MCU_intersect_rect(t_effect_area, p_area);
+	t_effect_area = OXTU_intersect_rect(t_effect_area, p_area);
 	
 	if (view_getacceleratedrendering() && view_need_redraw())
 	{
@@ -2776,34 +2776,34 @@ void MCStack::snapshotwindow(const MCRectangle& p_area)
 	{	
 		bool t_success = true;
 		// Render the current content.
-		MCGContextRef t_context = nil;
-		MCContext *t_gfxcontext = nil;
+		OXTGContextRef t_context = nil;
+		OXTContext *t_gfxcontext = nil;
 
 		// IM-2013-07-18: [[ ResIndependence ]] take stack snapshot at device resolution
 		// IM-2013-08-21: [[ ResIndependence ]] Align snapshots to device pixel boundaries
 		// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-		MCGAffineTransform t_transform = getdevicetransform();
+		OXTGAffineTransform t_transform = getdevicetransform();
 		
 		// MW-2013-10-29: [[ Bug 11330 ]] Make sure the effect area is cropped to the visible
 		//   area.
-		t_effect_area = MCRectangleGetTransformedBounds(t_effect_area, getviewtransform());
-		t_effect_area = MCU_intersect_rect(t_effect_area, MCU_make_rect(0, 0, view_getrect() . width, view_getrect() . height));
+		t_effect_area = OXTRectangleGetTransformedBounds(t_effect_area, getviewtransform());
+		t_effect_area = OXTU_intersect_rect(t_effect_area, OXTU_make_rect(0, 0, view_getrect() . width, view_getrect() . height));
 		
-		MCRectangle t_surface_rect, t_user_rect;
-		t_surface_rect = MCRectangleGetScaledBounds(t_effect_area, view_getbackingscale());
-		t_user_rect = MCRectangleGetTransformedBounds(t_surface_rect, MCGAffineTransformInvert(t_transform));
+		OXTRectangle t_surface_rect, t_user_rect;
+		t_surface_rect = OXTRectangleGetScaledBounds(t_effect_area, view_getbackingscale());
+		t_user_rect = OXTRectangleGetTransformedBounds(t_surface_rect, OXTGAffineTransformInvert(t_transform));
 		
 		if (t_success)
-			t_success = MCGContextCreate(t_surface_rect.width, t_surface_rect.height, false, t_context);
+			t_success = OXTGContextCreate(t_surface_rect.width, t_surface_rect.height, false, t_context);
 
 		if (t_success)
 		{
-			MCGContextTranslateCTM(t_context, -t_surface_rect.x, -t_surface_rect.y);
+			OXTGContextTranslateCTM(t_context, -t_surface_rect.x, -t_surface_rect.y);
 			
 			// IM-2013-09-30: [[ FullscreenMode ]] Apply stack transform to snapshot context
-			MCGContextConcatCTM(t_context, t_transform);
+			OXTGContextConcatCTM(t_context, t_transform);
 			
-			t_success = nil != (t_gfxcontext = new (nothrow) MCGraphicsContext(t_context));
+			t_success = nil != (t_gfxcontext = new (nothrow) OXTGraphicsContext(t_context));
 		}
 
 		if (t_success)
@@ -2820,10 +2820,10 @@ void MCStack::snapshotwindow(const MCRectangle& p_area)
 		}
 
 		if (t_success)
-			t_success = MCGContextCopyImage(t_context, m_snapshot);
+			t_success = OXTGContextCopyImage(t_context, m_snapshot);
 
 		delete t_gfxcontext;
-		MCGContextRelease(t_context);
+		OXTGContextRelease(t_context);
 
 	}
 	
@@ -2835,12 +2835,12 @@ void MCStack::snapshotwindow(const MCRectangle& p_area)
 #endif
 }
 
-void MCStack::render(MCContext *p_context, const MCRectangle& p_dirty)
+void OXTStack::render(OXTContext *p_context, const OXTRectangle& p_dirty)
 {
 	p_context -> setfunction(GXcopy);
 	p_context -> setopacity(255);
 
-    MCRectangle t_clipped_visible = p_dirty;
+    OXTRectangle t_clipped_visible = p_dirty;
 	
 	// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 	//   if this is an engine menu.
@@ -2852,7 +2852,7 @@ void MCStack::render(MCContext *p_context, const MCRectangle& p_dirty)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::updatewindow(MCRegionRef p_region)
+void OXTStack::updatewindow(OXTRegionRef p_region)
 {
 	view_updatestack(p_region);
 }
@@ -2860,19 +2860,19 @@ void MCStack::updatewindow(MCRegionRef p_region)
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
+OXTRectangle OXTStack::constrainstackrect(const OXTRectangle &p_rect) const
 {
 	if (!getflag(F_RESIZABLE))
 		return p_rect;
 		
 	uint32_t t_width, t_height;
-	t_width = MCMax(p_rect.width, minwidth);
-	t_height = MCMax(p_rect.height, minheight);
+	t_width = OXTMax(p_rect.width, minwidth);
+	t_height = OXTMax(p_rect.height, minheight);
 	
-	t_width = MCMin(p_rect.width, maxwidth);
-	t_height = MCMin(p_rect.height, maxheight);
+	t_width = OXTMin(p_rect.width, maxwidth);
+	t_height = OXTMin(p_rect.height, maxheight);
 	
-	return MCRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
+	return OXTRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -48,7 +48,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 static const char *s_orientation_names[] =
 {
@@ -57,17 +57,17 @@ static const char *s_orientation_names[] =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleCanComposeTextMessage(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleCanComposeTextMessage(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_result;
-    MCTextMessagingGetCanComposeTextMessage(ctxt, t_result);
+    OXTTextMessagingGetCanComposeTextMessage(ctxt, t_result);
     
     if (t_result)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -75,24 +75,24 @@ Exec_stat MCHandleCanComposeTextMessage(void *p_context, MCParameter *p_paramete
     return ES_ERROR;
 }
 
-Exec_stat MCHandleComposeTextMessage(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleComposeTextMessage(void *p_context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_recipients, t_body;
+    OXTAutoStringRef t_recipients, t_body;
     
     bool t_success;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-	t_success = MCParseParameters(p_parameters, "x", &(&t_recipients));
+	t_success = OXTParseParameters(p_parameters, "x", &(&t_recipients));
     if (t_success == false)
     {
-         ctxt . SetTheResultToValue(kMCFalse);
+         ctxt . SetTheResultToValue(kOXTFalse);
         return ES_NORMAL;
     }
-    t_success = MCParseParameters(p_parameters, "x", &(&t_body));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_body));
   
     
     if (t_success)
-        MCTextMessagingExecComposeTextMessage(ctxt, *t_recipients, *t_body);
+        OXTTextMessagingExecComposeTextMessage(ctxt, *t_recipients, *t_body);
     
 	return ES_NORMAL;
 }
@@ -101,37 +101,37 @@ Exec_stat MCHandleComposeTextMessage(void *p_context, MCParameter *p_parameters)
 ///////////////////////////////////////////////////////////////////////////
 
 
-Exec_stat MCHandleLockIdleTimer(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleLockIdleTimer(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCIdleTimerExecLockIdleTimer(ctxt);
+    OXTIdleTimerExecLockIdleTimer(ctxt);
     
     return ES_NORMAL;
 }
 
 
-Exec_stat MCHandleUnlockIdleTimer(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleUnlockIdleTimer(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCIdleTimerExecUnlockIdleTimer(ctxt);
+    OXTIdleTimerExecUnlockIdleTimer(ctxt);
     
     return ES_NORMAL;    
 }
 
-Exec_stat MCHandleIdleTimerLocked(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleIdleTimerLocked(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_result;
     
-    MCIdleTimerGetIdleTimerLocked(ctxt, t_result);
+    OXTIdleTimerGetIdleTimerLocked(ctxt, t_result);
     
     if (t_result)
-        ctxt.SetTheResultToValue(kMCTrue);    
+        ctxt.SetTheResultToValue(kOXTTrue);    
     else
-        ctxt.SetTheResultToValue(kMCFalse);
+        ctxt.SetTheResultToValue(kOXTFalse);
     
     if (ctxt.HasError())
         return ES_ERROR;        
@@ -143,18 +143,18 @@ Exec_stat MCHandleIdleTimerLocked(void* p_context, MCParameter* p_parameters)
 ///////////////////////////////////////////////////////////////////////////
 
 
-Exec_stat MCHandleCanMakePurchase(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleCanMakePurchase(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_result;
     
-    MCStoreGetCanMakePurchase(ctxt, t_result);
+    OXTStoreGetCanMakePurchase(ctxt, t_result);
     
     if (t_result)
-        ctxt.SetTheResultToValue(kMCTrue);
+        ctxt.SetTheResultToValue(kOXTTrue);
     else
-        ctxt.SetTheResultToValue(kMCFalse);
+        ctxt.SetTheResultToValue(kOXTFalse);
     
     if (ctxt.HasError())
         return ES_ERROR;
@@ -162,11 +162,11 @@ Exec_stat MCHandleCanMakePurchase(void* p_context, MCParameter* p_parameters)
         return ES_NORMAL;    
 }
 
-Exec_stat MCHandleEnablePurchaseUpdates(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleEnablePurchaseUpdates(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCStoreExecEnablePurchaseUpdates(ctxt);
+    OXTStoreExecEnablePurchaseUpdates(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -174,11 +174,11 @@ Exec_stat MCHandleEnablePurchaseUpdates(void* p_context, MCParameter* p_paramete
     return ES_ERROR;
 }
 
-Exec_stat MCHandleDisablePurchaseUpdates(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleDisablePurchaseUpdates(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCStoreExecDisablePurchaseUpdates(ctxt);
+    OXTStoreExecDisablePurchaseUpdates(ctxt);
     
     if(!ctxt.HasError())
         return ES_NORMAL;
@@ -186,11 +186,11 @@ Exec_stat MCHandleDisablePurchaseUpdates(void* p_context, MCParameter* p_paramet
     return ES_ERROR;
 }
     
-Exec_stat MCHandleRestorePurchases(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandleRestorePurchases(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCStoreExecRestorePurchases(ctxt);
+    OXTStoreExecRestorePurchases(ctxt);
     
     if(!ctxt.HasError())
         return ES_NORMAL;
@@ -199,13 +199,13 @@ Exec_stat MCHandleRestorePurchases(void* p_context, MCParameter* p_parameters)
 }
 
 
-Exec_stat MCHandlePurchaseList(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandlePurchaseList(void* p_context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_list;
+    OXTAutoStringRef t_list;
     
-    MCStoreGetPurchaseList(ctxt, &t_list);
+    OXTStoreGetPurchaseList(ctxt, &t_list);
     
     if(!ctxt.HasError())
     {
@@ -217,19 +217,19 @@ Exec_stat MCHandlePurchaseList(void* p_context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePurchaseCreate(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandlePurchaseCreate(void* p_context, OXTParameter* p_parameters)
 {
     bool t_success = true;
-    MCAutoStringRef t_product_id;
+    OXTAutoStringRef t_product_id;
     uint32_t t_id;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_product_id));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_product_id));
     
     if (t_success)
-        MCStoreExecCreatePurchase(ctxt, *t_product_id, t_id);
+        OXTStoreExecCreatePurchase(ctxt, *t_product_id, t_id);
     
     if (!ctxt.HasError())
     {
@@ -242,20 +242,20 @@ Exec_stat MCHandlePurchaseCreate(void* p_context, MCParameter* p_parameters)
 }
 
 
-Exec_stat MCHandlePurchaseState(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandlePurchaseState(void* p_context, OXTParameter* p_parameters)
 {
 	bool t_success = true;
 	
 	uint32_t t_id;
-    MCAutoStringRef t_state;
+    OXTAutoStringRef t_state;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "u", &t_id);
+		t_success = OXTParseParameters(p_parameters, "u", &t_id);
     
 	if (t_success)
-		MCStoreGetPurchaseState(ctxt, t_id, &t_state);
+		OXTStoreGetPurchaseState(ctxt, t_id, &t_state);
 	
 	if (!ctxt.HasError())
     {
@@ -268,20 +268,20 @@ Exec_stat MCHandlePurchaseState(void* p_context, MCParameter* p_parameters)
 }
 
 
-Exec_stat MCHandlePurchaseError(void* p_context, MCParameter* p_parameters)
+Exec_stat OXTHandlePurchaseError(void* p_context, OXTParameter* p_parameters)
 {
 	bool t_success = true;
 	
-    MCStringRef t_error;
+    OXTStringRef t_error;
 	uint32_t t_id;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "u", &t_id);
+		t_success = OXTParseParameters(p_parameters, "u", &t_id);
 	
 	if (t_success)
-        MCStoreGetPurchaseError(ctxt, t_id, t_error);
+        OXTStoreGetPurchaseError(ctxt, t_id, t_error);
     
     if (!ctxt.HasError())
     {
@@ -293,21 +293,21 @@ Exec_stat MCHandlePurchaseError(void* p_context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePurchaseGet(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePurchaseGet(void *context, OXTParameter *p_parameters)
 {
 	bool t_success = true;
 	
 	uint32_t t_id;
-	MCAutoStringRef t_prop_name;
-    MCAutoValueRef t_value;
+	OXTAutoStringRef t_prop_name;
+    OXTAutoValueRef t_value;
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "ux", &t_id, &(&t_prop_name));
+		t_success = OXTParseParameters(p_parameters, "ux", &t_id, &(&t_prop_name));
 	
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	
 	if (t_success)
-        MCStoreExecGet(ctxt, t_id, *t_prop_name, &t_value);
+        OXTStoreExecGet(ctxt, t_id, *t_prop_name, &t_value);
 	
 	if (!ctxt . HasError())
     {
@@ -320,25 +320,25 @@ Exec_stat MCHandlePurchaseGet(void *context, MCParameter *p_parameters)
 }
 
 
-Exec_stat MCHandlePurchaseSet(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePurchaseSet(void *context, OXTParameter *p_parameters)
 {
 	bool t_success = true;
 	
 	uint32_t t_id;
-	MCAutoStringRef t_prop_name;
+	OXTAutoStringRef t_prop_name;
     uint32_t t_quantity;
-    MCAutoNumberRef t_quantity_ref;
+    OXTAutoNumberRef t_quantity_ref;
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "uxu", &t_id, &(&t_prop_name), &t_quantity);
+		t_success = OXTParseParameters(p_parameters, "uxu", &t_id, &(&t_prop_name), &t_quantity);
 		
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
 	if (t_success)
-        t_success = MCNumberCreateWithInteger(t_quantity, &t_quantity_ref);
+        t_success = OXTNumberCreateWithInteger(t_quantity, &t_quantity_ref);
 
     if (t_success)
-        MCStoreExecSet(ctxt, t_id, &t_prop_name, *t_quantity_ref);
+        OXTStoreExecSet(ctxt, t_id, &t_prop_name, *t_quantity_ref);
 	
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -346,19 +346,19 @@ Exec_stat MCHandlePurchaseSet(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePurchaseSendRequest(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePurchaseSendRequest(void *context, OXTParameter *p_parameters)
 {
 	bool t_success = true;
 	
 	uint32_t t_id;
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "u", &t_id);
+		t_success = OXTParseParameters(p_parameters, "u", &t_id);
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecSendPurchaseRequest(ctxt, t_id);
+        OXTStoreExecSendPurchaseRequest(ctxt, t_id);
     
 	if (!ctxt.HasError())
         return ES_NORMAL;
@@ -366,26 +366,26 @@ Exec_stat MCHandlePurchaseSendRequest(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleMakePurchase(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleMakePurchase(void *context, OXTParameter *p_parameters)
 {
     bool t_success = true;
     
-    MCAutoStringRef t_prod_id;
-    MCAutoStringRef t_quantity;
-    MCAutoStringRef t_payload;
-    MCPurchase *t_purchase = nil;
+    OXTAutoStringRef t_prod_id;
+    OXTAutoStringRef t_quantity;
+    OXTAutoStringRef t_payload;
+    OXTPurchase *t_purchase = nil;
     uint32_t t_id;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "xxx", &(&t_prod_id), &(&t_quantity), &(&t_payload));
+        t_success = OXTParseParameters(p_parameters, "xxx", &(&t_prod_id), &(&t_quantity), &(&t_payload));
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecCreatePurchase(ctxt, *t_prod_id, t_id);
+        OXTStoreExecCreatePurchase(ctxt, *t_prod_id, t_id);
    
     if (t_success)
-        MCStoreExecMakePurchase(ctxt, *t_prod_id, *t_quantity, *t_payload);
+        OXTStoreExecMakePurchase(ctxt, *t_prod_id, *t_quantity, *t_payload);
     
     if (!ctxt. HasError())
         return ES_NORMAL;
@@ -393,20 +393,20 @@ Exec_stat MCHandleMakePurchase(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleConfirmPurchase(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleConfirmPurchase(void *context, OXTParameter *p_parameters)
 {
     bool t_success = true;
     
-    MCAutoStringRef t_prod_id;
-    MCPurchase *t_purchase = nil;
+    OXTAutoStringRef t_prod_id;
+    OXTPurchase *t_purchase = nil;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_prod_id));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_prod_id));
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecConfirmPurchase(ctxt, *t_prod_id);
+        OXTStoreExecConfirmPurchase(ctxt, *t_prod_id);
     
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -414,17 +414,17 @@ Exec_stat MCHandleConfirmPurchase(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleProductSetType(void *context, MCParameter *p_parameter)
+Exec_stat OXTHandleProductSetType(void *context, OXTParameter *p_parameter)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_product_id, t_product_type;
+    OXTAutoStringRef t_product_id, t_product_type;
     bool t_success;
     
-    t_success = MCParseParameters(p_parameter, "xx", &(&t_product_id), &(&t_product_type));
+    t_success = OXTParseParameters(p_parameter, "xx", &(&t_product_id), &(&t_product_type));
     
     if (t_success)
-        MCStoreExecProductSetType(ctxt, *t_product_id, *t_product_type);
+        OXTStoreExecProductSetType(ctxt, *t_product_id, *t_product_type);
     
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -433,19 +433,19 @@ Exec_stat MCHandleProductSetType(void *context, MCParameter *p_parameter)
 }
 
 
-Exec_stat MCHandlePurchaseConfirmDelivery(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePurchaseConfirmDelivery(void *context, OXTParameter *p_parameters)
 {
 	bool t_success = true;
 	
 	uint32_t t_id;
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "u", &t_id);
+		t_success = OXTParseParameters(p_parameters, "u", &t_id);
 	
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	if (t_success)
-        MCStoreExecConfirmPurchaseDelivery(ctxt, t_id);
+        OXTStoreExecConfirmPurchaseDelivery(ctxt, t_id);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -454,17 +454,17 @@ Exec_stat MCHandlePurchaseConfirmDelivery(void *context, MCParameter *p_paramete
 }
 
 
-Exec_stat MCHandleRequestProductDetails(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRequestProductDetails(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_product;
+    OXTAutoStringRef t_product;
     bool t_success = true;    
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_product));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_product));
         
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecRequestProductDetails(ctxt, *t_product);
+        OXTStoreExecRequestProductDetails(ctxt, *t_product);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -472,18 +472,18 @@ Exec_stat MCHandleRequestProductDetails(void *context, MCParameter *p_parameters
     return ES_ERROR;
 }
 
-Exec_stat MCHandleReceiveProductDetails(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleReceiveProductDetails(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_product;
+    OXTAutoStringRef t_product;
     bool t_success = true;
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_product));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_product));
     
-    MCExecContext ctxt(nil, nil, nil);
-    MCAutoStringRef t_result;
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTAutoStringRef t_result;
     
     if (t_success)
-        MCStoreExecReceiveProductDetails(ctxt, *t_product, &t_result);
+        OXTStoreExecReceiveProductDetails(ctxt, *t_product, &t_result);
     
     ctxt . SetTheResultToValue(*t_result);
     
@@ -493,17 +493,17 @@ Exec_stat MCHandleReceiveProductDetails(void *context, MCParameter *p_parameters
     return ES_ERROR;
 }
 
-Exec_stat MCHandleConsumePurchase(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleConsumePurchase(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_product;
+    OXTAutoStringRef t_product;
     bool t_success = true;
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_product));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_product));
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecConsumePurchase(ctxt, *t_product);
+        OXTStoreExecConsumePurchase(ctxt, *t_product);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -511,12 +511,12 @@ Exec_stat MCHandleConsumePurchase(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetPurchases(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetPurchases(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_purchases;
-    MCStoreGetPurchaseList(ctxt, &t_purchases);
+    OXTAutoStringRef t_purchases;
+    OXTStoreGetPurchaseList(ctxt, &t_purchases);
     
     if (!ctxt . HasError())
     {
@@ -528,7 +528,7 @@ Exec_stat MCHandleGetPurchases(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePurchaseVerify(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePurchaseVerify(void *context, OXTParameter *p_parameters)
 {
     bool t_success = true;
     bool t_verified = true;
@@ -536,12 +536,12 @@ Exec_stat MCHandlePurchaseVerify(void *context, MCParameter *p_parameters)
     uint32_t t_id;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "ub", &t_id, &t_verified);
+        t_success = OXTParseParameters(p_parameters, "ub", &t_id, &t_verified);
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCStoreExecPurchaseVerify(ctxt, t_id, t_verified);
+        OXTStoreExecPurchaseVerify(ctxt, t_id, t_verified);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -549,17 +549,17 @@ Exec_stat MCHandlePurchaseVerify(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetPurchaseProperty(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetPurchaseProperty(void *context, OXTParameter *p_parameters)
 {
     bool t_success = true;
-    MCAutoStringRef t_product_id, t_prop_name, t_prop_value;
-    MCExecContext ctxt(nil,nil,nil);
+    OXTAutoStringRef t_product_id, t_prop_name, t_prop_value;
+    OXTExecContext ctxt(nil,nil,nil);
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "xx", &(&t_product_id), &(&t_prop_name));
+        t_success = OXTParseParameters(p_parameters, "xx", &(&t_product_id), &(&t_prop_name));
     
     if (t_success)
-        MCStoreGetPurchaseProperty(ctxt, *t_product_id, *t_prop_name, &t_prop_value);
+        OXTStoreGetPurchaseProperty(ctxt, *t_product_id, *t_prop_name, &t_prop_value);
     
     if (!ctxt.HasError())
     {
@@ -570,16 +570,16 @@ Exec_stat MCHandleGetPurchaseProperty(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSetPurchaseProperty(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetPurchaseProperty(void *context, OXTParameter *p_parameters)
 {
     bool t_success = true;
-    MCAutoStringRef t_product_id, t_prop_name, t_prop_value;
-    MCExecContext ctxt(nil,nil,nil);
+    OXTAutoStringRef t_product_id, t_prop_name, t_prop_value;
+    OXTExecContext ctxt(nil,nil,nil);
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "xxx", &(&t_product_id), &(&t_prop_name), &(&t_prop_value));
+        t_success = OXTParseParameters(p_parameters, "xxx", &(&t_product_id), &(&t_prop_name), &(&t_prop_value));
     if (t_success)
-        MCStoreSetPurchaseProperty(ctxt, *t_product_id, *t_prop_name, *t_prop_value);
+        OXTStoreSetPurchaseProperty(ctxt, *t_product_id, *t_prop_name, *t_prop_value);
     
     if (ctxt.HasError())
         return ES_ERROR;
@@ -590,12 +590,12 @@ Exec_stat MCHandleSetPurchaseProperty(void *context, MCParameter *p_parameters)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleDeviceOrientation(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDeviceOrientation(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	intenum_t t_orientation;
-	MCOrientationGetDeviceOrientation(ctxt, t_orientation);
+	OXTOrientationGetDeviceOrientation(ctxt, t_orientation);
 
 	ctxt . SetTheResultToStaticCString(s_orientation_names[(int)t_orientation]);
 
@@ -605,12 +605,12 @@ Exec_stat MCHandleDeviceOrientation(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleOrientation(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleOrientation(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	intenum_t t_orientation;
-	MCOrientationGetOrientation(ctxt, t_orientation);
+	OXTOrientationGetOrientation(ctxt, t_orientation);
 
 	ctxt . SetTheResultToStaticCString(s_orientation_names[(int)t_orientation]);
 
@@ -620,37 +620,37 @@ Exec_stat MCHandleOrientation(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAllowedOrientations(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAllowedOrientations(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	intset_t t_orientations;
-	MCOrientationGetAllowedOrientations(ctxt, t_orientations);
+	OXTOrientationGetAllowedOrientations(ctxt, t_orientations);
 
 	bool t_success;
 	t_success = true;
 	
-	MCAutoListRef t_orientation_list;
+	OXTAutoListRef t_orientation_list;
 
 	if (t_success)
-		t_success = MCListCreateMutable(',', &t_orientation_list);
+		t_success = OXTListCreateMutable(',', &t_orientation_list);
 
 	for (uint32_t j = 0; s_orientation_names[j] != nil; j++)
 	{
 		if ((t_orientations & (1 << j)) != 0)
 		{		
-			MCAutoStringRef t_orientation;
+			OXTAutoStringRef t_orientation;
 			if (t_success)
-				t_success = MCStringFormat(&t_orientation, "%s", s_orientation_names[j]);
+				t_success = OXTStringFormat(&t_orientation, "%s", s_orientation_names[j]);
 
 			if (t_success)
-				t_success = MCListAppend(*t_orientation_list, *t_orientation);
+				t_success = OXTListAppend(*t_orientation_list, *t_orientation);
 		}
 	}
 
-	MCAutoStringRef t_result;
+	OXTAutoStringRef t_result;
 	if (t_success)
-		t_success = MCListCopyAsString(*t_orientation_list, &t_result);
+		t_success = OXTListCopyAsString(*t_orientation_list, &t_result);
 
 	if (t_success)
 	{
@@ -661,17 +661,17 @@ Exec_stat MCHandleAllowedOrientations(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetFullScreenRectForOrientations(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_orientations;
+    OXTAutoStringRef t_orientations;
     
     bool t_success = p_parameters != nil;
     
     if (t_success)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (p_parameters -> eval_argument(ctxt, &t_value))
         {
             ctxt . ConvertToString(*t_value, &t_orientations);
@@ -680,12 +680,12 @@ Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p
         p_parameters = p_parameters -> getnext();
     }
     
-    MCRectangle *t_rect_ptr = nullptr;
-    MCRectangle t_rect;
+    OXTRectangle *t_rect_ptr = nullptr;
+    OXTRectangle t_rect;
     
     if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (p_parameters -> eval_argument(ctxt, &t_value))
         {
             bool t_have_rect = false;
@@ -697,16 +697,16 @@ Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p
         }
     }
     
-    MCAutoArrayRef t_orientations_array;
+    OXTAutoArrayRef t_orientations_array;
     if (t_success)
     {
-        t_success = MCStringSplit(*t_orientations, MCSTR(","), nil, kMCCompareExact, &t_orientations_array);
+        t_success = OXTStringSplit(*t_orientations, OXTSTR(","), nil, kOXTCompareExact, &t_orientations_array);
     }
     
     uint32_t t_orientations_count;
     if (t_success)
     {
-        t_orientations_count = MCArrayGetCount(*t_orientations_array);
+        t_orientations_count = OXTArrayGetCount(*t_orientations_array);
     }
     
     intset_t t_orientations_set = 0;
@@ -715,21 +715,21 @@ Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p
         for(uint32_t i = 0; i < t_orientations_count; i++)
         {
             // Note: 't_orientations_array' is an array of strings
-            MCValueRef t_orien_value = nil;
-            if (MCArrayFetchValueAtIndex(*t_orientations_array, i + 1, t_orien_value))
+            OXTValueRef t_orien_value = nil;
+            if (OXTArrayFetchValueAtIndex(*t_orientations_array, i + 1, t_orien_value))
             {
-                MCStringRef t_orientation = (MCStringRef)(t_orien_value);
-                if (MCStringIsEqualToCString(t_orientation, "portrait", kMCCompareCaseless))
+                OXTStringRef t_orientation = (OXTStringRef)(t_orien_value);
+                if (OXTStringIsEqualToCString(t_orientation, "portrait", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_PORTRAIT;
-                else if (MCStringIsEqualToCString(t_orientation, "portrait upside down", kMCCompareCaseless))
+                else if (OXTStringIsEqualToCString(t_orientation, "portrait upside down", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_PORTRAIT_UPSIDE_DOWN;
-                else if (MCStringIsEqualToCString(t_orientation, "landscape right", kMCCompareCaseless))
+                else if (OXTStringIsEqualToCString(t_orientation, "landscape right", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_LANDSCAPE_RIGHT;
-                else if (MCStringIsEqualToCString(t_orientation, "landscape left", kMCCompareCaseless))
+                else if (OXTStringIsEqualToCString(t_orientation, "landscape left", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_LANDSCAPE_LEFT;
-                else if (MCStringIsEqualToCString(t_orientation, "face up", kMCCompareCaseless))
+                else if (OXTStringIsEqualToCString(t_orientation, "face up", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_FACE_UP;
-                else if (MCStringIsEqualToCString(t_orientation, "face down", kMCCompareCaseless))
+                else if (OXTStringIsEqualToCString(t_orientation, "face down", kOXTCompareCaseless))
                     t_orientations_set |= ORIENTATION_FACE_DOWN;
             }
         }
@@ -737,7 +737,7 @@ Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p
     
     if (t_success)
     {
-        MCOrientationSetRectForOrientations(ctxt, t_orientations_set, t_rect_ptr);
+        OXTOrientationSetRectForOrientations(ctxt, t_orientations_set, t_rect_ptr);
     }
     
     if (t_success && !ctxt . HasError())
@@ -746,25 +746,25 @@ Exec_stat MCHandleSetFullScreenRectForOrientations(void *context, MCParameter *p
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSetAllowedOrientations(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetAllowedOrientations(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
-	MCAutoStringRef t_orientations;
+	OXTAutoStringRef t_orientations;
 	
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         ctxt . ConvertToString(*t_value, &t_orientations);
 	}
 
     bool t_success = true;
-    MCAutoArrayRef t_orientations_array;
+    OXTAutoArrayRef t_orientations_array;
     if (t_success)
-        t_success = MCStringSplit(*t_orientations, MCSTR(","), nil, kMCCompareExact, &t_orientations_array);
+        t_success = OXTStringSplit(*t_orientations, OXTSTR(","), nil, kOXTCompareExact, &t_orientations_array);
     
-    uint32_t t_orientations_count = MCArrayGetCount(*t_orientations_array);
+    uint32_t t_orientations_count = OXTArrayGetCount(*t_orientations_array);
     intset_t t_orientations_set;
 	t_orientations_set = 0;
 	if (t_success)
@@ -772,26 +772,26 @@ Exec_stat MCHandleSetAllowedOrientations(void *context, MCParameter *p_parameter
 		for(uint32_t i = 0; i < t_orientations_count; i++)
         {
             // Note: 't_orientations_array' is an array of strings
-			MCValueRef t_orien_value = nil;
-            /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_orientations_array, i + 1, t_orien_value);
-			MCStringRef t_orientation = (MCStringRef)(t_orien_value);
-            if (MCStringIsEqualToCString(t_orientation, "portrait", kMCCompareCaseless))
+			OXTValueRef t_orien_value = nil;
+            /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_orientations_array, i + 1, t_orien_value);
+			OXTStringRef t_orientation = (OXTStringRef)(t_orien_value);
+            if (OXTStringIsEqualToCString(t_orientation, "portrait", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_PORTRAIT;
-            else if (MCStringIsEqualToCString(t_orientation, "portrait upside down", kMCCompareCaseless))
+            else if (OXTStringIsEqualToCString(t_orientation, "portrait upside down", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_PORTRAIT_UPSIDE_DOWN;
-            else if (MCStringIsEqualToCString(t_orientation, "landscape right", kMCCompareCaseless))
+            else if (OXTStringIsEqualToCString(t_orientation, "landscape right", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_LANDSCAPE_RIGHT;
-            else if (MCStringIsEqualToCString(t_orientation, "landscape left", kMCCompareCaseless))
+            else if (OXTStringIsEqualToCString(t_orientation, "landscape left", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_LANDSCAPE_LEFT;
-            else if (MCStringIsEqualToCString(t_orientation, "face up", kMCCompareCaseless))
+            else if (OXTStringIsEqualToCString(t_orientation, "face up", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_FACE_UP;
-            else if (MCStringIsEqualToCString(t_orientation, "face down", kMCCompareCaseless))
+            else if (OXTStringIsEqualToCString(t_orientation, "face down", kOXTCompareCaseless))
                 t_orientations_set |= ORIENTATION_FACE_DOWN;
             
         }
 	}
 
-	MCOrientationSetAllowedOrientations(ctxt, t_orientations_set);
+	OXTOrientationSetAllowedOrientations(ctxt, t_orientations_set);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -799,17 +799,17 @@ Exec_stat MCHandleSetAllowedOrientations(void *context, MCParameter *p_parameter
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleOrientationLocked(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleOrientationLocked(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	bool t_locked;
-	MCOrientationGetOrientationLocked(ctxt, t_locked);
+	OXTOrientationGetOrientationLocked(ctxt, t_locked);
 
     if (t_locked)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -817,11 +817,11 @@ Exec_stat MCHandleOrientationLocked(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleLockOrientation(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleLockOrientation(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
-	MCOrientationExecLockOrientation(ctxt);
+	OXTOrientationExecLockOrientation(ctxt);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -829,11 +829,11 @@ Exec_stat MCHandleLockOrientation(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleUnlockOrientation(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleUnlockOrientation(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
-	MCOrientationExecUnlockOrientation(ctxt);
+	OXTOrientationExecUnlockOrientation(ctxt);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -841,7 +841,7 @@ Exec_stat MCHandleUnlockOrientation(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleRotateInterface(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRotateInterface(void *context, OXTParameter *p_parameters)
 {
 	return ES_NORMAL;
 }
@@ -849,15 +849,15 @@ Exec_stat MCHandleRotateInterface(void *context, MCParameter *p_parameters)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleRevMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRevMail(void *context, OXTParameter *p_parameters)
 {
-	MCAutoStringRef t_address, t_cc_address, t_subject, t_message_body;
+	OXTAutoStringRef t_address, t_cc_address, t_subject, t_message_body;
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         ctxt . ConvertToString(*t_value, &t_address);
 		p_parameters = p_parameters -> getnext();
@@ -865,7 +865,7 @@ Exec_stat MCHandleRevMail(void *context, MCParameter *p_parameters)
 	
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         ctxt . ConvertToString(*t_value, &t_cc_address);
         p_parameters = p_parameters -> getnext();
@@ -873,7 +873,7 @@ Exec_stat MCHandleRevMail(void *context, MCParameter *p_parameters)
 	
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         ctxt . ConvertToString(*t_value, &t_subject);
 		p_parameters = p_parameters -> getnext();
@@ -881,13 +881,13 @@ Exec_stat MCHandleRevMail(void *context, MCParameter *p_parameters)
 	
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         ctxt . ConvertToString(*t_value, &t_message_body);
 		p_parameters = p_parameters -> getnext();
 	}
 
-	MCMailExecSendEmail(ctxt, *t_address, *t_cc_address, *t_subject, *t_message_body);
+	OXTMailExecSendEmail(ctxt, *t_address, *t_cc_address, *t_subject, *t_message_body);
 	
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -895,21 +895,21 @@ Exec_stat MCHandleRevMail(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleComposeMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleComposeMail(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
-	MCAutoArrayRef t_attachments;
+	OXTAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
+	OXTAutoArrayRef t_attachments;
 
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
+		t_success = OXTParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	if (t_success)
-		MCMailExecComposeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
+		OXTMailExecComposeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -917,21 +917,21 @@ Exec_stat MCHandleComposeMail(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleComposePlainMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleComposePlainMail(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
-	MCAutoArrayRef t_attachments;
+	OXTAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
+	OXTAutoArrayRef t_attachments;
 
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
+		t_success = OXTParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	if (t_success)
-		MCMailExecComposeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
+		OXTMailExecComposeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -939,21 +939,21 @@ Exec_stat MCHandleComposePlainMail(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleComposeUnicodeMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleComposeUnicodeMail(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
-	MCAutoArrayRef t_attachments;
+	OXTAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
+	OXTAutoArrayRef t_attachments;
 
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
+		t_success = OXTParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	if (t_success)
-		MCMailExecComposeUnicodeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
+		OXTMailExecComposeUnicodeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -961,21 +961,21 @@ Exec_stat MCHandleComposeUnicodeMail(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleComposeHtmlMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleComposeHtmlMail(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
-	MCAutoArrayRef t_attachments;
+	OXTAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
+	OXTAutoArrayRef t_attachments;
 
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
+		t_success = OXTParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	if (t_success)
-        MCMailExecComposeHtmlMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
+        OXTMailExecComposeHtmlMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -983,49 +983,49 @@ Exec_stat MCHandleComposeHtmlMail(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCanSendMail(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCanSendMail(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	bool t_can_send;
 
-	MCMailGetCanSendMail(ctxt, t_can_send);
+	OXTMailGetCanSendMail(ctxt, t_can_send);
     
     if (t_can_send)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
     return ES_NORMAL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleStartTrackingSensor(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStartTrackingSensor(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCSensorType t_sensor = kMCSensorTypeUnknown;
+    OXTSensorType t_sensor = kOXTSensorTypeUnknown;
     bool t_loosely = false;
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoStringRef t_string;
+        OXTAutoValueRef t_value;
+        OXTAutoStringRef t_string;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-        t_sensor = MCSensorTypeFromString(*t_string);
+        t_sensor = OXTSensorTypeFromString(*t_string);
         p_parameters = p_parameters->getnext();
     }
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoBooleanRef t_bool;
+        OXTAutoValueRef t_value;
+        OXTAutoBooleanRef t_bool;
         p_parameters->eval_argument(ctxt, &t_value);
         // PM-2015-03-11: [[ Bug 14855 ]] Evaluate correctly the second param
         if (ctxt . ConvertToBoolean(*t_value, &t_bool))
-            t_loosely = MCValueIsEqualTo(*t_bool, kMCTrue);
+            t_loosely = OXTValueIsEqualTo(*t_bool, kOXTTrue);
         // if conversion fails, keep the same behaviour as in LC 6.7
         else
             t_loosely = false;
@@ -1033,9 +1033,9 @@ Exec_stat MCHandleStartTrackingSensor(void *p_context, MCParameter *p_parameters
     
 	ctxt . SetTheResultToEmpty();
     
-    if (t_sensor != kMCSensorTypeUnknown)
+    if (t_sensor != kOXTSensorTypeUnknown)
     {
-        MCSensorExecStartTrackingSensor(ctxt, (intenum_t)t_sensor, t_loosely);
+        OXTSensorExecStartTrackingSensor(ctxt, (intenum_t)t_sensor, t_loosely);
     }
     
 	if (!ctxt . HasError())
@@ -1044,27 +1044,27 @@ Exec_stat MCHandleStartTrackingSensor(void *p_context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleStopTrackingSensor(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStopTrackingSensor(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCSensorType t_sensor = kMCSensorTypeUnknown;
+    OXTSensorType t_sensor = kOXTSensorTypeUnknown;
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoStringRef t_string;
+        OXTAutoValueRef t_value;
+        OXTAutoStringRef t_string;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-        t_sensor = MCSensorTypeFromString(*t_string);
+        t_sensor = OXTSensorTypeFromString(*t_string);
         p_parameters = p_parameters->getnext();
     }
 
 	ctxt . SetTheResultToEmpty();
 
-    if (t_sensor != kMCSensorTypeUnknown)
+    if (t_sensor != kOXTSensorTypeUnknown)
     {
-        MCSensorExecStopTrackingSensor(ctxt, (intenum_t)t_sensor);
+        OXTSensorExecStopTrackingSensor(ctxt, (intenum_t)t_sensor);
     }
     
 	if (!ctxt . HasError())
@@ -1074,15 +1074,15 @@ Exec_stat MCHandleStopTrackingSensor(void *p_context, MCParameter *p_parameters)
 }
 
 // MM-2012-02-11: Added support old style sensor syntax (iPhoneEnableAcceleromter etc)
-Exec_stat MCHandleAccelerometerEnablement(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleAccelerometerEnablement(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	if ((bool)p_context)
-        MCSensorExecStartTrackingSensor(ctxt, kMCSensorTypeAcceleration, false);
+        OXTSensorExecStartTrackingSensor(ctxt, kOXTSensorTypeAcceleration, false);
     else
-        MCSensorExecStopTrackingSensor(ctxt, (intenum_t)kMCSensorTypeAcceleration);
+        OXTSensorExecStopTrackingSensor(ctxt, (intenum_t)kOXTSensorTypeAcceleration);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1090,15 +1090,15 @@ Exec_stat MCHandleAccelerometerEnablement(void *p_context, MCParameter *p_parame
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleLocationTrackingState(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleLocationTrackingState(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	if ((bool)p_context)
-        MCSensorExecStartTrackingSensor(ctxt, kMCSensorTypeLocation, false);
+        OXTSensorExecStartTrackingSensor(ctxt, kOXTSensorTypeLocation, false);
     else
-        MCSensorExecStopTrackingSensor(ctxt, (intenum_t)kMCSensorTypeLocation);
+        OXTSensorExecStopTrackingSensor(ctxt, (intenum_t)kOXTSensorTypeLocation);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1106,15 +1106,15 @@ Exec_stat MCHandleLocationTrackingState(void *p_context, MCParameter *p_paramete
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleHeadingTrackingState(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleHeadingTrackingState(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	if ((bool)p_context)
-        MCSensorExecStartTrackingSensor(ctxt, kMCSensorTypeHeading, true);
+        OXTSensorExecStartTrackingSensor(ctxt, kOXTSensorTypeHeading, true);
     else
-        MCSensorExecStopTrackingSensor(ctxt, (intenum_t)kMCSensorTypeHeading);
+        OXTSensorExecStopTrackingSensor(ctxt, (intenum_t)kOXTSensorTypeHeading);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1122,31 +1122,31 @@ Exec_stat MCHandleHeadingTrackingState(void *p_context, MCParameter *p_parameter
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSensorReading(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleSensorReading(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCSensorType t_sensor = kMCSensorTypeUnknown;
+    OXTSensorType t_sensor = kOXTSensorTypeUnknown;
     bool t_detailed = false;
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoStringRef t_string;
+        OXTAutoValueRef t_value;
+        OXTAutoStringRef t_string;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-        t_sensor = MCSensorTypeFromString(*t_string);
+        t_sensor = OXTSensorTypeFromString(*t_string);
         p_parameters = p_parameters->getnext();
     }
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoBooleanRef t_bool;
+        OXTAutoValueRef t_value;
+        OXTAutoBooleanRef t_bool;
         p_parameters->eval_argument(ctxt, &t_value);
         // PM-2015-03-11: [[ Bug 14855 ]] Evaluate correctly the second param
         if(ctxt . ConvertToBoolean(*t_value, &t_bool))
-            t_detailed = MCValueIsEqualTo(*t_bool, kMCTrue);
+            t_detailed = OXTValueIsEqualTo(*t_bool, kOXTTrue);
         // if conversion fails, keep the same behaviour as in LC 6.7
         else
             t_detailed = false;
@@ -1154,41 +1154,41 @@ Exec_stat MCHandleSensorReading(void *p_context, MCParameter *p_parameters)
     
     ctxt . SetTheResultToEmpty();
     
-    MCAutoArrayRef t_detailed_reading;
-    MCAutoStringRef t_reading;
+    OXTAutoArrayRef t_detailed_reading;
+    OXTAutoStringRef t_reading;
 
     switch (t_sensor)
     {
-        case kMCSensorTypeLocation:
+        case kOXTSensorTypeLocation:
         {
             if (t_detailed)
-                MCSensorGetDetailedLocationOfDevice(ctxt, &t_detailed_reading);
+                OXTSensorGetDetailedLocationOfDevice(ctxt, &t_detailed_reading);
             else
-                MCSensorGetLocationOfDevice(ctxt, &t_reading);
+                OXTSensorGetLocationOfDevice(ctxt, &t_reading);
             break;
         }
-        case kMCSensorTypeHeading:
+        case kOXTSensorTypeHeading:
         {
             if (t_detailed)
-                MCSensorGetDetailedHeadingOfDevice(ctxt,& t_detailed_reading);
+                OXTSensorGetDetailedHeadingOfDevice(ctxt,& t_detailed_reading);
             else
-                MCSensorGetHeadingOfDevice(ctxt, &t_reading);
+                OXTSensorGetHeadingOfDevice(ctxt, &t_reading);
             break;
         }
-        case kMCSensorTypeAcceleration:
+        case kOXTSensorTypeAcceleration:
         {
             if (t_detailed)
-                MCSensorGetDetailedAccelerationOfDevice(ctxt, &t_detailed_reading);
+                OXTSensorGetDetailedAccelerationOfDevice(ctxt, &t_detailed_reading);
             else
-                MCSensorGetAccelerationOfDevice(ctxt, &t_reading);
+                OXTSensorGetAccelerationOfDevice(ctxt, &t_reading);
             break;
         }
-        case kMCSensorTypeRotationRate:
+        case kOXTSensorTypeRotationRate:
         {
             if (t_detailed)
-                MCSensorGetDetailedRotationRateOfDevice(ctxt, &t_detailed_reading);
+                OXTSensorGetDetailedRotationRateOfDevice(ctxt, &t_detailed_reading);
             else
-                MCSensorGetRotationRateOfDevice(ctxt, &t_reading);
+                OXTSensorGetRotationRateOfDevice(ctxt, &t_reading);
             break;
         }
         default:
@@ -1214,12 +1214,12 @@ Exec_stat MCHandleSensorReading(void *p_context, MCParameter *p_parameters)
 
 // SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
 // PM-2014-12-08: [[ Bug 13659 ]] New function to detect if Voice Over is turned on (iOS only)
-Exec_stat MCHandleIsVoiceOverRunning(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleIsVoiceOverRunning(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
     bool t_is_vo_running;
-    MCMiscGetIsVoiceOverRunning(ctxt, t_is_vo_running);
+    OXTMiscGetIsVoiceOverRunning(ctxt, t_is_vo_running);
 
     if (!ctxt . HasError())
     {
@@ -1231,13 +1231,13 @@ Exec_stat MCHandleIsVoiceOverRunning(void *context, MCParameter *p_parameters)
 }
 
 // MM-2012-02-11: Added support old style sensor syntax (iPhoneGetCurrentLocation etc)
-Exec_stat MCHandleCurrentLocation(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleCurrentLocation(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-    MCAutoArrayRef t_detailed_reading;
-    MCSensorGetDetailedLocationOfDevice(ctxt, &t_detailed_reading);
+    OXTAutoArrayRef t_detailed_reading;
+    OXTSensorGetDetailedLocationOfDevice(ctxt, &t_detailed_reading);
     
     if (*t_detailed_reading != nil)    
         ctxt . SetTheResultToValue(*t_detailed_reading);
@@ -1248,13 +1248,13 @@ Exec_stat MCHandleCurrentLocation(void *p_context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCurrentHeading(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleCurrentHeading(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-    MCAutoArrayRef t_detailed_reading;
-    MCSensorGetDetailedHeadingOfDevice(ctxt, &t_detailed_reading);
+    OXTAutoArrayRef t_detailed_reading;
+    OXTSensorGetDetailedHeadingOfDevice(ctxt, &t_detailed_reading);
     if (*t_detailed_reading != nil)
         ctxt . SetTheResultToValue(*t_detailed_reading);
     
@@ -1264,20 +1264,20 @@ Exec_stat MCHandleCurrentHeading(void *p_context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetHeadingCalibrationTimeout(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetHeadingCalibrationTimeout(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
     int t_timeout;
     t_timeout = 0;
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoNumberRef t_number;
+        OXTAutoValueRef t_value;
+        OXTAutoNumberRef t_number;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToNumber(*t_value, &t_number);
-        t_timeout = MCNumberFetchAsInteger(*t_number);
+        t_timeout = OXTNumberFetchAsInteger(*t_number);
     }
     else
     {
@@ -1286,7 +1286,7 @@ Exec_stat MCHandleSetHeadingCalibrationTimeout(void *p_context, MCParameter *p_p
     }
     
     if (!ctxt . HasError())
-        MCSensorSetLocationCalibrationTimeout(ctxt, t_timeout);
+        OXTSensorSetLocationCalibrationTimeout(ctxt, t_timeout);
     
     
 	if (!ctxt . HasError())
@@ -1295,14 +1295,14 @@ Exec_stat MCHandleSetHeadingCalibrationTimeout(void *p_context, MCParameter *p_p
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleHeadingCalibrationTimeout(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleHeadingCalibrationTimeout(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
     int t_timeout;
-    MCSensorGetLocationCalibrationTimeout(ctxt, t_timeout);
-    MCScriptResultSetNumber(t_timeout);
+    OXTSensorGetLocationCalibrationTimeout(ctxt, t_timeout);
+    OXTScriptResultSetNumber(t_timeout);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1310,31 +1310,31 @@ Exec_stat MCHandleHeadingCalibrationTimeout(void *p_context, MCParameter *p_para
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSensorAvailable(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleSensorAvailable(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
 
-    MCSensorType t_sensor;
-    t_sensor = kMCSensorTypeUnknown;    
+    OXTSensorType t_sensor;
+    t_sensor = kOXTSensorTypeUnknown;    
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoStringRef t_string;
+        OXTAutoValueRef t_value;
+        OXTAutoStringRef t_string;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-        t_sensor = MCSensorTypeFromString(*t_string);
+        t_sensor = OXTSensorTypeFromString(*t_string);
         p_parameters = p_parameters->getnext();
     }    
     
     bool t_available;
     t_available = false;
-    MCSensorGetSensorAvailable(ctxt, t_sensor, t_available);
+    OXTSensorGetSensorAvailable(ctxt, t_sensor, t_available);
     
     if (t_available)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1342,23 +1342,23 @@ Exec_stat MCHandleSensorAvailable(void *p_context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAllowBackgroundLocationUpdates(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleAllowBackgroundLocationUpdates(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt . SetTheResultToEmpty();
     
     bool t_allow_background_location_updates = false;
     
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoBooleanRef t_bool;
+        OXTAutoValueRef t_value;
+        OXTAutoBooleanRef t_bool;
         p_parameters->eval_argument(ctxt, &t_value);
         if(ctxt . ConvertToBoolean(*t_value, &t_bool))
-            t_allow_background_location_updates = MCValueIsEqualTo(*t_bool, kMCTrue);
+            t_allow_background_location_updates = OXTValueIsEqualTo(*t_bool, kOXTTrue);
     }
     
-    MCSensorAllowBackgroundLocationUpdates(ctxt, t_allow_background_location_updates);
+    OXTSensorAllowBackgroundLocationUpdates(ctxt, t_allow_background_location_updates);
     
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -1366,19 +1366,19 @@ Exec_stat MCHandleAllowBackgroundLocationUpdates(void *p_context, MCParameter *p
     return ES_ERROR;
 }
 
-Exec_stat MCHandleCanTrackLocation(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleCanTrackLocation(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
         
     bool t_available;
     t_available = false;
-    MCSensorGetSensorAvailable(ctxt, kMCSensorTypeLocation, t_available);
+    OXTSensorGetSensorAvailable(ctxt, kOXTSensorTypeLocation, t_available);
     
     if (t_available)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1386,19 +1386,19 @@ Exec_stat MCHandleCanTrackLocation(void *p_context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCanTrackHeading(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleCanTrackHeading(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
     bool t_available;
     t_available = false;
-    MCSensorGetSensorAvailable(ctxt, kMCSensorTypeHeading, t_available);
+    OXTSensorGetSensorAvailable(ctxt, kOXTSensorTypeHeading, t_available);
     
     if (t_available)
-        ctxt . SetTheResultToValue(kMCTrue);
+        ctxt . SetTheResultToValue(kOXTTrue);
     else
-        ctxt . SetTheResultToValue(kMCFalse);
+        ctxt . SetTheResultToValue(kOXTFalse);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1406,42 +1406,42 @@ Exec_stat MCHandleCanTrackHeading(void *p_context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetLocationHistoryLimit(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetLocationHistoryLimit(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (p_parameters == nil)
         return ES_NORMAL;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     p_parameters->eval_argument(ctxt, &t_value);
         
     uinteger_t t_limit = 0;
     /* UNCHECKED */ ctxt . ConvertToUnsignedInteger(*t_value, t_limit);
     
-    MCSensorSetLocationSampleLimit(t_limit);
+    OXTSensorSetLocationSampleLimit(t_limit);
     return ES_NORMAL;
 }
 
-Exec_stat MCHandleGetLocationHistoryLimit(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetLocationHistoryLimit(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
-    ctxt.SetTheResultToNumber(MCSensorGetLocationSampleLimit());
+    OXTExecContext ctxt(nil, nil, nil);
+    ctxt.SetTheResultToNumber(OXTSensorGetLocationSampleLimit());
     return ES_NORMAL;
 }
 
-Exec_stat MCHandleGetLocationHistory(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetLocationHistory(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
-    MCAutoArrayRef t_array;
-    MCSensorGetLocationHistoryOfDevice(ctxt, &t_array);
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTAutoArrayRef t_array;
+    OXTSensorGetLocationHistoryOfDevice(ctxt, &t_array);
     ctxt.SetTheResultToValue(*t_array);
     return ES_NORMAL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCContactParseParams(MCParameter *p_params, MCArrayRef &r_contact, char *&r_title, char *&r_message, char *&r_alternate_name)
+bool OXTContactParseParams(OXTParameter *p_params, OXTArrayRef &r_contact, char *&r_title, char *&r_message, char *&r_alternate_name)
 {
 	bool t_success = true;
 	
@@ -1449,7 +1449,7 @@ bool MCContactParseParams(MCParameter *p_params, MCArrayRef &r_contact, char *&r
 	char *t_message = nil;
 	char *t_alternate_name = nil;
 	
-	t_success = MCParseParameters(p_params, "a|sss", r_contact, &t_title, &t_message, &t_alternate_name);
+	t_success = OXTParseParameters(p_params, "a|sss", r_contact, &t_title, &t_message, &t_alternate_name);
 	
 	if (t_success)
 	{
@@ -1459,20 +1459,20 @@ bool MCContactParseParams(MCParameter *p_params, MCArrayRef &r_contact, char *&r
 	}
 	else
 	{
-		MCCStringFree(t_title);
-		MCCStringFree(t_message);
-		MCCStringFree(t_alternate_name);
+		OXTCStringFree(t_title);
+		OXTCStringFree(t_message);
+		OXTCStringFree(t_alternate_name);
 	}
 	
 	return t_success;
 }
 
-Exec_stat MCHandlePickContact(void *context, MCParameter *p_parameters) // ABPeoplePickerNavigationController
+Exec_stat OXTHandlePickContact(void *context, OXTParameter *p_parameters) // ABPeoplePickerNavigationController
 {
     int32_t r_result;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
-    MCAddressBookExecPickContact(ctxt);
+    OXTAddressBookExecPickContact(ctxt);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1480,22 +1480,22 @@ Exec_stat MCHandlePickContact(void *context, MCParameter *p_parameters) // ABPeo
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleShowContact(void *context, MCParameter *p_parameters) // ABPersonViewController
+Exec_stat OXTHandleShowContact(void *context, OXTParameter *p_parameters) // ABPersonViewController
 {
     int32_t t_contact_id = 0;
     int32_t r_result;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoNumberRef t_number;
+        OXTAutoValueRef t_value;
+        OXTAutoNumberRef t_number;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToNumber(*t_value, &t_number);
-        t_contact_id = MCNumberFetchAsInteger(*t_number);
+        t_contact_id = OXTNumberFetchAsInteger(*t_number);
     }
 
-    MCAddressBookExecShowContact(ctxt, t_contact_id);
+    OXTAddressBookExecShowContact(ctxt, t_contact_id);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1503,11 +1503,11 @@ Exec_stat MCHandleShowContact(void *context, MCParameter *p_parameters) // ABPer
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCreateContact(void *context, MCParameter *p_parameters) // ABNewPersonViewController
+Exec_stat OXTHandleCreateContact(void *context, OXTParameter *p_parameters) // ABNewPersonViewController
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
-    MCAddressBookExecCreateContact(ctxt);
+    OXTAddressBookExecCreateContact(ctxt);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1515,18 +1515,18 @@ Exec_stat MCHandleCreateContact(void *context, MCParameter *p_parameters) // ABN
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleUpdateContact(void *context, MCParameter *p_parameters) // ABUnknownPersonViewController
+Exec_stat OXTHandleUpdateContact(void *context, OXTParameter *p_parameters) // ABUnknownPersonViewController
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
-	MCAutoArrayRef t_contact;
-	MCAutoStringRef t_title;
-	MCAutoStringRef t_message;
-	MCAutoStringRef t_alternate_name;
+	OXTAutoArrayRef t_contact;
+	OXTAutoStringRef t_title;
+	OXTAutoStringRef t_message;
+	OXTAutoStringRef t_alternate_name;
 
     // PM-2015-05-21: [[ Bug 14792 ]] Make sure params are parsed properly
-	if (MCParseParameters(p_parameters, "a|xxx", &(&t_contact), &(&t_title), &(&t_message), &(&t_alternate_name)))
-	    MCAddressBookExecUpdateContact(ctxt, *t_contact, *t_title, *t_message, *t_alternate_name);
+	if (OXTParseParameters(p_parameters, "a|xxx", &(&t_contact), &(&t_title), &(&t_message), &(&t_alternate_name)))
+	    OXTAddressBookExecUpdateContact(ctxt, *t_contact, *t_title, *t_message, *t_alternate_name);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1534,22 +1534,22 @@ Exec_stat MCHandleUpdateContact(void *context, MCParameter *p_parameters) // ABU
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleGetContactData(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetContactData(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
     int32_t t_contact_id = 0;
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoNumberRef t_number;
+        OXTAutoValueRef t_value;
+        OXTAutoNumberRef t_number;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToNumber(*t_value, &t_number);
-        t_contact_id = MCNumberFetchAsInteger(*t_number);
+        t_contact_id = OXTNumberFetchAsInteger(*t_number);
     }
     
-	MCAutoArrayRef t_contact_data;
-	MCAddressBookGetContactData(ctxt, t_contact_id, &t_contact_data);
+	OXTAutoArrayRef t_contact_data;
+	OXTAddressBookGetContactData(ctxt, t_contact_id, &t_contact_data);
 
 	if (*t_contact_data != nil)
 		ctxt . SetTheResultToValue(*t_contact_data);
@@ -1562,21 +1562,21 @@ Exec_stat MCHandleGetContactData(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleRemoveContact(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRemoveContact(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
     int32_t t_contact_id = 0;
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
-        MCAutoNumberRef t_number;
+        OXTAutoValueRef t_value;
+        OXTAutoNumberRef t_number;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToNumber(*t_value, &t_number);
-        t_contact_id = MCNumberFetchAsInteger(*t_number);
+        t_contact_id = OXTNumberFetchAsInteger(*t_number);
     }
     
-	MCAddressBookExecRemoveContact(ctxt, t_contact_id);
+	OXTAddressBookExecRemoveContact(ctxt, t_contact_id);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1584,16 +1584,16 @@ Exec_stat MCHandleRemoveContact(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAddContact(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAddContact(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     // Handle parameters. We are doing that in a dedicated call
-	MCAutoArrayRef t_contact;
+	OXTAutoArrayRef t_contact;
 	
-	/* UNCHECKED */ MCParseParameters(p_parameters, "a", &(&t_contact));
+	/* UNCHECKED */ OXTParseParameters(p_parameters, "a", &(&t_contact));
 
     // Call the Exec implementation
-    MCAddressBookExecAddContact(ctxt, *t_contact);
+    OXTAddressBookExecAddContact(ctxt, *t_contact);
     
     // Set return value
 	if (!ctxt . HasError())
@@ -1602,20 +1602,20 @@ Exec_stat MCHandleAddContact(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleFindContact(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFindContact(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_contact_name;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTAutoStringRef t_contact_name;
+    OXTExecContext ctxt(nil, nil, nil);
     // Handle parameters.
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_contact_name);
     }
     ctxt.SetTheResultToEmpty();
     // Call the Exec implementation
-    MCAddressBookExecFindContact(ctxt, *t_contact_name);
+    OXTAddressBookExecFindContact(ctxt, *t_contact_name);
     // Set return value
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1627,20 +1627,20 @@ Exec_stat MCHandleFindContact(void *context, MCParameter *p_parameters)
 //////////////////////////////////////////////////////////////////////////////
 
 
-Exec_stat MCHandleAdRegister(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdRegister(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCAutoStringRef t_key;
+	OXTAutoStringRef t_key;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_key));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_key));
 	
 	if (t_success)
-		MCAdExecRegisterWithInneractive(ctxt, *t_key);
+		OXTAdExecRegisterWithInneractive(ctxt, *t_key);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1649,36 +1649,36 @@ Exec_stat MCHandleAdRegister(void *context, MCParameter *p_parameters)
 }
 
 
-Exec_stat MCHandleAdCreate(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdCreate(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCAutoStringRef t_ad;
-    MCAutoStringRef t_type;
+	OXTAutoStringRef t_ad;
+    OXTAutoStringRef t_type;
     
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "xx", &(&t_ad), &(&t_type));
+		t_success = OXTParseParameters(p_parameters, "xx", &(&t_ad), &(&t_type));
     
-    MCAdTopLeft t_topleft = {0,0};
-    MCAutoStringRef t_topleft_string;
+    OXTAdTopLeft t_topleft = {0,0};
+    OXTAutoStringRef t_topleft_string;
     
     if (t_success)
     {
-        if (MCParseParameters(p_parameters, "x", &(&t_topleft_string)))
-            /* UNCHECKED */ sscanf(MCStringGetCString(*t_topleft_string), "%u,%u", &t_topleft.x, &t_topleft.y);
+        if (OXTParseParameters(p_parameters, "x", &(&t_topleft_string)))
+            /* UNCHECKED */ sscanf(OXTStringGetCString(*t_topleft_string), "%u,%u", &t_topleft.x, &t_topleft.y);
     }
     
-    MCAutoArrayRef t_metadata;
+    OXTAutoArrayRef t_metadata;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "a", &(&t_metadata));
+        t_success = OXTParseParameters(p_parameters, "a", &(&t_metadata));
     
 	if (t_success)
-		MCAdExecCreateAd(ctxt, *t_ad, *t_type, t_topleft, *t_metadata);
+		OXTAdExecCreateAd(ctxt, *t_ad, *t_type, t_topleft, *t_metadata);
     
     
     if (!ctxt . HasError())
@@ -1687,21 +1687,21 @@ Exec_stat MCHandleAdCreate(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAdDelete(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdDelete(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCAutoStringRef t_ad;
+	OXTAutoStringRef t_ad;
 
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_ad));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_ad));
 	
 	if (t_success)
-		MCAdExecDeleteAd(ctxt, *t_ad);
+		OXTAdExecDeleteAd(ctxt, *t_ad);
         
     if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1709,31 +1709,31 @@ Exec_stat MCHandleAdDelete(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAdGetVisible(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdGetVisible(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-	MCAutoStringRef t_ad;
+	OXTAutoStringRef t_ad;
     
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_ad));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_ad));
 	
     bool t_visible;
     t_visible = false;
     
 	if (t_success)
-		MCAdGetVisibleOfAd(ctxt, *t_ad, t_visible);
+		OXTAdGetVisibleOfAd(ctxt, *t_ad, t_visible);
     
     
     if (!ctxt . HasError())
     {
         if (t_visible)
-            ctxt.SetTheResultToValue(kMCTrueString);
+            ctxt.SetTheResultToValue(kOXTTrueString);
         else
-            ctxt.SetTheResultToValue(kMCFalseString);
+            ctxt.SetTheResultToValue(kOXTFalseString);
         
 		return ES_NORMAL;
     }
@@ -1742,23 +1742,23 @@ Exec_stat MCHandleAdGetVisible(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAdSetVisible(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdSetVisible(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCAutoStringRef t_ad;
+	OXTAutoStringRef t_ad;
     
     bool t_visible;
     t_visible = false;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "xb", &(&t_ad), &t_visible);
+		t_success = OXTParseParameters(p_parameters, "xb", &(&t_ad), &t_visible);
 	
 	if (t_success)
-		MCAdSetVisibleOfAd(ctxt, *t_ad, t_visible);
+		OXTAdSetVisibleOfAd(ctxt, *t_ad, t_visible);
     
     if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1766,27 +1766,27 @@ Exec_stat MCHandleAdSetVisible(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAdGetTopLeft(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdGetTopLeft(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-	MCAutoStringRef t_ad;
+	OXTAutoStringRef t_ad;
     
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_ad));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_ad));
 	
-    MCAdTopLeft t_topleft;
+    OXTAdTopLeft t_topleft;
     
 	if (t_success)
-		MCAdGetTopLeftOfAd(ctxt, *t_ad, t_topleft);
+		OXTAdGetTopLeftOfAd(ctxt, *t_ad, t_topleft);
     
     if (!ctxt . HasError())
     {
-        MCAutoStringRef t_topleft_string;
-        if(MCStringFormat(&t_topleft_string, "%u,%u", t_topleft.x, t_topleft.y))
+        OXTAutoStringRef t_topleft_string;
+        if(OXTStringFormat(&t_topleft_string, "%u,%u", t_topleft.x, t_topleft.y))
         {
             ctxt.SetTheResultToValue(*t_topleft_string);
             return ES_NORMAL;
@@ -1797,22 +1797,22 @@ Exec_stat MCHandleAdGetTopLeft(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAdSetTopLeft(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAdSetTopLeft(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCAutoStringRef t_ad;
-    MCAdTopLeft t_topleft;
+	OXTAutoStringRef t_ad;
+    OXTAdTopLeft t_topleft;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xuu", &(&t_ad), t_topleft.x, t_topleft.y);
+		t_success = OXTParseParameters(p_parameters, "xuu", &(&t_ad), t_topleft.x, t_topleft.y);
     
 	if (t_success)
-		MCAdSetTopLeftOfAd(ctxt, *t_ad, t_topleft);
+		OXTAdSetTopLeftOfAd(ctxt, *t_ad, t_topleft);
     
     if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1820,13 +1820,13 @@ Exec_stat MCHandleAdSetTopLeft(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAds(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAds(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
 
-    MCAutoStringRef t_ads;
-    MCAdGetAds(ctxt, &t_ads);
+    OXTAutoStringRef t_ads;
+    OXTAdGetAds(ctxt, &t_ads);
 
     if (!ctxt . HasError())
     {
@@ -1841,9 +1841,9 @@ Exec_stat MCHandleAds(void *context, MCParameter *p_parameters)
 //////////////////////////////////////////////////////////////////////////////////////
 
 
-Exec_stat MCHandleShowEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleShowEvent(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_id;
+    OXTAutoStringRef t_id;
     bool t_success;
     t_success = true;
     
@@ -1851,14 +1851,14 @@ Exec_stat MCHandleShowEvent(void *context, MCParameter *p_parameters)
     
     if (t_success)
     {
-        t_success = MCParseParameters(p_parameters, "x", &(&t_id));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_id));
     }
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     // Call the Exec implementation
     if (t_success)
-        MCCalendarExecShowEvent(ctxt, *t_id);
+        OXTCalendarExecShowEvent(ctxt, *t_id);
     
     // Set return value
     if (!ctxt . HasError())
@@ -1867,23 +1867,23 @@ Exec_stat MCHandleShowEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleUpdateEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleUpdateEvent(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_id;
+    OXTAutoStringRef t_id;
     bool t_success;
     t_success = true;
 
     // Handle parameters.    
     if (t_success)
     {
-        t_success = MCParseParameters(p_parameters, "x", &(&t_id));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_id));
     }
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     // Call the Exec implementation
     if (t_success)
-        MCCalendarExecUpdateEvent(ctxt, *t_id);
+        OXTCalendarExecUpdateEvent(ctxt, *t_id);
     
     // Set return value
     if (!ctxt . HasError())
@@ -1892,14 +1892,14 @@ Exec_stat MCHandleUpdateEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCreateEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCreateEvent(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_id;
+    OXTAutoStringRef t_id;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
     // Call the Exec implementation
-    MCCalendarExecCreateEvent(ctxt);
+    OXTCalendarExecCreateEvent(ctxt);
     // Set return value
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1907,23 +1907,23 @@ Exec_stat MCHandleCreateEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleGetEventData(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetEventData(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_id;
+    OXTAutoStringRef t_id;
     bool t_success;
     t_success = true;
     
     // Handle parameters.
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_id));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_id));
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     // Call the Exec implementation
-    MCAutoArrayRef t_data;
+    OXTAutoArrayRef t_data;
     if (t_success)
     {
-        MCCalendarGetEventData(ctxt, *t_id, &t_data);
+        OXTCalendarGetEventData(ctxt, *t_id, &t_data);
     }    
     
     if (!ctxt . HasError())
@@ -1936,23 +1936,23 @@ Exec_stat MCHandleGetEventData(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleRemoveEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRemoveEvent(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_id;
+    OXTAutoStringRef t_id;
     bool t_reocurring = false;
     bool t_success = true;
     // Handle parameters.
-    t_success = MCParseParameters(p_parameters, "x", &(&t_id));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_id));
     
     if (t_success)
     {
-        t_success = MCParseParameters(p_parameters, "b", &t_reocurring);
+        t_success = OXTParseParameters(p_parameters, "b", &t_reocurring);
     }
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     // Call the Exec implementation
-//    MCCalendarExecRemoveEvent(ctxt, t_reocurring, &t_id);
+//    OXTCalendarExecRemoveEvent(ctxt, t_reocurring, &t_id);
     // Set return value
     if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -1960,19 +1960,19 @@ Exec_stat MCHandleRemoveEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleAddEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleAddEvent(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success;
     
     // Handle parameters. We are doing that in a dedicated call
-    MCAutoArrayRef t_array;
+    OXTAutoArrayRef t_array;
     
-    t_success = MCParseParameters(p_parameters, "a", &(&t_array));
+    t_success = OXTParseParameters(p_parameters, "a", &(&t_array));
     
     if (t_success)
-        MCCalendarExecAddEvent(ctxt, *t_array);
+        OXTCalendarExecAddEvent(ctxt, *t_array);
     
     // Set return value
     if (!ctxt . HasError())
@@ -1981,13 +1981,13 @@ Exec_stat MCHandleAddEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleGetCalendarsEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetCalendarsEvent(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     
     // Call the Exec implementation
-    MCCalendarGetCalendars(ctxt);
+    OXTCalendarGetCalendars(ctxt);
     
     // Set return value
     if (!ctxt . HasError())
@@ -1996,39 +1996,39 @@ Exec_stat MCHandleGetCalendarsEvent(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleFindEvent(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFindEvent(void *context, OXTParameter *p_parameters)
 {
-    MCDateTime t_start_date;
-    MCDateTime t_end_date;
+    OXTDateTime t_start_date;
+    OXTDateTime t_end_date;
     bool t_success = true;
 
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     // Handle parameters.
     if (p_parameters)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 
         if (p_parameters->eval_argument(ctxt, &t_value)
-                && !MCValueIsEmpty(*t_value))
+                && !OXTValueIsEmpty(*t_value))
         {
-			t_success = MCD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_start_date);
+			t_success = OXTD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_start_date);
         }
         p_parameters = p_parameters->getnext();
     }
     if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 
         if (p_parameters->eval_argument(ctxt, &t_value)
-                && !MCValueIsEmpty(*t_value))
+                && !OXTValueIsEmpty(*t_value))
         {
-			t_success = MCD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_end_date);
+			t_success = OXTD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_end_date);
         }
     }
 
     ctxt.SetTheResultToEmpty();
     // Call the Exec implementation
-//    MCCalendarExecFindEvent(ctxt, t_start_date, t_end_date);
+//    OXTCalendarExecFindEvent(ctxt, t_start_date, t_end_date);
     // Set return value
     if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2038,38 +2038,38 @@ Exec_stat MCHandleFindEvent(void *context, MCParameter *p_parameters)
 
 ////////////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleCreateLocalNotification (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCreateLocalNotification (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success = true;
-    MCAutoStringRef t_notification_body;
-    MCAutoStringRef t_notification_action;
-    MCAutoStringRef t_notification_user_info;
-    MCDateTime t_date;
+    OXTAutoStringRef t_notification_body;
+    OXTAutoStringRef t_notification_action;
+    OXTAutoStringRef t_notification_user_info;
+    OXTDateTime t_date;
     bool t_play_sound_vibrate = true;
     int32_t t_badge_value = 0;
     
     ctxt.SetTheResultToEmpty();
     
     if (t_success && p_parameters != nil)
-		t_success = MCParseParameters (p_parameters, "xxx", &(&t_notification_body), &(&t_notification_action), &(&t_notification_user_info));
+		t_success = OXTParseParameters (p_parameters, "xxx", &(&t_notification_body), &(&t_notification_action), &(&t_notification_user_info));
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (p_parameters->eval_argument(ctxt, &t_value)
-                && !MCValueIsEmpty(*t_value))
+                && !OXTValueIsEmpty(*t_value))
         {
-            t_success = MCD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_date);
+            t_success = OXTD_convert_to_datetime(ctxt, *t_value, CF_UNDEFINED, CF_UNDEFINED, t_date);
         }
         p_parameters = p_parameters->getnext();
     }
     if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "b", &t_play_sound_vibrate);
+		t_success = OXTParseParameters(p_parameters, "b", &t_play_sound_vibrate);
     if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "u", &t_badge_value);
+		t_success = OXTParseParameters(p_parameters, "u", &t_badge_value);
     
-	MCNotificationExecCreateLocalNotification (ctxt, *t_notification_body, *t_notification_action, *t_notification_user_info, t_date, t_play_sound_vibrate, t_badge_value);
+	OXTNotificationExecCreateLocalNotification (ctxt, *t_notification_body, *t_notification_action, *t_notification_user_info, t_date, t_play_sound_vibrate, t_badge_value);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2077,12 +2077,12 @@ Exec_stat MCHandleCreateLocalNotification (void *context, MCParameter *p_paramet
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetRegisteredNotifications(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetRegisteredNotifications(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     
-    MCNotificationGetRegisteredNotifications(ctxt);
+    OXTNotificationGetRegisteredNotifications(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2090,21 +2090,21 @@ Exec_stat MCHandleGetRegisteredNotifications(void *context, MCParameter *p_param
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetNotificationDetails(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetNotificationDetails(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success = true;
     
     int32_t t_id = -1;
-    MCAutoArrayRef t_details;
+    OXTAutoArrayRef t_details;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "i", &t_id);
+        t_success = OXTParseParameters(p_parameters, "i", &t_id);
     
     if (t_success)
     {
-        MCNotificationGetDetails(ctxt, t_id, &t_details);
+        OXTNotificationGetDetails(ctxt, t_id, &t_details);
         if (!ctxt.HasError() && *t_details != nil)
         {
 			ctxt . SetTheResultToValue(*t_details);
@@ -2116,19 +2116,19 @@ Exec_stat MCHandleGetNotificationDetails(void *context, MCParameter *p_parameter
     return ES_ERROR;
 }
 
-Exec_stat MCHandleCancelLocalNotification(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCancelLocalNotification(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     int32_t t_cancel_this;
     bool t_success;
     
     ctxt.SetTheResultToEmpty();
     if (p_parameters != nil)
     {
-		t_success = MCParseParameters (p_parameters, "i", &t_cancel_this);
+		t_success = OXTParseParameters (p_parameters, "i", &t_cancel_this);
     
         if (t_success)
-            MCNotificationExecCancelLocalNotification (ctxt, t_cancel_this);
+            OXTNotificationExecCancelLocalNotification (ctxt, t_cancel_this);
     }
     else
         t_success = false;
@@ -2140,12 +2140,12 @@ Exec_stat MCHandleCancelLocalNotification(void *context, MCParameter *p_paramete
     return ES_ERROR;
 }
 
-Exec_stat MCHandleCancelAllLocalNotifications (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCancelAllLocalNotifications (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     
-    MCNotificationExecCancelAllLocalNotifications(ctxt);
+    OXTNotificationExecCancelAllLocalNotifications(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2153,11 +2153,11 @@ Exec_stat MCHandleCancelAllLocalNotifications (void *context, MCParameter *p_par
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetNotificationBadgeValue (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetNotificationBadgeValue (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
-    MCNotificationGetNotificationBadgeValue (ctxt);
+    OXTNotificationGetNotificationBadgeValue (ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2165,19 +2165,19 @@ Exec_stat MCHandleGetNotificationBadgeValue (void *context, MCParameter *p_param
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSetNotificationBadgeValue (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetNotificationBadgeValue (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     uint32_t t_badge_value;
     bool t_success = true;
     
     ctxt.SetTheResultToEmpty();
     
     if (t_success && p_parameters != nil)
-		t_success = MCParseParameters (p_parameters, "i", &t_badge_value);
+		t_success = OXTParseParameters (p_parameters, "i", &t_badge_value);
     
     if (t_success)
-        MCNotificationSetNotificationBadgeValue (ctxt, t_badge_value);
+        OXTNotificationSetNotificationBadgeValue (ctxt, t_badge_value);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2188,78 +2188,78 @@ Exec_stat MCHandleSetNotificationBadgeValue (void *context, MCParameter *p_param
 
 ////////////////
 
-static MCBusyIndicatorType MCBusyIndicatorTypeFromString(MCStringRef p_string)
+static OXTBusyIndicatorType OXTBusyIndicatorTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "in line", kMCCompareCaseless))
-        return kMCBusyIndicatorInLine;
-    else if (MCStringIsEqualToCString(p_string, "square", kMCCompareCaseless))
-        return kMCBusyIndicatorSquare;
-    else if (MCStringIsEqualToCString(p_string, "keyboard", kMCCompareCaseless))
-        return kMCBusyIndicatorKeyboard;
+    if (OXTStringIsEqualToCString(p_string, "in line", kOXTCompareCaseless))
+        return kOXTBusyIndicatorInLine;
+    else if (OXTStringIsEqualToCString(p_string, "square", kOXTCompareCaseless))
+        return kOXTBusyIndicatorSquare;
+    else if (OXTStringIsEqualToCString(p_string, "keyboard", kOXTCompareCaseless))
+        return kOXTBusyIndicatorKeyboard;
     
-    return kMCBusyIndicatorSquare;
+    return kOXTBusyIndicatorSquare;
 }
 
-static bool MCBusyIndicatorTypeToString(MCSensorType p_indicator, MCStringRef& r_string)
+static bool OXTBusyIndicatorTypeToString(OXTSensorType p_indicator, OXTStringRef& r_string)
 {
     switch (p_indicator)
     {
-        case kMCBusyIndicatorInLine:
-            return MCStringCreateWithCString("in line", r_string);
-        case kMCBusyIndicatorSquare:
-            return MCStringCreateWithCString("square", r_string);
-        case kMCBusyIndicatorKeyboard:
-            return MCStringCreateWithCString("keyboard", r_string);
+        case kOXTBusyIndicatorInLine:
+            return OXTStringCreateWithCString("in line", r_string);
+        case kOXTBusyIndicatorSquare:
+            return OXTStringCreateWithCString("square", r_string);
+        case kOXTBusyIndicatorKeyboard:
+            return OXTStringCreateWithCString("keyboard", r_string);
         default:
-            return MCStringCreateWithCString("unknown", r_string);
+            return OXTStringCreateWithCString("unknown", r_string);
     }
     return false;
 }
 
 
 // MM-2013-02-04: [[ Bug 10642 ]] Added new optional opacity parameter to busy indicator.
-Exec_stat MCHandleStartBusyIndicator(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStartBusyIndicator(void *p_context, OXTParameter *p_parameters)
 {
     
     bool t_success = true;
-    MCAutoStringRef t_indicator_string;
-    MCAutoStringRef t_label;    
+    OXTAutoStringRef t_indicator_string;
+    OXTAutoStringRef t_label;    
 
     if (t_success && p_parameters)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_indicator_string));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_indicator_string));
                                       
     if (t_success && p_parameters)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_label));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_label));
     
     intenum_t t_indicator;
     // PM-2014-11-21: [[ Bug 14068 ]] Nil check to prevent a crash
     if (t_success && p_parameters)
-        t_success = MCBusyIndicatorTypeFromString(*t_indicator_string);
+        t_success = OXTBusyIndicatorTypeFromString(*t_indicator_string);
     
     int32_t t_opacity = -1;
     if (t_success && p_parameters)
     {
-        t_success = MCParseParameters(p_parameters, "i", &t_opacity);
+        t_success = OXTParseParameters(p_parameters, "i", &t_opacity);
         if (t_opacity < 0 || t_opacity > 100)
             t_opacity = -1;
     }
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-    MCBusyIndicatorExecStartBusyIndicator(ctxt, kMCBusyIndicatorSquare, *t_label, t_opacity);
+    OXTBusyIndicatorExecStartBusyIndicator(ctxt, kOXTBusyIndicatorSquare, *t_label, t_opacity);
 	if (!ctxt . HasError())
 		return ES_NORMAL;
     
 	return ES_ERROR;    
 }
 
-Exec_stat MCHandleStopBusyIndicator(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStopBusyIndicator(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
-	MCBusyIndicatorExecStopBusyIndicator(ctxt);
+	OXTBusyIndicatorExecStopBusyIndicator(ctxt);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2269,50 +2269,50 @@ Exec_stat MCHandleStopBusyIndicator(void *p_context, MCParameter *p_parameters)
 
 ///////////////
 
-static MCActivityIndicatorType MCActivityIndicatorTypeFromString(MCStringRef p_string)
+static OXTActivityIndicatorType OXTActivityIndicatorTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "white", kMCCompareCaseless))
-        return kMCActivityIndicatorWhite;
-    else if (MCStringIsEqualToCString(p_string, "large white", kMCCompareCaseless))
-        return kMCActivityIndicatorWhiteLarge;
-    else if (MCStringIsEqualToCString(p_string, "gray", kMCCompareCaseless))
-        return kMCActivityIndicatorGray;
+    if (OXTStringIsEqualToCString(p_string, "white", kOXTCompareCaseless))
+        return kOXTActivityIndicatorWhite;
+    else if (OXTStringIsEqualToCString(p_string, "large white", kOXTCompareCaseless))
+        return kOXTActivityIndicatorWhiteLarge;
+    else if (OXTStringIsEqualToCString(p_string, "gray", kOXTCompareCaseless))
+        return kOXTActivityIndicatorGray;
     
-    return kMCActivityIndicatorWhite;
+    return kOXTActivityIndicatorWhite;
 }
 
-static bool MCActivityIndicatorTypeToString(MCSensorType p_indicator, MCStringRef& r_string)
+static bool OXTActivityIndicatorTypeToString(OXTSensorType p_indicator, OXTStringRef& r_string)
 {
     switch (p_indicator)
     {
-        case kMCActivityIndicatorWhite:
-            return MCStringCreateWithCString("white", r_string);
-        case kMCActivityIndicatorWhiteLarge:
-            return MCStringCreateWithCString("large white", r_string);
-        case kMCActivityIndicatorGray:
-            return MCStringCreateWithCString("gray", r_string);
+        case kOXTActivityIndicatorWhite:
+            return OXTStringCreateWithCString("white", r_string);
+        case kOXTActivityIndicatorWhiteLarge:
+            return OXTStringCreateWithCString("large white", r_string);
+        case kOXTActivityIndicatorGray:
+            return OXTStringCreateWithCString("gray", r_string);
         default:
-            return MCStringCreateWithCString("unknown", r_string);
+            return OXTStringCreateWithCString("unknown", r_string);
     }
     return false;
 }
 
-Exec_stat MCHandleStartActivityIndicator(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStartActivityIndicator(void *p_context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_style_string;
-    MCActivityIndicatorType t_style;
-    t_style = kMCActivityIndicatorWhite;
+    OXTAutoStringRef t_style_string;
+    OXTActivityIndicatorType t_style;
+    t_style = kOXTActivityIndicatorWhite;
     
     bool t_success = true;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_style_string));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_style_string));
     
     if (t_success)
     {
-        if (MCStringIsEqualToCString(*t_style_string, "whitelarge", kMCCompareCaseless))
-            t_style = MCActivityIndicatorTypeFromString(MCSTR("large white"));
+        if (OXTStringIsEqualToCString(*t_style_string, "whitelarge", kOXTCompareCaseless))
+            t_style = OXTActivityIndicatorTypeFromString(OXTSTR("large white"));
         else
-            t_style = MCActivityIndicatorTypeFromString(*t_style_string);
+            t_style = OXTActivityIndicatorTypeFromString(*t_style_string);
     }
     
     bool t_location_param = false;
@@ -2321,23 +2321,23 @@ Exec_stat MCHandleStartActivityIndicator(void *p_context, MCParameter *p_paramet
     integer_t t_location_x;
     integer_t t_location_y;
     
-    if (MCParseParameters(p_parameters, "i", &t_location_x))
+    if (OXTParseParameters(p_parameters, "i", &t_location_x))
     {
         t_location_param = true;
         t_location_x_ptr = &t_location_x;
     }
 
-    if (MCParseParameters(p_parameters, "i", &t_location_y))
+    if (OXTParseParameters(p_parameters, "i", &t_location_y))
     {
         t_location_param = true;
         t_location_y_ptr = &t_location_y;
     }
         
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
     if (t_success)
-        MCBusyIndicatorExecStartActivityIndicator(ctxt, t_style, t_location_x_ptr, t_location_y_ptr);
+        OXTBusyIndicatorExecStartActivityIndicator(ctxt, t_style, t_location_x_ptr, t_location_y_ptr);
     
 	if (t_success && !ctxt . HasError())
 		return ES_NORMAL;
@@ -2345,13 +2345,13 @@ Exec_stat MCHandleStartActivityIndicator(void *p_context, MCParameter *p_paramet
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleStopActivityIndicator(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleStopActivityIndicator(void *p_context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	ctxt . SetTheResultToEmpty();
     
-    MCBusyIndicatorExecStopActivityIndicator(ctxt);
+    OXTBusyIndicatorExecStopActivityIndicator(ctxt);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2362,115 +2362,115 @@ Exec_stat MCHandleStopActivityIndicator(void *p_context, MCParameter *p_paramete
 ////////////////
 
 
-static MCSoundAudioCategory MCSoundAudioCategoryFromString(MCStringRef p_string)
+static OXTSoundAudioCategory OXTSoundAudioCategoryFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "ambient", kMCCompareCaseless))
-        return kMCSoundAudioCategoryAmbient;
-    else if (MCStringIsEqualToCString(p_string, "solo ambient", kMCCompareCaseless))
-        return kMCSoundAudioCategorySoloAmbient;
-    else if (MCStringIsEqualToCString(p_string, "playback", kMCCompareCaseless))
-        return kMCSoundAudioCategoryPlayback;
-    else if (MCStringIsEqualToCString(p_string, "record", kMCCompareCaseless))
-        return kMCSoundAudioCategoryRecord;
-    else if (MCStringIsEqualToCString(p_string, "play and record", kMCCompareCaseless))
-        return kMCSoundAudioCategoryPlayAndRecord;
-    else if (MCStringIsEqualToCString(p_string, "audio processing", kMCCompareCaseless))
-        return kMCSoundAudioCategoryAudioProcessing;
+    if (OXTStringIsEqualToCString(p_string, "ambient", kOXTCompareCaseless))
+        return kOXTSoundAudioCategoryAmbient;
+    else if (OXTStringIsEqualToCString(p_string, "solo ambient", kOXTCompareCaseless))
+        return kOXTSoundAudioCategorySoloAmbient;
+    else if (OXTStringIsEqualToCString(p_string, "playback", kOXTCompareCaseless))
+        return kOXTSoundAudioCategoryPlayback;
+    else if (OXTStringIsEqualToCString(p_string, "record", kOXTCompareCaseless))
+        return kOXTSoundAudioCategoryRecord;
+    else if (OXTStringIsEqualToCString(p_string, "play and record", kOXTCompareCaseless))
+        return kOXTSoundAudioCategoryPlayAndRecord;
+    else if (OXTStringIsEqualToCString(p_string, "audio processing", kOXTCompareCaseless))
+        return kOXTSoundAudioCategoryAudioProcessing;
     
-    return kMCSoundAudioCategoryUnknown;
+    return kOXTSoundAudioCategoryUnknown;
 }
 
-static bool MCSoundAudioCategoryTypeToString(MCSoundAudioCategory p_indicator, MCStringRef& r_string)
+static bool OXTSoundAudioCategoryTypeToString(OXTSoundAudioCategory p_indicator, OXTStringRef& r_string)
 {
     switch (p_indicator)
     {
-        case kMCSoundAudioCategoryAmbient:
-            return MCStringCreateWithCString("ambient", r_string);
-        case kMCSoundAudioCategorySoloAmbient:
-            return MCStringCreateWithCString("solo ambient", r_string);
-        case kMCSoundAudioCategoryPlayback:
-            return MCStringCreateWithCString("playback", r_string);
-        case kMCSoundAudioCategoryRecord:
-            return MCStringCreateWithCString("record", r_string);
-        case kMCSoundAudioCategoryPlayAndRecord:
-            return MCStringCreateWithCString("play and record", r_string);
-        case kMCSoundAudioCategoryAudioProcessing:
-            return MCStringCreateWithCString("audio processing", r_string);
+        case kOXTSoundAudioCategoryAmbient:
+            return OXTStringCreateWithCString("ambient", r_string);
+        case kOXTSoundAudioCategorySoloAmbient:
+            return OXTStringCreateWithCString("solo ambient", r_string);
+        case kOXTSoundAudioCategoryPlayback:
+            return OXTStringCreateWithCString("playback", r_string);
+        case kOXTSoundAudioCategoryRecord:
+            return OXTStringCreateWithCString("record", r_string);
+        case kOXTSoundAudioCategoryPlayAndRecord:
+            return OXTStringCreateWithCString("play and record", r_string);
+        case kOXTSoundAudioCategoryAudioProcessing:
+            return OXTStringCreateWithCString("audio processing", r_string);
         default:
             return false;
     }
 }
 
-static MCSoundChannelStatus MCSoundChannelStatusFromString(MCStringRef p_string)
+static OXTSoundChannelStatus OXTSoundChannelStatusFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "playing", kMCCompareCaseless))
-        return kMCSoundChannelStatusPlaying;
-    else if (MCStringIsEqualToCString(p_string, "paused", kMCCompareCaseless))
-        return kMCSoundChannelStatusPaused;
-    else //if (MCStringIsEqualToCString(p_string, "stopped", kMCCompareCaseless))
-        return kMCSoundChannelStatusStopped;
+    if (OXTStringIsEqualToCString(p_string, "playing", kOXTCompareCaseless))
+        return kOXTSoundChannelStatusPlaying;
+    else if (OXTStringIsEqualToCString(p_string, "paused", kOXTCompareCaseless))
+        return kOXTSoundChannelStatusPaused;
+    else //if (OXTStringIsEqualToCString(p_string, "stopped", kOXTCompareCaseless))
+        return kOXTSoundChannelStatusStopped;
 }
 
-static bool MCSoundChannelStatusTypeToString(MCSoundChannelStatus p_status, MCStringRef& r_string)
+static bool OXTSoundChannelStatusTypeToString(OXTSoundChannelStatus p_status, OXTStringRef& r_string)
 {
     switch(p_status)
     {
-        case kMCSoundChannelStatusPaused:
-            return MCStringCreateWithCString("paused", r_string);
-        case kMCSoundChannelStatusStopped:
-            return MCStringCreateWithCString("stopped", r_string);
-        case kMCSoundChannelStatusPlaying:
-            return MCStringCreateWithCString("playing", r_string);
+        case kOXTSoundChannelStatusPaused:
+            return OXTStringCreateWithCString("paused", r_string);
+        case kOXTSoundChannelStatusStopped:
+            return OXTStringCreateWithCString("stopped", r_string);
+        case kOXTSoundChannelStatusPlaying:
+            return OXTStringCreateWithCString("playing", r_string);
         default:
             return false;
     }
 }
 
-static MCSoundChannelPlayType MCSoundChannelPlayTypeFromString(MCStringRef p_string)
+static OXTSoundChannelPlayType OXTSoundChannelPlayTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "next", kMCCompareCaseless))
-        return kMCSoundChannelPlayNext;
-    else if (MCStringIsEqualToCString(p_string, "looping", kMCCompareCaseless))
-        return kMCSoundChannelPlayLooping;
+    if (OXTStringIsEqualToCString(p_string, "next", kOXTCompareCaseless))
+        return kOXTSoundChannelPlayNext;
+    else if (OXTStringIsEqualToCString(p_string, "looping", kOXTCompareCaseless))
+        return kOXTSoundChannelPlayLooping;
     else
-        return kMCSoundChannelPlayNow;
+        return kOXTSoundChannelPlayNow;
 }
 
-static bool MCSoundChannelPlayTypeToString(MCSoundChannelPlayType p_type, MCStringRef& r_string)
+static bool OXTSoundChannelPlayTypeToString(OXTSoundChannelPlayType p_type, OXTStringRef& r_string)
 {
     switch(p_type)
     {
-        case kMCSoundChannelPlayLooping:
-            return MCStringCreateWithCString("play looping", r_string);
-        case kMCSoundChannelPlayNext:
-            return MCStringCreateWithCString("play next", r_string);
+        case kOXTSoundChannelPlayLooping:
+            return OXTStringCreateWithCString("play looping", r_string);
+        case kOXTSoundChannelPlayNext:
+            return OXTStringCreateWithCString("play next", r_string);
         default:
-            return MCStringCreateWithCString("play now", r_string);
+            return OXTStringCreateWithCString("play now", r_string);
     }
 }
 
 
-Exec_stat MCHandlePlaySoundOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePlaySoundOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_sound;
-    MCAutoStringRef t_channel;
-    MCAutoStringRef t_type;
+	OXTAutoStringRef t_sound;
+    OXTAutoStringRef t_channel;
+    OXTAutoStringRef t_type;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xxx", &(&t_sound), &(&t_channel), &(&t_type));
+		t_success = OXTParseParameters(p_parameters, "xxx", &(&t_sound), &(&t_channel), &(&t_type));
 	
-    MCSoundChannelPlayType t_play_type;
+    OXTSoundChannelPlayType t_play_type;
 	if (t_success)
-        t_play_type = MCSoundChannelPlayTypeFromString(*t_type);
+        t_play_type = OXTSoundChannelPlayTypeFromString(*t_type);
     
     if(t_success)
-		MCSoundExecPlaySoundOnChannel(ctxt, *t_channel, *t_sound, (integer_t)t_play_type);
+		OXTSoundExecPlaySoundOnChannel(ctxt, *t_channel, *t_sound, (integer_t)t_play_type);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2478,21 +2478,21 @@ Exec_stat MCHandlePlaySoundOnChannel(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandlePausePlayingOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePausePlayingOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	if (t_success)
-		MCSoundExecPausePlayingOnChannel(ctxt, *t_channel);
+		OXTSoundExecPausePlayingOnChannel(ctxt, *t_channel);
 	
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2500,20 +2500,20 @@ Exec_stat MCHandlePausePlayingOnChannel(void *context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleResumePlayingOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleResumePlayingOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
     
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	if (t_success)
-		MCSoundExecResumePlayingOnChannel(ctxt, *t_channel);
+		OXTSoundExecResumePlayingOnChannel(ctxt, *t_channel);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2521,20 +2521,20 @@ Exec_stat MCHandleResumePlayingOnChannel(void *context, MCParameter *p_parameter
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleStopPlayingOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleStopPlayingOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	if (t_success)
-		MCSoundExecStopPlayingOnChannel(ctxt, *t_channel);
+		OXTSoundExecStopPlayingOnChannel(ctxt, *t_channel);
 	
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2542,20 +2542,20 @@ Exec_stat MCHandleStopPlayingOnChannel(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleDeleteSoundChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDeleteSoundChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	if (t_success)
-		MCSoundExecDeleteSoundChannel(ctxt, *t_channel);
+		OXTSoundExecDeleteSoundChannel(ctxt, *t_channel);
 	
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2563,22 +2563,22 @@ Exec_stat MCHandleDeleteSoundChannel(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetSoundChannelVolume(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetSoundChannelVolume(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
 	int32_t t_volume;
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xu", &(&t_channel), &t_volume);
+		t_success = OXTParseParameters(p_parameters, "xu", &(&t_channel), &t_volume);
 	
 	if (t_success)
-		MCSoundSetVolumeOfChannel(ctxt, *t_channel, t_volume);
+		OXTSoundSetVolumeOfChannel(ctxt, *t_channel, t_volume);
 	    
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2586,22 +2586,22 @@ Exec_stat MCHandleSetSoundChannelVolume(void *context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSoundChannelVolume(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSoundChannelVolume(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	int32_t t_volume;
 	if (t_success)
-        MCSoundGetVolumeOfChannel(ctxt, *t_channel, t_volume);
+        OXTSoundGetVolumeOfChannel(ctxt, *t_channel, t_volume);
 		
 	if (!ctxt . HasError())
     {
@@ -2613,27 +2613,27 @@ Exec_stat MCHandleSoundChannelVolume(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSoundChannelStatus(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSoundChannelStatus(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
 	intenum_t t_status;
 	if (t_success)
-		MCSoundGetStatusOfChannel(ctxt, *t_channel, t_status);
+		OXTSoundGetStatusOfChannel(ctxt, *t_channel, t_status);
 	
 	if (t_success && t_status >= 0 && !ctxt.HasError())
 	{
-        MCAutoStringRef t_status_string;
-        if (MCSoundChannelStatusTypeToString((MCSoundChannelStatus)t_status, &t_status_string))
+        OXTAutoStringRef t_status_string;
+        if (OXTSoundChannelStatusTypeToString((OXTSoundChannelStatus)t_status, &t_status_string))
         {
             ctxt.SetTheResultToValue(*t_status_string);
             return ES_NORMAL;
@@ -2644,22 +2644,22 @@ Exec_stat MCHandleSoundChannelStatus(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSoundOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSoundOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
-    MCAutoStringRef t_sound;
+    OXTAutoStringRef t_sound;
 	if (t_success)
-		MCSoundGetSoundOfChannel(ctxt, *t_channel, &t_sound);
+		OXTSoundGetSoundOfChannel(ctxt, *t_channel, &t_sound);
 	
     
     if (t_success &&
@@ -2673,22 +2673,22 @@ Exec_stat MCHandleSoundOnChannel(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleNextSoundOnChannel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleNextSoundOnChannel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_channel;
+	OXTAutoStringRef t_channel;
     
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_channel));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_channel));
 	
-    MCAutoStringRef t_sound;
+    OXTAutoStringRef t_sound;
 	if (t_success)
-		MCSoundGetNextSoundOfChannel(ctxt, *t_channel, &t_sound);
+		OXTSoundGetNextSoundOfChannel(ctxt, *t_channel, &t_sound);
 	
     
     if (t_success &&
@@ -2702,17 +2702,17 @@ Exec_stat MCHandleNextSoundOnChannel(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSoundChannels(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSoundChannels(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
     bool t_success;
 	t_success = true;
     
-    MCAutoStringRef t_channels;
+    OXTAutoStringRef t_channels;
 	if (t_success)
-		MCSoundGetSoundChannels(ctxt, &t_channels);
+		OXTSoundGetSoundChannels(ctxt, &t_channels);
     
     if (!ctxt . HasError())
     {
@@ -2725,28 +2725,28 @@ Exec_stat MCHandleSoundChannels(void *context, MCParameter *p_parameters)
 }
 
 // MM-2012-09-07: Added support for setting the category of the current audio session (how mute button is handled etc.
-Exec_stat MCHandleSetAudioCategory(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetAudioCategory(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	ctxt . SetTheResultToEmpty();
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_category_string;
+	OXTAutoStringRef t_category_string;
 	
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_category_string));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_category_string));
     
-    MCSoundAudioCategory t_category;
-    t_category = kMCSoundAudioCategoryUnknown;
+    OXTSoundAudioCategory t_category;
+    t_category = kOXTSoundAudioCategoryUnknown;
     if (t_success)
     {
-        t_category = MCSoundAudioCategoryFromString(*t_category_string);
+        t_category = OXTSoundAudioCategoryFromString(*t_category_string);
     }
     
     if (t_success)
-        MCSoundSetAudioCategory(ctxt, t_category);
+        OXTSoundSetAudioCategory(ctxt, t_category);
         
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -2756,13 +2756,13 @@ Exec_stat MCHandleSetAudioCategory(void *context, MCParameter *p_parameters)
 
 /////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleGetDeviceToken (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetDeviceToken (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_token;
+    OXTAutoStringRef t_token;
     
-    MCMiscGetDeviceToken(ctxt, &t_token);
+    OXTMiscGetDeviceToken(ctxt, &t_token);
     
     if (!ctxt.HasError())
     {
@@ -2774,13 +2774,13 @@ Exec_stat MCHandleGetDeviceToken (void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetLaunchUrl (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetLaunchUrl (void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_url;
+    OXTAutoStringRef t_url;
     
-    MCMiscGetLaunchUrl (ctxt, &t_url);
+    OXTMiscGetLaunchUrl (ctxt, &t_url);
     
     if (!ctxt.HasError())
     {
@@ -2792,13 +2792,13 @@ Exec_stat MCHandleGetLaunchUrl (void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetLaunchData(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetLaunchData(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
-	MCAutoArrayRef t_data;
+	OXTAutoArrayRef t_data;
 	
-	MCMiscGetLaunchData(ctxt, &t_data);
+	OXTMiscGetLaunchData(ctxt, &t_data);
 	
 	if (!ctxt.HasError())
 	{
@@ -2810,17 +2810,17 @@ Exec_stat MCHandleGetLaunchData(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleBeep(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleBeep(void *p_context, OXTParameter *p_parameters)
 {
     int32_t t_number_of_times;
     int32_t* t_number_of_times_ptr = nil;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    if (!MCParseParameters(p_parameters, "i", &t_number_of_times))
+    if (!OXTParseParameters(p_parameters, "i", &t_number_of_times))
         t_number_of_times_ptr = &t_number_of_times;
     
-    MCMiscExecBeep(ctxt, t_number_of_times_ptr);
+    OXTMiscExecBeep(ctxt, t_number_of_times_ptr);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2828,17 +2828,17 @@ Exec_stat MCHandleBeep(void *p_context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleVibrate(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleVibrate(void *p_context, OXTParameter *p_parameters)
 {
     int32_t t_number_of_times;
     int32_t* t_number_of_times_ptr = nil;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    if (MCParseParameters(p_parameters, "i", &t_number_of_times))
+    if (OXTParseParameters(p_parameters, "i", &t_number_of_times))
         t_number_of_times_ptr = &t_number_of_times;
     
-    MCMiscExecVibrate(ctxt, t_number_of_times_ptr);
+    OXTMiscExecVibrate(ctxt, t_number_of_times_ptr);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -2846,12 +2846,12 @@ Exec_stat MCHandleVibrate(void *p_context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleDeviceModel(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDeviceModel(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_device_model;
-    MCMiscGetDeviceModel(ctxt, &t_device_model);
+    OXTAutoStringRef t_device_model;
+    OXTMiscGetDeviceModel(ctxt, &t_device_model);
     
     if (!ctxt.HasError())
     {
@@ -2863,12 +2863,12 @@ Exec_stat MCHandleDeviceModel(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleDeviceResolution(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDeviceResolution(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_resolution;
-    MCMiscGetDeviceResolution(ctxt, &t_resolution);
+    OXTAutoStringRef t_resolution;
+    OXTMiscGetDeviceResolution(ctxt, &t_resolution);
     
     if (!ctxt.HasError())
     {
@@ -2880,18 +2880,18 @@ Exec_stat MCHandleDeviceResolution(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleUseDeviceResolution(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleUseDeviceResolution(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_use_device_res;
     bool t_use_control_device_res;
     bool t_success;
     
-    t_success = MCParseParameters(p_parameters, "bb", &t_use_device_res, &t_use_control_device_res);
+    t_success = OXTParseParameters(p_parameters, "bb", &t_use_device_res, &t_use_control_device_res);
     
     if (t_success)
-        MCMiscSetUseDeviceResolution(ctxt, t_use_device_res, t_use_control_device_res);
+        OXTMiscSetUseDeviceResolution(ctxt, t_use_device_res, t_use_control_device_res);
     
     if (t_success && !ctxt.HasError())
         return ES_NORMAL;
@@ -2899,13 +2899,13 @@ Exec_stat MCHandleUseDeviceResolution(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleDeviceScale(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDeviceScale(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     real64_t t_resolution;
     
-    MCMiscGetDeviceScale(ctxt, t_resolution);
+    OXTMiscGetDeviceScale(ctxt, t_resolution);
     
     if (!ctxt.HasError())
     {
@@ -2917,13 +2917,13 @@ Exec_stat MCHandleDeviceScale(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePixelDensity(void* context, MCParameter* p_parameters)
+Exec_stat OXTHandlePixelDensity(void* context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     real64_t t_density;
     
-    MCMiscGetPixelDensity(ctxt, t_density);
+    OXTMiscGetPixelDensity(ctxt, t_density);
     
     if (!ctxt.HasError())
     {
@@ -2936,12 +2936,12 @@ Exec_stat MCHandlePixelDensity(void* context, MCParameter* p_parameters)
 }
 
 // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-static Exec_stat MCHandleLocationAuthorizationStatus(void *context, MCParameter *p_parameters)
+static Exec_stat OXTHandleLocationAuthorizationStatus(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_status;
-    MCExecContext ctxt(nil, nil,nil);
+    OXTAutoStringRef t_status;
+    OXTExecContext ctxt(nil, nil,nil);
 
-    MCSensorGetLocationAuthorizationStatus(ctxt, &t_status);
+    OXTSensorGetLocationAuthorizationStatus(ctxt, &t_status);
 
     if (!ctxt . HasError())
     {
@@ -2953,12 +2953,12 @@ static Exec_stat MCHandleLocationAuthorizationStatus(void *context, MCParameter 
     return ES_ERROR;
 }
 
-static Exec_stat MCHandleTrackingAuthorizationStatus(void *context, MCParameter *p_parameters)
+static Exec_stat OXTHandleTrackingAuthorizationStatus(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef t_status;
-    MCExecContext ctxt(nil, nil,nil);
+    OXTAutoStringRef t_status;
+    OXTExecContext ctxt(nil, nil,nil);
     
-    MCMiscGetTrackingAuthorizationStatus(ctxt, &t_status);
+    OXTMiscGetTrackingAuthorizationStatus(ctxt, &t_status);
     
     if (!ctxt . HasError())
     {
@@ -2971,30 +2971,30 @@ static Exec_stat MCHandleTrackingAuthorizationStatus(void *context, MCParameter 
 }
 
 
-static MCMiscStatusBarStyle MCMiscStatusBarStyleFromString(MCStringRef p_string)
+static OXTMiscStatusBarStyle OXTMiscStatusBarStyleFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "translucent", kMCCompareCaseless))
-        return kMCMiscStatusBarStyleTranslucent;
-    else if (MCStringIsEqualToCString(p_string, "opaque", kMCCompareCaseless))
-        return kMCMiscStatusBarStyleOpaque;
+    if (OXTStringIsEqualToCString(p_string, "translucent", kOXTCompareCaseless))
+        return kOXTMiscStatusBarStyleTranslucent;
+    else if (OXTStringIsEqualToCString(p_string, "opaque", kOXTCompareCaseless))
+        return kOXTMiscStatusBarStyleOpaque;
     else
-        return kMCMiscStatusBarStyleDefault;
+        return kOXTMiscStatusBarStyleDefault;
 }
 
-Exec_stat MCHandleSetStatusBarStyle(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetStatusBarStyle(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
-    MCAutoStringRef t_status_bar_style_string;
-    MCMiscStatusBarStyle t_status_bar_style;
+    OXTAutoStringRef t_status_bar_style_string;
+    OXTMiscStatusBarStyle t_status_bar_style;
     bool t_success;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_status_bar_style_string));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_status_bar_style_string));
     
     if (t_success)
     {
-        t_status_bar_style = MCMiscStatusBarStyleFromString(*t_status_bar_style_string);
-        MCMiscSetStatusBarStyle(ctxt, t_status_bar_style);
+        t_status_bar_style = OXTMiscStatusBarStyleFromString(*t_status_bar_style_string);
+        OXTMiscSetStatusBarStyle(ctxt, t_status_bar_style);
     }
 	
 	if (!ctxt.HasError())
@@ -3003,13 +3003,13 @@ Exec_stat MCHandleSetStatusBarStyle(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleShowStatusBar(void* context, MCParameter* p_parameters)
+Exec_stat OXTHandleShowStatusBar(void* context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     bool t_success = true;
         
     if(t_success)
-        MCMiscExecShowStatusBar(ctxt);
+        OXTMiscExecShowStatusBar(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3017,13 +3017,13 @@ Exec_stat MCHandleShowStatusBar(void* context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleHideStatusBar(void* context, MCParameter* p_parameters)
+Exec_stat OXTHandleHideStatusBar(void* context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     bool t_success = true;
     
     if(t_success)
-        MCMiscExecHideStatusBar(ctxt);
+        OXTMiscExecHideStatusBar(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3031,88 +3031,88 @@ Exec_stat MCHandleHideStatusBar(void* context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-static MCInterfaceKeyboardType MCInterfaceKeyboardTypeFromString(MCStringRef p_string)
+static OXTInterfaceKeyboardType OXTInterfaceKeyboardTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "alphabet", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeAlphabet;
-    else if (MCStringIsEqualToCString(p_string, "numeric", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeNumeric;
-    else if (MCStringIsEqualToCString(p_string, "decimal", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeDecimal;
-    else if (MCStringIsEqualToCString(p_string, "number", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeNumber;
-    else if (MCStringIsEqualToCString(p_string, "phone", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypePhone;
-    else if (MCStringIsEqualToCString(p_string, "email", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeEmail;
-    else if (MCStringIsEqualToCString(p_string, "url", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeUrl;
-    else if (MCStringIsEqualToCString(p_string, "contact", kMCCompareCaseless))
-        return kMCInterfaceKeyboardTypeContact;
+    if (OXTStringIsEqualToCString(p_string, "alphabet", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeAlphabet;
+    else if (OXTStringIsEqualToCString(p_string, "numeric", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeNumeric;
+    else if (OXTStringIsEqualToCString(p_string, "decimal", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeDecimal;
+    else if (OXTStringIsEqualToCString(p_string, "number", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeNumber;
+    else if (OXTStringIsEqualToCString(p_string, "phone", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypePhone;
+    else if (OXTStringIsEqualToCString(p_string, "email", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeEmail;
+    else if (OXTStringIsEqualToCString(p_string, "url", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeUrl;
+    else if (OXTStringIsEqualToCString(p_string, "contact", kOXTCompareCaseless))
+        return kOXTInterfaceKeyboardTypeContact;
     else // default
-        return kMCInterfaceKeyboardTypeDefault;
+        return kOXTInterfaceKeyboardTypeDefault;
 }
 
-Exec_stat MCHandleSetKeyboardType (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetKeyboardType (void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success = true;
     
-    MCAutoStringRef t_keyboard_type_string;
-    MCInterfaceKeyboardType t_keyboard_type;
+    OXTAutoStringRef t_keyboard_type_string;
+    OXTInterfaceKeyboardType t_keyboard_type;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_keyboard_type_string));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_keyboard_type_string));
     
-    t_keyboard_type = MCInterfaceKeyboardTypeFromString(*t_keyboard_type_string);
+    t_keyboard_type = OXTInterfaceKeyboardTypeFromString(*t_keyboard_type_string);
     
-    MCMiscSetKeyboardType(ctxt, t_keyboard_type);
+    OXTMiscSetKeyboardType(ctxt, t_keyboard_type);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
     return ES_ERROR;
 }
 
-static MCInterfaceReturnKeyType MCInterfaceReturnKeyTypeTypeFromString(MCStringRef p_string)
+static OXTInterfaceReturnKeyType OXTInterfaceReturnKeyTypeTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "go", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeGo;
-    else if (MCStringIsEqualToCString(p_string, "google", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeGoogle;
-    else if (MCStringIsEqualToCString(p_string, "join", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeJoin;
-    else if (MCStringIsEqualToCString(p_string, "next", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeNext;
-    else if (MCStringIsEqualToCString(p_string, "route", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeRoute;
-    else if (MCStringIsEqualToCString(p_string, "search", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeSearch;
-    else if (MCStringIsEqualToCString(p_string, "send", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeSend;
-    else if (MCStringIsEqualToCString(p_string, "yahoo", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeYahoo;
-    else if (MCStringIsEqualToCString(p_string, "done", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeDone;
-    else if (MCStringIsEqualToCString(p_string, "emergency call", kMCCompareCaseless))
-        return kMCInterfaceReturnKeyTypeEmergencyCall;
+    if (OXTStringIsEqualToCString(p_string, "go", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeGo;
+    else if (OXTStringIsEqualToCString(p_string, "google", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeGoogle;
+    else if (OXTStringIsEqualToCString(p_string, "join", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeJoin;
+    else if (OXTStringIsEqualToCString(p_string, "next", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeNext;
+    else if (OXTStringIsEqualToCString(p_string, "route", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeRoute;
+    else if (OXTStringIsEqualToCString(p_string, "search", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeSearch;
+    else if (OXTStringIsEqualToCString(p_string, "send", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeSend;
+    else if (OXTStringIsEqualToCString(p_string, "yahoo", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeYahoo;
+    else if (OXTStringIsEqualToCString(p_string, "done", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeDone;
+    else if (OXTStringIsEqualToCString(p_string, "emergency call", kOXTCompareCaseless))
+        return kOXTInterfaceReturnKeyTypeEmergencyCall;
     else // default
-        return kMCInterfaceReturnKeyTypeDefault;
+        return kOXTInterfaceReturnKeyTypeDefault;
 }
 
-Exec_stat MCHandleSetKeyboardReturnKey (void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetKeyboardReturnKey (void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_keyboard_return_key_string;
-    MCInterfaceReturnKeyType t_keyboard_return_key;
+    OXTAutoStringRef t_keyboard_return_key_string;
+    OXTInterfaceReturnKeyType t_keyboard_return_key;
     bool t_success;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_keyboard_return_key_string));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_keyboard_return_key_string));
     
     if (t_success)
     {
-        t_keyboard_return_key = MCInterfaceReturnKeyTypeTypeFromString(*t_keyboard_return_key_string);
-        MCMiscSetKeyboardReturnKey(ctxt, t_keyboard_return_key);
+        t_keyboard_return_key = OXTInterfaceReturnKeyTypeTypeFromString(*t_keyboard_return_key_string);
+        OXTMiscSetKeyboardReturnKey(ctxt, t_keyboard_return_key);
     }
     
     if (!ctxt.HasError())
@@ -3127,13 +3127,13 @@ static const char *s_keyboard_display_names[] =
 };
 
 
-Exec_stat MCHandleSetKeyboardDisplay(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetKeyboardDisplay(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     
-    MCAutoStringRef t_mode_string;
-    if (!MCParseParameters(p_parameters, "x", &(&t_mode_string)))
+    OXTAutoStringRef t_mode_string;
+    if (!OXTParseParameters(p_parameters, "x", &(&t_mode_string)))
     {
         return ES_ERROR;
     }
@@ -3143,14 +3143,14 @@ Exec_stat MCHandleSetKeyboardDisplay(void *context, MCParameter *p_parameters)
     intenum_t t_mode = 0;
     for (uint32_t i = 0; s_keyboard_display_names[i] != nil; i++)
     {
-        if (MCStringIsEqualToCString(*t_mode_string, s_keyboard_display_names[i], kMCCompareCaseless))
+        if (OXTStringIsEqualToCString(*t_mode_string, s_keyboard_display_names[i], kOXTCompareCaseless))
         {
             t_mode = i;
             break;
         }
     }
     
-    MCMiscExecSetKeyboardDisplay(ctxt, t_mode);
+    OXTMiscExecSetKeyboardDisplay(ctxt, t_mode);
     
     if (!ctxt.HasError())
     {
@@ -3160,13 +3160,13 @@ Exec_stat MCHandleSetKeyboardDisplay(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleGetKeyboardDisplay(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleGetKeyboardDisplay(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     ctxt.SetTheResultToEmpty();
     
     intenum_t t_mode;
-    MCMiscExecGetKeyboardDisplay(ctxt, t_mode);
+    OXTMiscExecGetKeyboardDisplay(ctxt, t_mode);
     
     if (!ctxt.HasError())
     {
@@ -3177,12 +3177,12 @@ Exec_stat MCHandleGetKeyboardDisplay(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandlePreferredLanguages(void *context, MCParameter* p_parameters)
+Exec_stat OXTHandlePreferredLanguages(void *context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
-    MCAutoStringRef t_preferred_languages;
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTAutoStringRef t_preferred_languages;
     
-    MCMiscGetPreferredLanguages(ctxt, &t_preferred_languages);
+    OXTMiscGetPreferredLanguages(ctxt, &t_preferred_languages);
     
     if (!ctxt.HasError())
     {
@@ -3194,13 +3194,13 @@ Exec_stat MCHandlePreferredLanguages(void *context, MCParameter* p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleCurrentLocale(void *context, MCParameter* p_parameters)
+Exec_stat OXTHandleCurrentLocale(void *context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_current_locale;
+    OXTAutoStringRef t_current_locale;
     
-    MCMiscGetCurrentLocale(ctxt, &t_current_locale);
+    OXTMiscGetCurrentLocale(ctxt, &t_current_locale);
     
     if (!ctxt.HasError())
     {
@@ -3212,11 +3212,11 @@ Exec_stat MCHandleCurrentLocale(void *context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleClearTouches(void* context, MCParameter* p_parameters)
+Exec_stat OXTHandleClearTouches(void* context, OXTParameter* p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCMiscExecClearTouches(ctxt);
+    OXTMiscExecClearTouches(ctxt);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3224,13 +3224,13 @@ Exec_stat MCHandleClearTouches(void* context, MCParameter* p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSystemIdentifier(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSystemIdentifier(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_identifier;
+    OXTAutoStringRef t_identifier;
     
-    MCMiscGetSystemIdentifier(ctxt, &t_identifier);
+    OXTMiscGetSystemIdentifier(ctxt, &t_identifier);
     
     if (!ctxt.HasError())
     {
@@ -3242,13 +3242,13 @@ Exec_stat MCHandleSystemIdentifier(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleApplicationIdentifier(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleApplicationIdentifier(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_identifier;
+    OXTAutoStringRef t_identifier;
     
-    MCMiscGetApplicationIdentifier(ctxt, &t_identifier);
+    OXTMiscGetApplicationIdentifier(ctxt, &t_identifier);
     
     if (!ctxt.HasError())
     {
@@ -3260,31 +3260,31 @@ Exec_stat MCHandleApplicationIdentifier(void *context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetReachabilityTarget(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetReachabilityTarget(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_hostname;
+	OXTAutoStringRef t_hostname;
 	
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_hostname));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_hostname));
 	
 	if (t_success)
-		MCMiscSetReachabilityTarget(ctxt, *t_hostname);
+		OXTMiscSetReachabilityTarget(ctxt, *t_hostname);
 	
 	return !ctxt.HasError() ? ES_NORMAL : ES_ERROR;
 }
 
-Exec_stat MCHandleReachabilityTarget(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleReachabilityTarget(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_hostname;
+    OXTAutoStringRef t_hostname;
     
-    MCMiscGetReachabilityTarget(ctxt, &t_hostname);
+    OXTMiscGetReachabilityTarget(ctxt, &t_hostname);
     
     if (!ctxt.HasError())
     {
@@ -3296,29 +3296,29 @@ Exec_stat MCHandleReachabilityTarget(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleExportImageToAlbum(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleExportImageToAlbum(void *context, OXTParameter *p_parameters)
 {
-    MCAutoStringRef r_save_result;
-    MCAutoStringRef t_file_name;
+    OXTAutoStringRef r_save_result;
+    OXTAutoStringRef t_file_name;
     
     bool t_file_extension_ok = false;
     
-	MCAutoStringRef t_data_or_id;
+	OXTAutoStringRef t_data_or_id;
     bool t_success = true;
-	MCLog("MCHandleExportImageToAlbum() called", nil);
+	OXTLog("OXTHandleExportImageToAlbum() called", nil);
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_data_or_id));    
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_data_or_id));    
     
-    MCLog("%@", *t_data_or_id);
+    OXTLog("%@", *t_data_or_id);
     
     if (t_success)
     {
-        if (!MCParseParameters(p_parameters, "x", &(&t_file_name)))
-            t_file_name = kMCEmptyString;
+        if (!OXTParseParameters(p_parameters, "x", &(&t_file_name)))
+            t_file_name = kOXTEmptyString;
     
-        MCMiscExecExportImageToAlbum(ctxt, *t_data_or_id, *t_file_name);
+        OXTMiscExecExportImageToAlbum(ctxt, *t_data_or_id, *t_file_name);
     }
     
     if (!ctxt.HasError())
@@ -3327,19 +3327,19 @@ Exec_stat MCHandleExportImageToAlbum(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetRedrawInterval(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetRedrawInterval(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success;
 	t_success = true;
 	
 	int32_t t_interval;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "i", &t_interval);
+		t_success = OXTParseParameters(p_parameters, "i", &t_interval);
 	
 	if (t_success)
-        MCMiscSetRedrawInterval(ctxt, t_interval);
+        OXTMiscSetRedrawInterval(ctxt, t_interval);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3347,19 +3347,19 @@ Exec_stat MCHandleSetRedrawInterval(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleSetAnimateAutorotation(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetAnimateAutorotation(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success;
 	t_success = true;
 
 	bool t_enabled;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "b", &t_enabled);
+		t_success = OXTParseParameters(p_parameters, "b", &t_enabled);
     
     if (t_success)
-        MCMiscSetAnimateAutorotation(ctxt, t_enabled);
+        OXTMiscSetAnimateAutorotation(ctxt, t_enabled);
     
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3368,21 +3368,21 @@ Exec_stat MCHandleSetAnimateAutorotation(void *context, MCParameter *p_parameter
 }
 
 
-Exec_stat MCHandleFileSetDoNotBackup(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFileSetDoNotBackup(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
-    MCAutoStringRef t_path;
+    OXTAutoStringRef t_path;
     
     bool t_success = true;
 	bool t_no_backup;
 	t_no_backup = true;
     
 	if (t_success)
-        t_success = MCParseParameters(p_parameters, "xb", &(&t_path), &t_no_backup);
+        t_success = OXTParseParameters(p_parameters, "xb", &(&t_path), &t_no_backup);
     
     if (t_success)
-        MCMiscSetDoNotBackupFile(ctxt, *t_path, t_no_backup);
+        OXTMiscSetDoNotBackupFile(ctxt, *t_path, t_no_backup);
     
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -3390,26 +3390,26 @@ Exec_stat MCHandleFileSetDoNotBackup(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleFileGetDoNotBackup(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFileGetDoNotBackup(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
-	MCAutoStringRef t_path;
+	OXTAutoStringRef t_path;
     bool t_no_backup;
     bool t_success = true;
     
     if (t_success)
-        t_success = MCParseParameters(p_parameters, "x", &(&t_path));
+        t_success = OXTParseParameters(p_parameters, "x", &(&t_path));
     
     if (t_success)
-        MCMiscGetDoNotBackupFile(ctxt, *t_path, t_no_backup);
+        OXTMiscGetDoNotBackupFile(ctxt, *t_path, t_no_backup);
     
 	if (!ctxt . HasError())
     {
         if (t_no_backup)
-            ctxt.SetTheResultToValue(kMCTrueString);
+            ctxt.SetTheResultToValue(kOXTTrueString);
         else
-            ctxt.SetTheResultToValue(kMCFalseString);
+            ctxt.SetTheResultToValue(kOXTFalseString);
         
 		return ES_NORMAL;
     }
@@ -3418,16 +3418,16 @@ Exec_stat MCHandleFileGetDoNotBackup(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleFileSetDataProtection(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFileSetDataProtection(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_filename;
-    MCAutoStringRef t_protection_string;
+    OXTAutoStringRef t_filename;
+    OXTAutoStringRef t_protection_string;
     
-    if (MCParseParameters(p_parameters, "xx", &(&t_filename), &(&t_protection_string)))
+    if (OXTParseParameters(p_parameters, "xx", &(&t_filename), &(&t_protection_string)))
 	{
-        MCMiscSetFileDataProtection(ctxt, *t_filename, *t_protection_string);
+        OXTMiscSetFileDataProtection(ctxt, *t_filename, *t_protection_string);
 	}
     
 	if (!ctxt . HasError())
@@ -3436,15 +3436,15 @@ Exec_stat MCHandleFileSetDataProtection(void *context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleFileGetDataProtection(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleFileGetDataProtection(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_path;
-    MCAutoStringRef t_protection_string;
+    OXTAutoStringRef t_path;
+    OXTAutoStringRef t_protection_string;
     
-    if (MCParseParameters(p_parameters, "x", &(&t_path)))
-        MCMiscGetFileDataProtection(ctxt, *t_path, &t_protection_string);
+    if (OXTParseParameters(p_parameters, "x", &(&t_path)))
+        OXTMiscGetFileDataProtection(ctxt, *t_path, &t_protection_string);
     
 	if (!ctxt . HasError())
     {
@@ -3456,18 +3456,18 @@ Exec_stat MCHandleFileGetDataProtection(void *context, MCParameter *p_parameters
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleLibUrlDownloadToFile(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleLibUrlDownloadToFile(void *context, OXTParameter *p_parameters)
 {
-	MCAutoStringRef t_url, t_filename;
+	OXTAutoStringRef t_url, t_filename;
 	
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
     bool t_success;
     
-    t_success = MCParseParameters(p_parameters, "xx", &(&t_url), &(&t_filename));
+    t_success = OXTParseParameters(p_parameters, "xx", &(&t_url), &(&t_filename));
     
     if (t_success)
-        MCMiscExecLibUrlDownloadToFile(ctxt, *t_url, *t_filename);
+        OXTMiscExecLibUrlDownloadToFile(ctxt, *t_url, *t_filename);
 	
     if (!ctxt.HasError())
         return ES_NORMAL;
@@ -3475,17 +3475,17 @@ Exec_stat MCHandleLibUrlDownloadToFile(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleBuildInfo(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleBuildInfo(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_value, t_key;
+    OXTAutoStringRef t_value, t_key;
     bool t_success;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_key));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_key));
     
     if(t_success)
-        MCMiscGetBuildInfo(ctxt, *t_key, &t_value);
+        OXTMiscGetBuildInfo(ctxt, *t_key, &t_value);
     
     if (!ctxt.HasError())
     {
@@ -3498,17 +3498,17 @@ Exec_stat MCHandleBuildInfo(void *context, MCParameter *p_parameters)
 }
 
 /////////////////// Android 6.0 runtime permissions /////////////////////////
-Exec_stat MCHandleRequestPermission(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRequestPermission(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_permission;
+    OXTAutoStringRef t_permission;
     bool t_success, t_granted;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_permission));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_permission));
     
     bool t_permission_exists;
-    MCMiscExecPermissionExists(ctxt, *t_permission, t_permission_exists);
+    OXTMiscExecPermissionExists(ctxt, *t_permission, t_permission_exists);
     
     if (!t_permission_exists)
     {
@@ -3517,7 +3517,7 @@ Exec_stat MCHandleRequestPermission(void *context, MCParameter *p_parameters)
     }
     
     if (t_success)
-        MCMiscExecRequestPermission(ctxt, *t_permission, t_granted);
+        OXTMiscExecRequestPermission(ctxt, *t_permission, t_granted);
     
     Exec_stat t_stat;
     if (!ctxt . HasError())
@@ -3529,24 +3529,24 @@ Exec_stat MCHandleRequestPermission(void *context, MCParameter *p_parameters)
     return t_stat;
 }
 
-Exec_stat MCHandlePermissionExists(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePermissionExists(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_permission;
+    OXTAutoStringRef t_permission;
     bool t_success, t_exists;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_permission));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_permission));
     
     if (t_success)
-        MCMiscExecPermissionExists(ctxt, *t_permission, t_exists);
+        OXTMiscExecPermissionExists(ctxt, *t_permission, t_exists);
     
     if (!ctxt . HasError())
     {
         if (t_exists)
-            ctxt.SetTheResultToValue(kMCTrueString);
+            ctxt.SetTheResultToValue(kOXTTrueString);
         else
-            ctxt.SetTheResultToValue(kMCFalseString);
+            ctxt.SetTheResultToValue(kOXTFalseString);
         
         return ES_NORMAL;
     }
@@ -3555,17 +3555,17 @@ Exec_stat MCHandlePermissionExists(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleHasPermission(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleHasPermission(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_permission;
+    OXTAutoStringRef t_permission;
     bool t_success, t_permission_granted;
     
-    t_success = MCParseParameters(p_parameters, "x", &(&t_permission));
+    t_success = OXTParseParameters(p_parameters, "x", &(&t_permission));
     
     bool t_permission_exists;
-    MCMiscExecPermissionExists(ctxt, *t_permission, t_permission_exists);
+    OXTMiscExecPermissionExists(ctxt, *t_permission, t_permission_exists);
     
     if (!t_permission_exists)
     {
@@ -3574,14 +3574,14 @@ Exec_stat MCHandleHasPermission(void *context, MCParameter *p_parameters)
     }
     
     if (t_success)
-        MCMiscExecHasPermission(ctxt, *t_permission, t_permission_granted);
+        OXTMiscExecHasPermission(ctxt, *t_permission, t_permission_granted);
     
     if (!ctxt . HasError())
     {
         if (t_permission_granted)
-            ctxt.SetTheResultToValue(kMCTrueString);
+            ctxt.SetTheResultToValue(kOXTTrueString);
         else
-            ctxt.SetTheResultToValue(kMCFalseString);
+            ctxt.SetTheResultToValue(kOXTFalseString);
         
         return ES_NORMAL;
     }
@@ -3592,39 +3592,39 @@ Exec_stat MCHandleHasPermission(void *context, MCParameter *p_parameters)
 
 //////////////////////////////////////////////////////////////////////////////////////
 
-static MCMediaType MCMediaTypeFromString(MCStringRef p_string)
+static OXTMediaType OXTMediaTypeFromString(OXTStringRef p_string)
 {
-    MCMediaType t_media_type = kMCUnknownMediaType;
+    OXTMediaType t_media_type = kOXTUnknownMediaType;
     
     uindex_t t_pos;
     t_pos = 0;
     while (true)
     {
-        while (MCStringGetNativeCharAtIndex(p_string, t_pos) == ' ' || MCStringGetNativeCharAtIndex(p_string, t_pos) == ',')
+        while (OXTStringGetNativeCharAtIndex(p_string, t_pos) == ' ' || OXTStringGetNativeCharAtIndex(p_string, t_pos) == ',')
             t_pos += 1;
-        if (MCStringGetLength(p_string) == t_pos)
+        if (OXTStringGetLength(p_string) == t_pos)
             break;
     	// HC-2012-02-01: [[ Bug 9983 ]] - This fix is related as the implementation in the new syntax does not produce a result
         
-        if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 7), MCSTR("podcasts"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypePodcasts;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 4), MCSTR("songs"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeSongs;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 9), MCSTR("audiobooks"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeAudiobooks;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 5), MCSTR("movies"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeMovies;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 10), MCSTR("musicvideos"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeMusicVideos;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 2), MCSTR("tv"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeTv;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 12), MCSTR("videopodcasts"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeVideoPodcasts;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 12), MCSTR("anyAudio"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeAnyAudio;
-        else if (MCStringSubstringIsEqualTo(p_string, MCRangeMake(t_pos, 12), MCSTR("anyVideo"), kMCCompareCaseless))
-            t_media_type = t_media_type | kMCMediaTypeAnyVideo;
-        while (MCStringGetNativeCharAtIndex(p_string, t_pos) != ' ' && MCStringGetNativeCharAtIndex(p_string, t_pos) != ',' && MCStringGetNativeCharAtIndex(p_string, t_pos) != '\0')
+        if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 7), OXTSTR("podcasts"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypePodcasts;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 4), OXTSTR("songs"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeSongs;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 9), OXTSTR("audiobooks"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeAudiobooks;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 5), OXTSTR("movies"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeMovies;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 10), OXTSTR("musicvideos"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeMusicVideos;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 2), OXTSTR("tv"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeTv;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 12), OXTSTR("videopodcasts"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeVideoPodcasts;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 12), OXTSTR("anyAudio"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeAnyAudio;
+        else if (OXTStringSubstringIsEqualTo(p_string, OXTRangeMake(t_pos, 12), OXTSTR("anyVideo"), kOXTCompareCaseless))
+            t_media_type = t_media_type | kOXTMediaTypeAnyVideo;
+        while (OXTStringGetNativeCharAtIndex(p_string, t_pos) != ' ' && OXTStringGetNativeCharAtIndex(p_string, t_pos) != ',' && OXTStringGetNativeCharAtIndex(p_string, t_pos) != '\0')
             t_pos += 1;
         
     }
@@ -3632,12 +3632,12 @@ static MCMediaType MCMediaTypeFromString(MCStringRef p_string)
 }
 
 //iphonePickMedia [multiple] [, music, podCast, audioBook, anyAudio, movie, tv, videoPodcast, musicVideo, videoITunesU, anyVideo]
-Exec_stat MCHandleIPhonePickMedia(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleIPhonePickMedia(void *context, OXTParameter *p_parameters)
 {
 	bool t_success, t_allow_multipe_items;
 	char *t_option_list;
     const char *r_return_media_types;
-	MCMediaType t_media_types;
+	OXTMediaType t_media_types;
 	
 	t_success = true;
 	t_allow_multipe_items = false;
@@ -3645,91 +3645,91 @@ Exec_stat MCHandleIPhonePickMedia(void *context, MCParameter *p_parameters)
 	
 	t_option_list = nil;
 	
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	// Get the options list.
-	t_success = MCParseParameters(p_parameters, "s", &t_option_list);
+	t_success = OXTParseParameters(p_parameters, "s", &t_option_list);
 	while (t_success)
 	{
-		if (MCCStringEqualCaseless(t_option_list, "true"))
+		if (OXTCStringEqualCaseless(t_option_list, "true"))
 			t_allow_multipe_items = true;
-		else if (MCCStringEqualCaseless(t_option_list, "music"))
-			t_media_types |= kMCMediaTypeSongs;
-		else if (MCCStringEqualCaseless(t_option_list, "podcast"))
-			t_media_types += kMCMediaTypePodcasts;
-		else if (MCCStringEqualCaseless(t_option_list, "audiobook"))
-			t_media_types += kMCMediaTypeAudiobooks;
+		else if (OXTCStringEqualCaseless(t_option_list, "music"))
+			t_media_types |= kOXTMediaTypeSongs;
+		else if (OXTCStringEqualCaseless(t_option_list, "podcast"))
+			t_media_types += kOXTMediaTypePodcasts;
+		else if (OXTCStringEqualCaseless(t_option_list, "audiobook"))
+			t_media_types += kOXTMediaTypeAudiobooks;
 #ifdef __IPHONE_5_0
-		if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0))
+		if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,0,0))
 		{
-			if (MCCStringEqualCaseless(t_option_list, "movie"))
-				t_media_types += kMCMediaTypeMovies;
-			else if (MCCStringEqualCaseless(t_option_list, "tv"))
-				t_media_types += kMCMediaTypeTv;
-			else if (MCCStringEqualCaseless(t_option_list, "videoPodcast"))
-				t_media_types += kMCMediaTypeVideoPodcasts;
-			else if (MCCStringEqualCaseless(t_option_list, "musicVideo"))
-				t_media_types += kMCMediaTypeMusicVideos;
-			else if (MCCStringEqualCaseless(t_option_list, "videoITunesU"))
-				t_media_types += kMCMediaTypeMovies;
+			if (OXTCStringEqualCaseless(t_option_list, "movie"))
+				t_media_types += kOXTMediaTypeMovies;
+			else if (OXTCStringEqualCaseless(t_option_list, "tv"))
+				t_media_types += kOXTMediaTypeTv;
+			else if (OXTCStringEqualCaseless(t_option_list, "videoPodcast"))
+				t_media_types += kOXTMediaTypeVideoPodcasts;
+			else if (OXTCStringEqualCaseless(t_option_list, "musicVideo"))
+				t_media_types += kOXTMediaTypeMusicVideos;
+			else if (OXTCStringEqualCaseless(t_option_list, "videoITunesU"))
+				t_media_types += kOXTMediaTypeMovies;
 		}
 #endif
-		t_success = MCParseParameters(p_parameters, "s", &t_option_list);
+		t_success = OXTParseParameters(p_parameters, "s", &t_option_list);
 	}
 	if (t_media_types == 0)
 	{
-		t_media_types = MCMediaTypeFromString(MCSTR("podcast, songs, audiobook"));;
+		t_media_types = OXTMediaTypeFromString(OXTSTR("podcast, songs, audiobook"));;
 #ifdef __IPHONE_5_0
-		if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0))
-			t_media_types += MCMediaTypeFromString(MCSTR("movies, tv, videoPodcasts, musicVideos, videoITunesU"));;
+		if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,0,0))
+			t_media_types += OXTMediaTypeFromString(OXTSTR("movies, tv, videoPodcasts, musicVideos, videoITunesU"));;
 #endif
 	}
     
-	// Call MCIPhonePickMedia to process the media pick selection.
-    MCPickExecPickMedia(ctxt, (intset_t)t_media_types, t_allow_multipe_items);
+	// Call OXTIPhonePickMedia to process the media pick selection.
+    OXTPickExecPickMedia(ctxt, (intset_t)t_media_types, t_allow_multipe_items);
 	
 	return ES_NORMAL;
 }
 
-Exec_stat MCHandlePickMedia(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePickMedia(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
     t_success = true;
     char *t_option_list;
-    MCMediaType t_media_type;
-    t_media_type = kMCUnknownMediaType;
+    OXTMediaType t_media_type;
+    t_media_type = kOXTUnknownMediaType;
     
-	t_success = MCParseParameters(p_parameters, "s", &t_option_list);
+	t_success = OXTParseParameters(p_parameters, "s", &t_option_list);
 	while (t_success)
 	{
-		if ((MCCStringEqualCaseless(t_option_list, "music")) ||
-		    (MCCStringEqualCaseless(t_option_list, "podCast")) ||
-		    (MCCStringEqualCaseless(t_option_list, "audioBook")) ||
-            (MCCStringEqualCaseless(t_option_list, "anyAudio")))
+		if ((OXTCStringEqualCaseless(t_option_list, "music")) ||
+		    (OXTCStringEqualCaseless(t_option_list, "podCast")) ||
+		    (OXTCStringEqualCaseless(t_option_list, "audioBook")) ||
+            (OXTCStringEqualCaseless(t_option_list, "anyAudio")))
         {
-            t_media_type += kMCMediaTypeAnyAudio;
+            t_media_type += kOXTMediaTypeAnyAudio;
         }
-		if ((MCCStringEqualCaseless(t_option_list, "movie")) ||
-			(MCCStringEqualCaseless(t_option_list, "tv")) ||
-            (MCCStringEqualCaseless(t_option_list, "videoPodcast")) ||
-            (MCCStringEqualCaseless(t_option_list, "musicVideo")) ||
-            (MCCStringEqualCaseless(t_option_list, "videoITunesU")) ||
-            (MCCStringEqualCaseless(t_option_list, "anyVideo")))
+		if ((OXTCStringEqualCaseless(t_option_list, "movie")) ||
+			(OXTCStringEqualCaseless(t_option_list, "tv")) ||
+            (OXTCStringEqualCaseless(t_option_list, "videoPodcast")) ||
+            (OXTCStringEqualCaseless(t_option_list, "musicVideo")) ||
+            (OXTCStringEqualCaseless(t_option_list, "videoITunesU")) ||
+            (OXTCStringEqualCaseless(t_option_list, "anyVideo")))
         {
-            t_media_type += kMCMediaTypeAnyVideo;
+            t_media_type += kOXTMediaTypeAnyVideo;
 		}
-		t_success = MCParseParameters(p_parameters, "s", &t_option_list);
+		t_success = OXTParseParameters(p_parameters, "s", &t_option_list);
 	}
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCPickExecPickMedia(ctxt, (intset_t)t_media_type, false);
+    OXTPickExecPickMedia(ctxt, (intset_t)t_media_type, false);
     
 	return ES_NORMAL;
 }
 
-Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePick(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_use_cancel, t_use_done, t_use_picker, t_use_checkmark, t_use_hilite, t_success, t_has_buttons;
 	t_success = true;
@@ -3741,17 +3741,17 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
     t_has_buttons = false;
 	
     
-    MCAutoArray<MCStringRef> t_option_lists;
-    MCAutoArray<uindex_t> t_indices;
+    OXTAutoArray<OXTStringRef> t_option_lists;
+    OXTAutoArray<uindex_t> t_indices;
     
-    MCStringRef t_string_param;
+    OXTStringRef t_string_param;
    	uint32_t t_initial_index;
     // get the mandatory options list and the initial index
     // HC-30-2011-30 [[ Bug 10036 ]] iPad pick list only returns 0.
-	t_success = MCParseParameters(p_parameters, "x", &t_string_param);
+	t_success = OXTParseParameters(p_parameters, "x", &t_string_param);
     if (t_success)
     {
-        t_success = MCParseParameters(p_parameters, "u", &t_initial_index);
+        t_success = OXTParseParameters(p_parameters, "u", &t_initial_index);
         if (!t_success)
         {
             // Degrade gracefully, even if the second mandatory parameter is not supplied.
@@ -3765,21 +3765,21 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
     // get further options lists if they exist
     while (t_success && p_parameters != nil)
     {
-    	t_success = MCParseParameters(p_parameters, "x", &t_string_param);
+    	t_success = OXTParseParameters(p_parameters, "x", &t_string_param);
         if (t_success)
         {
-            if (MCStringIsEqualToCString(t_string_param, "checkmark", kMCCompareCaseless) ||
-                MCStringIsEqualToCString(t_string_param, "cancel", kMCCompareCaseless) ||
-                MCStringIsEqualToCString(t_string_param, "done", kMCCompareCaseless) ||
-                MCStringIsEqualToCString(t_string_param, "cancelDone", kMCCompareCaseless) ||
-                MCStringIsEqualToCString(t_string_param, "picker", kMCCompareCaseless))
+            if (OXTStringIsEqualToCString(t_string_param, "checkmark", kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(t_string_param, "cancel", kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(t_string_param, "done", kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(t_string_param, "cancelDone", kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(t_string_param, "picker", kOXTCompareCaseless))
             {
                 t_has_buttons = true;
                 break;
             }
             else
             {
-                t_success = MCParseParameters(p_parameters, "u", &t_initial_index);
+                t_success = OXTParseParameters(p_parameters, "u", &t_initial_index);
                 if (!t_success)
                 {
                     // Degrade gracefully, even if the second mandatory parameter is not supplied.
@@ -3795,25 +3795,25 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
     // PM-2015-09-01: [[ Bug 15816 ]] Process any additional parameters correctly
     while (t_success && t_has_buttons && t_string_param != nil)
     {
-        if (MCStringIsEqualToCString(t_string_param, "checkmark", kMCCompareCaseless))
+        if (OXTStringIsEqualToCString(t_string_param, "checkmark", kOXTCompareCaseless))
             t_use_checkmark = true;
-        else if (MCStringIsEqualToCString(t_string_param, "cancel", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(t_string_param, "cancel", kOXTCompareCaseless))
 			t_use_cancel = true;
-        else if (MCStringIsEqualToCString(t_string_param, "done", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(t_string_param, "done", kOXTCompareCaseless))
 			t_use_done = true;
-        else if (MCStringIsEqualToCString(t_string_param, "canceldone", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(t_string_param, "canceldone", kOXTCompareCaseless))
 		{
 			t_use_cancel = true;
 			t_use_done = true;
 		}
-        else if (MCStringIsEqualToCString(t_string_param, "picker", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(t_string_param, "picker", kOXTCompareCaseless))
             t_use_picker = true;
         
-        MCValueRelease(t_string_param);
+        OXTValueRelease(t_string_param);
 		t_string_param = nil;
 		
 		if (p_parameters != nil)
-			t_success = MCParseParameters(p_parameters, "x", &t_string_param);
+			t_success = OXTParseParameters(p_parameters, "x", &t_string_param);
 		
     }
     
@@ -3824,17 +3824,17 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
 
 	// call the Exec method to process the pick wheel
     // The function sets the result itself.
-	if (t_success && !MCMessagePathGetTarget())
+	if (t_success && !OXTMessagePathGetTarget())
 	{
 		ctxt.LegacyThrow(EE_NOTARGET);
 		t_success = false;
 	}
 	if (t_success)
-		MCPickExecPickOptionByIndex(ctxt, kMCChunkTypeLine, t_option_lists . Ptr(), t_option_lists . Size(), t_indices . Ptr(), t_indices . Size(), t_use_hilite, t_use_picker, t_use_cancel, t_use_done, MCMessagePathGetTarget() -> getrect());
+		OXTPickExecPickOptionByIndex(ctxt, kOXTChunkTypeLine, t_option_lists . Ptr(), t_option_lists . Size(), t_indices . Ptr(), t_indices . Size(), t_use_hilite, t_use_picker, t_use_cancel, t_use_done, OXTMessagePathGetTarget() -> getrect());
     
     // Free memory
     for (uindex_t i = 0; i < t_option_lists . Size(); i++)
-        MCValueRelease(t_option_lists[i]);
+        OXTValueRelease(t_option_lists[i]);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -3843,9 +3843,9 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
 }
 
 // MM-2012-11-02: Temporarily refactored mobilePickDate to use the old syntax (rather than three separate pick date, pick time, pick date and time).
-Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePickDate(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success;
 	t_success = true;
@@ -3858,13 +3858,13 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
     t_type = nil;
     
     if (t_success && p_parameters != nil)
-  		t_success = MCParseParameters(p_parameters, "s", &t_type);
+  		t_success = OXTParseParameters(p_parameters, "s", &t_type);
     
-    MCAutoStringRef t_current, t_start, t_end;
+    OXTAutoStringRef t_current, t_start, t_end;
     
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_current);
         p_parameters = p_parameters->getnext();
@@ -3872,7 +3872,7 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_start);
         p_parameters = p_parameters->getnext();
@@ -3880,7 +3880,7 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_end);
         p_parameters = p_parameters->getnext();
@@ -3889,27 +3889,27 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
     int32_t t_step;
     int32_t *t_step_ptr = nil;
     if (t_success && p_parameters != nil)
-        if (MCParseParameters(p_parameters, "i", &t_step))
+        if (OXTParseParameters(p_parameters, "i", &t_step))
             t_step_ptr = &t_step;
     
-    MCPickButtonType t_button_type = kMCPickButtonNone;
+    OXTPickButtonType t_button_type = kOXTPickButtonNone;
     if (t_success && p_parameters != nil)
     {
         char *t_button;
         t_button = nil;
-		t_success = MCParseParameters(p_parameters, "s", &t_button);
+		t_success = OXTParseParameters(p_parameters, "s", &t_button);
         if (t_success)
         {
-            if (MCCStringEqualCaseless("cancel", t_button))
-                t_button_type = kMCPickButtonCancel;
-            else if (MCCStringEqualCaseless("done", t_button))
-                t_button_type = kMCPickButtonDone;
-            else if (MCCStringEqualCaseless("canceldone", t_button))
-                t_button_type = kMCPickButtonCancelAndDone;
+            if (OXTCStringEqualCaseless("cancel", t_button))
+                t_button_type = kOXTPickButtonCancel;
+            else if (OXTCStringEqualCaseless("done", t_button))
+                t_button_type = kOXTPickButtonDone;
+            else if (OXTCStringEqualCaseless("canceldone", t_button))
+                t_button_type = kOXTPickButtonCancelAndDone;
         }
-        MCCStringFree(t_button);
+        OXTCStringFree(t_button);
     }
-    if (t_success && !MCMessagePathGetTarget())
+    if (t_success && !OXTMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
@@ -3918,16 +3918,16 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
     {
         // MM-2012-03-15: [[ Bug ]] Make sure we handle no type being passed.
         if (t_type == nil)
-            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
-        else if (MCCStringEqualCaseless("time", t_type))
-            MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
-        else if (MCCStringEqualCaseless("datetime", t_type))
-            MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
+            OXTPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
+        else if (OXTCStringEqualCaseless("time", t_type))
+            OXTPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
+        else if (OXTCStringEqualCaseless("datetime", t_type))
+            OXTPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
         else
-            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
+            OXTPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
     }
     
-    MCCStringFree(t_type);
+    OXTCStringFree(t_type);
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -3935,9 +3935,9 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePickTime(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success, t_use_done, t_use_cancel;
 	t_success = true;
@@ -3948,11 +3948,11 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
     bool t_use_start = false;
     bool t_use_end = false;
 	
-    MCAutoStringRef t_current, t_start, t_end;
+    OXTAutoStringRef t_current, t_start, t_end;
     
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_current);
         p_parameters = p_parameters->getnext();
@@ -3960,7 +3960,7 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_start);
         p_parameters = p_parameters->getnext();
@@ -3968,7 +3968,7 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_end);
         p_parameters = p_parameters->getnext();
@@ -3977,39 +3977,39 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
     int32_t t_step;
     int32_t *t_step_ptr = nil;
     if (t_success && p_parameters != nil)
-        if (MCParseParameters(p_parameters, "i", &t_step))
+        if (OXTParseParameters(p_parameters, "i", &t_step))
             t_step_ptr = &t_step;
     
 	if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "b", &t_use_cancel);
+		t_success = OXTParseParameters(p_parameters, "b", &t_use_cancel);
 	
 	if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "b", &t_use_done);
+		t_success = OXTParseParameters(p_parameters, "b", &t_use_done);
     
-    MCPickButtonType t_button_type = kMCPickButtonNone;
+    OXTPickButtonType t_button_type = kOXTPickButtonNone;
     if (t_success)
     {
         if (t_use_cancel)
         {
             if (t_use_done)
-                t_button_type = kMCPickButtonCancelAndDone;
+                t_button_type = kOXTPickButtonCancelAndDone;
             else
-                t_button_type = kMCPickButtonCancel;
+                t_button_type = kOXTPickButtonCancel;
         }
         else if (t_use_done)
-            t_button_type = kMCPickButtonDone;           
+            t_button_type = kOXTPickButtonDone;           
     }
 
     ctxt.SetTheResultToEmpty();
 
-    if (!MCMessagePathGetTarget())
+    if (!OXTMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
     }
 
 	if (t_success)
-		MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
+		OXTPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -4018,9 +4018,9 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
 }
 
 
-Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandlePickDateAndTime(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
 	bool t_success, t_use_done, t_use_cancel;
 	t_success = true;
@@ -4031,11 +4031,11 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
     bool t_use_start = false;
     bool t_use_end = false;
 	
-    MCAutoStringRef t_current, t_start, t_end;
+    OXTAutoStringRef t_current, t_start, t_end;
     
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_current);
         p_parameters = p_parameters->getnext();
@@ -4043,7 +4043,7 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_start);
         p_parameters = p_parameters->getnext();
@@ -4051,7 +4051,7 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
 	
 	if (t_success && p_parameters != nil)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         p_parameters->eval_argument(ctxt, &t_value);
         t_success = ctxt . ConvertToString(*t_value, &t_end);
         p_parameters = p_parameters->getnext();
@@ -4060,38 +4060,38 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
     int32_t t_step;
     int32_t *t_step_ptr = nil;
     if (t_success && p_parameters != nil)
-        if (MCParseParameters(p_parameters, "i", &t_step))
+        if (OXTParseParameters(p_parameters, "i", &t_step))
             t_step_ptr = &t_step;
     
 	if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "b", &t_use_cancel);
+		t_success = OXTParseParameters(p_parameters, "b", &t_use_cancel);
 	
 	if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "b", &t_use_done);
+		t_success = OXTParseParameters(p_parameters, "b", &t_use_done);
     
-    MCPickButtonType t_button_type = kMCPickButtonNone;
+    OXTPickButtonType t_button_type = kOXTPickButtonNone;
     if (t_success)
     {
         if (t_use_cancel)
         {
             if (t_use_done)
-                t_button_type = kMCPickButtonCancelAndDone;
+                t_button_type = kOXTPickButtonCancelAndDone;
             else
-                t_button_type = kMCPickButtonCancel;
+                t_button_type = kOXTPickButtonCancel;
         }
         else if (t_use_done)
-            t_button_type = kMCPickButtonDone;
+            t_button_type = kOXTPickButtonDone;
     }
     
     ctxt.SetTheResultToEmpty();
 
-    if (!MCMessagePathGetTarget())
+    if (!OXTMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
     }
 	if (t_success)
-		MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
+		OXTPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, OXTMessagePathGetTarget() -> getrect());
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -4099,78 +4099,78 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSpecificCameraFeatures(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandleSpecificCameraFeatures(void *p_context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
-	MCCameraSourceType t_source;
-    MCAutoValueRef t_value;
-    MCAutoStringRef t_string;
+	OXTCameraSourceType t_source;
+    OXTAutoValueRef t_value;
+    OXTAutoStringRef t_string;
 	p_parameters -> eval_argument(ctxt, &t_value);
     /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
-    if (MCStringIsEqualToCString(*t_string, "front", kMCCompareCaseless))
-		t_source = kMCCameraSourceTypeFront;
-	else if (MCStringIsEqualToCString(*t_string, "rear", kMCCompareCaseless))
-		t_source = kMCCameraSourceTypeRear;
+    if (OXTStringIsEqualToCString(*t_string, "front", kOXTCompareCaseless))
+		t_source = kOXTCameraSourceTypeFront;
+	else if (OXTStringIsEqualToCString(*t_string, "rear", kOXTCompareCaseless))
+		t_source = kOXTCameraSourceTypeRear;
 	else
 		return ES_NORMAL;
 	
     intset_t t_result;
     
-    MCPickGetSpecificCameraFeatures(ctxt, (intenum_t)t_source, t_result);
+    OXTPickGetSpecificCameraFeatures(ctxt, (intenum_t)t_source, t_result);
 	
-	MCCameraFeaturesType t_features_set;
-    t_features_set = (MCCameraFeaturesType)t_result;
-    MCAutoListRef t_list;
-    /* UNCHECKED */ MCListCreateMutable(',', &t_list);
+	OXTCameraFeaturesType t_features_set;
+    t_features_set = (OXTCameraFeaturesType)t_result;
+    OXTAutoListRef t_list;
+    /* UNCHECKED */ OXTListCreateMutable(',', &t_list);
     
-	if ((t_features_set & kMCCameraFeaturePhoto) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "photo");
-	if ((t_features_set & kMCCameraFeatureVideo) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "video");
-	if ((t_features_set & kMCCameraFeatureFlash) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "flash");
+	if ((t_features_set & kOXTCameraFeaturePhoto) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "photo");
+	if ((t_features_set & kOXTCameraFeatureVideo) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "video");
+	if ((t_features_set & kOXTCameraFeatureFlash) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "flash");
 	
-    MCAutoStringRef t_features;
-    /* UNCHECKED */ MCListCopyAsString(*t_list, &t_features);
+    OXTAutoStringRef t_features;
+    /* UNCHECKED */ OXTListCopyAsString(*t_list, &t_features);
     ctxt . SetTheResultToValue(*t_features);
     
 	return ES_NORMAL;
 }
 
-Exec_stat MCHandleCameraFeatures(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleCameraFeatures(void *context, OXTParameter *p_parameters)
 {
     if (p_parameters != nil)
-		return MCHandleSpecificCameraFeatures(context, p_parameters);
+		return OXTHandleSpecificCameraFeatures(context, p_parameters);
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     intset_t t_features;
     
-    MCPickGetCameraFeatures(ctxt, t_features);
+    OXTPickGetCameraFeatures(ctxt, t_features);
     
-    MCCamerasFeaturesType t_features_set;
-    t_features_set = (MCCamerasFeaturesType)t_features;
+    OXTCamerasFeaturesType t_features_set;
+    t_features_set = (OXTCamerasFeaturesType)t_features;
     
-    MCAutoListRef t_list;
-    /* UNCHECKED */ MCListCreateMutable(',', &t_list);
+    OXTAutoListRef t_list;
+    /* UNCHECKED */ OXTListCreateMutable(',', &t_list);
     
-	if ((t_features_set & kMCCamerasFeatureFrontPhoto) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "front photo");
-	if ((t_features_set & kMCCamerasFeatureFrontVideo) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "front video");
-	if ((t_features_set & kMCCamerasFeatureFrontFlash) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "front flash");
-   	if ((t_features_set & kMCCamerasFeatureRearPhoto) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "rear photo");
-	if ((t_features_set & kMCCamerasFeatureRearVideo) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "rear video");
-	if ((t_features_set & kMCCamerasFeatureRearFlash) != 0)
-        /* UNCHECKED */ MCListAppendCString(*t_list, "rear flash");
+	if ((t_features_set & kOXTCamerasFeatureFrontPhoto) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "front photo");
+	if ((t_features_set & kOXTCamerasFeatureFrontVideo) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "front video");
+	if ((t_features_set & kOXTCamerasFeatureFrontFlash) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "front flash");
+   	if ((t_features_set & kOXTCamerasFeatureRearPhoto) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "rear photo");
+	if ((t_features_set & kOXTCamerasFeatureRearVideo) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "rear video");
+	if ((t_features_set & kOXTCamerasFeatureRearFlash) != 0)
+        /* UNCHECKED */ OXTListAppendCString(*t_list, "rear flash");
     
-    MCAutoStringRef t_features_string;
+    OXTAutoStringRef t_features_string;
 
-    if (!MCListCopyAsString(*t_list, &t_features_string))
+    if (!OXTListCopyAsString(*t_list, &t_features_string))
         return ES_ERROR;
 
     ctxt . SetTheResultToValue(*t_features_string);
@@ -4178,11 +4178,11 @@ Exec_stat MCHandleCameraFeatures(void *context, MCParameter *p_parameters)
     return ES_NORMAL;
 }
 
-Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
+Exec_stat OXTHandlePickPhoto(void *p_context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	
-	MCParameter *t_source_param, *t_width_param, *t_height_param;
+	OXTParameter *t_source_param, *t_width_param, *t_height_param;
 	t_source_param = p_parameters;
 	t_width_param = t_source_param != nil ? t_source_param -> getnext() : nil;
 	t_height_param = t_width_param != nil ? t_width_param -> getnext() : nil;
@@ -4192,24 +4192,24 @@ Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
 	if (t_width_param != nil)
 	{
 		// MW-2013-07-01: [[ Bug 10989 ]] Make sure we force conversion to a number.
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (t_width_param -> eval_argument(ctxt, &t_value))
             /* UNCHECKED */ ctxt . ConvertToInteger(*t_value, t_width);
 	}
 	if (t_height_param != nil)
 	{
 		// MW-2013-07-01: [[ Bug 10989 ]] Make sure we force conversion to a number.
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (t_height_param -> eval_argument(ctxt, &t_value))
             /* UNCHECKED */ ctxt . ConvertToInteger(*t_value, t_height);
 	}
     
-    MCLog("%d, %d", t_width, t_height);
+    OXTLog("%d, %d", t_width, t_height);
     
-	MCAutoStringRef t_source;
+	OXTAutoStringRef t_source;
 	if (p_parameters != nil)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 		p_parameters -> eval_argument(ctxt, &t_value);
         /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_source);
 	}
@@ -4219,23 +4219,23 @@ Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
         return ES_ERROR;
     }
 	
-	MCPhotoSourceType t_photo_source;
+	OXTPhotoSourceType t_photo_source;
 	bool t_is_take;
 	t_is_take = false;
 	
-	if (MCStringIsEqualToCString(*t_source, "library", kMCCompareCaseless))
-		t_photo_source = kMCPhotoSourceTypeLibrary;
-	else if (MCStringIsEqualToCString(*t_source, "album", kMCCompareCaseless))
-		t_photo_source = kMCPhotoSourceTypeAlbum;
-	else if (MCStringIsEqualToCString(*t_source, "camera", kMCCompareCaseless))
-        t_photo_source = kMCPhotoSourceTypeCamera;
-    else if (MCStringIsEqualToCString(*t_source, "rear camera", kMCCompareCaseless))
-		t_photo_source = kMCPhotoSourceTypeRearCamera;
-	else if (MCStringIsEqualToCString(*t_source, "front camera", kMCCompareCaseless))
-		t_photo_source = kMCPhotoSourceTypeFrontCamera;
+	if (OXTStringIsEqualToCString(*t_source, "library", kOXTCompareCaseless))
+		t_photo_source = kOXTPhotoSourceTypeLibrary;
+	else if (OXTStringIsEqualToCString(*t_source, "album", kOXTCompareCaseless))
+		t_photo_source = kOXTPhotoSourceTypeAlbum;
+	else if (OXTStringIsEqualToCString(*t_source, "camera", kOXTCompareCaseless))
+        t_photo_source = kOXTPhotoSourceTypeCamera;
+    else if (OXTStringIsEqualToCString(*t_source, "rear camera", kOXTCompareCaseless))
+		t_photo_source = kOXTPhotoSourceTypeRearCamera;
+	else if (OXTStringIsEqualToCString(*t_source, "front camera", kOXTCompareCaseless))
+		t_photo_source = kOXTPhotoSourceTypeFrontCamera;
 	else
 	{
-		MCScriptResultSet("unknown source");
+		OXTScriptResultSet("unknown source");
 		return ES_NORMAL;
 	}
 	
@@ -4244,9 +4244,9 @@ Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
 	ctxt . SetTheResultToEmpty();
 	
 	if (t_width != 0 && t_height != 0)
-		MCPickExecPickPhotoAndResize(ctxt, t_photo_source, t_width, t_height);
+		OXTPickExecPickPhotoAndResize(ctxt, t_photo_source, t_width, t_height);
 	else
-		MCPickExecPickPhoto(ctxt, t_photo_source);
+		OXTPickExecPickPhoto(ctxt, t_photo_source);
     
 	if (!ctxt . HasError())
         return ES_NORMAL;
@@ -4256,22 +4256,22 @@ Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
 
 //////////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCHandleControlCreate(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlCreate(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_type_name;
+	OXTAutoStringRef t_type_name;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_type_name));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_type_name));
 	
-	MCAutoStringRef t_control_name;
+	OXTAutoStringRef t_control_name;
 	if (t_success && p_parameters != nil)
-		t_success = MCParseParameters(p_parameters, "x", &(&t_control_name));
+		t_success = OXTParseParameters(p_parameters, "x", &(&t_control_name));
 
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCNativeControlExecCreateControl(ctxt, *t_type_name, *t_control_name);
+    OXTNativeControlExecCreateControl(ctxt, *t_type_name, *t_control_name);
     
 	if (!ctxt . HasError())
         return ES_NORMAL;
@@ -4279,58 +4279,58 @@ Exec_stat MCHandleControlCreate(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleControlDelete(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlDelete(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-	MCAutoStringRef t_control_name;
-	if (MCParseParameters(p_parameters, "x", &(&t_control_name)))
-        MCNativeControlExecDeleteControl(ctxt, *t_control_name);
+	OXTAutoStringRef t_control_name;
+	if (OXTParseParameters(p_parameters, "x", &(&t_control_name)))
+        OXTNativeControlExecDeleteControl(ctxt, *t_control_name);
 
 	return ES_NORMAL;
 }
 
-Exec_stat MCHandleControlSet(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlSet(void *context, OXTParameter *p_parameters)
 {
     
-    MCAutoStringRef t_control_name;
-    MCAutoStringRef t_property;
+    OXTAutoStringRef t_control_name;
+    OXTAutoStringRef t_property;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success;
 	t_success = true;
     
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
+		t_success = OXTParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
 
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (t_success && p_parameters != nil)
         t_success = p_parameters -> eval_argument(ctxt, &t_value);
     
     if (t_success)
-        MCNativeControlExecSet(ctxt, *t_control_name, *t_property, *t_value);
+        OXTNativeControlExecSet(ctxt, *t_control_name, *t_property, *t_value);
     
     return ES_NORMAL;
 }
 
-Exec_stat MCHandleControlGet(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlGet(void *context, OXTParameter *p_parameters)
 {
     
-    MCAutoStringRef t_control_name;
-    MCAutoStringRef t_property;
+    OXTAutoStringRef t_control_name;
+    OXTAutoStringRef t_property;
         
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success;
 	t_success = true;
     
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
+		t_success = OXTParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (t_success)
-        MCNativeControlExecGet(ctxt, *t_control_name, *t_property, &t_value);
+        OXTNativeControlExecGet(ctxt, *t_control_name, *t_property, &t_value);
     
     if (*t_value != nil)
         ctxt . SetTheResultToValue(*t_value);
@@ -4340,23 +4340,23 @@ Exec_stat MCHandleControlGet(void *context, MCParameter *p_parameters)
     return ES_NORMAL;
 }
 
-Exec_stat MCHandleControlDo(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlDo(void *context, OXTParameter *p_parameters)
 {
     
-    MCAutoStringRef t_control_name;
-    MCAutoStringRef t_property;
+    OXTAutoStringRef t_control_name;
+    OXTAutoStringRef t_property;
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success;
 	t_success = true;
     
     if (t_success)
-		t_success = MCParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
+		t_success = OXTParseParameters(p_parameters, "xx", &(&t_control_name), &(&t_property));
 	
-    MCAutoArray<MCValueRef> t_params;
+    OXTAutoArray<OXTValueRef> t_params;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     while (t_success && p_parameters != nil)
     {
         p_parameters -> eval_argument(ctxt, t_value);
@@ -4365,72 +4365,72 @@ Exec_stat MCHandleControlDo(void *context, MCParameter *p_parameters)
     }
 
 	if (t_success)
-		MCNativeControlExecDo(ctxt, *t_control_name, *t_property, t_params . Ptr(), t_params . Size());
+		OXTNativeControlExecDo(ctxt, *t_control_name, *t_property, t_params . Ptr(), t_params . Size());
 
     
     // SN-2014-11-20: [[ Bug 14062 ]] Cleanup the memory
     for (uint32_t i = 0; i < t_params . Size(); ++i)
-        MCValueRelease(t_params[i]);
+        OXTValueRelease(t_params[i]);
 	
 	return ES_NORMAL;
 }
 
-Exec_stat MCHandleControlTarget(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlTarget(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
-    MCNativeControlIdentifier t_identifier;
-    MCNativeControlGetTarget(ctxt, t_identifier);
-    MCAutoStringRef t_string;
-    MCNativeControlIdentifierFormat(ctxt, t_identifier, &t_string);
-    MCNativeControlIdentifierFree(ctxt, t_identifier);
+    OXTExecContext ctxt(nil, nil, nil);
+    OXTNativeControlIdentifier t_identifier;
+    OXTNativeControlGetTarget(ctxt, t_identifier);
+    OXTAutoStringRef t_string;
+    OXTNativeControlIdentifierFormat(ctxt, t_identifier, &t_string);
+    OXTNativeControlIdentifierFree(ctxt, t_identifier);
     if (*t_string != nil)
         ctxt . SetTheResultToValue(*t_string);
     
     return ES_NORMAL;
 }
 
-bool list_native_controls(void *context, MCNativeControl* p_control)
+bool list_native_controls(void *context, OXTNativeControl* p_control)
 {
-	MCListRef t_list;
-	t_list = (MCListRef )context;
-    MCAutoStringRef t_name;
+	OXTListRef t_list;
+	t_list = (OXTListRef )context;
+    OXTAutoStringRef t_name;
 	p_control -> GetName(&t_name);
-	if (!MCStringIsEmpty(*t_name))
-		MCListAppend(t_list, *t_name);
+	if (!OXTStringIsEmpty(*t_name))
+		OXTListAppend(t_list, *t_name);
 	else
-		MCListAppendFormat(t_list, "%u", p_control -> GetId());
+		OXTListAppendFormat(t_list, "%u", p_control -> GetId());
 	
 	return true;
 }
 
-Exec_stat MCHandleControlList(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleControlList(void *context, OXTParameter *p_parameters)
 {
-    MCAutoListRef t_list;
-    MCListCreateMutable('\n', &t_list);
-	MCNativeControl::List(list_native_controls, *t_list);
+    OXTAutoListRef t_list;
+    OXTListCreateMutable('\n', &t_list);
+	OXTNativeControl::List(list_native_controls, *t_list);
     
-	MCExecContext ctxt(nil, nil, nil);
-	MCAutoStringRef t_value;
-	/* UNCHECKED */ MCListCopyAsString(*t_list, &t_value);
+	OXTExecContext ctxt(nil, nil, nil);
+	OXTAutoStringRef t_value;
+	/* UNCHECKED */ OXTListCopyAsString(*t_list, &t_value);
     ctxt . SetTheResultToValue(*t_value);
     
 	return ES_NORMAL;
 }
 
 // MW-2013-10-02: [[ MobileSSLVerify ]] Handle libUrlSetSSLVerification
-Exec_stat MCHandleLibUrlSetSSLVerification(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleLibUrlSetSSLVerification(void *context, OXTParameter *p_parameters)
 {
 	bool t_success;
 	t_success = true;
 	
 	bool t_enabled;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "b", &t_enabled);
+		t_success = OXTParseParameters(p_parameters, "b", &t_enabled);
     
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     if (t_success)
-        MCMiscExecLibUrlSetSSLVerification(ctxt, t_enabled);
+        OXTMiscExecLibUrlSetSSLVerification(ctxt, t_enabled);
     
     if (t_success && !ctxt . HasError())
         return ES_NORMAL;
@@ -4440,12 +4440,12 @@ Exec_stat MCHandleLibUrlSetSSLVerification(void *context, MCParameter *p_paramet
 
 // MM-2013-05-21: [[ Bug 10895 ]] Added iphoneIdentifierForVendor as an initial replacement for iphoneSystemIdentifier.
 //  identifierForVendor was only added to UIDevice in iOS 6.1 so make sure we weakly link.
-Exec_stat MCHandleIdentifierForVendor(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleIdentifierForVendor(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCAutoStringRef t_id;
-    MCMiscGetIdentifierForVendor(ctxt, &t_id);
+    OXTAutoStringRef t_id;
+    OXTMiscGetIdentifierForVendor(ctxt, &t_id);
     
     if (!ctxt.HasError())
     {
@@ -4457,11 +4457,11 @@ Exec_stat MCHandleIdentifierForVendor(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleEnableRemoteControl(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleEnableRemoteControl(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCMiscExecEnableRemoteControl(ctxt);
+    OXTMiscExecEnableRemoteControl(ctxt);
 
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -4469,11 +4469,11 @@ Exec_stat MCHandleEnableRemoteControl(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleDisableRemoteControl(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDisableRemoteControl(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
-    MCMiscExecDisableRemoteControl(ctxt);
+    OXTMiscExecDisableRemoteControl(ctxt);
 
     if (!ctxt . HasError())
         return ES_NORMAL;
@@ -4481,12 +4481,12 @@ Exec_stat MCHandleDisableRemoteControl(void *context, MCParameter *p_parameters)
     return ES_ERROR;
 }
 
-Exec_stat MCHandleRemoteControlEnabled(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleRemoteControlEnabled(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_enabled;
-    MCMiscGetRemoteControlEnabled(ctxt, t_enabled);
+    OXTMiscGetRemoteControlEnabled(ctxt, t_enabled);
     
     if (!ctxt.HasError())
     {
@@ -4498,19 +4498,19 @@ Exec_stat MCHandleRemoteControlEnabled(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleSetRemoteControlDisplay(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleSetRemoteControlDisplay(void *context, OXTParameter *p_parameters)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
     
     bool t_success;
 	t_success = true;
     
-    MCAutoArrayRef t_props;
+    OXTAutoArrayRef t_props;
 	if (t_success)
-		t_success = MCParseParameters(p_parameters, "a", &(&t_props));
+		t_success = OXTParseParameters(p_parameters, "a", &(&t_props));
     
     if (t_success)
-        MCMiscSetRemoteControlDisplayProperties(ctxt, *t_props);
+        OXTMiscSetRemoteControlDisplayProperties(ctxt, *t_props);
     
     if (t_success)
         return ES_NORMAL;
@@ -4518,12 +4518,12 @@ Exec_stat MCHandleSetRemoteControlDisplay(void *context, MCParameter *p_paramete
         return ES_ERROR;
 }
 
-Exec_stat MCHandleIsNFCAvailable(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleIsNFCAvailable(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	ctxt.SetTheResultToEmpty();
 	
-	MCNFCGetIsNFCAvailable(ctxt);
+	OXTNFCGetIsNFCAvailable(ctxt);
 	
 	if (!ctxt.HasError())
 		return ES_NORMAL;
@@ -4531,12 +4531,12 @@ Exec_stat MCHandleIsNFCAvailable(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleIsNFCEnabled(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleIsNFCEnabled(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	ctxt.SetTheResultToEmpty();
 	
-	MCNFCGetIsNFCEnabled(ctxt);
+	OXTNFCGetIsNFCEnabled(ctxt);
 	
 	if (!ctxt.HasError())
 		return ES_NORMAL;
@@ -4544,12 +4544,12 @@ Exec_stat MCHandleIsNFCEnabled(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleEnableNFCDispatch(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleEnableNFCDispatch(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	ctxt.SetTheResultToEmpty();
 	
-	MCNFCExecEnableNFCDispatch(ctxt);
+	OXTNFCExecEnableNFCDispatch(ctxt);
 	
 	if (!ctxt.HasError())
 		return ES_NORMAL;
@@ -4557,12 +4557,12 @@ Exec_stat MCHandleEnableNFCDispatch(void *context, MCParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat MCHandleDisableNFCDispatch(void *context, MCParameter *p_parameters)
+Exec_stat OXTHandleDisableNFCDispatch(void *context, OXTParameter *p_parameters)
 {
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	ctxt.SetTheResultToEmpty();
 	
-	MCNFCExecDisableNFCDispatch(ctxt);
+	OXTNFCExecDisableNFCDispatch(ctxt);
 	
 	if (!ctxt.HasError())
 		return ES_NORMAL;
@@ -4573,371 +4573,371 @@ Exec_stat MCHandleDisableNFCDispatch(void *context, MCParameter *p_parameters)
 ////////////////////////////////////////////////////////////////////////////////
 
 
-typedef Exec_stat (*MCPlatformMessageHandler)(void *context, MCParameter *parameters);
+typedef Exec_stat (*OXTPlatformMessageHandler)(void *context, OXTParameter *parameters);
 
 // MW-2012-08-06: [[ Fibers ]] If 'waitable' is true it means the handler must
 //   be run on the script fiber. Otherwise it is run on the system fiber (making
 //   implementation easier).
-struct MCPlatformMessageSpec
+struct OXTPlatformMessageSpec
 {
 	bool waitable;
 	const char *message;
-	MCPlatformMessageHandler handler;
+	OXTPlatformMessageHandler handler;
 	void *context;
 };
 
-static const MCPlatformMessageSpec s_platform_messages[] =
+static const OXTPlatformMessageSpec s_platform_messages[] =
 {
     // MM-2012-02-22: Added support for ad management
-    {false, "mobileAdRegister", MCHandleAdRegister, nil},
-    {false, "mobileAdCreate", MCHandleAdCreate, nil},
-    {false, "mobileAdDelete", MCHandleAdDelete, nil},
-    {false, "mobileAdGetVisible", MCHandleAdGetVisible, nil},
-    {false, "mobileAdSetVisible", MCHandleAdSetVisible, nil},
-    {false, "mobileAdGetTopLeft", MCHandleAdGetTopLeft, nil},
-    {false, "mobileAdSetTopLeft", MCHandleAdSetTopLeft, nil},
-    {false, "mobileAds", MCHandleAds, nil},
-    {false, "iphoneAdRegister", MCHandleAdRegister, nil},
-    {false, "iphoneAdCreate", MCHandleAdCreate, nil},
-    {false, "iphoneAdDelete", MCHandleAdDelete, nil},
-    {false, "iphoneAdGetVisible", MCHandleAdGetVisible, nil},
-    {false, "iphoneAdSetVisible", MCHandleAdSetVisible, nil},
-    {false, "iphoneAdGetTopLeft", MCHandleAdGetTopLeft, nil},
-    {false, "iphoneAdSetTopLeft", MCHandleAdSetTopLeft, nil},
-    {false, "iphoneAds", MCHandleAds, nil},
+    {false, "mobileAdRegister", OXTHandleAdRegister, nil},
+    {false, "mobileAdCreate", OXTHandleAdCreate, nil},
+    {false, "mobileAdDelete", OXTHandleAdDelete, nil},
+    {false, "mobileAdGetVisible", OXTHandleAdGetVisible, nil},
+    {false, "mobileAdSetVisible", OXTHandleAdSetVisible, nil},
+    {false, "mobileAdGetTopLeft", OXTHandleAdGetTopLeft, nil},
+    {false, "mobileAdSetTopLeft", OXTHandleAdSetTopLeft, nil},
+    {false, "mobileAds", OXTHandleAds, nil},
+    {false, "iphoneAdRegister", OXTHandleAdRegister, nil},
+    {false, "iphoneAdCreate", OXTHandleAdCreate, nil},
+    {false, "iphoneAdDelete", OXTHandleAdDelete, nil},
+    {false, "iphoneAdGetVisible", OXTHandleAdGetVisible, nil},
+    {false, "iphoneAdSetVisible", OXTHandleAdSetVisible, nil},
+    {false, "iphoneAdGetTopLeft", OXTHandleAdGetTopLeft, nil},
+    {false, "iphoneAdSetTopLeft", OXTHandleAdSetTopLeft, nil},
+    {false, "iphoneAds", OXTHandleAds, nil},
 	
-	{true, "libUrlDownloadToFile", MCHandleLibUrlDownloadToFile, nil},
+	{true, "libUrlDownloadToFile", OXTHandleLibUrlDownloadToFile, nil},
     
     // MW-2013-10-02: [[ MobileSSLVerify ]] Added support for libUrlSetSSLVerification.
-    {true, "libUrlSetSSLVerification", MCHandleLibUrlSetSSLVerification, nil},
+    {true, "libUrlSetSSLVerification", OXTHandleLibUrlSetSSLVerification, nil},
 
     // PM-2014-10-07: [[ Bug 13590 ]] StartTrackingSensor and StopTrackingSensor must run on the script thread
-    {true, "mobileStartTrackingSensor", MCHandleStartTrackingSensor, nil},
-    {true, "mobileStopTrackingSensor", MCHandleStopTrackingSensor, nil},
-    {false, "mobileSensorReading", MCHandleSensorReading, nil},
-    {false, "mobileSensorAvailable", MCHandleSensorAvailable, nil},
+    {true, "mobileStartTrackingSensor", OXTHandleStartTrackingSensor, nil},
+    {true, "mobileStopTrackingSensor", OXTHandleStopTrackingSensor, nil},
+    {false, "mobileSensorReading", OXTHandleSensorReading, nil},
+    {false, "mobileSensorAvailable", OXTHandleSensorAvailable, nil},
     
     // MM-2012-02-11: Added support old style senseor syntax (iPhoneEnableAcceleromter etc)
-	/* DEPRECATED */ {false, "iphoneCanTrackLocation", MCHandleCanTrackLocation, nil},
-    {false, "iphoneAllowBackgroundLocationUpdates", MCHandleAllowBackgroundLocationUpdates, nil},
+	/* DEPRECATED */ {false, "iphoneCanTrackLocation", OXTHandleCanTrackLocation, nil},
+    {false, "iphoneAllowBackgroundLocationUpdates", OXTHandleAllowBackgroundLocationUpdates, nil},
 
     // PM-2014-10-07: [[ Bug 13590 ]] StartTrackingLocation and StopTrackingLocation must run on the script thread
-    /* DEPRECATED */ {true, "iphoneStartTrackingLocation", MCHandleLocationTrackingState, (void *)true},
-    /* DEPRECATED */ {true, "iphoneStopTrackingLocation", MCHandleLocationTrackingState, (void *)false},
+    /* DEPRECATED */ {true, "iphoneStartTrackingLocation", OXTHandleLocationTrackingState, (void *)true},
+    /* DEPRECATED */ {true, "iphoneStopTrackingLocation", OXTHandleLocationTrackingState, (void *)false},
 
-	/* DEPRECATED */ {false, "iphoneCurrentLocation", MCHandleCurrentLocation, nil},
-    /* DEPRECATED */ {false, "mobileCanTrackLocation", MCHandleCanTrackLocation, nil},
+	/* DEPRECATED */ {false, "iphoneCurrentLocation", OXTHandleCurrentLocation, nil},
+    /* DEPRECATED */ {false, "mobileCanTrackLocation", OXTHandleCanTrackLocation, nil},
 
     // PM-2014-10-07: [[ Bug 13590 ]] StartTrackingLocation and StopTrackingLocation must run on the script thread
-    /* DEPRECATED */ {true, "mobileStartTrackingLocation", MCHandleLocationTrackingState, (void *)true},
-    /* DEPRECATED */ {true, "mobileStopTrackingLocation", MCHandleLocationTrackingState, (void *)false},
+    /* DEPRECATED */ {true, "mobileStartTrackingLocation", OXTHandleLocationTrackingState, (void *)true},
+    /* DEPRECATED */ {true, "mobileStopTrackingLocation", OXTHandleLocationTrackingState, (void *)false},
 
-	/* DEPRECATED */ {false, "mobileCurrentLocation", MCHandleCurrentLocation, nil},
+	/* DEPRECATED */ {false, "mobileCurrentLocation", OXTHandleCurrentLocation, nil},
 	
-	/* DEPRECATED */ {false, "iphoneCanTrackHeading", MCHandleCanTrackHeading, nil},
-	/* DEPRECATED */ {false, "iphoneStartTrackingHeading", MCHandleHeadingTrackingState, (void *)true},
-	/* DEPRECATED */ {false, "iphoneStopTrackingHeading", MCHandleHeadingTrackingState, (void *)false},
-	/* DEPRECATED */ {false, "iphoneCurrentHeading", MCHandleCurrentHeading, nil},
-	{false, "iphoneSetHeadingCalibrationTimeout", MCHandleSetHeadingCalibrationTimeout, nil},
-	{false, "iphoneHeadingCalibrationTimeout", MCHandleHeadingCalibrationTimeout, nil},
-    /* DEPRECATED */ {false, "mobileCanTrackHeading", MCHandleCanTrackHeading, nil},
-    /* DEPRECATED */ {false, "mobileStartTrackingHeading", MCHandleHeadingTrackingState, (void *)true},
-	/* DEPRECATED */ {false, "mobileStopTrackingHeading", MCHandleHeadingTrackingState, (void *)false},
-	/* DEPRECATED */ {false, "mobileCurrentHeading", MCHandleCurrentHeading, nil},
+	/* DEPRECATED */ {false, "iphoneCanTrackHeading", OXTHandleCanTrackHeading, nil},
+	/* DEPRECATED */ {false, "iphoneStartTrackingHeading", OXTHandleHeadingTrackingState, (void *)true},
+	/* DEPRECATED */ {false, "iphoneStopTrackingHeading", OXTHandleHeadingTrackingState, (void *)false},
+	/* DEPRECATED */ {false, "iphoneCurrentHeading", OXTHandleCurrentHeading, nil},
+	{false, "iphoneSetHeadingCalibrationTimeout", OXTHandleSetHeadingCalibrationTimeout, nil},
+	{false, "iphoneHeadingCalibrationTimeout", OXTHandleHeadingCalibrationTimeout, nil},
+    /* DEPRECATED */ {false, "mobileCanTrackHeading", OXTHandleCanTrackHeading, nil},
+    /* DEPRECATED */ {false, "mobileStartTrackingHeading", OXTHandleHeadingTrackingState, (void *)true},
+	/* DEPRECATED */ {false, "mobileStopTrackingHeading", OXTHandleHeadingTrackingState, (void *)false},
+	/* DEPRECATED */ {false, "mobileCurrentHeading", OXTHandleCurrentHeading, nil},
     
-    /* DEPRECATED */ {false, "iphoneEnableAccelerometer", MCHandleAccelerometerEnablement, (void *)true},
-	/* DEPRECATED */ {false, "iphoneDisableAccelerometer", MCHandleAccelerometerEnablement, (void *)false},
-	/* DEPRECATED */ {false, "mobileEnableAccelerometer", MCHandleAccelerometerEnablement, (void *)true},
-	/* DEPRECATED */ {false, "mobileDisableAccelerometer", MCHandleAccelerometerEnablement, (void *)false},
+    /* DEPRECATED */ {false, "iphoneEnableAccelerometer", OXTHandleAccelerometerEnablement, (void *)true},
+	/* DEPRECATED */ {false, "iphoneDisableAccelerometer", OXTHandleAccelerometerEnablement, (void *)false},
+	/* DEPRECATED */ {false, "mobileEnableAccelerometer", OXTHandleAccelerometerEnablement, (void *)true},
+	/* DEPRECATED */ {false, "mobileDisableAccelerometer", OXTHandleAccelerometerEnablement, (void *)false},
     
-    {false, "mobileSetLocationHistoryLimit", MCHandleSetLocationHistoryLimit, nil},
-    {false, "mobileGetLocationHistoryLimit", MCHandleGetLocationHistoryLimit, nil},
-    {false, "mobileGetLocationHistory", MCHandleGetLocationHistory, nil},
+    {false, "mobileSetLocationHistoryLimit", OXTHandleSetLocationHistoryLimit, nil},
+    {false, "mobileGetLocationHistoryLimit", OXTHandleGetLocationHistoryLimit, nil},
+    {false, "mobileGetLocationHistory", OXTHandleGetLocationHistory, nil},
     
-    {false, "mobileBusyIndicatorStart", MCHandleStartBusyIndicator, nil},
-    {false, "mobileBusyIndicatorStop", MCHandleStopBusyIndicator, nil},
-    {false, "iphoneBusyIndicatorStart", MCHandleStartBusyIndicator, nil},
-    {false, "iphoneBusyIndicatorStop", MCHandleStopBusyIndicator, nil},
+    {false, "mobileBusyIndicatorStart", OXTHandleStartBusyIndicator, nil},
+    {false, "mobileBusyIndicatorStop", OXTHandleStopBusyIndicator, nil},
+    {false, "iphoneBusyIndicatorStart", OXTHandleStartBusyIndicator, nil},
+    {false, "iphoneBusyIndicatorStop", OXTHandleStopBusyIndicator, nil},
     
-    {false, "mobileBeep", MCHandleBeep, nil},
-    {true, "mobileVibrate", MCHandleVibrate, nil},
-    {false, "iphoneBeep", MCHandleBeep, nil},
-    {true, "iphoneVibrate", MCHandleVibrate, nil},
+    {false, "mobileBeep", OXTHandleBeep, nil},
+    {true, "mobileVibrate", OXTHandleVibrate, nil},
+    {false, "iphoneBeep", OXTHandleBeep, nil},
+    {true, "iphoneVibrate", OXTHandleVibrate, nil},
 	
-    {true, "iphoneComposeTextMessage", MCHandleComposeTextMessage, nil},
-    {false, "iphoneCanComposeTextMessage", MCHandleCanComposeTextMessage, nil},
-    {true, "mobileComposeTextMessage", MCHandleComposeTextMessage, nil},
-    {false, "mobileCanComposeTextMessage", MCHandleCanComposeTextMessage, nil},
+    {true, "iphoneComposeTextMessage", OXTHandleComposeTextMessage, nil},
+    {false, "iphoneCanComposeTextMessage", OXTHandleCanComposeTextMessage, nil},
+    {true, "mobileComposeTextMessage", OXTHandleComposeTextMessage, nil},
+    {false, "mobileCanComposeTextMessage", OXTHandleCanComposeTextMessage, nil},
     
-    {false, "iphoneCameraFeatures", MCHandleCameraFeatures, nil},
-    {false, "mobileCameraFeatures", MCHandleCameraFeatures, nil},
-	{true, "iphonePickPhoto", MCHandlePickPhoto, nil},
-	{true, "mobilePickPhoto", MCHandlePickPhoto, nil},
+    {false, "iphoneCameraFeatures", OXTHandleCameraFeatures, nil},
+    {false, "mobileCameraFeatures", OXTHandleCameraFeatures, nil},
+	{true, "iphonePickPhoto", OXTHandlePickPhoto, nil},
+	{true, "mobilePickPhoto", OXTHandlePickPhoto, nil},
     
-	{true, "iphonePickDate", MCHandlePickDate, nil},
-    {true, "mobilePickDate", MCHandlePickDate, nil},
-    {true, "mobilePickTime", MCHandlePickTime, nil},
-    {true, "mobilePickDateAndTime", MCHandlePickDateAndTime, nil},
+	{true, "iphonePickDate", OXTHandlePickDate, nil},
+    {true, "mobilePickDate", OXTHandlePickDate, nil},
+    {true, "mobilePickTime", OXTHandlePickTime, nil},
+    {true, "mobilePickDateAndTime", OXTHandlePickDateAndTime, nil},
     
-	{true, "iphonePick", MCHandlePick, nil},
-    {true, "mobilePick", MCHandlePick, nil},
+	{true, "iphonePick", OXTHandlePick, nil},
+    {true, "mobilePick", OXTHandlePick, nil},
     
-    {true, "mobilePickMedia", MCHandlePickMedia, nil},
-    {true, "iphonePickMedia", MCHandleIPhonePickMedia, nil},
+    {true, "mobilePickMedia", OXTHandlePickMedia, nil},
+    {true, "iphonePickMedia", OXTHandleIPhonePickMedia, nil},
     
-	{true, "revMail", MCHandleRevMail, nil},
-	{false, "iphoneCanSendMail", MCHandleCanSendMail, nil},
-	{true, "iphoneComposeMail", MCHandleComposePlainMail, nil},
-	{true, "iphoneComposeUnicodeMail", MCHandleComposeUnicodeMail, nil},
-	{true, "iphoneComposeHtmlMail", MCHandleComposeHtmlMail, nil},
-    {false, "mobileCanSendMail", MCHandleCanSendMail, nil},
-	{true, "mobileComposeMail", MCHandleComposePlainMail, nil},
-	{true, "mobileComposeUnicodeMail", MCHandleComposeUnicodeMail, nil},
-	{true, "mobileComposeHtmlMail", MCHandleComposeHtmlMail, nil},
+	{true, "revMail", OXTHandleRevMail, nil},
+	{false, "iphoneCanSendMail", OXTHandleCanSendMail, nil},
+	{true, "iphoneComposeMail", OXTHandleComposePlainMail, nil},
+	{true, "iphoneComposeUnicodeMail", OXTHandleComposeUnicodeMail, nil},
+	{true, "iphoneComposeHtmlMail", OXTHandleComposeHtmlMail, nil},
+    {false, "mobileCanSendMail", OXTHandleCanSendMail, nil},
+	{true, "mobileComposeMail", OXTHandleComposePlainMail, nil},
+	{true, "mobileComposeUnicodeMail", OXTHandleComposeUnicodeMail, nil},
+	{true, "mobileComposeHtmlMail", OXTHandleComposeHtmlMail, nil},
     
-	{false, "iphoneDeviceOrientation", MCHandleDeviceOrientation, nil},
-	{false, "iphoneOrientation", MCHandleOrientation, nil},
-	{false, "iphoneAllowedOrientations", MCHandleAllowedOrientations, nil},
-	{false, "iphoneSetAllowedOrientations", MCHandleSetAllowedOrientations, nil},
-	{false, "iphoneOrientationLocked", MCHandleOrientationLocked, nil},
-	{false, "iphoneLockOrientation", MCHandleLockOrientation, nil},
-	{false, "iphoneUnlockOrientation", MCHandleUnlockOrientation, nil},
-	{false, "mobileDeviceOrientation", MCHandleDeviceOrientation, nil},
-	{false, "mobileOrientation", MCHandleOrientation, nil},
-	{false, "mobileAllowedOrientations", MCHandleAllowedOrientations, nil},
-	{false, "mobileSetAllowedOrientations", MCHandleSetAllowedOrientations, nil},
-    {false, "mobileSetFullScreenRectForOrientations", MCHandleSetFullScreenRectForOrientations, nil},
-    {false, "mobileLockOrientation", MCHandleLockOrientation, nil},
-	{false, "mobileUnlockOrientation", MCHandleUnlockOrientation, nil},
-	{false, "mobileOrientationLocked", MCHandleOrientationLocked, nil},
+	{false, "iphoneDeviceOrientation", OXTHandleDeviceOrientation, nil},
+	{false, "iphoneOrientation", OXTHandleOrientation, nil},
+	{false, "iphoneAllowedOrientations", OXTHandleAllowedOrientations, nil},
+	{false, "iphoneSetAllowedOrientations", OXTHandleSetAllowedOrientations, nil},
+	{false, "iphoneOrientationLocked", OXTHandleOrientationLocked, nil},
+	{false, "iphoneLockOrientation", OXTHandleLockOrientation, nil},
+	{false, "iphoneUnlockOrientation", OXTHandleUnlockOrientation, nil},
+	{false, "mobileDeviceOrientation", OXTHandleDeviceOrientation, nil},
+	{false, "mobileOrientation", OXTHandleOrientation, nil},
+	{false, "mobileAllowedOrientations", OXTHandleAllowedOrientations, nil},
+	{false, "mobileSetAllowedOrientations", OXTHandleSetAllowedOrientations, nil},
+    {false, "mobileSetFullScreenRectForOrientations", OXTHandleSetFullScreenRectForOrientations, nil},
+    {false, "mobileLockOrientation", OXTHandleLockOrientation, nil},
+	{false, "mobileUnlockOrientation", OXTHandleUnlockOrientation, nil},
+	{false, "mobileOrientationLocked", OXTHandleOrientationLocked, nil},
     
-    {false, "mobileGetDeviceToken", MCHandleGetDeviceToken, nil},
-    {false, "mobileGetLaunchUrl", MCHandleGetLaunchUrl, nil},
-    {false, "iphoneGetDeviceToken", MCHandleGetDeviceToken, nil},
-    {false, "iphoneGetLaunchUrl", MCHandleGetLaunchUrl, nil},
+    {false, "mobileGetDeviceToken", OXTHandleGetDeviceToken, nil},
+    {false, "mobileGetLaunchUrl", OXTHandleGetLaunchUrl, nil},
+    {false, "iphoneGetDeviceToken", OXTHandleGetDeviceToken, nil},
+    {false, "iphoneGetLaunchUrl", OXTHandleGetLaunchUrl, nil},
 	
-	{false, "mobileGetLaunchData", MCHandleGetLaunchData, nil},
+	{false, "mobileGetLaunchData", OXTHandleGetLaunchData, nil},
 	
-	{false, "iphoneSetStatusBarStyle", MCHandleSetStatusBarStyle, nil},
-	{false, "iphoneShowStatusBar", MCHandleShowStatusBar, nil},
-	{false, "iphoneHideStatusBar", MCHandleHideStatusBar, nil},
-    {false, "mobileSetStatusBarStyle", MCHandleSetStatusBarStyle, nil},
-	{false, "mobileShowStatusBar", MCHandleShowStatusBar, nil},
-	{false, "mobileHideStatusBar", MCHandleHideStatusBar, nil},
+	{false, "iphoneSetStatusBarStyle", OXTHandleSetStatusBarStyle, nil},
+	{false, "iphoneShowStatusBar", OXTHandleShowStatusBar, nil},
+	{false, "iphoneHideStatusBar", OXTHandleHideStatusBar, nil},
+    {false, "mobileSetStatusBarStyle", OXTHandleSetStatusBarStyle, nil},
+	{false, "mobileShowStatusBar", OXTHandleShowStatusBar, nil},
+	{false, "mobileHideStatusBar", OXTHandleHideStatusBar, nil},
     
-	{false, "iphoneSetKeyboardType", MCHandleSetKeyboardType, nil},
-	{false, "iphoneSetKeyboardReturnKey", MCHandleSetKeyboardReturnKey, nil},
-	{false, "mobileSetKeyboardType", MCHandleSetKeyboardType, nil},
-    {false, "mobileSetKeyboardReturnKey", MCHandleSetKeyboardReturnKey, nil}, // Added from androidmisc.cpp
+	{false, "iphoneSetKeyboardType", OXTHandleSetKeyboardType, nil},
+	{false, "iphoneSetKeyboardReturnKey", OXTHandleSetKeyboardReturnKey, nil},
+	{false, "mobileSetKeyboardType", OXTHandleSetKeyboardType, nil},
+    {false, "mobileSetKeyboardReturnKey", OXTHandleSetKeyboardReturnKey, nil}, // Added from androidmisc.cpp
 	
-    {false, "iphoneDeviceModel", MCHandleDeviceModel, nil},
-	{false, "iphoneDeviceResolution", MCHandleDeviceResolution, nil},
-	{false, "iphoneUseDeviceResolution", MCHandleUseDeviceResolution, nil},
-	{false, "iphoneDeviceScale", MCHandleDeviceScale, nil},
-    {false, "mobileDeviceResolution", MCHandleDeviceResolution, nil},
-    {false, "mobileUseDeviceResolution", MCHandleUseDeviceResolution, nil},
-    {false, "mobileDeviceScale", MCHandleDeviceScale, nil},
-    {false, "mobilePixelDensity", MCHandlePixelDensity, nil},
+    {false, "iphoneDeviceModel", OXTHandleDeviceModel, nil},
+	{false, "iphoneDeviceResolution", OXTHandleDeviceResolution, nil},
+	{false, "iphoneUseDeviceResolution", OXTHandleUseDeviceResolution, nil},
+	{false, "iphoneDeviceScale", OXTHandleDeviceScale, nil},
+    {false, "mobileDeviceResolution", OXTHandleDeviceResolution, nil},
+    {false, "mobileUseDeviceResolution", OXTHandleUseDeviceResolution, nil},
+    {false, "mobileDeviceScale", OXTHandleDeviceScale, nil},
+    {false, "mobilePixelDensity", OXTHandlePixelDensity, nil},
     
-    {false, "iphoneTrackingAuthorizationStatus", MCHandleTrackingAuthorizationStatus, nil},
+    {false, "iphoneTrackingAuthorizationStatus", OXTHandleTrackingAuthorizationStatus, nil},
 
     // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-    {false, "iphoneLocationAuthorizationStatus", MCHandleLocationAuthorizationStatus, nil},
-    {false, "mobileLocationAuthorizationStatus", MCHandleLocationAuthorizationStatus, nil},
+    {false, "iphoneLocationAuthorizationStatus", OXTHandleLocationAuthorizationStatus, nil},
+    {false, "mobileLocationAuthorizationStatus", OXTHandleLocationAuthorizationStatus, nil},
     
-	{false, "mobileBuildInfo", MCHandleBuildInfo, nil},
-    {false, "androidRequestPermission", MCHandleRequestPermission, nil},
-    {false, "androidPermissionExists", MCHandlePermissionExists, nil},
-    {false, "androidHasPermission", MCHandleHasPermission, nil},
+	{false, "mobileBuildInfo", OXTHandleBuildInfo, nil},
+    {false, "androidRequestPermission", OXTHandleRequestPermission, nil},
+    {false, "androidPermissionExists", OXTHandlePermissionExists, nil},
+    {false, "androidHasPermission", OXTHandleHasPermission, nil},
 	
-	{false, "mobileCanMakePurchase", MCHandleCanMakePurchase, nil},
-	{false, "mobileEnablePurchaseUpdates", MCHandleEnablePurchaseUpdates, nil},
-	{false, "mobileDisablePurchaseUpdates", MCHandleDisablePurchaseUpdates, nil},
-	{false, "mobileRestorePurchases", MCHandleRestorePurchases, nil},
-	{false, "mobilePurchases", MCHandlePurchaseList, nil},
-	{false, "mobilePurchaseCreate", MCHandlePurchaseCreate, nil},
-	{false, "mobilePurchaseState", MCHandlePurchaseState, nil},
-	{false, "mobilePurchaseError", MCHandlePurchaseError, nil},
-	{false, "mobilePurchaseGet", MCHandlePurchaseGet, nil},
-	{false, "mobilePurchaseSet", MCHandlePurchaseSet, nil},
-	{false, "mobilePurchaseSendRequest", MCHandlePurchaseSendRequest, nil},
-	{false, "mobilePurchaseConfirmDelivery", MCHandlePurchaseConfirmDelivery, nil},
-    {false, "mobilePurchaseVerify", MCHandlePurchaseVerify, nil},
-    {false, "iphoneRequestProductDetails", MCHandleRequestProductDetails, nil},
+	{false, "mobileCanMakePurchase", OXTHandleCanMakePurchase, nil},
+	{false, "mobileEnablePurchaseUpdates", OXTHandleEnablePurchaseUpdates, nil},
+	{false, "mobileDisablePurchaseUpdates", OXTHandleDisablePurchaseUpdates, nil},
+	{false, "mobileRestorePurchases", OXTHandleRestorePurchases, nil},
+	{false, "mobilePurchases", OXTHandlePurchaseList, nil},
+	{false, "mobilePurchaseCreate", OXTHandlePurchaseCreate, nil},
+	{false, "mobilePurchaseState", OXTHandlePurchaseState, nil},
+	{false, "mobilePurchaseError", OXTHandlePurchaseError, nil},
+	{false, "mobilePurchaseGet", OXTHandlePurchaseGet, nil},
+	{false, "mobilePurchaseSet", OXTHandlePurchaseSet, nil},
+	{false, "mobilePurchaseSendRequest", OXTHandlePurchaseSendRequest, nil},
+	{false, "mobilePurchaseConfirmDelivery", OXTHandlePurchaseConfirmDelivery, nil},
+    {false, "mobilePurchaseVerify", OXTHandlePurchaseVerify, nil},
+    {false, "iphoneRequestProductDetails", OXTHandleRequestProductDetails, nil},
     
-    {false, "mobileStoreCanMakePurchase", MCHandleCanMakePurchase, nil},
-    {false, "mobileStoreEnablePurchaseUpdates", MCHandleEnablePurchaseUpdates, nil},
-    {false, "mobileStoreDisablePurchaseUpdates", MCHandleDisablePurchaseUpdates, nil},
-    {false, "mobileStoreRestorePurchases", MCHandleRestorePurchases, nil},
-    {false, "mobileStoreMakePurchase", MCHandleMakePurchase, nil},
-    {false, "mobileStoreConfirmPurchase", MCHandleConfirmPurchase, nil},
-    {false, "mobileStoreProductProperty", MCHandleGetPurchaseProperty, nil},
-    {false, "mobileStoreSetProductType", MCHandleProductSetType, nil},
-    {false, "mobileStoreRequestProductDetails", MCHandleRequestProductDetails, nil},
-    {false, "mobileStoreConsumePurchase", MCHandleConsumePurchase, nil},
-    {false, "mobileStorePurchasedProducts", MCHandleGetPurchases, nil},
-    {false, "mobileStorePurchaseError", MCHandlePurchaseError, nil},	
-    {false, "mobileStoreVerifyPurchase", MCHandlePurchaseVerify, nil},
+    {false, "mobileStoreCanMakePurchase", OXTHandleCanMakePurchase, nil},
+    {false, "mobileStoreEnablePurchaseUpdates", OXTHandleEnablePurchaseUpdates, nil},
+    {false, "mobileStoreDisablePurchaseUpdates", OXTHandleDisablePurchaseUpdates, nil},
+    {false, "mobileStoreRestorePurchases", OXTHandleRestorePurchases, nil},
+    {false, "mobileStoreMakePurchase", OXTHandleMakePurchase, nil},
+    {false, "mobileStoreConfirmPurchase", OXTHandleConfirmPurchase, nil},
+    {false, "mobileStoreProductProperty", OXTHandleGetPurchaseProperty, nil},
+    {false, "mobileStoreSetProductType", OXTHandleProductSetType, nil},
+    {false, "mobileStoreRequestProductDetails", OXTHandleRequestProductDetails, nil},
+    {false, "mobileStoreConsumePurchase", OXTHandleConsumePurchase, nil},
+    {false, "mobileStorePurchasedProducts", OXTHandleGetPurchases, nil},
+    {false, "mobileStorePurchaseError", OXTHandlePurchaseError, nil},	
+    {false, "mobileStoreVerifyPurchase", OXTHandlePurchaseVerify, nil},
 	
-	{false, "iphoneControlCreate", MCHandleControlCreate, nil},
-	{false, "iphoneControlDelete", MCHandleControlDelete, nil},
-	{false, "iphoneControlSet", MCHandleControlSet, nil},
-	{false, "iphoneControlGet", MCHandleControlGet, nil},
-	{true, "iphoneControlDo", MCHandleControlDo, nil},
-	{false, "iphoneControlTarget", MCHandleControlTarget, nil},
-	{false, "iphoneControls", MCHandleControlList, nil},
-	{false, "mobileControlCreate", MCHandleControlCreate, nil},
-	{false, "mobileControlDelete", MCHandleControlDelete, nil},
-	{false, "mobileControlSet", MCHandleControlSet, nil},
-	{false, "mobileControlGet", MCHandleControlGet, nil},
-	{true, "mobileControlDo", MCHandleControlDo, nil},
-	{false, "mobileControlTarget", MCHandleControlTarget, nil},
-	{false, "mobileControls", MCHandleControlList, nil},
+	{false, "iphoneControlCreate", OXTHandleControlCreate, nil},
+	{false, "iphoneControlDelete", OXTHandleControlDelete, nil},
+	{false, "iphoneControlSet", OXTHandleControlSet, nil},
+	{false, "iphoneControlGet", OXTHandleControlGet, nil},
+	{true, "iphoneControlDo", OXTHandleControlDo, nil},
+	{false, "iphoneControlTarget", OXTHandleControlTarget, nil},
+	{false, "iphoneControls", OXTHandleControlList, nil},
+	{false, "mobileControlCreate", OXTHandleControlCreate, nil},
+	{false, "mobileControlDelete", OXTHandleControlDelete, nil},
+	{false, "mobileControlSet", OXTHandleControlSet, nil},
+	{false, "mobileControlGet", OXTHandleControlGet, nil},
+	{true, "mobileControlDo", OXTHandleControlDo, nil},
+	{false, "mobileControlTarget", OXTHandleControlTarget, nil},
+	{false, "mobileControls", OXTHandleControlList, nil},
 	
-	{false, "iphonePreferredLanguages", MCHandlePreferredLanguages, nil},
-	{false, "mobilePreferredLanguages", MCHandlePreferredLanguages, nil},
-	{false, "iphoneCurrentLocale", MCHandleCurrentLocale, nil},
-	{false, "mobileCurrentLocale", MCHandleCurrentLocale, nil},
+	{false, "iphonePreferredLanguages", OXTHandlePreferredLanguages, nil},
+	{false, "mobilePreferredLanguages", OXTHandlePreferredLanguages, nil},
+	{false, "iphoneCurrentLocale", OXTHandleCurrentLocale, nil},
+	{false, "mobileCurrentLocale", OXTHandleCurrentLocale, nil},
 	
-	{false, "iphoneApplicationIdentifier", MCHandleApplicationIdentifier, nil},
-	{false, "iphoneSystemIdentifier", MCHandleSystemIdentifier, nil},
+	{false, "iphoneApplicationIdentifier", OXTHandleApplicationIdentifier, nil},
+	{false, "iphoneSystemIdentifier", OXTHandleSystemIdentifier, nil},
 
     // MM-2013-05-21: [[ Bug 10895 ]] Added iphoneIdentifierForVendor as an initial replacement for iphoneSystemIdentifier.
-    {false, "mobileIdentifierForVendor", MCHandleIdentifierForVendor, nil},
-    {false, "iphoneIdentifierForVendor", MCHandleIdentifierForVendor, nil},
+    {false, "mobileIdentifierForVendor", OXTHandleIdentifierForVendor, nil},
+    {false, "iphoneIdentifierForVendor", OXTHandleIdentifierForVendor, nil},
     
-	{false, "iphoneSetReachabilityTarget", MCHandleSetReachabilityTarget, nil},
-	{false, "iphoneReachabilityTarget", MCHandleReachabilityTarget, nil},
+	{false, "iphoneSetReachabilityTarget", OXTHandleSetReachabilityTarget, nil},
+	{false, "iphoneReachabilityTarget", OXTHandleReachabilityTarget, nil},
     
     // MM-2012-09-02: Add support for mobile* multi channel sound syntax
-    {false, "mobilePlaySoundOnChannel", MCHandlePlaySoundOnChannel, nil},
-	{false, "mobilePausePlayingOnChannel", MCHandlePausePlayingOnChannel},
-	{false, "mobileResumePlayingOnChannel", MCHandleResumePlayingOnChannel},
-	{false, "mobileStopPlayingOnChannel", MCHandleStopPlayingOnChannel, nil},
-	{false, "mobileDeleteSoundChannel", MCHandleDeleteSoundChannel, nil},
-	{false, "mobileSetSoundChannelVolume", MCHandleSetSoundChannelVolume, nil},
-	{false, "mobileSoundChannelVolume", MCHandleSoundChannelVolume, nil},
-	{false, "mobileSoundChannelStatus", MCHandleSoundChannelStatus, nil},
-	{false, "mobileSoundOnChannel", MCHandleSoundOnChannel, nil},
-	{false, "mobileNextSoundOnChannel", MCHandleNextSoundOnChannel, nil},
-	{false, "mobileSoundChannels", MCHandleSoundChannels, nil},
-	{false, "iphonePlaySoundOnChannel", MCHandlePlaySoundOnChannel, nil},
-	{false, "iphonePausePlayingOnChannel", MCHandlePausePlayingOnChannel},
-	{false, "iphoneResumePlayingOnChannel", MCHandleResumePlayingOnChannel},
-	{false, "iphoneStopPlayingOnChannel", MCHandleStopPlayingOnChannel, nil},
-	{false, "iphoneDeleteSoundChannel", MCHandleDeleteSoundChannel, nil},
-	{false, "iphoneSetSoundChannelVolume", MCHandleSetSoundChannelVolume, nil},
-	{false, "iphoneSoundChannelVolume", MCHandleSoundChannelVolume, nil},
-	{false, "iphoneSoundChannelStatus", MCHandleSoundChannelStatus, nil},
-	{false, "iphoneSoundOnChannel", MCHandleSoundOnChannel, nil},
-	{false, "iphoneNextSoundOnChannel", MCHandleNextSoundOnChannel, nil},
-	{false, "iphoneSoundChannels", MCHandleSoundChannels, nil},
+    {false, "mobilePlaySoundOnChannel", OXTHandlePlaySoundOnChannel, nil},
+	{false, "mobilePausePlayingOnChannel", OXTHandlePausePlayingOnChannel},
+	{false, "mobileResumePlayingOnChannel", OXTHandleResumePlayingOnChannel},
+	{false, "mobileStopPlayingOnChannel", OXTHandleStopPlayingOnChannel, nil},
+	{false, "mobileDeleteSoundChannel", OXTHandleDeleteSoundChannel, nil},
+	{false, "mobileSetSoundChannelVolume", OXTHandleSetSoundChannelVolume, nil},
+	{false, "mobileSoundChannelVolume", OXTHandleSoundChannelVolume, nil},
+	{false, "mobileSoundChannelStatus", OXTHandleSoundChannelStatus, nil},
+	{false, "mobileSoundOnChannel", OXTHandleSoundOnChannel, nil},
+	{false, "mobileNextSoundOnChannel", OXTHandleNextSoundOnChannel, nil},
+	{false, "mobileSoundChannels", OXTHandleSoundChannels, nil},
+	{false, "iphonePlaySoundOnChannel", OXTHandlePlaySoundOnChannel, nil},
+	{false, "iphonePausePlayingOnChannel", OXTHandlePausePlayingOnChannel},
+	{false, "iphoneResumePlayingOnChannel", OXTHandleResumePlayingOnChannel},
+	{false, "iphoneStopPlayingOnChannel", OXTHandleStopPlayingOnChannel, nil},
+	{false, "iphoneDeleteSoundChannel", OXTHandleDeleteSoundChannel, nil},
+	{false, "iphoneSetSoundChannelVolume", OXTHandleSetSoundChannelVolume, nil},
+	{false, "iphoneSoundChannelVolume", OXTHandleSoundChannelVolume, nil},
+	{false, "iphoneSoundChannelStatus", OXTHandleSoundChannelStatus, nil},
+	{false, "iphoneSoundOnChannel", OXTHandleSoundOnChannel, nil},
+	{false, "iphoneNextSoundOnChannel", OXTHandleNextSoundOnChannel, nil},
+	{false, "iphoneSoundChannels", OXTHandleSoundChannels, nil},
     // MM-2012-09-07: Added support for setting the category of the current audio session (how mute button is handled etc.
-    {false, "iphoneSetAudioCategory", MCHandleSetAudioCategory, nil},
-    {false, "mobileSetAudioCategory", MCHandleSetAudioCategory, nil},
+    {false, "iphoneSetAudioCategory", OXTHandleSetAudioCategory, nil},
+    {false, "mobileSetAudioCategory", OXTHandleSetAudioCategory, nil},
     
-    {false, "iphoneSetDoNotBackupFile", MCHandleFileSetDoNotBackup, nil},
-    {false, "iphoneDoNotBackupFile", MCHandleFileGetDoNotBackup, nil},
-    {false, "iphoneSetFileDataProtection", MCHandleFileSetDataProtection, nil},
-    {false, "iphoneFileDataProtection", MCHandleFileGetDataProtection, nil},
+    {false, "iphoneSetDoNotBackupFile", OXTHandleFileSetDoNotBackup, nil},
+    {false, "iphoneDoNotBackupFile", OXTHandleFileGetDoNotBackup, nil},
+    {false, "iphoneSetFileDataProtection", OXTHandleFileSetDataProtection, nil},
+    {false, "iphoneFileDataProtection", OXTHandleFileGetDataProtection, nil},
 	
-	{false, "iphoneLockIdleTimer", MCHandleLockIdleTimer, nil},
-	{false, "mobileLockIdleTimer", MCHandleLockIdleTimer, nil},
-	{false, "iphoneUnlockIdleTimer", MCHandleUnlockIdleTimer, nil},
-	{false, "mobileUnlockIdleTimer", MCHandleUnlockIdleTimer, nil},
-	{false, "iphoneIdleTimerLocked", MCHandleIdleTimerLocked, nil},
-	{false, "mobileIdleTimerLocked", MCHandleIdleTimerLocked, nil},
+	{false, "iphoneLockIdleTimer", OXTHandleLockIdleTimer, nil},
+	{false, "mobileLockIdleTimer", OXTHandleLockIdleTimer, nil},
+	{false, "iphoneUnlockIdleTimer", OXTHandleUnlockIdleTimer, nil},
+	{false, "mobileUnlockIdleTimer", OXTHandleUnlockIdleTimer, nil},
+	{false, "iphoneIdleTimerLocked", OXTHandleIdleTimerLocked, nil},
+	{false, "mobileIdleTimerLocked", OXTHandleIdleTimerLocked, nil},
     
-    {false, "mobileCreateLocalNotification", MCHandleCreateLocalNotification, nil},
-    {false, "mobileGetRegisteredNotifications", MCHandleGetRegisteredNotifications, nil},
-    {false, "mobileGetNotificationDetails", MCHandleGetNotificationDetails, nil},
-    {false, "mobileCancelLocalNotification", MCHandleCancelLocalNotification, nil},
-    {false, "mobileCancelAllLocalNotifications", MCHandleCancelAllLocalNotifications, nil},
-    {false, "iphoneCreateLocalNotification", MCHandleCreateLocalNotification, nil},
-    {false, "iphoneGetRegisteredNotifications", MCHandleGetRegisteredNotifications, nil},
-    {false, "iphoneCancelLocalNotification", MCHandleCancelLocalNotification, nil},
-    {false, "iphoneCancelAllLocalNotifications", MCHandleCancelAllLocalNotifications, nil},
+    {false, "mobileCreateLocalNotification", OXTHandleCreateLocalNotification, nil},
+    {false, "mobileGetRegisteredNotifications", OXTHandleGetRegisteredNotifications, nil},
+    {false, "mobileGetNotificationDetails", OXTHandleGetNotificationDetails, nil},
+    {false, "mobileCancelLocalNotification", OXTHandleCancelLocalNotification, nil},
+    {false, "mobileCancelAllLocalNotifications", OXTHandleCancelAllLocalNotifications, nil},
+    {false, "iphoneCreateLocalNotification", OXTHandleCreateLocalNotification, nil},
+    {false, "iphoneGetRegisteredNotifications", OXTHandleGetRegisteredNotifications, nil},
+    {false, "iphoneCancelLocalNotification", OXTHandleCancelLocalNotification, nil},
+    {false, "iphoneCancelAllLocalNotifications", OXTHandleCancelAllLocalNotifications, nil},
     
-    {false, "iphoneGetNotificationBadgeValue", MCHandleGetNotificationBadgeValue, nil},
-    {false, "iphoneSetNotificationBadgeValue", MCHandleSetNotificationBadgeValue, nil},
+    {false, "iphoneGetNotificationBadgeValue", OXTHandleGetNotificationBadgeValue, nil},
+    {false, "iphoneSetNotificationBadgeValue", OXTHandleSetNotificationBadgeValue, nil},
     
-	{false, "iphoneActivityIndicatorStart", MCHandleStartActivityIndicator, nil},
-	{false, "iphoneActivityIndicatorStop", MCHandleStopActivityIndicator, nil},
+	{false, "iphoneActivityIndicatorStart", OXTHandleStartActivityIndicator, nil},
+	{false, "iphoneActivityIndicatorStop", OXTHandleStopActivityIndicator, nil},
 	
-	{true, "iphoneExportImageToAlbum", MCHandleExportImageToAlbum, nil},
-	{true, "mobileExportImageToAlbum", MCHandleExportImageToAlbum, nil},	
+	{true, "iphoneExportImageToAlbum", OXTHandleExportImageToAlbum, nil},
+	{true, "mobileExportImageToAlbum", OXTHandleExportImageToAlbum, nil},	
     
-	{false, "iphoneSetRedrawInterval", MCHandleSetRedrawInterval, nil},
+	{false, "iphoneSetRedrawInterval", OXTHandleSetRedrawInterval, nil},
 	
     // MW-2012-02-15: [[ Bug 9985 ]] Control whether the autorotation animation happens
     //   or not.
-	{false, "iphoneSetAnimateAutorotation", MCHandleSetAnimateAutorotation, nil}, 
+	{false, "iphoneSetAnimateAutorotation", OXTHandleSetAnimateAutorotation, nil}, 
     
-    {true, "mobilePickContact", MCHandlePickContact, nil},       // ABPeoplePickerNavigationController
-    {true, "mobileShowContact", MCHandleShowContact, nil},       // ABPersonViewController
-    {true, "mobileGetContactData", MCHandleGetContactData, nil}, // ABNewPersonViewController
-    {true, "mobileUpdateContact", MCHandleUpdateContact, nil},   // ABUnknownPersonViewController
-    {true, "mobileCreateContact", MCHandleCreateContact, nil},
+    {true, "mobilePickContact", OXTHandlePickContact, nil},       // ABPeoplePickerNavigationController
+    {true, "mobileShowContact", OXTHandleShowContact, nil},       // ABPersonViewController
+    {true, "mobileGetContactData", OXTHandleGetContactData, nil}, // ABNewPersonViewController
+    {true, "mobileUpdateContact", OXTHandleUpdateContact, nil},   // ABUnknownPersonViewController
+    {true, "mobileCreateContact", OXTHandleCreateContact, nil},
 
     // PM-2014-10-08: [[ Bug 13621 ]] Add/Find/Remove contact must run on the script thread
-    {true, "mobileAddContact", MCHandleAddContact, nil},
-    {true, "mobileFindContact", MCHandleFindContact, nil},
-    {true, "mobileRemoveContact", MCHandleRemoveContact, nil},
+    {true, "mobileAddContact", OXTHandleAddContact, nil},
+    {true, "mobileFindContact", OXTHandleFindContact, nil},
+    {true, "mobileRemoveContact", OXTHandleRemoveContact, nil},
     
-    {true, "mobileShowEvent", MCHandleShowEvent, nil},                     // ???                      // UI
-    {false, "mobileGetEventData", MCHandleGetEventData, nil},               // get calendar data for
-    {true, "mobileCreateEvent", MCHandleCreateEvent, nil},                 // create event in calendar // UI
-    {true, "mobileUpdateEvent", MCHandleUpdateEvent, nil},                 // edit calendar event      // UI
-    {false, "mobileAddEvent", MCHandleAddEvent, nil},                       // create calendar entry
-    {false, "mobileGetCalendarsEvent", MCHandleGetCalendarsEvent, nil}, // create reoccurring calendar entry
-    {false, "mobileFindEvent", MCHandleFindEvent, nil},                     // get calendar entry
-    {false, "mobileRemoveEvent", MCHandleRemoveEvent, nil},
+    {true, "mobileShowEvent", OXTHandleShowEvent, nil},                     // ???                      // UI
+    {false, "mobileGetEventData", OXTHandleGetEventData, nil},               // get calendar data for
+    {true, "mobileCreateEvent", OXTHandleCreateEvent, nil},                 // create event in calendar // UI
+    {true, "mobileUpdateEvent", OXTHandleUpdateEvent, nil},                 // edit calendar event      // UI
+    {false, "mobileAddEvent", OXTHandleAddEvent, nil},                       // create calendar entry
+    {false, "mobileGetCalendarsEvent", OXTHandleGetCalendarsEvent, nil}, // create reoccurring calendar entry
+    {false, "mobileFindEvent", OXTHandleFindEvent, nil},                     // get calendar entry
+    {false, "mobileRemoveEvent", OXTHandleRemoveEvent, nil},
 	
-	{false, "iphoneClearTouches", MCHandleClearTouches, nil},
-	{false, "mobileClearTouches", MCHandleClearTouches, nil},
+	{false, "iphoneClearTouches", OXTHandleClearTouches, nil},
+	{false, "mobileClearTouches", OXTHandleClearTouches, nil},
     
     // MW-2013-05-30: [[ RemoteControl ]] Support for iOS 'remote controls' and metadata display.
-    {false, "iphoneEnableRemoteControl", MCHandleEnableRemoteControl, nil},
-    {false, "iphoneDisableRemoteControl", MCHandleDisableRemoteControl, nil},
-    {false, "iphoneRemoteControlEnabled", MCHandleRemoteControlEnabled, nil},
-    {false, "iphoneSetRemoteControlDisplay", MCHandleSetRemoteControlDisplay, nil},
+    {false, "iphoneEnableRemoteControl", OXTHandleEnableRemoteControl, nil},
+    {false, "iphoneDisableRemoteControl", OXTHandleDisableRemoteControl, nil},
+    {false, "iphoneRemoteControlEnabled", OXTHandleRemoteControlEnabled, nil},
+    {false, "iphoneSetRemoteControlDisplay", OXTHandleSetRemoteControlDisplay, nil},
 	
-	{false, "mobileIsNFCAvailable", MCHandleIsNFCAvailable, nil},
-	{false, "mobileIsNFCEnabled", MCHandleIsNFCEnabled, nil},
-	{false, "mobileEnableNFCDispatch", MCHandleEnableNFCDispatch, nil},
-	{false, "mobileDisableNFCDispatch", MCHandleDisableNFCDispatch, nil},
+	{false, "mobileIsNFCAvailable", OXTHandleIsNFCAvailable, nil},
+	{false, "mobileIsNFCEnabled", OXTHandleIsNFCEnabled, nil},
+	{false, "mobileEnableNFCDispatch", OXTHandleEnableNFCDispatch, nil},
+	{false, "mobileDisableNFCDispatch", OXTHandleDisableNFCDispatch, nil},
     
-    {false, "mobileSetKeyboardDisplay", MCHandleSetKeyboardDisplay, nil},
-    {false, "mobileGetKeyboardDisplay", MCHandleGetKeyboardDisplay, nil},
+    {false, "mobileSetKeyboardDisplay", OXTHandleSetKeyboardDisplay, nil},
+    {false, "mobileGetKeyboardDisplay", OXTHandleGetKeyboardDisplay, nil},
     
 	{false, nil, nil}    
 };
 
-bool MCIsPlatformMessage(MCNameRef handler_name)
+bool OXTIsPlatformMessage(OXTNameRef handler_name)
 {
     bool found = false;
     
     for(uint32_t i = 0; s_platform_messages[i] . message != nil; i++)
     {
-		if (MCStringIsEqualToCString(MCNameGetString(handler_name), s_platform_messages[i].message, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(OXTNameGetString(handler_name), s_platform_messages[i].message, kOXTCompareCaseless))
 			found = true;
     }
     
     return found;
 }
 
-bool MCDoHandlePlatformMessage(bool p_waitable, MCPlatformMessageHandler p_handler, void *p_context, MCParameter *p_parameters, Exec_stat& r_result)
+bool OXTDoHandlePlatformMessage(bool p_waitable, OXTPlatformMessageHandler p_handler, void *p_context, OXTParameter *p_parameters, Exec_stat& r_result)
 {
     r_result = p_handler(p_context, p_parameters);
     return true;
 }
 
-bool MCHandlePlatformMessage(MCNameRef p_message, MCParameter *p_parameters, Exec_stat& r_result)
+bool OXTHandlePlatformMessage(OXTNameRef p_message, OXTParameter *p_parameters, Exec_stat& r_result)
 {
 	for(uint32_t i = 0; s_platform_messages[i] . message != nil; i++)
-		if (MCStringIsEqualToCString(MCNameGetString(p_message), s_platform_messages[i] . message, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(OXTNameGetString(p_message), s_platform_messages[i] . message, kOXTCompareCaseless))
 		{
-            return MCDoHandlePlatformMessage(s_platform_messages[i] . waitable, s_platform_messages[i] . handler, s_platform_messages[i] . context, p_parameters, r_result);
+            return OXTDoHandlePlatformMessage(s_platform_messages[i] . waitable, s_platform_messages[i] . handler, s_platform_messages[i] . context, p_parameters, r_result);
 		}
 	
     r_result = ES_NOT_HANDLED;

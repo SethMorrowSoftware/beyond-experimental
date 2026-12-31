@@ -14,60 +14,64 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __LIBBROWSER_H__
 #define __LIBBROWSER_H__
 
 ////////////////////////////////////////////////////////////////////////////////
 // C++ Implementation Class API
 
-enum MCBrowserNavigationType
+enum OXTBrowserNavigationType
 {
-	kMCBrowserNavigationTypeFollowLink,
-	kMCBrowserNavigationTypeSubmitForm,
-	kMCBrowserNavigationTypeBackForward,
-	kMCBrowserNavigationTypeReload,
-	kMCBrowserNavigationTypeResubmitForm,
-	kMCBrowserNavigationTypeOther,
+	kOXTBrowserNavigationTypeFollowLink,
+	kOXTBrowserNavigationTypeSubmitForm,
+	kOXTBrowserNavigationTypeBackForward,
+	kOXTBrowserNavigationTypeReload,
+	kOXTBrowserNavigationTypeResubmitForm,
+	kOXTBrowserNavigationTypeOther,
 };
 
-enum MCBrowserDataDetectorType
+enum OXTBrowserDataDetectorType
 {
-	kMCBrowserDataDetectorTypeNone = 0,
+	kOXTBrowserDataDetectorTypeNone = 0,
 	
-	kMCBrowserDataDetectorTypePhoneNumberBit = 0,
-	kMCBrowserDataDetectorTypeLinkBit = 1,
-	kMCBrowserDataDetectorTypeEmailAddressBit = 2,
-	kMCBrowserDataDetectorTypeMapAddressBit = 3,
-	kMCBrowserDataDetectorTypeCalendarEventBit = 4,
-	kMCBrowserDataDetectorTypeTrackingNumberBit = 5,
-	kMCBrowserDataDetectorTypeFlightNumberBit = 6,
-	kMCBrowserDataDetectorTypeLookupSuggestionBit = 7,
+	kOXTBrowserDataDetectorTypePhoneNumberBit = 0,
+	kOXTBrowserDataDetectorTypeLinkBit = 1,
+	kOXTBrowserDataDetectorTypeEmailAddressBit = 2,
+	kOXTBrowserDataDetectorTypeMapAddressBit = 3,
+	kOXTBrowserDataDetectorTypeCalendarEventBit = 4,
+	kOXTBrowserDataDetectorTypeTrackingNumberBit = 5,
+	kOXTBrowserDataDetectorTypeFlightNumberBit = 6,
+	kOXTBrowserDataDetectorTypeLookupSuggestionBit = 7,
 	
-	kMCBrowserDataDetectorTypePhoneNumber = (1 << kMCBrowserDataDetectorTypePhoneNumberBit),
-	kMCBrowserDataDetectorTypeLink = (1 << kMCBrowserDataDetectorTypeLinkBit),
-	kMCBrowserDataDetectorTypeEmailAddress = (1 << kMCBrowserDataDetectorTypeEmailAddressBit),
-	kMCBrowserDataDetectorTypeMapAddress = (1 << kMCBrowserDataDetectorTypeMapAddressBit),
-	kMCBrowserDataDetectorTypeCalendarEvent = (1 << kMCBrowserDataDetectorTypeCalendarEventBit),
-	kMCBrowserDataDetectorTypeTrackingNumber = (1 << kMCBrowserDataDetectorTypeTrackingNumberBit),
-	kMCBrowserDataDetectorTypeFlightNumber = (1 << kMCBrowserDataDetectorTypeFlightNumberBit),
-	kMCBrowserDataDetectorTypeLookupSuggestion = (1 << kMCBrowserDataDetectorTypeLookupSuggestionBit),
+	kOXTBrowserDataDetectorTypePhoneNumber = (1 << kOXTBrowserDataDetectorTypePhoneNumberBit),
+	kOXTBrowserDataDetectorTypeLink = (1 << kOXTBrowserDataDetectorTypeLinkBit),
+	kOXTBrowserDataDetectorTypeEmailAddress = (1 << kOXTBrowserDataDetectorTypeEmailAddressBit),
+	kOXTBrowserDataDetectorTypeMapAddress = (1 << kOXTBrowserDataDetectorTypeMapAddressBit),
+	kOXTBrowserDataDetectorTypeCalendarEvent = (1 << kOXTBrowserDataDetectorTypeCalendarEventBit),
+	kOXTBrowserDataDetectorTypeTrackingNumber = (1 << kOXTBrowserDataDetectorTypeTrackingNumberBit),
+	kOXTBrowserDataDetectorTypeFlightNumber = (1 << kOXTBrowserDataDetectorTypeFlightNumberBit),
+	kOXTBrowserDataDetectorTypeLookupSuggestion = (1 << kOXTBrowserDataDetectorTypeLookupSuggestionBit),
 	
-	kMCBrowserDataDetectorTypeAll =
-		kMCBrowserDataDetectorTypePhoneNumber |
-		kMCBrowserDataDetectorTypeLink |
-		kMCBrowserDataDetectorTypeEmailAddress |
-		kMCBrowserDataDetectorTypeMapAddress |
-		kMCBrowserDataDetectorTypeCalendarEvent |
-		kMCBrowserDataDetectorTypeTrackingNumber |
-		kMCBrowserDataDetectorTypeFlightNumber |
-		kMCBrowserDataDetectorTypeLookupSuggestion,
+	kOXTBrowserDataDetectorTypeAll =
+		kOXTBrowserDataDetectorTypePhoneNumber |
+		kOXTBrowserDataDetectorTypeLink |
+		kOXTBrowserDataDetectorTypeEmailAddress |
+		kOXTBrowserDataDetectorTypeMapAddress |
+		kOXTBrowserDataDetectorTypeCalendarEvent |
+		kOXTBrowserDataDetectorTypeTrackingNumber |
+		kOXTBrowserDataDetectorTypeFlightNumber |
+		kOXTBrowserDataDetectorTypeLookupSuggestion,
 };
 
-class MCBrowserRefCounted
+class OXTBrowserRefCounted
 {
 public:
-	MCBrowserRefCounted();
-	virtual ~MCBrowserRefCounted() {}
+	OXTBrowserRefCounted();
+	virtual ~OXTBrowserRefCounted() {}
 	
 	void Retain();
 	void Release();
@@ -78,109 +82,109 @@ private:
 	uint32_t m_ref_count;
 };
 
-class MCBrowserNavigationRequest : public MCBrowserRefCounted
+class OXTBrowserNavigationRequest : public OXTBrowserRefCounted
 {
 public:
 	virtual const char *GetURL(void) = 0;
 	virtual bool IsFrame(void) = 0;
-	virtual MCBrowserNavigationType GetNavigationType(void) = 0;
+	virtual OXTBrowserNavigationType GetNavigationType(void) = 0;
 	
 	virtual void Continue(void) = 0;
 	virtual void Cancel(void) = 0;
 };
 
-class MCBrowser;
-typedef class MCBrowserList *MCBrowserListRef;
+class OXTBrowser;
+typedef class OXTBrowserList *OXTBrowserListRef;
 
 // Navigation request handler interface
-class MCBrowserNavigationRequestHandler : public MCBrowserRefCounted
+class OXTBrowserNavigationRequestHandler : public OXTBrowserRefCounted
 {
 public:
-	virtual bool OnNavigationRequest(MCBrowser *p_browser, MCBrowserNavigationRequest *p_request) = 0;
+	virtual bool OnNavigationRequest(OXTBrowser *p_browser, OXTBrowserNavigationRequest *p_request) = 0;
 };
 
 // Event handler interface
-class MCBrowserEventHandler : public MCBrowserRefCounted
+class OXTBrowserEventHandler : public OXTBrowserRefCounted
 {
 public:
-	virtual void OnNavigationBegin(MCBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
-	virtual void OnNavigationComplete(MCBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
-	virtual void OnNavigationFailed(MCBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error) = 0;
-	virtual void OnDocumentLoadBegin(MCBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
-	virtual void OnDocumentLoadComplete(MCBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
-	virtual void OnDocumentLoadFailed(MCBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error) = 0;
+	virtual void OnNavigationBegin(OXTBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
+	virtual void OnNavigationComplete(OXTBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
+	virtual void OnNavigationFailed(OXTBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error) = 0;
+	virtual void OnDocumentLoadBegin(OXTBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
+	virtual void OnDocumentLoadComplete(OXTBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
+	virtual void OnDocumentLoadFailed(OXTBrowser *p_browser, bool p_in_frame, const char *p_url, const char *p_error) = 0;
 
-	virtual void OnNavigationRequestUnhandled(MCBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
+	virtual void OnNavigationRequestUnhandled(OXTBrowser *p_browser, bool p_in_frame, const char *p_url) = 0;
 };
 
 // Javascript call handler
-class MCBrowserJavaScriptHandler : public MCBrowserRefCounted
+class OXTBrowserJavaScriptHandler : public OXTBrowserRefCounted
 {
 public:
-	virtual void OnJavaScriptCall(MCBrowser *p_browser, const char *p_handler, MCBrowserListRef p_params) = 0;
+	virtual void OnJavaScriptCall(OXTBrowser *p_browser, const char *p_handler, OXTBrowserListRef p_params) = 0;
 };
 
 // Progress update handler
-class MCBrowserProgressHandler : public MCBrowserRefCounted
+class OXTBrowserProgressHandler : public OXTBrowserRefCounted
 {
 public:
-	virtual void OnProgressChanged(MCBrowser *p_browser, const char *p_url, uint32_t p_progress) = 0;
+	virtual void OnProgressChanged(OXTBrowser *p_browser, const char *p_url, uint32_t p_progress) = 0;
 };
 
 // Properties
-enum MCBrowserProperty
+enum OXTBrowserProperty
 {
-	kMCBrowserVerticalScrollbarEnabled, /* BOOLEAN */
-	kMCBrowserHorizontalScrollbarEnabled, /* BOOLEAN */
-	kMCBrowserAllowNewWindows, /* BOOLEAN */
-	kMCBrowserEnableContextMenu, /* BOOLEAN */
-	kMCBrowserAllowUserInteraction, /* BOOLEAN */
-	kMCBrowserIsSecure, /* BOOLEAN */
-	kMCBrowserURL, /* STRING */
-	kMCBrowserHTMLText, /* STRING */
-	kMCBrowserUserAgent, /* STRING */
-	kMCBrowserJavaScriptHandlers, /* STRING */
+	kOXTBrowserVerticalScrollbarEnabled, /* BOOLEAN */
+	kOXTBrowserHorizontalScrollbarEnabled, /* BOOLEAN */
+	kOXTBrowserAllowNewWindows, /* BOOLEAN */
+	kOXTBrowserEnableContextMenu, /* BOOLEAN */
+	kOXTBrowserAllowUserInteraction, /* BOOLEAN */
+	kOXTBrowserIsSecure, /* BOOLEAN */
+	kOXTBrowserURL, /* STRING */
+	kOXTBrowserHTMLText, /* STRING */
+	kOXTBrowserUserAgent, /* STRING */
+	kOXTBrowserJavaScriptHandlers, /* STRING */
 	
-	kMCBrowseriOSDelayRequests, /* BOOLEAN */
-	kMCBrowseriOSAllowsInlineMediaPlayback, /* BOOLEAN */
-	kMCBrowseriOSMediaPlaybackRequiresUserAction, /* BOOLEAN */
-	kMCBrowseriOSAutoFit, /* BOOLEAN */
+	kOXTBrowseriOSDelayRequests, /* BOOLEAN */
+	kOXTBrowseriOSAllowsInlineMediaPlayback, /* BOOLEAN */
+	kOXTBrowseriOSMediaPlaybackRequiresUserAction, /* BOOLEAN */
+	kOXTBrowseriOSAutoFit, /* BOOLEAN */
 
-	kMCBrowserCanGoForward, /* BOOLEAN */
-	kMCBrowserCanGoBack, /* BOOLEAN */
-	kMCBrowserDataDetectorTypes, /* INTEGER */
-	kMCBrowserScrollEnabled, /* BOOLEAN */
-	kMCBrowserScrollCanBounce, /* BOOLEAN */
+	kOXTBrowserCanGoForward, /* BOOLEAN */
+	kOXTBrowserCanGoBack, /* BOOLEAN */
+	kOXTBrowserDataDetectorTypes, /* INTEGER */
+	kOXTBrowserScrollEnabled, /* BOOLEAN */
+	kOXTBrowserScrollCanBounce, /* BOOLEAN */
 };
 
 // Convenience struct for rect properties
-struct MCBrowserRect
+struct OXTBrowserRect
 {
 	int32_t left, top, right, bottom;
 };
 
 // Browser interface
-class MCBrowser : public MCBrowserRefCounted
+class OXTBrowser : public OXTBrowserRefCounted
 {
 public:
-	virtual void SetNavigationRequestHandler(MCBrowserNavigationRequestHandler *p_handler) = 0;
-	virtual void SetEventHandler(MCBrowserEventHandler *p_handler) = 0;
-	virtual void SetJavaScriptHandler(MCBrowserJavaScriptHandler *p_handler) = 0;
-	virtual void SetProgressHandler(MCBrowserProgressHandler *p_handler) = 0;
+	virtual void SetNavigationRequestHandler(OXTBrowserNavigationRequestHandler *p_handler) = 0;
+	virtual void SetEventHandler(OXTBrowserEventHandler *p_handler) = 0;
+	virtual void SetJavaScriptHandler(OXTBrowserJavaScriptHandler *p_handler) = 0;
+	virtual void SetProgressHandler(OXTBrowserProgressHandler *p_handler) = 0;
 
 	virtual void *GetNativeLayer() = 0;
 	
-	virtual bool GetRect(MCBrowserRect &r_rect) = 0;
-	virtual bool SetRect(const MCBrowserRect &p_rect) = 0;
+	virtual bool GetRect(OXTBrowserRect &r_rect) = 0;
+	virtual bool SetRect(const OXTBrowserRect &p_rect) = 0;
 	
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value) = 0;
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value) = 0;
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value) = 0;
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value) = 0;
 	
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string) = 0;
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string) = 0;
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string) = 0;
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string) = 0;
 	
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value) = 0;
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value) = 0;
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value) = 0;
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value) = 0;
 	
 	virtual bool GoBack() = 0;
 	virtual bool GoForward() = 0;
@@ -192,10 +196,10 @@ public:
 };
 
 // Browser factory interface
-class MCBrowserFactory : public MCBrowserRefCounted
+class OXTBrowserFactory : public OXTBrowserRefCounted
 {
 public:
-	virtual bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser) = 0;
+	virtual bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser) = 0;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -203,8 +207,8 @@ public:
 //  SYMBOL EXPORTS
 //
 
-/* MC_BROWSER_DLLEXPORT should be applied to declarations.  
- * MC_BROWSER_DLLEXPORT_DEF should be applied to definitions. These MUST 
+/* OXT_BROWSER_DLLEXPORT should be applied to declarations.  
+ * OXT_BROWSER_DLLEXPORT_DEF should be applied to definitions. These MUST 
  * be applied to functions for which there is a binding in browser.lcb
  * to avoid the symbols being dead stripped. */
 #ifdef _WIN32
@@ -213,17 +217,17 @@ public:
  * attribute must be attached to declarations (and possibly to the
  * definition *as well* if no separate declaration appears) */
 #  ifdef _MSC_VER
-#    define MC_BROWSER_DLLEXPORT __declspec(dllexport)
+#    define OXT_BROWSER_DLLEXPORT __declspec(dllexport)
 #  else
-#    define MC_BROWSER_DLLEXPORT __attribute__((dllexport))
+#    define OXT_BROWSER_DLLEXPORT __attribute__((dllexport))
 #  endif
-#  define MC_BROWSER_DLLEXPORT_DEF MC_BROWSER_DLLEXPORT
+#  define OXT_BROWSER_DLLEXPORT_DEF OXT_BROWSER_DLLEXPORT
 #else
 /* On non-Windows platforms, the external visibility of a symbol is
  * simply a property of its definition (i.e. whether or not it should
  * appear in the list of exported symbols). */
-#  define MC_BROWSER_DLLEXPORT
-#  define MC_BROWSER_DLLEXPORT_DEF __attribute__((__visibility__("default"), __used__))
+#  define OXT_BROWSER_DLLEXPORT
+#  define OXT_BROWSER_DLLEXPORT_DEF __attribute__((__visibility__("default"), __used__))
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -232,162 +236,162 @@ public:
 extern "C"
 {
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserLibraryInitialize();
-MC_BROWSER_DLLEXPORT void MCBrowserLibraryFinalize();
+OXT_BROWSER_DLLEXPORT bool OXTBrowserLibraryInitialize();
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibraryFinalize();
 	
-typedef bool (*MCBrowserAllocator)(size_t p_size, void *&r_mem);
-typedef void (*MCBrowserDeallocator)(void *p_mem);
-typedef bool (*MCBrowserReallocator)(void *p_mem, size_t p_new_size, void *&r_new_mem);
-typedef bool (*MCBrowserWaitFunction)(void);
-typedef void (*MCBrowserBreakWaitFunction)(void);
+typedef bool (*OXTBrowserAllocator)(size_t p_size, void *&r_mem);
+typedef void (*OXTBrowserDeallocator)(void *p_mem);
+typedef bool (*OXTBrowserReallocator)(void *p_mem, size_t p_new_size, void *&r_new_mem);
+typedef bool (*OXTBrowserWaitFunction)(void);
+typedef void (*OXTBrowserBreakWaitFunction)(void);
 	
-MC_BROWSER_DLLEXPORT void MCBrowserLibrarySetAllocator(MCBrowserAllocator p_alloc);
-MC_BROWSER_DLLEXPORT void MCBrowserLibrarySetDeallocator(MCBrowserDeallocator p_dealloc);
-MC_BROWSER_DLLEXPORT void MCBrowserLibrarySetReallocator(MCBrowserReallocator p_realloc);
-MC_BROWSER_DLLEXPORT void MCBrowserLibrarySetWaitFunction(MCBrowserWaitFunction p_wait);
-MC_BROWSER_DLLEXPORT void MCBrowserLibrarySetBreakWaitFunction(MCBrowserBreakWaitFunction p_breakwait);
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibrarySetAllocator(OXTBrowserAllocator p_alloc);
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibrarySetDeallocator(OXTBrowserDeallocator p_dealloc);
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibrarySetReallocator(OXTBrowserReallocator p_realloc);
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibrarySetWaitFunction(OXTBrowserWaitFunction p_wait);
+OXT_BROWSER_DLLEXPORT void OXTBrowserLibrarySetBreakWaitFunction(OXTBrowserBreakWaitFunction p_breakwait);
 
-typedef void (*MCBrowserRunloopCallback)(void *p_context);
+typedef void (*OXTBrowserRunloopCallback)(void *p_context);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserLibraryGetRunloopCallback(MCBrowserRunloopCallback &r_callback, void *&r_context);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserLibraryGetRunloopCallback(OXTBrowserRunloopCallback &r_callback, void *&r_context);
 
 //////////
 
-typedef class MCBrowserList *MCBrowserListRef;
-typedef class MCBrowserDictionary *MCBrowserDictionaryRef;
+typedef class OXTBrowserList *OXTBrowserListRef;
+typedef class OXTBrowserDictionary *OXTBrowserDictionaryRef;
 
-enum MCBrowserValueType
+enum OXTBrowserValueType
 {
-	kMCBrowserValueTypeNone,
-	kMCBrowserValueTypeBoolean,
-	kMCBrowserValueTypeInteger,
-	kMCBrowserValueTypeDouble,
-	kMCBrowserValueTypeUTF8String,
-	kMCBrowserValueTypeList,
-	kMCBrowserValueTypeDictionary,
+	kOXTBrowserValueTypeNone,
+	kOXTBrowserValueTypeBoolean,
+	kOXTBrowserValueTypeInteger,
+	kOXTBrowserValueTypeDouble,
+	kOXTBrowserValueTypeUTF8String,
+	kOXTBrowserValueTypeList,
+	kOXTBrowserValueTypeDictionary,
 };
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserListCreate(MCBrowserListRef &r_browser, uint32_t p_size = 0);
-MC_BROWSER_DLLEXPORT MCBrowserListRef MCBrowserListRetain(MCBrowserListRef p_list);
-MC_BROWSER_DLLEXPORT void MCBrowserListRelease(MCBrowserListRef p_list);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListCreate(OXTBrowserListRef &r_browser, uint32_t p_size = 0);
+OXT_BROWSER_DLLEXPORT OXTBrowserListRef OXTBrowserListRetain(OXTBrowserListRef p_list);
+OXT_BROWSER_DLLEXPORT void OXTBrowserListRelease(OXTBrowserListRef p_list);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetSize(MCBrowserListRef p_list, uint32_t &r_size);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetType(MCBrowserListRef p_list, uint32_t p_index, MCBrowserValueType &r_type);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetSize(OXTBrowserListRef p_list, uint32_t &r_size);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetType(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserValueType &r_type);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetDouble(MCBrowserListRef p_list, uint32_t p_index, double p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetUTF8String(MCBrowserListRef p_list, uint32_t p_index, const char *p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserListRef p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListSetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBrowserDictionaryRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetBoolean(OXTBrowserListRef p_list, uint32_t p_index, bool p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetInteger(OXTBrowserListRef p_list, uint32_t p_index, int32_t p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetDouble(OXTBrowserListRef p_list, uint32_t p_index, double p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetUTF8String(OXTBrowserListRef p_list, uint32_t p_index, const char *p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetList(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserListRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListSetDictionary(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserDictionaryRef p_value);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendBoolean(MCBrowserListRef p_list, bool p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendInteger(MCBrowserListRef p_list, int32_t p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendDouble(MCBrowserListRef p_list, double p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendUTF8String(MCBrowserListRef p_list, const char *p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendList(MCBrowserListRef p_list, MCBrowserListRef p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListAppendDictionary(MCBrowserListRef p_list, MCBrowserDictionaryRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendBoolean(OXTBrowserListRef p_list, bool p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendInteger(OXTBrowserListRef p_list, int32_t p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendDouble(OXTBrowserListRef p_list, double p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendUTF8String(OXTBrowserListRef p_list, const char *p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendList(OXTBrowserListRef p_list, OXTBrowserListRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListAppendDictionary(OXTBrowserListRef p_list, OXTBrowserDictionaryRef p_value);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetDouble(MCBrowserListRef p_list, uint32_t p_index, double &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetUTF8String(MCBrowserListRef p_list, uint32_t p_index, char *&r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserListRef &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserListGetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBrowserDictionaryRef &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetBoolean(OXTBrowserListRef p_list, uint32_t p_index, bool &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetInteger(OXTBrowserListRef p_list, uint32_t p_index, int32_t &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetDouble(OXTBrowserListRef p_list, uint32_t p_index, double &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetUTF8String(OXTBrowserListRef p_list, uint32_t p_index, char *&r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetList(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserListRef &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserListGetDictionary(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserDictionaryRef &r_value);
 	
 //////////
 
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryCreate(MCBrowserDictionaryRef &r_dict, uint32_t p_size = 0);
-MC_BROWSER_DLLEXPORT MCBrowserDictionaryRef MCBrowserDictionaryRetain(MCBrowserDictionaryRef p_dict);
-MC_BROWSER_DLLEXPORT void MCBrowserDictionaryRelease(MCBrowserDictionaryRef p_dict);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryCreate(OXTBrowserDictionaryRef &r_dict, uint32_t p_size = 0);
+OXT_BROWSER_DLLEXPORT OXTBrowserDictionaryRef OXTBrowserDictionaryRetain(OXTBrowserDictionaryRef p_dict);
+OXT_BROWSER_DLLEXPORT void OXTBrowserDictionaryRelease(OXTBrowserDictionaryRef p_dict);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetType(MCBrowserDictionaryRef p_dict, const char *p_key, MCBrowserValueType &r_type);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetKeys(MCBrowserDictionaryRef p_dict, char **&r_keys, uint32_t &r_count);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetType(OXTBrowserDictionaryRef p_dict, const char *p_key, OXTBrowserValueType &r_type);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetKeys(OXTBrowserDictionaryRef p_dict, char **&r_keys, uint32_t &r_count);
 
 /* WORKAROUND - Can't currently dereference a Pointer-to-CString at the moment so need to provide key accessor functions */
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetKeyCount(MCBrowserDictionaryRef p_dict, uint32_t &r_count);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetKey(MCBrowserDictionaryRef p_dict, uint32_t p_index, char *&r_key);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetKeyCount(OXTBrowserDictionaryRef p_dict, uint32_t &r_count);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetKey(OXTBrowserDictionaryRef p_dict, uint32_t p_index, char *&r_key);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetBoolean(MCBrowserDictionaryRef p_dict, const char *p_key, bool p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetInteger(MCBrowserDictionaryRef p_dict, const char *p_key, int32_t p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetDouble(MCBrowserDictionaryRef p_dict, const char *p_key, double p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetUTF8String(MCBrowserDictionaryRef p_dict, const char *p_key, const char *p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetList(MCBrowserDictionaryRef p_dict, const char *p_key, MCBrowserListRef p_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionarySetDictionary(MCBrowserDictionaryRef p_dict, const char *p_key, MCBrowserDictionaryRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetBoolean(OXTBrowserDictionaryRef p_dict, const char *p_key, bool p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetInteger(OXTBrowserDictionaryRef p_dict, const char *p_key, int32_t p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetDouble(OXTBrowserDictionaryRef p_dict, const char *p_key, double p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetUTF8String(OXTBrowserDictionaryRef p_dict, const char *p_key, const char *p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetList(OXTBrowserDictionaryRef p_dict, const char *p_key, OXTBrowserListRef p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionarySetDictionary(OXTBrowserDictionaryRef p_dict, const char *p_key, OXTBrowserDictionaryRef p_value);
 	
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetBoolean(MCBrowserDictionaryRef p_dict, const char *p_key, bool &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetInteger(MCBrowserDictionaryRef p_dict, const char *p_key, int32_t &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetDouble(MCBrowserDictionaryRef p_dict, const char *p_key, double &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetUTF8String(MCBrowserDictionaryRef p_dict, const char *p_key, char *&r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetList(MCBrowserDictionaryRef p_dict, const char *p_key, MCBrowserListRef &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserDictionaryGetDictionary(MCBrowserDictionaryRef p_dict, const char *p_key, MCBrowserDictionaryRef &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetBoolean(OXTBrowserDictionaryRef p_dict, const char *p_key, bool &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetInteger(OXTBrowserDictionaryRef p_dict, const char *p_key, int32_t &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetDouble(OXTBrowserDictionaryRef p_dict, const char *p_key, double &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetUTF8String(OXTBrowserDictionaryRef p_dict, const char *p_key, char *&r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetList(OXTBrowserDictionaryRef p_dict, const char *p_key, OXTBrowserListRef &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserDictionaryGetDictionary(OXTBrowserDictionaryRef p_dict, const char *p_key, OXTBrowserDictionaryRef &r_value);
 	
 //////////
 
-typedef class MCBrowserNavigationRequest *MCBrowserNavigationRequestRef;
+typedef class OXTBrowserNavigationRequest *OXTBrowserNavigationRequestRef;
 
-MC_BROWSER_DLLEXPORT MCBrowserNavigationRequestRef MCBrowserNavigationRequestRetain(MCBrowserNavigationRequestRef p_request);
-MC_BROWSER_DLLEXPORT void MCBrowserNavigationRequestRelease(MCBrowserNavigationRequestRef p_request);
+OXT_BROWSER_DLLEXPORT OXTBrowserNavigationRequestRef OXTBrowserNavigationRequestRetain(OXTBrowserNavigationRequestRef p_request);
+OXT_BROWSER_DLLEXPORT void OXTBrowserNavigationRequestRelease(OXTBrowserNavigationRequestRef p_request);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserNavigationRequestGetURL(MCBrowserNavigationRequestRef p_request, char* &r_url);
-MC_BROWSER_DLLEXPORT bool MCBrowserNavigationRequestGetNavigationType(MCBrowserNavigationRequestRef p_request, MCBrowserNavigationType &r_type);
-MC_BROWSER_DLLEXPORT bool MCBrowserNavigationRequestIsFrame(MCBrowserNavigationRequestRef p_request, bool &r_frame);
-MC_BROWSER_DLLEXPORT bool MCBrowserNavigationRequestContinue(MCBrowserNavigationRequestRef p_request);
-MC_BROWSER_DLLEXPORT bool MCBrowserNavigationRequestCancel(MCBrowserNavigationRequestRef p_request);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserNavigationRequestGetURL(OXTBrowserNavigationRequestRef p_request, char* &r_url);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserNavigationRequestGetNavigationType(OXTBrowserNavigationRequestRef p_request, OXTBrowserNavigationType &r_type);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserNavigationRequestIsFrame(OXTBrowserNavigationRequestRef p_request, bool &r_frame);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserNavigationRequestContinue(OXTBrowserNavigationRequestRef p_request);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserNavigationRequestCancel(OXTBrowserNavigationRequestRef p_request);
 
 //////////
 
-typedef class MCBrowser *MCBrowserRef;
-typedef class MCBrowserFactory *MCBrowserFactoryRef;
+typedef class OXTBrowser *OXTBrowserRef;
+typedef class OXTBrowserFactory *OXTBrowserFactoryRef;
 
-MC_BROWSER_DLLEXPORT bool MCBrowserFactoryGet(const char *p_factory_id, MCBrowserFactoryRef &r_factory);
-MC_BROWSER_DLLEXPORT bool MCBrowserFactoryCreateBrowser(MCBrowserFactoryRef p_factory, void *p_display, void *p_parent_view, MCBrowserRef &r_browser);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserFactoryGet(const char *p_factory_id, OXTBrowserFactoryRef &r_factory);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserFactoryCreateBrowser(OXTBrowserFactoryRef p_factory, void *p_display, void *p_parent_view, OXTBrowserRef &r_browser);
 
-MC_BROWSER_DLLEXPORT MCBrowserRef MCBrowserRetain(MCBrowserRef p_browser);
-MC_BROWSER_DLLEXPORT void MCBrowserRelease(MCBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT OXTBrowserRef OXTBrowserRetain(OXTBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT void OXTBrowserRelease(OXTBrowserRef p_browser);
 
-MC_BROWSER_DLLEXPORT void *MCBrowserGetNativeLayer(MCBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT void *OXTBrowserGetNativeLayer(OXTBrowserRef p_browser);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserGetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, bool &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetBoolProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, bool p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGetBoolProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, bool &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetBoolProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, bool p_value);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserGetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, char *&r_utf8_string);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetStringProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, const char *p_utf8_string);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGetStringProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, char *&r_utf8_string);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetStringProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, const char *p_utf8_string);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserGetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, int32_t &r_value);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetIntegerProperty(MCBrowserRef p_browser, MCBrowserProperty p_property, int32_t p_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGetIntegerProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, int32_t &r_value);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetIntegerProperty(OXTBrowserRef p_browser, OXTBrowserProperty p_property, int32_t p_value);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserGoBack(MCBrowserRef p_browser);
-MC_BROWSER_DLLEXPORT bool MCBrowserGoForward(MCBrowserRef p_browser);
-MC_BROWSER_DLLEXPORT bool MCBrowserGoToURL(MCBrowserRef p_browser, const char *p_url);
-MC_BROWSER_DLLEXPORT bool MCBrowserLoadHTMLText(MCBrowserRef p_browser, const char *p_htmltext, const char *p_baseurl);
-MC_BROWSER_DLLEXPORT bool MCBrowserStopLoading(MCBrowserRef p_browser);
-MC_BROWSER_DLLEXPORT bool MCBrowserReload(MCBrowserRef p_browser);
-MC_BROWSER_DLLEXPORT bool MCBrowserEvaluateJavaScript(MCBrowserRef p_browser, const char *p_script, char *&r_result);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGoBack(OXTBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGoForward(OXTBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserGoToURL(OXTBrowserRef p_browser, const char *p_url);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserLoadHTMLText(OXTBrowserRef p_browser, const char *p_htmltext, const char *p_baseurl);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserStopLoading(OXTBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserReload(OXTBrowserRef p_browser);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserEvaluateJavaScript(OXTBrowserRef p_browser, const char *p_script, char *&r_result);
 
-enum MCBrowserNavigationEventType
+enum OXTBrowserNavigationEventType
 {
-	kMCBrowserNavigationEventTypeNavigate,
-	kMCBrowserNavigationEventTypeDocumentLoad,
+	kOXTBrowserNavigationEventTypeNavigate,
+	kOXTBrowserNavigationEventTypeDocumentLoad,
 };
 
-enum MCBrowserNavigationState
+enum OXTBrowserNavigationState
 {
-	kMCBrowserNavigationStateBegin,
-	kMCBrowserNavigationStateComplete,
-	kMCBrowserNavigationStateFailed,
-	kMCBrowserNavigationStateUnhandled,
+	kOXTBrowserNavigationStateBegin,
+	kOXTBrowserNavigationStateComplete,
+	kOXTBrowserNavigationStateFailed,
+	kOXTBrowserNavigationStateUnhandled,
 };
 
-typedef bool (*MCBrowserNavigationRequestCallback)(void *p_context, MCBrowserRef p_browser, MCBrowserNavigationRequestRef p_request);
-typedef void (*MCBrowserNavigationCallback)(void *p_context, MCBrowserRef p_browser, MCBrowserNavigationEventType p_type, MCBrowserNavigationState p_state, bool p_in_frame, const char *p_url, const char *p_error);
-typedef void (*MCBrowserJavaScriptCallback)(void *p_context, MCBrowserRef p_browser, const char *p_handler, MCBrowserListRef p_params);
-typedef void (*MCBrowserProgressCallback)(void *p_context, MCBrowserRef p_browser, const char *p_url, uint32_t p_progress);
+typedef bool (*OXTBrowserNavigationRequestCallback)(void *p_context, OXTBrowserRef p_browser, OXTBrowserNavigationRequestRef p_request);
+typedef void (*OXTBrowserNavigationCallback)(void *p_context, OXTBrowserRef p_browser, OXTBrowserNavigationEventType p_type, OXTBrowserNavigationState p_state, bool p_in_frame, const char *p_url, const char *p_error);
+typedef void (*OXTBrowserJavaScriptCallback)(void *p_context, OXTBrowserRef p_browser, const char *p_handler, OXTBrowserListRef p_params);
+typedef void (*OXTBrowserProgressCallback)(void *p_context, OXTBrowserRef p_browser, const char *p_url, uint32_t p_progress);
 
-MC_BROWSER_DLLEXPORT bool MCBrowserSetNavigationRequestHandler(MCBrowserRef p_browser, MCBrowserNavigationRequestCallback p_callback, void *p_context);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetNavigationHandler(MCBrowserRef p_browser, MCBrowserNavigationCallback p_callback, void *p_context);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetJavaScriptHandler(MCBrowserRef p_browser, MCBrowserJavaScriptCallback p_callback, void *p_context);
-MC_BROWSER_DLLEXPORT bool MCBrowserSetProgressHandler(MCBrowserRef p_browser, MCBrowserProgressCallback p_callback, void *p_context);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetNavigationRequestHandler(OXTBrowserRef p_browser, OXTBrowserNavigationRequestCallback p_callback, void *p_context);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetNavigationHandler(OXTBrowserRef p_browser, OXTBrowserNavigationCallback p_callback, void *p_context);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetJavaScriptHandler(OXTBrowserRef p_browser, OXTBrowserJavaScriptCallback p_callback, void *p_context);
+OXT_BROWSER_DLLEXPORT bool OXTBrowserSetProgressHandler(OXTBrowserRef p_browser, OXTBrowserProgressCallback p_callback, void *p_context);
 
 }
 

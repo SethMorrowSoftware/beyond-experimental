@@ -20,7 +20,7 @@ report on 2026-11-21 (bwmilby, p=26650) that on a Mac the IDE's Message
 Box never appeared. As the IDE starts it opens the Message Box invisible
 at a blendLevel of 99, closes it and sets the blendLevel to 0 twice. The
 second set lost the first (engine/src/exec-interface-stack.cpp,
-MCStack::SetBlendLevel), and the window the stack kept stayed at the
+OXTStack::SetBlendLevel), and the window the stack kept stayed at the
 opacity it was made with: see-through. Until 0.2.8-dp.2's Message Box
 fix (one window when it opens, not two) every open made its window
 again, which hid that.

@@ -13,8 +13,8 @@ A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCRIPT_FLOW__
-#define __MC_SCRIPT_FLOW__
+#ifndef __OXT_SCRIPT_FLOW__
+#define __OXT_SCRIPT_FLOW__
 
 // What every loop, handler and message looks at to know how it goes on.
 //
@@ -26,7 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // All scripts end now, because of "exit to top" or as the engine quits: every loop,
 // handler and message that sees this leaves, without an error. Whoever has started the
 // first handler ends it.
-class MCExitToTop
+class OXTExitToTop
 {
 public:
 	static bool IsAsked(void)
@@ -49,21 +49,21 @@ private:
 // on a Mac, Command-period), and this one may be stopped. Whoever asks ends the script with an
 // error then: once they are told of, the keys are gone. Each call asks, and each turn of a
 // loop. Where there is no screen, nobody can press them (currentscreen.cpp)
-bool MCScriptsAreStoppedByUser(void);
+bool OXTScriptsAreStoppedByUser(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // A "try" is open for as long as there is one of these. While any is open, in whatever
-// message, a message that the engine has sent leaves its error for it (MCObject::message).
-class MCOpenTry
+// message, a message that the engine has sent leaves its error for it (OXTObject::message).
+class OXTOpenTry
 {
 public:
-	MCOpenTry(void)
+	OXTOpenTry(void)
 	{
 		s_count++;
 	}
 
-	~MCOpenTry(void)
+	~OXTOpenTry(void)
 	{
 		s_count--;
 	}
@@ -75,8 +75,8 @@ public:
 	}
 
 private:
-	MCOpenTry(const MCOpenTry&);
-	MCOpenTry& operator=(const MCOpenTry&);
+	OXTOpenTry(const OXTOpenTry&);
+	OXTOpenTry& operator=(const OXTOpenTry&);
 
 	static int s_count;
 };

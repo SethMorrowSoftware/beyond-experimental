@@ -37,31 +37,31 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCTimeZone
+struct __OXTTimeZone
 {
     // The associated ICU timezone object
     icu::TimeZone& m_icu_timezone;
     
     // Cached unique time zone name
-    MCStringRef m_name;
+    OXTStringRef m_name;
     
 public:
     
-    __MCTimeZone(icu::TimeZone& p_icu_timezone)
+    __OXTTimeZone(icu::TimeZone& p_icu_timezone)
     : m_icu_timezone(p_icu_timezone)
     {
-        m_name = MCValueRetain(kMCEmptyString);
+        m_name = OXTValueRetain(kOXTEmptyString);
     }
     
-    ~__MCTimeZone()
+    ~__OXTTimeZone()
     {
         delete &m_icu_timezone;
-        MCValueRelease(m_name);
+        OXTValueRelease(m_name);
     }
 };
 
 
-struct __MCBreakIterator
+struct __OXTBreakIterator
 {
     // The ICU break iterator object
     icu::BreakIterator& m_icu_iter;
@@ -71,13 +71,13 @@ struct __MCBreakIterator
     
 public:
     
-    __MCBreakIterator(icu::BreakIterator& p_icu_iter)
+    __OXTBreakIterator(icu::BreakIterator& p_icu_iter)
     : m_icu_iter(p_icu_iter), m_icu_string(nil)
     {
         ;
     }
     
-    ~__MCBreakIterator()
+    ~__OXTBreakIterator()
     {
         // No longer deletes the ICU:BreakIterator, but needs to cleanup the
         // ICU:UnicodeString stored
@@ -87,7 +87,7 @@ public:
 };
 
 
-struct __MCLocale
+struct __OXTLocale
 {
     // Reference count
     uindex_t m_refcount;
@@ -96,10 +96,10 @@ struct __MCLocale
     icu::Locale& m_icu_locale;
     
     // Cached values of the locale's properties
-    MCStringRef m_name;
-    MCStringRef m_language;
-    MCStringRef m_country;
-    MCStringRef m_script;
+    OXTStringRef m_name;
+    OXTStringRef m_language;
+    OXTStringRef m_country;
+    OXTStringRef m_script;
     
     // Cached number formatter objects
     icu::NumberFormat *m_nf_default;
@@ -116,7 +116,7 @@ struct __MCLocale
     
     // Time zone and calendar objects
     // TODO: ability to cache multiple if it turns out these change frequently
-    __MCTimeZone        *m_tz;
+    __OXTTimeZone        *m_tz;
     icu::Calendar       *m_cal;
     
     // TODO: maybe a smarter way of caching pattern-based formatters to allow
@@ -138,7 +138,7 @@ struct __MCLocale
     
 public:
     
-    __MCLocale(icu::Locale& p_icu_locale)
+    __OXTLocale(icu::Locale& p_icu_locale)
     : m_refcount(1), m_icu_locale(p_icu_locale), m_nf_default(nil),
         m_nf_decimal(nil), m_nf_currency(nil), m_nf_percent(nil),
         m_nf_scientific(nil), m_nf_spellout(nil), m_nf_ordinal(nil),
@@ -147,19 +147,19 @@ public:
         m_df_pattern(nil), m_df(nil), m_character(nil), m_word(nil), m_line(nil),
         m_sentence(nil), m_title(nil)
     {
-        m_name = MCValueRetain(kMCEmptyString);
-        m_language = MCValueRetain(kMCEmptyString);
-        m_country = MCValueRetain(kMCEmptyString);
-        m_script = MCValueRetain(kMCEmptyString);
+        m_name = OXTValueRetain(kOXTEmptyString);
+        m_language = OXTValueRetain(kOXTEmptyString);
+        m_country = OXTValueRetain(kOXTEmptyString);
+        m_script = OXTValueRetain(kOXTEmptyString);
     }
     
-    ~__MCLocale()
+    ~__OXTLocale()
     {
         delete &m_icu_locale;
-        MCValueRelease(m_name);
-        MCValueRelease(m_language);
-        MCValueRelease(m_country);
-        MCValueRelease(m_script);
+        OXTValueRelease(m_name);
+        OXTValueRelease(m_language);
+        OXTValueRelease(m_country);
+        OXTValueRelease(m_script);
         
         /*delete m_nf_default;
         delete m_nf_decimal;
@@ -187,16 +187,16 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCLocaleRef kMCLocaleBasic;
-MCLocaleRef MCLdefault;
-MCLocaleRef MCLcurrent;
+OXTLocaleRef kOXTLocaleBasic;
+OXTLocaleRef OXTLdefault;
+OXTLocaleRef OXTLcurrent;
 
-MCTimeZoneRef kMCTimeZoneSystem;
-MCTimeZoneRef kMCTimeZoneUTC;
+OXTTimeZoneRef kOXTTimeZoneSystem;
+OXTTimeZoneRef kOXTTimeZoneUTC;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool __MCLocaleInitialize()
+bool __OXTLocaleInitialize()
 {
     bool t_success;
     t_success = true;
@@ -204,76 +204,76 @@ bool __MCLocaleInitialize()
     // Create the well-known locales
     // The default locale to be used needs to be determined using setlocale
     if (t_success)
-        t_success = MCLocaleCreateWithName(MCSTR("en_US"), kMCLocaleBasic);
+        t_success = OXTLocaleCreateWithName(OXTSTR("en_US"), kOXTLocaleBasic);
     
     // Create the well-known time zones
     //if (t_success)
-    //    t_success = MCTimeZoneCreate(kMCEmptyString, kMCTimeZoneSystem);
+    //    t_success = OXTTimeZoneCreate(kOXTEmptyString, kOXTTimeZoneSystem);
     //if (t_success)
-    //    t_success = MCTimeZoneCreate(MCSTR("UTC"), kMCTimeZoneUTC);
+    //    t_success = OXTTimeZoneCreate(OXTSTR("UTC"), kOXTTimeZoneUTC);
     
     return t_success;
 }
 
-void __MCLocaleFinalize()
+void __OXTLocaleFinalize()
 {
     // Destroy the well-known time zones
-    MCValueRelease(kMCTimeZoneUTC);
-    MCValueRelease(kMCTimeZoneSystem);
+    OXTValueRelease(kOXTTimeZoneUTC);
+    OXTValueRelease(kOXTTimeZoneSystem);
 
     // Destroy the well-known locales
-    MCLocaleRelease(kMCLocaleBasic);
+    OXTLocaleRelease(kOXTLocaleBasic);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const icu::Locale& MCLocaleGetICULocale(MCLocaleRef p_locale)
+const icu::Locale& OXTLocaleGetICULocale(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     return p_locale->m_icu_locale;
 }
 
-bool MCStringCreateWithICUString(icu::UnicodeString& p_string, MCStringRef &r_string)
+bool OXTStringCreateWithICUString(icu::UnicodeString& p_string, OXTStringRef &r_string)
 {
     // ICU 59 and later hold UTF-16 as char16_t; unichar_t is the same 16-bit
     // code unit under another type
-    return MCStringCreateWithChars(reinterpret_cast<const unichar_t *>(p_string.getBuffer()), p_string.length(), r_string);
+    return OXTStringCreateWithChars(reinterpret_cast<const unichar_t *>(p_string.getBuffer()), p_string.length(), r_string);
 }
 
-bool MCStringConvertToICUString(MCStringRef p_string, icu::UnicodeString &r_string)
+bool OXTStringConvertToICUString(OXTStringRef p_string, icu::UnicodeString &r_string)
 {
     // (A native string is held as Unicode from here on, but for the empty one that
-    // everybody has. __MCStringNormalizedCopy() says why that stays so.)
-    r_string.setTo(reinterpret_cast<const char16_t *>(MCStringGetCharPtr(p_string)), MCStringGetLength(p_string));
+    // everybody has. __OXTStringNormalizedCopy() says why that stays so.)
+    r_string.setTo(reinterpret_cast<const char16_t *>(OXTStringGetCharPtr(p_string)), OXTStringGetLength(p_string));
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLocaleCreateWithName(MCStringRef p_name, MCLocaleRef &r_locale)
+bool OXTLocaleCreateWithName(OXTStringRef p_name, OXTLocaleRef &r_locale)
 {
     // This is a really nasty hack used to work around the fact that nativising
     // a string requires a locale in the first place...
     const char *t_name;
-    if (MCStringIsEqualToCString(p_name, "en_US", kMCStringOptionCompareExact))
+    if (OXTStringIsEqualToCString(p_name, "en_US", kOXTStringOptionCompareExact))
         t_name = "en_US";
     else
-        t_name = (const char *)MCStringGetNativeCharPtr(p_name);
+        t_name = (const char *)OXTStringGetNativeCharPtr(p_name);
     
     // Create a new ICU locale
     icu::Locale *t_icu_locale;
     t_icu_locale = new icu::Locale(t_name, NULL, NULL, NULL);
     
     // Convert it into an engine locale
-    __MCLocale *t_locale;
-    t_locale = new (nothrow) __MCLocale(*t_icu_locale);
+    __OXTLocale *t_locale;
+    t_locale = new (nothrow) __OXTLocale(*t_icu_locale);
     
     // All done
     r_locale = t_locale;
     return true;
 }
 
-bool MCLocaleCreateWithLCID(uint32_t LCID, MCLocaleRef &r_locale)
+bool OXTLocaleCreateWithLCID(uint32_t LCID, OXTLocaleRef &r_locale)
 {
     // Convert the LCID to an ICU locale ID. First get the size of the ICU ID
     UErrorCode t_error = U_ZERO_ERROR;
@@ -283,7 +283,7 @@ bool MCLocaleCreateWithLCID(uint32_t LCID, MCLocaleRef &r_locale)
     
     // Then allocate some memory for the ID
     t_error = U_ZERO_ERROR;
-    MCAutoArray<char> t_buffer;
+    OXTAutoArray<char> t_buffer;
     if (!t_buffer.New(t_length + 1))
         return false;
     
@@ -292,155 +292,155 @@ bool MCLocaleCreateWithLCID(uint32_t LCID, MCLocaleRef &r_locale)
     if (U_FAILURE(t_error))
         return false;
     
-    MCAutoStringRef t_name;
-    if (!MCStringCreateWithNativeChars((const char_t*)t_buffer.Ptr(), t_buffer.Size(), &t_name))
+    OXTAutoStringRef t_name;
+    if (!OXTStringCreateWithNativeChars((const char_t*)t_buffer.Ptr(), t_buffer.Size(), &t_name))
         return false;
     
-    return MCLocaleCreateWithName(*t_name, r_locale);
+    return OXTLocaleCreateWithName(*t_name, r_locale);
 }
 
-MCLocaleRef MCLocaleRetain(MCLocaleRef p_locale)
+OXTLocaleRef OXTLocaleRetain(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     p_locale->m_refcount++;
     return p_locale;
 }
 
-void MCLocaleRelease(MCLocaleRef p_locale)
+void OXTLocaleRelease(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     if (--p_locale->m_refcount == 0)
         delete p_locale;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStringRef MCLocaleGetName(MCLocaleRef p_locale)
+OXTStringRef OXTLocaleGetName(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Get the data if it has not been cached
-    if (MCStringIsEmpty(p_locale->m_name))
+    if (OXTStringIsEmpty(p_locale->m_name))
     {
-        MCStringRef t_name;
-        /* UNCHECKED */ MCStringCreateWithCString(p_locale->m_icu_locale.getName(), t_name);
-        MCValueAssign(p_locale->m_name, t_name);
+        OXTStringRef t_name;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_locale->m_icu_locale.getName(), t_name);
+        OXTValueAssign(p_locale->m_name, t_name);
     }
     
     return p_locale->m_name;
 }
 
-MCStringRef MCLocaleGetLanguage(MCLocaleRef p_locale)
+OXTStringRef OXTLocaleGetLanguage(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Get the data if it has not been cached
-    if (MCStringIsEmpty(p_locale->m_language))
+    if (OXTStringIsEmpty(p_locale->m_language))
     {
-        MCStringRef t_language;
-        /* UNCHECKED */ MCStringCreateWithCString(p_locale->m_icu_locale.getLanguage(), t_language);
-        MCValueAssign(p_locale->m_language, t_language);
+        OXTStringRef t_language;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_locale->m_icu_locale.getLanguage(), t_language);
+        OXTValueAssign(p_locale->m_language, t_language);
     }
     
     return p_locale->m_language;
 }
 
-MCStringRef MCLocaleGetCountry(MCLocaleRef p_locale)
+OXTStringRef OXTLocaleGetCountry(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Get the data if it has not been cached
-    if (MCStringIsEmpty(p_locale->m_country))
+    if (OXTStringIsEmpty(p_locale->m_country))
     {
-        MCStringRef t_country;
-        /* UNCHECKED */ MCStringCreateWithCString(p_locale->m_icu_locale.getCountry(), t_country);
-        MCValueAssign(p_locale->m_country, t_country);
+        OXTStringRef t_country;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_locale->m_icu_locale.getCountry(), t_country);
+        OXTValueAssign(p_locale->m_country, t_country);
     }
     
     return p_locale->m_country;
 }
 
-MCStringRef MCLocaleGetScript(MCLocaleRef p_locale)
+OXTStringRef OXTLocaleGetScript(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Get the data if it has not been cached
-    if (MCStringIsEmpty(p_locale->m_script))
+    if (OXTStringIsEmpty(p_locale->m_script))
     {
-        MCStringRef t_script;
-        /* UNCHECKED */ MCStringCreateWithCString(p_locale->m_icu_locale.getScript(), t_script);
-        MCValueAssign(p_locale->m_script, t_script);
+        OXTStringRef t_script;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_locale->m_icu_locale.getScript(), t_script);
+        OXTValueAssign(p_locale->m_script, t_script);
     }
     
     return p_locale->m_script;
 }
 
-bool MCLocaleCopyNameLocalised(MCLocaleRef p_locale, MCLocaleRef p_in_language, MCStringRef &r_string)
+bool OXTLocaleCopyNameLocalised(OXTLocaleRef p_locale, OXTLocaleRef p_in_language, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_in_language != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_in_language != nil);
     
     // The display name is returned as a UnicodeString
     icu::UnicodeString t_name;
     p_locale->m_icu_locale.getDisplayName(p_in_language->m_icu_locale, t_name);
     
     // Extract the contents of the string
-    return MCStringCreateWithICUString(t_name, r_string);
+    return OXTStringCreateWithICUString(t_name, r_string);
 }
 
-bool MCLocaleCopyLanguageLocalised(MCLocaleRef p_locale, MCLocaleRef p_in_language, MCStringRef &r_string)
+bool OXTLocaleCopyLanguageLocalised(OXTLocaleRef p_locale, OXTLocaleRef p_in_language, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_in_language != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_in_language != nil);
     
     // The display language is returned as a UnicodeString
     icu::UnicodeString t_language;
     p_locale->m_icu_locale.getDisplayLanguage(p_in_language->m_icu_locale, t_language);
     
     // Extract the contents of the string
-    return MCStringCreateWithICUString(t_language, r_string);
+    return OXTStringCreateWithICUString(t_language, r_string);
 }
 
-bool MCLocaleCopyCountryLocalised(MCLocaleRef p_locale, MCLocaleRef p_in_language, MCStringRef &r_string)
+bool OXTLocaleCopyCountryLocalised(OXTLocaleRef p_locale, OXTLocaleRef p_in_language, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_in_language != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_in_language != nil);
     
     // The display country name is returned as a UnicodeString
     icu::UnicodeString t_country;
     p_locale->m_icu_locale.getDisplayCountry(p_in_language->m_icu_locale, t_country);
     
     // Extract the contents of the string
-    return MCStringCreateWithICUString(t_country, r_string);
+    return OXTStringCreateWithICUString(t_country, r_string);
 }
 
-bool MCLocaleCopyScriptLocalised(MCLocaleRef p_locale, MCLocaleRef p_in_language, MCStringRef &r_string)
+bool OXTLocaleCopyScriptLocalised(OXTLocaleRef p_locale, OXTLocaleRef p_in_language, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_in_language != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_in_language != nil);
     
     // The display script name is returned as a UnicodeString
     icu::UnicodeString t_script;
     p_locale->m_icu_locale.getDisplayScript(p_in_language->m_icu_locale, t_script);
     
     // Extract the contents of the string
-    return MCStringCreateWithICUString(t_script, r_string);
+    return OXTStringCreateWithICUString(t_script, r_string);
 }
 
-MCLocaleTextLayout MCLocaleGetLineDirection(MCLocaleRef p_locale)
+OXTLocaleTextLayout OXTLocaleGetLineDirection(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     UErrorCode t_error = U_ZERO_ERROR;
-    return MCLocaleTextLayout(uloc_getLineOrientation(p_locale->m_icu_locale.getName(), &t_error));
+    return OXTLocaleTextLayout(uloc_getLineOrientation(p_locale->m_icu_locale.getName(), &t_error));
 }
 
-MCLocaleTextLayout MCLocaleGetCharacterDirection(MCLocaleRef p_locale)
+OXTLocaleTextLayout OXTLocaleGetCharacterDirection(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     UErrorCode t_error = U_ZERO_ERROR;
-    return MCLocaleTextLayout(uloc_getCharacterOrientation(p_locale->m_icu_locale.getName(), &t_error));
+    return OXTLocaleTextLayout(uloc_getCharacterOrientation(p_locale->m_icu_locale.getName(), &t_error));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -448,9 +448,9 @@ MCLocaleTextLayout MCLocaleGetCharacterDirection(MCLocaleRef p_locale)
 // INTERNAL FUNCTION
 // Gets the number formatter for the given options, creating it if required
 /*
-static icu::NumberFormat* MCNumberFormatterGet(MCLocaleRef p_locale, MCNumberFormatStyle p_style)
+static icu::NumberFormat* OXTNumberFormatterGet(OXTLocaleRef p_locale, OXTNumberFormatStyle p_style)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Which number formatter are we looking for?
     UNumberFormatStyle t_style;
@@ -459,67 +459,67 @@ static icu::NumberFormat* MCNumberFormatterGet(MCLocaleRef p_locale, MCNumberFor
     bool t_rule_based = false;
     switch (p_style)
     {
-        case kMCNumberFormatStyleDecimal:
+        case kOXTNumberFormatStyleDecimal:
             t_formatter = &p_locale->m_nf_decimal;
             t_style = UNUM_DECIMAL;
             break;
             
-        case kMCNumberFormatStyleCurrency:
+        case kOXTNumberFormatStyleCurrency:
             t_formatter = &p_locale->m_nf_currency;
             t_style = UNUM_CURRENCY;
             break;
             
-        case kMCNumberFormatStylePercent:
+        case kOXTNumberFormatStylePercent:
             t_formatter = &p_locale->m_nf_percent;
             t_style = UNUM_PERCENT;
             break;
         
-        case kMCNumberFormatStyleScientific:
+        case kOXTNumberFormatStyleScientific:
             t_formatter = &p_locale->m_nf_scientific;
             t_style = UNUM_SCIENTIFIC;
             break;
             
-        case kMCNumberFormatStyleSpellout:
+        case kOXTNumberFormatStyleSpellout:
             t_formatter = &p_locale->m_nf_spellout;
             t_style = UNUM_SPELLOUT;
             t_rule_based = true;
             break;
             
-        case kMCNumberFormatStyleOrdinal:
+        case kOXTNumberFormatStyleOrdinal:
             t_formatter = &p_locale->m_nf_ordinal;
             t_style = UNUM_ORDINAL;
             t_rule_based = true;
             break;
             
-        case kMCNumberFormatStyleDuration:
+        case kOXTNumberFormatStyleDuration:
             t_formatter = &p_locale->m_nf_duration;
             t_style = UNUM_DURATION;
             t_rule_based = true;
             break;
             
-        case kMCNumberFormatStyleNumberingSystem:
+        case kOXTNumberFormatStyleNumberingSystem:
             t_formatter = &p_locale->m_nf_numbering_system;
             t_style = UNUM_NUMBERING_SYSTEM;
             break;
             
-        case kMCNumberFormatStyleCurrencyISO:
+        case kOXTNumberFormatStyleCurrencyISO:
             t_formatter = &p_locale->m_nf_currency_iso;
             t_style = UNUM_CURRENCY_ISO;
             break;
             
-        case kMCNumberFormatStyleCurrencyPlural:
+        case kOXTNumberFormatStyleCurrencyPlural:
             t_formatter = &p_locale->m_nf_currency_plural;
             t_style = UNUM_CURRENCY_PLURAL;
             break;
             
-        case kMCNumberFormatStyleDefault:
+        case kOXTNumberFormatStyleDefault:
             t_formatter = &p_locale->m_nf_default;
             t_style = UNUM_DEFAULT;
             break;
             
         default:
             // Others are not (yet) supported
-            MCAssert(false);
+            OXTAssert(false);
     }
     
     // Has the requested number formatter been created yet?
@@ -538,10 +538,10 @@ static icu::NumberFormat* MCNumberFormatterGet(MCLocaleRef p_locale, MCNumberFor
 
 // INTERNAL FUNCTION
 // Gets a number formatter using a pattern
-static icu::NumberFormat* MCNumberFormatterGetWithPattern(MCLocaleRef p_locale, MCStringRef p_pattern)
+static icu::NumberFormat* OXTNumberFormatterGetWithPattern(OXTLocaleRef p_locale, OXTStringRef p_pattern)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_pattern != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_pattern != nil);
     
     // TODO: implement
     return nil;
@@ -549,77 +549,77 @@ static icu::NumberFormat* MCNumberFormatterGetWithPattern(MCLocaleRef p_locale, 
 */
 ////////////////////////////////////////////////////////////////////////////////
 /*
-bool MCLocaleFormatInteger(MCLocaleRef p_locale, MCNumberFormatStyle p_style, int64_t p_int, MCStringRef &r_string)
+bool OXTLocaleFormatInteger(OXTLocaleRef p_locale, OXTNumberFormatStyle p_style, int64_t p_int, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGet(p_locale, p_style);
+    t_formatter = OXTNumberFormatterGet(p_locale, p_style);
     if (t_formatter == nil)
         return false;
     
     icu::UnicodeString t_string;
     t_formatter->format(p_int, t_string);
-    return !t_string.isEmpty() && MCStringCreateWithICUString(t_string, r_string);
+    return !t_string.isEmpty() && OXTStringCreateWithICUString(t_string, r_string);
 }
 
-bool MCLocaleFormatReal(MCLocaleRef p_locale, MCNumberFormatStyle p_style, real64_t p_real, MCStringRef &r_string)
+bool OXTLocaleFormatReal(OXTLocaleRef p_locale, OXTNumberFormatStyle p_style, real64_t p_real, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGet(p_locale, p_style);
+    t_formatter = OXTNumberFormatterGet(p_locale, p_style);
     if (t_formatter == nil)
         return false;
     
     icu::UnicodeString t_string;
     t_formatter->format(p_real, t_string);
-    return !t_string.isEmpty() && MCStringCreateWithICUString(t_string, r_string);
+    return !t_string.isEmpty() && OXTStringCreateWithICUString(t_string, r_string);
 }
 
-bool MCLocaleFormatIntegerWithPattern(MCLocaleRef p_locale, MCStringRef p_pattern, int64_t p_int, MCStringRef &r_string)
+bool OXTLocaleFormatIntegerWithPattern(OXTLocaleRef p_locale, OXTStringRef p_pattern, int64_t p_int, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_pattern != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_pattern != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGetWithPattern(p_locale, p_pattern);
+    t_formatter = OXTNumberFormatterGetWithPattern(p_locale, p_pattern);
     if (t_formatter == nil)
         return false;
     
     icu::UnicodeString t_string;
     t_formatter->format(p_int, t_string);
-    return !t_string.isEmpty() && MCStringCreateWithICUString(t_string, r_string);
+    return !t_string.isEmpty() && OXTStringCreateWithICUString(t_string, r_string);
 }
 
-bool MCLocaleFormatRealWithPattern(MCLocaleRef p_locale, MCStringRef p_pattern, real64_t p_real, MCStringRef &r_string)
+bool OXTLocaleFormatRealWithPattern(OXTLocaleRef p_locale, OXTStringRef p_pattern, real64_t p_real, OXTStringRef &r_string)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_pattern != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_pattern != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGetWithPattern(p_locale, p_pattern);
+    t_formatter = OXTNumberFormatterGetWithPattern(p_locale, p_pattern);
     if (t_formatter == nil)
         return false;
     
     icu::UnicodeString t_string;
     t_formatter->format(p_real, t_string);
-    return !t_string.isEmpty() && MCStringCreateWithICUString(t_string, r_string);
+    return !t_string.isEmpty() && OXTStringCreateWithICUString(t_string, r_string);
 }
 
-bool MCLocaleParseInteger(MCLocaleRef p_locale, MCNumberFormatStyle p_style, MCStringRef p_string, int64_t &r_int)
+bool OXTLocaleParseInteger(OXTLocaleRef p_locale, OXTNumberFormatStyle p_style, OXTStringRef p_string, int64_t &r_int)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_string != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_string != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGet(p_locale, p_style);
+    t_formatter = OXTNumberFormatterGet(p_locale, p_style);
     if (t_formatter == nil)
         return false;
     
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_string;
-    if (!MCStringConvertToICUString(p_string, t_string))
+    if (!OXTStringConvertToICUString(p_string, t_string))
         return false;
     
     icu::Formattable t_formattable;
@@ -631,19 +631,19 @@ bool MCLocaleParseInteger(MCLocaleRef p_locale, MCNumberFormatStyle p_style, MCS
     return true;
 }
 
-bool MCLocaleParseReal(MCLocaleRef p_locale, MCNumberFormatStyle p_style, MCStringRef p_string, real64_t &r_real)
+bool OXTLocaleParseReal(OXTLocaleRef p_locale, OXTNumberFormatStyle p_style, OXTStringRef p_string, real64_t &r_real)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_string != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_string != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGet(p_locale, p_style);
+    t_formatter = OXTNumberFormatterGet(p_locale, p_style);
     if (t_formatter == nil)
         return false;
     
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_string;
-    if (!MCStringConvertToICUString(p_string, t_string))
+    if (!OXTStringConvertToICUString(p_string, t_string))
         return false;
     
     icu::Formattable t_formattable;
@@ -655,20 +655,20 @@ bool MCLocaleParseReal(MCLocaleRef p_locale, MCNumberFormatStyle p_style, MCStri
     return true;
 }
 
-bool MCLocaleParseIntegerWithPattern(MCLocaleRef p_locale, MCStringRef p_pattern, MCStringRef p_string, int64_t &r_int)
+bool OXTLocaleParseIntegerWithPattern(OXTLocaleRef p_locale, OXTStringRef p_pattern, OXTStringRef p_string, int64_t &r_int)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_pattern != nil);
-    MCAssert(p_string != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_pattern != nil);
+    OXTAssert(p_string != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGetWithPattern(p_locale, p_pattern);
+    t_formatter = OXTNumberFormatterGetWithPattern(p_locale, p_pattern);
     if (t_formatter == nil)
         return false;
     
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_string;
-    if (!MCStringConvertToICUString(p_string, t_string))
+    if (!OXTStringConvertToICUString(p_string, t_string))
         return false;
     
     icu::Formattable t_formattable;
@@ -680,20 +680,20 @@ bool MCLocaleParseIntegerWithPattern(MCLocaleRef p_locale, MCStringRef p_pattern
     return true;
 }
 
-bool MCLocaleParseIntegerWithDouble(MCLocaleRef p_locale, MCStringRef p_pattern, MCStringRef p_string, real64_t &r_real)
+bool OXTLocaleParseIntegerWithDouble(OXTLocaleRef p_locale, OXTStringRef p_pattern, OXTStringRef p_string, real64_t &r_real)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_pattern != nil);
-    MCAssert(p_string != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_pattern != nil);
+    OXTAssert(p_string != nil);
     
     icu::NumberFormat *t_formatter;
-    t_formatter = MCNumberFormatterGetWithPattern(p_locale, p_pattern);
+    t_formatter = OXTNumberFormatterGetWithPattern(p_locale, p_pattern);
     if (t_formatter == nil)
         return false;
     
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_string;
-    if (!MCStringConvertToICUString(p_string, t_string))
+    if (!OXTStringConvertToICUString(p_string, t_string))
         return false;
     
     icu::Formattable t_formattable;
@@ -707,18 +707,18 @@ bool MCLocaleParseIntegerWithDouble(MCLocaleRef p_locale, MCStringRef p_pattern,
 */
 ////////////////////////////////////////////////////////////////////////////////
 /*
-bool MCTimeZoneCreate(MCStringRef p_name, MCTimeZoneRef &r_tz)
+bool OXTTimeZoneCreate(OXTStringRef p_name, OXTTimeZoneRef &r_tz)
 {
-    MCAssert(p_name != nil);
+    OXTAssert(p_name != nil);
     
     // Create the ICU time zone object
     icu::TimeZone *t_tz;
-    if (MCStringIsEmpty(p_name))
+    if (OXTStringIsEmpty(p_name))
         t_tz = icu::TimeZone::createDefault();
     else
     {
         icu::UnicodeString t_string;
-        if (!MCStringConvertToICUString(p_name, t_string))
+        if (!OXTStringConvertToICUString(p_name, t_string))
             return false;
     
         t_tz = icu::TimeZone::createTimeZone(t_string);
@@ -728,13 +728,13 @@ bool MCTimeZoneCreate(MCStringRef p_name, MCTimeZoneRef &r_tz)
         return false;
     
     // Create the LiveCode time zone object
-    r_tz = new (nothrow) __MCTimeZone(*t_tz);
+    r_tz = new (nothrow) __OXTTimeZone(*t_tz);
     return true;
 }
 
-void MCTimeZoneRelease(MCTimeZoneRef p_tz)
+void OXTTimeZoneRelease(OXTTimeZoneRef p_tz)
 {
-    MCAssert(p_tz != nil);
+    OXTAssert(p_tz != nil);
     delete p_tz;
 }
 */
@@ -742,10 +742,10 @@ void MCTimeZoneRelease(MCTimeZoneRef p_tz)
 /*
 // INTERNAL FUNCTION
 // Gets the appropriate calendar object for the given locale/time-zone pair
-static icu::Calendar* MCCalendarGet(MCLocaleRef p_locale, MCTimeZoneRef p_tz)
+static icu::Calendar* OXTCalendarGet(OXTLocaleRef p_locale, OXTTimeZoneRef p_tz)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_tz != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_tz != nil);
     
     // Create a calendar object if it has not already been done
     UErrorCode t_error = U_ZERO_ERROR;
@@ -765,32 +765,32 @@ static icu::Calendar* MCCalendarGet(MCLocaleRef p_locale, MCTimeZoneRef p_tz)
 */
 ////////////////////////////////////////////////////////////////////////////////
 /*
-bool MCTimeZoneHasDaylightSavings(MCTimeZoneRef p_tz)
+bool OXTTimeZoneHasDaylightSavings(OXTTimeZoneRef p_tz)
 {
-    MCAssert(p_tz != nil);
+    OXTAssert(p_tz != nil);
     
     return p_tz->m_icu_timezone.useDaylightTime();
 }
 
-bool MCTimeZoneIsDateDST(MCTimeZoneRef p_tz, MCAbsoluteTime p_abs)
+bool OXTTimeZoneIsDateDST(OXTTimeZoneRef p_tz, OXTAbsoluteTime p_abs)
 {
-    MCAssert(p_tz != nil);
+    OXTAssert(p_tz != nil);
     
     // The date needs to be converted to an absolute time for the TimeZone API
     UErrorCode t_error = U_ZERO_ERROR;
     return p_tz->m_icu_timezone.inDaylightTime(p_abs, t_error);
 }
 
-int32_t MCTimeZoneGetRawOffset(MCTimeZoneRef p_tz)
+int32_t OXTTimeZoneGetRawOffset(OXTTimeZoneRef p_tz)
 {
-    MCAssert(p_tz != nil);
+    OXTAssert(p_tz != nil);
     
     return p_tz->m_icu_timezone.getRawOffset();
 }
 
-int32_t MCTimeZoneGetOffsetAtTime(MCTimeZoneRef p_tz, MCAbsoluteTime p_abs)
+int32_t OXTTimeZoneGetOffsetAtTime(OXTTimeZoneRef p_tz, OXTAbsoluteTime p_abs)
 {
-    MCAssert(p_tz != nil);
+    OXTAssert(p_tz != nil);
     
     // Get the offset at the specified time
     UErrorCode t_error = U_ZERO_ERROR;
@@ -799,70 +799,70 @@ int32_t MCTimeZoneGetOffsetAtTime(MCTimeZoneRef p_tz, MCAbsoluteTime p_abs)
     return t_dst;
 }
 */
-//MCStringRef MCTimeZoneGetName(MCTimeZoneRef p_tz)
+//OXTStringRef OXTTimeZoneGetName(OXTTimeZoneRef p_tz)
 //{
-//    MCAssert(p_tz != nil);
+//    OXTAssert(p_tz != nil);
 //
 //    // Create the cached name if not already done
-//    if (MCStringIsEmpty(p_tz->m_name))
+//    if (OXTStringIsEmpty(p_tz->m_name))
 //    {
-//        MCAutoStringRef t_name;
+//        OXTAutoStringRef t_name;
 //        icu::UnicodeString t_icu_name;
 //        p_tz->m_icu_timezone.getID(t_icu_name);
-//        /* UNCHECKED */ MCStringCreateWithICUString(t_icu_name, &t_name);
-//        MCValueAssign(p_tz->m_name, *t_name);
+//        /* UNCHECKED */ OXTStringCreateWithICUString(t_icu_name, &t_name);
+//        OXTValueAssign(p_tz->m_name, *t_name);
 //    }
 //
 //    return p_tz->m_name;
 //}
 /*
-bool MCTimeZoneCopyNameLocalised(MCTimeZoneRef p_tz, MCLocaleRef p_locale, MCTimeZoneDisplayType p_style, bool p_in_dst, MCStringRef &r_name)
+bool OXTTimeZoneCopyNameLocalised(OXTTimeZoneRef p_tz, OXTLocaleRef p_locale, OXTTimeZoneDisplayType p_style, bool p_in_dst, OXTStringRef &r_name)
 {
-    MCAssert(p_tz != nil);
-    MCAssert(p_locale != nil);
+    OXTAssert(p_tz != nil);
+    OXTAssert(p_locale != nil);
     
     // Query ICU for the localised name
     icu::UnicodeString t_name;
     p_tz->m_icu_timezone.getDisplayName(p_in_dst, icu::TimeZone::EDisplayType(p_style), p_locale->m_icu_locale, t_name);
-    return MCStringCreateWithICUString(t_name, r_name);
+    return OXTStringCreateWithICUString(t_name, r_name);
 }
 */
 ////////////////////////////////////////////////////////////////////////////////
 /*
-MCDay MCLocaleGetFirstDayOfWeek(MCLocaleRef p_locale)
+OXTDay OXTLocaleGetFirstDayOfWeek(OXTLocaleRef p_locale)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Grab the calendar object. If possible, don't update the time zone
     icu::Calendar *t_cal = p_locale->m_cal;
     if (t_cal == nil)
-        t_cal = MCCalendarGet(p_locale, kMCTimeZoneSystem);
+        t_cal = OXTCalendarGet(p_locale, kOXTTimeZoneSystem);
     
     // Query for the first day of the week, remembering that ICU days start at 0
-    return MCDay(t_cal->getFirstDayOfWeek() - 1);
+    return OXTDay(t_cal->getFirstDayOfWeek() - 1);
 }
 
-bool MCLocaleCalendarIsGregorian(MCLocaleRef p_locale)
+bool OXTLocaleCalendarIsGregorian(OXTLocaleRef p_locale)
 {
     // Check by seeing if a calendar instance is a Gregorian calendar object
     // Grab the calendar object. If possible, don't update the time zone
     icu::Calendar *t_cal = p_locale->m_cal;
     if (t_cal == nil)
-        t_cal = MCCalendarGet(p_locale, kMCTimeZoneSystem);
+        t_cal = OXTCalendarGet(p_locale, kOXTTimeZoneSystem);
     
     return t_cal->getDynamicClassID() == icu::GregorianCalendar::getStaticClassID();
 }
 */
 ////////////////////////////////////////////////////////////////////////////////
 /*
-bool MCDateCreateWithAbsoluteTime(MCLocaleRef p_locale, MCTimeZoneRef p_tz, MCAbsoluteTime p_abs, MCShinyNewDate& r_date)
+bool OXTDateCreateWithAbsoluteTime(OXTLocaleRef p_locale, OXTTimeZoneRef p_tz, OXTAbsoluteTime p_abs, OXTShinyNewDate& r_date)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_tz != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_tz != nil);
     
     // Get the calendar object appropriate for this conversion
     icu::Calendar *t_cal;
-    t_cal = MCCalendarGet(p_locale, p_tz);
+    t_cal = OXTCalendarGet(p_locale, p_tz);
     if (t_cal == nil)
         return false;
     
@@ -911,14 +911,14 @@ bool MCDateCreateWithAbsoluteTime(MCLocaleRef p_locale, MCTimeZoneRef p_tz, MCAb
     return true;
 }
 
-bool MCDateTimeConvertToAbsoluteTime(MCLocaleRef p_locale, MCTimeZoneRef p_tz, const MCShinyNewDate& p_date, MCAbsoluteTime &r_abs)
+bool OXTDateTimeConvertToAbsoluteTime(OXTLocaleRef p_locale, OXTTimeZoneRef p_tz, const OXTShinyNewDate& p_date, OXTAbsoluteTime &r_abs)
 {
-    MCAssert(p_locale != nil);
-    MCAssert(p_tz != nil);
+    OXTAssert(p_locale != nil);
+    OXTAssert(p_tz != nil);
     
     // Get the calendar object appropriate for the conversion
     icu::Calendar *t_cal;
-    t_cal = MCCalendarGet(p_locale, p_tz);
+    t_cal = OXTCalendarGet(p_locale, p_tz);
     if (t_cal == nil)
         return false;
     
@@ -997,40 +997,40 @@ bool MCDateTimeConvertToAbsoluteTime(MCLocaleRef p_locale, MCTimeZoneRef p_tz, c
 */
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLocaleBreakIteratorCreate(MCLocaleRef p_locale, MCBreakIteratorType p_type, MCBreakIteratorRef &r_iter)
+bool OXTLocaleBreakIteratorCreate(OXTLocaleRef p_locale, OXTBreakIteratorType p_type, OXTBreakIteratorRef &r_iter)
 {
-    MCAssert(p_locale != nil);
+    OXTAssert(p_locale != nil);
     
     // Create the iterator with the requested type
     icu::BreakIterator *t_iter = nullptr;
     UErrorCode t_error = U_ZERO_ERROR;
     switch (p_type)
     {
-        case kMCBreakIteratorTypeCharacter:
+        case kOXTBreakIteratorTypeCharacter:
             if (p_locale->m_character == nil)
                 p_locale->m_character = icu::BreakIterator::createCharacterInstance(p_locale->m_icu_locale, t_error);
             t_iter = p_locale->m_character;
             break;
             
-        case kMCBreakIteratorTypeWord:
+        case kOXTBreakIteratorTypeWord:
             if (p_locale->m_word == nil)
                 p_locale->m_word = icu::BreakIterator::createWordInstance(p_locale->m_icu_locale, t_error);
             t_iter = p_locale->m_word;
             break;
             
-        case kMCBreakIteratorTypeLine:
+        case kOXTBreakIteratorTypeLine:
             if (p_locale->m_line == nil)
                 p_locale->m_line = icu::BreakIterator::createLineInstance(p_locale->m_icu_locale, t_error);
             t_iter = p_locale->m_line;
             break;
             
-        case kMCBreakIteratorTypeSentence:
+        case kOXTBreakIteratorTypeSentence:
             if (p_locale->m_sentence == nil)
                 p_locale->m_sentence = icu::BreakIterator::createSentenceInstance(p_locale->m_icu_locale, t_error);
             t_iter = p_locale->m_sentence;
             break;
             
-        case kMCBreakIteratorTypeTitle:
+        case kOXTBreakIteratorTypeTitle:
             if (p_locale->m_title == nil)
                 p_locale->m_title = icu::BreakIterator::createTitleInstance(p_locale->m_icu_locale, t_error);
             t_iter = p_locale->m_title;
@@ -1038,20 +1038,20 @@ bool MCLocaleBreakIteratorCreate(MCLocaleRef p_locale, MCBreakIteratorType p_typ
             
         default:
             // Shouldn't get here
-            MCAssert(false);
+            OXTAssert(false);
     }
     
     if (U_FAILURE(t_error))
         return false;
     
     // Use the ICU break iterator object to create the engine object
-    r_iter = new (nothrow) __MCBreakIterator(*t_iter);
+    r_iter = new (nothrow) __OXTBreakIterator(*t_iter);
     return true;
 }
 
-void MCLocaleBreakIteratorRelease(MCBreakIteratorRef p_iter)
+void OXTLocaleBreakIteratorRelease(OXTBreakIteratorRef p_iter)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
     
     // No longer does anything to the break iterators, which are cached by the locale
     delete p_iter;
@@ -1059,13 +1059,13 @@ void MCLocaleBreakIteratorRelease(MCBreakIteratorRef p_iter)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLocaleBreakIteratorSetText(MCBreakIteratorRef p_iter, MCStringRef p_string)
+bool OXTLocaleBreakIteratorSetText(OXTBreakIteratorRef p_iter, OXTStringRef p_string)
 {
-    MCAssert(p_iter != nil);
-    MCAssert(p_string != nil);
+    OXTAssert(p_iter != nil);
+    OXTAssert(p_string != nil);
     
     icu::UnicodeString *t_string = new icu::UnicodeString;
-    if (!MCStringConvertToICUString(p_string, *t_string))
+    if (!OXTStringConvertToICUString(p_string, *t_string))
         return false;
 
     delete p_iter->m_icu_string;
@@ -1075,28 +1075,28 @@ bool MCLocaleBreakIteratorSetText(MCBreakIteratorRef p_iter, MCStringRef p_strin
     return true;
 }
 
-uindex_t MCLocaleBreakIteratorAdvance(MCBreakIteratorRef p_iter)
+uindex_t OXTLocaleBreakIteratorAdvance(OXTBreakIteratorRef p_iter)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
     
     // Advance the iterator and check to see whether it has finished
     int32_t t_result;
     t_result = p_iter->m_icu_iter.next();
-    return (t_result == icu::BreakIterator::DONE) ? kMCLocaleBreakIteratorDone : t_result;
+    return (t_result == icu::BreakIterator::DONE) ? kOXTLocaleBreakIteratorDone : t_result;
 }
 
-uindex_t MCLocaleBreakIteratorNext(MCBreakIteratorRef p_iter, uindex_t p_count)
+uindex_t OXTLocaleBreakIteratorNext(OXTBreakIteratorRef p_iter, uindex_t p_count)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
     
     int32_t t_result;
     t_result = p_iter->m_icu_iter.next(p_count);
-    return (t_result == icu::BreakIterator::DONE) ? kMCLocaleBreakIteratorDone : t_result;
+    return (t_result == icu::BreakIterator::DONE) ? kOXTLocaleBreakIteratorDone : t_result;
 }
 
-bool MCLocaleBreakIteratorIsBoundary(MCBreakIteratorRef p_iter, uindex_t p_index)
+bool OXTLocaleBreakIteratorIsBoundary(OXTBreakIteratorRef p_iter, uindex_t p_index)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
 
     bool t_result;
     t_result = !!p_iter->m_icu_iter.isBoundary(p_index);
@@ -1104,25 +1104,25 @@ bool MCLocaleBreakIteratorIsBoundary(MCBreakIteratorRef p_iter, uindex_t p_index
     return t_result;
 }
 
-uindex_t MCLocaleBreakIteratorBefore(MCBreakIteratorRef p_iter, uindex_t p_index)
+uindex_t OXTLocaleBreakIteratorBefore(OXTBreakIteratorRef p_iter, uindex_t p_index)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
     
     int32_t t_result;
     t_result = p_iter->m_icu_iter.preceding(p_index);
-    return (t_result == icu::BreakIterator::DONE) ? kMCLocaleBreakIteratorDone : t_result;
+    return (t_result == icu::BreakIterator::DONE) ? kOXTLocaleBreakIteratorDone : t_result;
 }
 
-uindex_t MCLocaleBreakIteratorAfter(MCBreakIteratorRef p_iter, uindex_t p_index)
+uindex_t OXTLocaleBreakIteratorAfter(OXTBreakIteratorRef p_iter, uindex_t p_index)
 {
-    MCAssert(p_iter != nil);
+    OXTAssert(p_iter != nil);
     
     int32_t t_result;
     t_result = p_iter->m_icu_iter.following(p_index);
-    return (t_result == icu::BreakIterator::DONE) ? kMCLocaleBreakIteratorDone : t_result;
+    return (t_result == icu::BreakIterator::DONE) ? kOXTLocaleBreakIteratorDone : t_result;
 }
 
-bool MCLocaleWordBreakIteratorAdvance(MCStringRef self, MCBreakIteratorRef p_iter, MCRange& x_range)
+bool OXTLocaleWordBreakIteratorAdvance(OXTStringRef self, OXTBreakIteratorRef p_iter, OXTRange& x_range)
 {
     uindex_t t_start, t_left_break, t_right_break;
     t_right_break = x_range . offset + x_range . length;
@@ -1135,26 +1135,26 @@ bool MCLocaleWordBreakIteratorAdvance(MCStringRef self, MCBreakIteratorRef p_ite
         t_left_break = t_right_break;
         t_start = t_left_break;
         
-        t_right_break = MCLocaleBreakIteratorAdvance(p_iter);
-        if (t_right_break == kMCLocaleBreakIteratorDone)
+        t_right_break = OXTLocaleBreakIteratorAdvance(p_iter);
+        if (t_right_break == kOXTLocaleBreakIteratorDone)
             return false;
         
         // if the intervening chars contain a letter or number then it was a valid 'word'
         while (t_left_break < t_right_break)
         {
 			codepoint_t t_cp =
-				MCStringGetCodepointAtIndex(self, t_left_break);
+				OXTStringGetCodepointAtIndex(self, t_left_break);
 			
-			if (MCStringCodepointIsWordPart(t_cp))
+			if (OXTStringCodepointIsWordPart(t_cp))
 				break;
 			
-			t_left_break += MCUnicodeCodepointGetCodeunitLength(t_cp);
+			t_left_break += OXTUnicodeCodepointGetCodeunitLength(t_cp);
         }
         
         if (t_left_break < t_right_break)
             found = true;
     }
-    if (t_start == kMCLocaleBreakIteratorDone)
+    if (t_start == kOXTLocaleBreakIteratorDone)
         return false;
     
     x_range .  offset = t_start;

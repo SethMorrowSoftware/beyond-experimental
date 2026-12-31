@@ -42,162 +42,162 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 enum 
 {
-    kMCPickDate,
-    kMCPickTime,
-    kMCPickDateAndTime
+    kOXTPickDate,
+    kOXTPickTime,
+    kOXTPickDateAndTime
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCPickButtonTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPickButtonTypeElementInfo[] =
 {
-	{ "cancel", kMCPickButtonCancel, false },
-	{ "done", kMCPickButtonDone, false },
-	{ "canceldone", kMCPickButtonCancelAndDone, false },
+	{ "cancel", kOXTPickButtonCancel, false },
+	{ "done", kOXTPickButtonDone, false },
+	{ "canceldone", kOXTPickButtonCancelAndDone, false },
 };
 
-static MCExecEnumTypeInfo _kMCPickButtonTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPickButtonTypeTypeInfo =
 {
 	"Pick.ButtonType",
-	sizeof(_kMCPickButtonTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPickButtonTypeElementInfo
+	sizeof(_kOXTPickButtonTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPickButtonTypeElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPickCameraSourceTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPickCameraSourceTypeElementInfo[] =
 {
-	{ "front", kMCCameraSourceTypeFront, false },
-	{ "rear", kMCCameraSourceTypeRear, false },
-	{ "unknown", kMCCameraSourceTypeUnknown, true },
+	{ "front", kOXTCameraSourceTypeFront, false },
+	{ "rear", kOXTCameraSourceTypeRear, false },
+	{ "unknown", kOXTCameraSourceTypeUnknown, true },
 };
 
-static MCExecEnumTypeInfo _kMCPickCameraSourceTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPickCameraSourceTypeTypeInfo =
 {
 	"Pick.CameraSourceType",
-	sizeof(_kMCPickCameraSourceTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPickCameraSourceTypeElementInfo
+	sizeof(_kOXTPickCameraSourceTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPickCameraSourceTypeElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCPickCameraFeaturesElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTPickCameraFeaturesElementInfo[] =
 {
-	{ "photo", kMCCameraFeaturePhoto },
-	{ "video", kMCCameraFeatureVideo },
-	{ "flash", kMCCameraFeatureFlash },
+	{ "photo", kOXTCameraFeaturePhoto },
+	{ "video", kOXTCameraFeatureVideo },
+	{ "flash", kOXTCameraFeatureFlash },
 };
 
-static MCExecSetTypeInfo _kMCPickCameraFeaturesTypeInfo =
+static OXTExecSetTypeInfo _kOXTPickCameraFeaturesTypeInfo =
 {
 	"Pick.CameraFeatures",
-	sizeof(_kMCPickCameraFeaturesElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCPickCameraFeaturesElementInfo
+	sizeof(_kOXTPickCameraFeaturesElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTPickCameraFeaturesElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCPickCamerasFeaturesElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTPickCamerasFeaturesElementInfo[] =
 {
-	{ "front photo", kMCCamerasFeatureFrontPhoto },
-	{ "front video", kMCCamerasFeatureFrontVideo },
-	{ "front flash", kMCCamerasFeatureFrontFlash },
-    { "rear photo", kMCCamerasFeatureRearPhoto },
-	{ "rear video", kMCCamerasFeatureRearVideo },
-	{ "rear flash", kMCCamerasFeatureRearFlash },
+	{ "front photo", kOXTCamerasFeatureFrontPhoto },
+	{ "front video", kOXTCamerasFeatureFrontVideo },
+	{ "front flash", kOXTCamerasFeatureFrontFlash },
+    { "rear photo", kOXTCamerasFeatureRearPhoto },
+	{ "rear video", kOXTCamerasFeatureRearVideo },
+	{ "rear flash", kOXTCamerasFeatureRearFlash },
 };
 
-static MCExecSetTypeInfo _kMCPickCamerasFeaturesTypeInfo =
+static OXTExecSetTypeInfo _kOXTPickCamerasFeaturesTypeInfo =
 {
 	"Pick.CamerasFeatures",
-	sizeof(_kMCPickCamerasFeaturesElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCPickCamerasFeaturesElementInfo
+	sizeof(_kOXTPickCamerasFeaturesElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTPickCamerasFeaturesElementInfo
 };
 
 //////////
 
-static MCExecSetTypeElementInfo _kMCPickMediaTypesElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTPickMediaTypesElementInfo[] =
 {
-	{ "podcasts", kMCMediaTypePodcasts },
-	{ "songs", kMCMediaTypeSongs },
-	{ "audiobooks", kMCMediaTypeAudiobooks },
-    { "movies", kMCMediaTypeMovies },
-	{ "musicvideos", kMCMediaTypeMusicVideos },
-	{ "tv", kMCMediaTypeTv },
-    { "videopodcasts", kMCMediaTypeVideoPodcasts },
-    { "anyAudio", kMCMediaTypeAnyAudio },
-    { "anyVideo", kMCMediaTypeAnyVideo },
+	{ "podcasts", kOXTMediaTypePodcasts },
+	{ "songs", kOXTMediaTypeSongs },
+	{ "audiobooks", kOXTMediaTypeAudiobooks },
+    { "movies", kOXTMediaTypeMovies },
+	{ "musicvideos", kOXTMediaTypeMusicVideos },
+	{ "tv", kOXTMediaTypeTv },
+    { "videopodcasts", kOXTMediaTypeVideoPodcasts },
+    { "anyAudio", kOXTMediaTypeAnyAudio },
+    { "anyVideo", kOXTMediaTypeAnyVideo },
 };
 
-static MCExecSetTypeInfo _kMCPickMediaTypesTypeInfo =
+static OXTExecSetTypeInfo _kOXTPickMediaTypesTypeInfo =
 {
 	"Pick.MediaTypes",
-	sizeof(_kMCPickMediaTypesElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCPickMediaTypesElementInfo
+	sizeof(_kOXTPickMediaTypesElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTPickMediaTypesElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCPickPhotoSourceTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTPickPhotoSourceTypeElementInfo[] =
 {
-	{ "album", kMCPhotoSourceTypeAlbum, false },
-	{ "library", kMCPhotoSourceTypeLibrary, false },
-	{ "camera", kMCPhotoSourceTypeCamera, false },
-	{ "front camera", kMCPhotoSourceTypeFrontCamera, false },
-	{ "rear camera", kMCPhotoSourceTypeRearCamera, false },
+	{ "album", kOXTPhotoSourceTypeAlbum, false },
+	{ "library", kOXTPhotoSourceTypeLibrary, false },
+	{ "camera", kOXTPhotoSourceTypeCamera, false },
+	{ "front camera", kOXTPhotoSourceTypeFrontCamera, false },
+	{ "rear camera", kOXTPhotoSourceTypeRearCamera, false },
 };
 
-static MCExecEnumTypeInfo _kMCPickPhotoSourceTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTPickPhotoSourceTypeTypeInfo =
 {
 	"Pick.PhotoSourceType",
-	sizeof(_kMCPickPhotoSourceTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCPickPhotoSourceTypeElementInfo
+	sizeof(_kOXTPickPhotoSourceTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTPickPhotoSourceTypeElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCPickButtonTypeTypeInfo = &_kMCPickButtonTypeTypeInfo;
-MCExecEnumTypeInfo *kMCPickCameraSourceTypeTypeInfo = &_kMCPickCameraSourceTypeTypeInfo;
-MCExecSetTypeInfo *kMCPickCameraFeaturesTypeInfo = &_kMCPickCameraFeaturesTypeInfo;
-MCExecSetTypeInfo *kMCPickCamerasFeaturesTypeInfo = &_kMCPickCamerasFeaturesTypeInfo;
-MCExecSetTypeInfo *kMCPickMediaTypesTypeInfo = &_kMCPickMediaTypesTypeInfo;
-MCExecEnumTypeInfo *kMCPickPhotoSourceTypeTypeInfo = &_kMCPickPhotoSourceTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTPickButtonTypeTypeInfo = &_kOXTPickButtonTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTPickCameraSourceTypeTypeInfo = &_kOXTPickCameraSourceTypeTypeInfo;
+OXTExecSetTypeInfo *kOXTPickCameraFeaturesTypeInfo = &_kOXTPickCameraFeaturesTypeInfo;
+OXTExecSetTypeInfo *kOXTPickCamerasFeaturesTypeInfo = &_kOXTPickCamerasFeaturesTypeInfo;
+OXTExecSetTypeInfo *kOXTPickMediaTypesTypeInfo = &_kOXTPickMediaTypesTypeInfo;
+OXTExecEnumTypeInfo *kOXTPickPhotoSourceTypeTypeInfo = &_kOXTPickPhotoSourceTypeTypeInfo;
 
 //////////
 
-void MCPickDoPickDateTime(MCExecContext& ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, int32_t *p_step, MCPickButtonType p_buttons, MCRectangle p_button_rect, int p_which)
+void OXTPickDoPickDateTime(OXTExecContext& ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, int32_t *p_step, OXTPickButtonType p_buttons, OXTRectangle p_button_rect, int p_which)
 {
-    MCDateTime t_current;
-    MCDateTime *t_current_ptr;
+    OXTDateTime t_current;
+    OXTDateTime *t_current_ptr;
     t_current_ptr = nil;
 	
 	// PM-2015-09-01: [[ Bug 15844 ]] Allow calling mobilePickDate with empty [, current] [, start] [, end] parameters
 	// i.e. mobilePickDate "time",,,,10
-    if (!MCStringIsEmpty(p_current))
+    if (!OXTStringIsEmpty(p_current))
     {
-        if (!MCD_convert_to_datetime(ctxt, p_current, CF_UNDEFINED, CF_UNDEFINED, t_current))
+        if (!OXTD_convert_to_datetime(ctxt, p_current, CF_UNDEFINED, CF_UNDEFINED, t_current))
             return;
         t_current_ptr = &t_current;
     }
     
-    MCDateTime t_start;
-    MCDateTime *t_start_ptr;
+    OXTDateTime t_start;
+    OXTDateTime *t_start_ptr;
     t_start_ptr = nil;
     
-    if (!MCStringIsEmpty(p_start))
+    if (!OXTStringIsEmpty(p_start))
     {
-        if (!MCD_convert_to_datetime(ctxt, p_start, CF_UNDEFINED, CF_UNDEFINED, t_start))
+        if (!OXTD_convert_to_datetime(ctxt, p_start, CF_UNDEFINED, CF_UNDEFINED, t_start))
             return;
         t_start_ptr = &t_start;
     }
     
-    MCDateTime t_end;
-    MCDateTime *t_end_ptr;
+    OXTDateTime t_end;
+    OXTDateTime *t_end_ptr;
     t_end_ptr = nil;
     
-    if (!MCStringIsEmpty(p_end))
+    if (!OXTStringIsEmpty(p_end))
     {
-        if (!MCD_convert_to_datetime(ctxt, p_end, CF_UNDEFINED, CF_UNDEFINED, t_end))
+        if (!OXTD_convert_to_datetime(ctxt, p_end, CF_UNDEFINED, CF_UNDEFINED, t_end))
             return;
         t_end_ptr = &t_end;
     }
@@ -215,46 +215,46 @@ void MCPickDoPickDateTime(MCExecContext& ctxt, MCStringRef p_current, MCStringRe
     
     switch (p_buttons)
     {
-        case kMCPickButtonCancel:
+        case kOXTPickButtonCancel:
             t_cancel_button = true;
             break;
-        case kMCPickButtonDone:
+        case kOXTPickButtonDone:
             t_done_button = true;
             break;
-        case kMCPickButtonCancelAndDone:
+        case kOXTPickButtonCancelAndDone:
             t_cancel_button = true;
             t_done_button = true;
             break;
-        case kMCPickButtonNone:
+        case kOXTPickButtonNone:
         default:
             break;
     }
     
-    MCDateTime t_result;
+    OXTDateTime t_result;
     bool t_cancelled;
     t_cancelled = false;
     
     bool t_success;
     t_success = true;
-    MCAutoValueRef t_result_string;
+    OXTAutoValueRef t_result_string;
     
     // SN-2014-12-03: [[ Bug 14120 ]] If the picker has been cancelled, we should not try to convert the uninitialised t_result.
     switch (p_which)
     {
-    case kMCPickDate:
-            t_success = (MCSystemPickDate(t_current_ptr, t_start_ptr, t_end_ptr, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
-                         && (t_cancelled || MCD_convert_from_datetime(ctxt, t_result, CF_DATE, CF_UNDEFINED, &t_result_string)));
+    case kOXTPickDate:
+            t_success = (OXTSystemPickDate(t_current_ptr, t_start_ptr, t_end_ptr, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
+                         && (t_cancelled || OXTD_convert_from_datetime(ctxt, t_result, CF_DATE, CF_UNDEFINED, &t_result_string)));
         break;
-    case kMCPickTime:
-            t_success = (MCSystemPickTime(t_current_ptr, t_start_ptr, t_end_ptr, t_step, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
-                         && (t_cancelled || MCD_convert_from_datetime(ctxt, t_result, CF_TIME, CF_UNDEFINED, &t_result_string)));
+    case kOXTPickTime:
+            t_success = (OXTSystemPickTime(t_current_ptr, t_start_ptr, t_end_ptr, t_step, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
+                         && (t_cancelled || OXTD_convert_from_datetime(ctxt, t_result, CF_TIME, CF_UNDEFINED, &t_result_string)));
         break;
-    case kMCPickDateAndTime:
-            t_success = (MCSystemPickDateAndTime(t_current_ptr, t_start_ptr, t_end_ptr, t_step, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
-                         && (t_cancelled || MCD_convert_from_datetime(ctxt, t_result, CF_DATE, CF_TIME, &t_result_string)));
+    case kOXTPickDateAndTime:
+            t_success = (OXTSystemPickDateAndTime(t_current_ptr, t_start_ptr, t_end_ptr, t_step, t_cancel_button, t_done_button, &t_result, t_cancelled, p_button_rect)
+                         && (t_cancelled || OXTD_convert_from_datetime(ctxt, t_result, CF_DATE, CF_TIME, &t_result_string)));
         break;
     default:
-        MCUnreachable();
+        OXTUnreachable();
     }
     
     if (t_success)
@@ -269,40 +269,40 @@ void MCPickDoPickDateTime(MCExecContext& ctxt, MCStringRef p_current, MCStringRe
     ctxt . SetTheResultToEmpty();
 }
 
-void MCPickExecPickDate(MCExecContext& ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, intenum_t p_buttons, MCRectangle p_button_rect)
+void OXTPickExecPickDate(OXTExecContext& ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, intenum_t p_buttons, OXTRectangle p_button_rect)
 {
-    MCPickDoPickDateTime(ctxt, p_current, p_start, p_end, nil, (MCPickButtonType)p_buttons, p_button_rect, kMCPickDate);
+    OXTPickDoPickDateTime(ctxt, p_current, p_start, p_end, nil, (OXTPickButtonType)p_buttons, p_button_rect, kOXTPickDate);
 }
 
-void MCPickExecPickTime(MCExecContext &ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, int32_t *p_step, intenum_t p_buttons, MCRectangle p_button_rect)
+void OXTPickExecPickTime(OXTExecContext &ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, int32_t *p_step, intenum_t p_buttons, OXTRectangle p_button_rect)
 {
-    MCPickDoPickDateTime(ctxt, p_current, p_start, p_end, p_step, (MCPickButtonType)p_buttons, p_button_rect, kMCPickTime);
+    OXTPickDoPickDateTime(ctxt, p_current, p_start, p_end, p_step, (OXTPickButtonType)p_buttons, p_button_rect, kOXTPickTime);
 }
 
-void MCPickExecPickDateAndTime(MCExecContext &ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, int32_t *p_step, intenum_t p_buttons, MCRectangle p_button_rect)
+void OXTPickExecPickDateAndTime(OXTExecContext &ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, int32_t *p_step, intenum_t p_buttons, OXTRectangle p_button_rect)
 {
-    MCPickDoPickDateTime(ctxt, p_current, p_start, p_end, p_step, (MCPickButtonType)p_buttons, p_button_rect, kMCPickDateAndTime);
+    OXTPickDoPickDateTime(ctxt, p_current, p_start, p_end, p_step, (OXTPickButtonType)p_buttons, p_button_rect, kOXTPickDateAndTime);
 }
 
-void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCStringRef *p_option_lists, uindex_t p_option_list_count, uindex_t *p_initial_indices, uindex_t p_indices_count, bool p_use_hilite_type, bool p_use_picker, bool p_use_cancel, bool p_use_done, MCRectangle p_button_rect)
+void OXTPickExecPickOptionByIndex(OXTExecContext &ctxt, int p_chunk_type, OXTStringRef *p_option_lists, uindex_t p_option_list_count, uindex_t *p_initial_indices, uindex_t p_indices_count, bool p_use_hilite_type, bool p_use_picker, bool p_use_cancel, bool p_use_done, OXTRectangle p_button_rect)
 {
     
-    MCAutoArray<MCPickList> t_pick_lists;
+    OXTAutoArray<OXTPickList> t_pick_lists;
     
     char_t t_delimiter;
-    switch ((MCChunkType)p_chunk_type)
+    switch ((OXTChunkType)p_chunk_type)
     {
         // No access to the line/item delimiter set in the handler from the mobile-specific functions/commands
         // so following the old engine default values for them
-        case kMCChunkTypeItem:
+        case kOXTChunkTypeItem:
             t_delimiter = ',';
             break;
-        case kMCChunkTypeWord:
-        case kMCChunkTypeLine:
+        case kOXTChunkTypeWord:
+        case kOXTChunkTypeLine:
             t_delimiter = '\n';
             break;
         default:
-            MCUnreachable();
+            OXTUnreachable();
     }
     uindex_t t_old_offset = 0;
     uindex_t t_new_offset = 0;
@@ -312,21 +312,21 @@ void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCString
     
     for (uindex_t i = 0; i < p_option_list_count; i++)
     {
-        MCStringRef t_option;
-        MCPickList t_pick_list;
-        MCAutoArray<MCStringRef> t_options;
+        OXTStringRef t_option;
+        OXTPickList t_pick_list;
+        OXTAutoArray<OXTStringRef> t_options;
         t_old_offset = 0;
         
-        while (t_success && MCStringFirstIndexOfChar(p_option_lists[i], t_delimiter, t_old_offset, kMCCompareCaseless, t_new_offset))
+        while (t_success && OXTStringFirstIndexOfChar(p_option_lists[i], t_delimiter, t_old_offset, kOXTCompareCaseless, t_new_offset))
         {
-            t_success = MCStringCopySubstring(p_option_lists[i], MCRangeMakeMinMax(t_old_offset, t_new_offset), t_option);
+            t_success = OXTStringCopySubstring(p_option_lists[i], OXTRangeMakeMinMax(t_old_offset, t_new_offset), t_option);
             if (t_success)
                 t_options . Push(t_option);
             
             t_old_offset = t_new_offset + 1;
         }
         // Append the remaining part of the options
-        t_success = MCStringCopySubstring(p_option_lists[i], MCRangeMakeMinMax(t_old_offset, MCStringGetLength(p_option_lists[i])), t_option);
+        t_success = OXTStringCopySubstring(p_option_lists[i], OXTRangeMakeMinMax(t_old_offset, OXTStringGetLength(p_option_lists[i])), t_option);
         if (t_success)
             t_options . Push(t_option);
         
@@ -342,7 +342,7 @@ void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCString
     
     // Open the picker and allow the user to select the options
     if (t_success)
-        t_success = MCSystemPickOption(t_pick_lists . Ptr(), t_pick_lists . Size(), t_result, t_result_count, p_use_hilite_type, p_use_picker, p_use_cancel, p_use_done, t_cancelled, p_button_rect);
+        t_success = OXTSystemPickOption(t_pick_lists . Ptr(), t_pick_lists . Size(), t_result, t_result_count, p_use_hilite_type, p_use_picker, p_use_cancel, p_use_done, t_cancelled, p_button_rect);
     
     ctxt.SetTheResultToEmpty();
     
@@ -355,17 +355,17 @@ void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCString
         }
         else
         {
-            MCAutoListRef t_indices;
-            t_success = MCListCreateMutable(',', &t_indices);
+            OXTAutoListRef t_indices;
+            t_success = OXTListCreateMutable(',', &t_indices);
             for (uindex_t i = 0; i < t_result_count && t_success; i++)
             {
-                MCAutoStringRef t_index;
-                t_success = MCStringFormat(&t_index, "%u", t_result[i]);
+                OXTAutoStringRef t_index;
+                t_success = OXTStringFormat(&t_index, "%u", t_result[i]);
                 if (t_success)
-                    t_success = MCListAppend(*t_indices, *t_index);
+                    t_success = OXTListAppend(*t_indices, *t_index);
             }
-            MCAutoStringRef t_string;
-			/* UNCHECKED */ MCListCopyAsString(*t_indices, &t_string);
+            OXTAutoStringRef t_string;
+			/* UNCHECKED */ OXTListCopyAsString(*t_indices, &t_string);
             ctxt . SetTheResultToValue(*t_string);
         }
     }
@@ -373,33 +373,33 @@ void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCString
     // Free memory
     for (uindex_t i = 0; i < t_pick_lists . Size(); i++)
         for (uindex_t j = 0; j < t_pick_lists[i] . option_count; j++)
-            MCValueRelease(t_pick_lists[i] . options[j]);
+            OXTValueRelease(t_pick_lists[i] . options[j]);
 }
 
 // pick [ "multiple" ] (podcast(s), song(s), audiobook(s), movie(s), musicvideo(s)) from library
-void MCPickExecPickMedia(MCExecContext &ctxt, intset_t p_allowed_types, bool p_multiple)
+void OXTPickExecPickMedia(OXTExecContext &ctxt, intset_t p_allowed_types, bool p_multiple)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
 
     ctxt . SetTheResultToEmpty();
 
-    if (MCSystemPickMedia((MCMediaType)p_allowed_types, p_multiple, &t_result))
+    if (OXTSystemPickMedia((OXTMediaType)p_allowed_types, p_multiple, &t_result))
         ctxt . SetTheResultToValue(*t_result);
 }
 
-void MCPickGetSpecificCameraFeatures(MCExecContext& ctxt, intenum_t p_source, intset_t& r_features)
+void OXTPickGetSpecificCameraFeatures(OXTExecContext& ctxt, intenum_t p_source, intset_t& r_features)
 {
-    r_features = (intset_t)MCSystemGetSpecificCameraFeatures((MCCameraSourceType)p_source);
+    r_features = (intset_t)OXTSystemGetSpecificCameraFeatures((OXTCameraSourceType)p_source);
 }
 
-void MCPickGetCameraFeatures(MCExecContext& ctxt, intset_t& r_features)
+void OXTPickGetCameraFeatures(OXTExecContext& ctxt, intset_t& r_features)
 {
-    r_features = (intset_t)MCSystemGetAllCameraFeatures();
+    r_features = (intset_t)OXTSystemGetAllCameraFeatures();
 }
 
-void MCPickExecPickPhotoAndResize(MCExecContext& ctxt, intenum_t p_source, uinteger_t p_width, uinteger_t p_height)
+void OXTPickExecPickPhotoAndResize(OXTExecContext& ctxt, intenum_t p_source, uinteger_t p_width, uinteger_t p_height)
 {
-    if (!MCSystemCanAcquirePhoto((MCPhotoSourceType)p_source))
+    if (!OXTSystemCanAcquirePhoto((OXTPhotoSourceType)p_source))
     {
         ctxt . SetTheResultToStaticCString("source not available");
         return;
@@ -407,8 +407,8 @@ void MCPickExecPickPhotoAndResize(MCExecContext& ctxt, intenum_t p_source, uinte
     
     void *t_image_data = nil;
     size_t t_image_data_size;
-    MCAutoStringRef t_result;
-    if (!MCSystemAcquirePhoto((MCPhotoSourceType)p_source, p_width, p_height, t_image_data, t_image_data_size, &t_result))
+    OXTAutoStringRef t_result;
+    if (!OXTSystemAcquirePhoto((OXTPhotoSourceType)p_source, p_width, p_height, t_image_data, t_image_data_size, &t_result))
     {
         ctxt . SetTheResultToStaticCString("error");
         return;
@@ -422,19 +422,19 @@ void MCPickExecPickPhotoAndResize(MCExecContext& ctxt, intenum_t p_source, uinte
     
     ctxt . SetTheResultToEmpty();
     
-    MCTemplatesGetImage()->setparent((MCObject *)MCDefaultStackGet() -> getcurcard());
-    MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
-    MCTemplatesGetImage()->setparent(NULL);
+    OXTTemplatesGetImage()->setparent((OXTObject *)OXTDefaultStackGet() -> getcurcard());
+    OXTImage *iptr = (OXTImage *)OXTTemplatesGetImage()->clone(False, OP_NONE, false);
+    OXTTemplatesGetImage()->setparent(NULL);
     iptr -> attach(OP_CENTER, false);
     
-    MCAutoDataRef t_text;
-    MCDataCreateWithBytes((const byte_t *)t_image_data, t_image_data_size, &t_text);
+    OXTAutoDataRef t_text;
+    OXTDataCreateWithBytes((const byte_t *)t_image_data, t_image_data_size, &t_text);
     iptr -> SetText(ctxt, *t_text);
 }
 
-void MCPickExecPickPhoto(MCExecContext& ctxt, intenum_t p_source)
+void OXTPickExecPickPhoto(OXTExecContext& ctxt, intenum_t p_source)
 {
-    MCPickExecPickPhotoAndResize(ctxt, p_source, 0, 0);
+    OXTPickExecPickPhotoAndResize(ctxt, p_source, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

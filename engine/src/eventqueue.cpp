@@ -48,76 +48,76 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef _MOBILE
-static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y);
+static void handle_touch(OXTStack *p_stack, OXTEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCEventType
+enum OXTEventType
 {
-	kMCEventTypeNotify,
+	kOXTEventTypeNotify,
 	
-	kMCEventTypeQuitApp,
-	kMCEventTypeSuspendApp,
-	kMCEventTypeResumeApp,
+	kOXTEventTypeQuitApp,
+	kOXTEventTypeSuspendApp,
+	kOXTEventTypeResumeApp,
 	
-	kMCEventTypeUpdateMenu,
-	kMCEventTypeMenuPick,
+	kOXTEventTypeUpdateMenu,
+	kOXTEventTypeMenuPick,
 	
-	kMCEventTypeWindowReshape,
+	kOXTEventTypeWindowReshape,
 
-	kMCEventTypeMouseFocus,
-	kMCEventTypeMousePress,
-	kMCEventTypeMouseWheel,
-	kMCEventTypeMousePosition,
+	kOXTEventTypeMouseFocus,
+	kOXTEventTypeMousePress,
+	kOXTEventTypeMouseWheel,
+	kOXTEventTypeMousePosition,
 
-	kMCEventTypeKeyFocus,
-	kMCEventTypeKeyPress,
+	kOXTEventTypeKeyFocus,
+	kOXTEventTypeKeyPress,
 
-	kMCEventTypeImeCompose,
+	kOXTEventTypeImeCompose,
 
-	kMCEventTypeTouch,
-	kMCEventTypeMotion,
-	kMCEventTypeAcceleration,
-	kMCEventTypeOrientation,
-	kMCEventTypeLocation,
-	kMCEventTypeHeading,
+	kOXTEventTypeTouch,
+	kOXTEventTypeMotion,
+	kOXTEventTypeAcceleration,
+	kOXTEventTypeOrientation,
+	kOXTEventTypeLocation,
+	kOXTEventTypeHeading,
 	
-	kMCEventTypeCustom,
+	kOXTEventTypeCustom,
 };
 
 // Pointers to objects inside this structure shouldn't really be a raw
-// MCObjectProxy* but we can't embed the MCObjectHandle RAII class here as it
+// OXTObjectProxy* but we can't embed the OXTObjectHandle RAII class here as it
 // cannot be placed inside a union (without some C++11 magic).
 // [[ C++11 ]] Refactor this to store the handles directly
-struct MCEvent
+struct OXTEvent
 {
-	MCEvent *next;
-	MCEventType type;
+	OXTEvent *next;
+	OXTEventType type;
 	union
 	{
 		struct
 		{
-			MCEventQueueNotifyCallback callback;
+			OXTEventQueueNotifyCallback callback;
 			void *state;
 		} notify;
 
 		struct
 		{
-			MCObjectProxy<MCStack>* stack;
-			MCGFloat scale;
+			OXTObjectProxy<OXTStack>* stack;
+			OXTGFloat scale;
 		} window;
 		
 		struct
 		{
             
-            MCObjectProxy<>* target;
+            OXTObjectProxy<>* target;
 			union 
 			{
 				struct
 				{
                     // SN-2014-06-23: pick updated to StringRef
-					MCStringRef string;
+					OXTStringRef string;
 				} pick;
 			};
 		} menu;
@@ -125,7 +125,7 @@ struct MCEvent
 		struct
 		{
 			uint32_t time;
-			MCObjectProxy<MCStack>* stack;
+			OXTObjectProxy<OXTStack>* stack;
 			union
 			{
 				struct
@@ -135,7 +135,7 @@ struct MCEvent
 				struct
 				{
 					uint32_t modifiers;
-					MCMousePressState state;
+					OXTMousePressState state;
 					int32_t button;
 				} press;
 				struct
@@ -153,7 +153,7 @@ struct MCEvent
 
 		struct
 		{
-			MCObjectProxy<MCStack>* stack;
+			OXTObjectProxy<OXTStack>* stack;
 			union
 			{
 				struct
@@ -165,14 +165,14 @@ struct MCEvent
 					uint32_t modifiers;
 					uint32_t key_code;
 					uint32_t char_code;
-					MCEventKeyState state;
+					OXTEventKeyState state;
 				} press;
 			};
 		} key;
 
 		struct
 		{
-			MCObjectProxy<MCStack>* stack;
+			OXTObjectProxy<OXTStack>* stack;
 			union
 			{
 				struct
@@ -187,8 +187,8 @@ struct MCEvent
 		
 		struct
 		{
-			MCObjectProxy<MCStack>* stack;
-			MCEventTouchPhase phase;
+			OXTObjectProxy<OXTStack>* stack;
+			OXTEventTouchPhase phase;
 			uint32_t id;
 			uint32_t taps;
 			int32_t x;
@@ -197,8 +197,8 @@ struct MCEvent
 		
 		struct
 		{
-			MCObjectProxy<MCStack>* stack;
-			MCEventMotionType type;
+			OXTObjectProxy<OXTStack>* stack;
+			OXTEventMotionType type;
 		} motion;
 		
 		struct
@@ -213,15 +213,15 @@ struct MCEvent
 		
 		struct
 		{
-			MCCustomEvent *event;
+			OXTCustomEvent *event;
 		} custom;
 	};
 };
 
-typedef bool (*MCEventQueueFilterCallback)(void *context, MCEvent *event);
+typedef bool (*OXTEventQueueFilterCallback)(void *context, OXTEvent *event);
 
-static MCEvent *s_first_event = nil;
-static MCEvent *s_last_event = nil;
+static OXTEvent *s_first_event = nil;
+static OXTEvent *s_last_event = nil;
 
 static uint32_t s_click_time = 0;
 static uint32_t s_click_count = 0;
@@ -234,37 +234,37 @@ static bool s_drag_click = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEventQueueInitialize(void)
+bool OXTEventQueueInitialize(void)
 {
 	s_first_event = nil;
 	s_last_event = nil;
 #ifdef FEATURE_PLATFORM_URL
-	MCUrlSendEventsTo(MCEventQueuePostCustom);
+	OXTUrlSendEventsTo(OXTEventQueuePostCustom);
 #endif
 	return true;
 }
 
-void MCEventQueueFinalize(void)
+void OXTEventQueueFinalize(void)
 {
 	while(s_first_event != nil)
 	{
-		MCEvent *t_event;
+		OXTEvent *t_event;
 		t_event = s_first_event;
 		s_first_event = s_first_event -> next;
 
 		switch(t_event -> type)
 		{
-		case kMCEventTypeNotify:
+		case kOXTEventTypeNotify:
 			t_event -> notify . callback(t_event -> notify . state, false);
 			break;
 		default:
 			break;
 		}
 
-		if (t_event -> type == kMCEventTypeImeCompose)
-			MCMemoryDeleteArray(t_event -> ime . compose . chars);
+		if (t_event -> type == kOXTEventTypeImeCompose)
+			OXTMemoryDeleteArray(t_event -> ime . compose . chars);
 
-		MCMemoryDelete(t_event);
+		OXTMemoryDelete(t_event);
 	}
 
 	s_first_event = nil;
@@ -274,41 +274,41 @@ void MCEventQueueFinalize(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // The stack that a mouse event is for, nil when it has been deleted since
-static MCStack *MCEventQueueGetMouseEventStack(MCEvent *p_event)
+static OXTStack *OXTEventQueueGetMouseEventStack(OXTEvent *p_event)
 {
-	MCStackHandle t_stack = p_event -> mouse . stack;
+	OXTStackHandle t_stack = p_event -> mouse . stack;
 	return t_stack . IsValid() ? t_stack . Get() : nil;
 }
 
 // Whether a mouse event is for the stack that the mouse is in
-static bool MCEventQueueIsForMouseStack(MCEvent *p_event)
+static bool OXTEventQueueIsForMouseStack(OXTEvent *p_event)
 {
-	MCStack *t_stack = MCEventQueueGetMouseEventStack(p_event);
-	return t_stack != nil && t_stack == MCInputGetMouseStack();
+	OXTStack *t_stack = OXTEventQueueGetMouseEventStack(p_event);
+	return t_stack != nil && t_stack == OXTInputGetMouseStack();
 }
 
-static void MCEventQueueDispatchEvent(MCEvent *p_event)
+static void OXTEventQueueDispatchEvent(OXTEvent *p_event)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = p_event;
 
-	MCObject *t_menu;
-	t_menu = MCdispatcher -> getmenu();
+	OXTObject *t_menu;
+	t_menu = OXTdispatcher -> getmenu();
 
 	switch(t_event -> type)
 	{
-	case kMCEventTypeNotify:
+	case kOXTEventTypeNotify:
 		t_event -> notify . callback(t_event -> notify . state, true);
 		break;
 			
-	case kMCEventTypeQuitApp:
+	case kOXTEventTypeQuitApp:
 	{
-		switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
+		switch(OXTDefaultStackGet()->getcard()->message(OXTM_shut_down_request))
 		{
 			case ES_PASS:
 			case ES_NOT_HANDLED:
-				MCDefaultStackGet()->getcard()->message(MCM_shut_down);
-				MCEngineQuitAndExitHandlers();
+				OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
+				OXTEngineQuitAndExitHandlers();
 				break;
 			default:
 				break;
@@ -316,34 +316,34 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	}
 	break;
 
-	case kMCEventTypeSuspendApp:
-		MCDefaultStackGet()->getcard()->message(MCM_suspend);
+	case kOXTEventTypeSuspendApp:
+		OXTDefaultStackGet()->getcard()->message(OXTM_suspend);
 		break;
 		
-	case kMCEventTypeResumeApp:
-		MCDefaultStackGet()->getcard()->message(MCM_resume);
+	case kOXTEventTypeResumeApp:
+		OXTDefaultStackGet()->getcard()->message(OXTM_resume);
 		break;
 			
-	case kMCEventTypeUpdateMenu:
+	case kOXTEventTypeUpdateMenu:
 	{
-		MCObjectHandle t_target = t_event->menu.target;
+		OXTObjectHandle t_target = t_event->menu.target;
 		if (t_target.IsValid())
-			t_target->message_with_valueref_args(MCM_mouse_down, kMCEmptyString);
+			t_target->message_with_valueref_args(OXTM_mouse_down, kOXTEmptyString);
 	}
 	break;
 
-	case kMCEventTypeMenuPick:
+	case kOXTEventTypeMenuPick:
 	{
-		MCObjectHandle t_target = t_event->menu.target;
+		OXTObjectHandle t_target = t_event->menu.target;
 		if (t_target.IsValid())
             // SN-2014-06-23: pick updated to StringRef
-			t_target->message_with_valueref_args(MCM_menu_pick, t_event -> menu . pick . string);
+			t_target->message_with_valueref_args(OXTM_menu_pick, t_event -> menu . pick . string);
 	}
 	break;
 			
-	case kMCEventTypeWindowReshape:
+	case kOXTEventTypeWindowReshape:
     {
-		MCStackHandle t_stack = t_event->window.stack;
+		OXTStackHandle t_stack = t_event->window.stack;
         if (t_stack.IsValid())
         {
             t_stack->view_setbackingscale(t_event->window.scale);
@@ -352,54 +352,54 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		break;
     }
 			
-	case kMCEventTypeMouseFocus:
+	case kOXTEventTypeMouseFocus:
 		if (t_event -> mouse . focus . inside)
 		{
 			// (a stack that is gone has no mouse: on a Mac its events stay in the queue)
-			MCStack *t_stack = MCEventQueueGetMouseEventStack(t_event);
+			OXTStack *t_stack = OXTEventQueueGetMouseEventStack(t_event);
 			if (t_stack == nil)
 				break;
 
-			if (MCInputGetMouseStack() != t_stack)
+			if (OXTInputGetMouseStack() != t_stack)
 			{
-				MCInputSetMouseStack(t_stack);
+				OXTInputSetMouseStack(t_stack);
 				t_stack -> enter();
 			}
 
 			// (a handler of mouseEnter can close the stack, and open or
 			// close a menu)
-			t_menu = MCdispatcher -> getmenu();
-			MCObjectKeeper t_keeper(t_menu);
+			t_menu = OXTdispatcher -> getmenu();
+			OXTObjectKeeper t_keeper(t_menu);
 			if (t_menu != nil)
-				t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
-			else if (MCInputGetMouseStack() != nil)
-				MCInputGetMouseStack() -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+				t_menu -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
+			else if (OXTInputGetMouseStack() != nil)
+				OXTInputGetMouseStack() -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 		}
-		else if (MCEventQueueIsForMouseStack(t_event))
+		else if (OXTEventQueueIsForMouseStack(t_event))
 		{
-			MCInputGetMouseStack() -> munfocus();
-			MCInputSetMouseStack(nil);
+			OXTInputGetMouseStack() -> munfocus();
+			OXTInputSetMouseStack(nil);
 		}
 		break;
 
-	case kMCEventTypeMousePress:
-		if (MCEventQueueIsForMouseStack(t_event) || t_menu != nil)
+	case kOXTEventTypeMousePress:
+		if (OXTEventQueueIsForMouseStack(t_event) || t_menu != nil)
 		{
-			if (t_event -> mouse . press . state == kMCMousePressStateDown)
-				MCInputAddButtons(1 << t_event -> mouse . press . button);
+			if (t_event -> mouse . press . state == kOXTMousePressStateDown)
+				OXTInputAddButtons(1 << t_event -> mouse . press . button);
 			else
-				MCInputRemoveButtons(1 << t_event -> mouse . press . button);
+				OXTInputRemoveButtons(1 << t_event -> mouse . press . button);
 
-			if (t_event -> mouse . press . state == kMCMousePressStateDown)
+			if (t_event -> mouse . press . state == kOXTMousePressStateDown)
 			{
-				if (t_event -> mouse . time - s_click_time < MCInterfacePointerSettings() . double_time &&
-					MCU_abs(MCInputGetClickX() - MCInputGetMouseX()) < MCInterfacePointerSettings() . double_delta &&
-					MCU_abs(MCInputGetClickY() - MCInputGetMouseY()) < MCInterfacePointerSettings() . double_delta)
+				if (t_event -> mouse . time - s_click_time < OXTInterfacePointerSettings() . double_time &&
+					OXTU_abs(OXTInputGetClickX() - OXTInputGetMouseX()) < OXTInterfacePointerSettings() . double_delta &&
+					OXTU_abs(OXTInputGetClickY() - OXTInputGetMouseY()) < OXTInterfacePointerSettings() . double_delta)
 					s_click_count += 1;
 				else
 					s_click_count = 0;
                 
-                MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
+                OXTInputSetClickLoc(OXTInputGetMouseX(), OXTInputGetMouseY());
 
 #if defined(__EMSCRIPTEN__)
 				s_drag_click = false;
@@ -408,26 +408,26 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			else
 				s_click_time = t_event -> mouse . time;
 
-			MCInputSetEventTime(t_event -> mouse . time);
-			MCInputSetModifiers(t_event -> mouse . press . modifiers);
-			MCInputSetClickStack(MCInputGetMouseStack());
+			OXTInputSetEventTime(t_event -> mouse . time);
+			OXTInputSetModifiers(t_event -> mouse . press . modifiers);
+			OXTInputSetClickStack(OXTInputGetMouseStack());
 
-			MCObject *t_target;
-			t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+			OXTObject *t_target;
+			t_target = t_menu != nil ? t_menu : OXTInputGetClickStack();
 			
 			// (a handler can delete what gets the event)
-			MCObjectKeeper t_keeper(t_target);
+			OXTObjectKeeper t_keeper(t_target);
 
-			if (t_event -> mouse . press . state == kMCMousePressStateDown)
+			if (t_event -> mouse . press . state == kOXTMousePressStateDown)
 			{
-				MCInputSetTripleClick(s_click_count == 2);
+				OXTInputSetTripleClick(s_click_count == 2);
 
 				if (s_click_count != 1)
 					t_target -> mdown(t_event -> mouse . press . button + 1);
 				else
 					t_target -> doubledown(t_event -> mouse . press . button + 1);
 			}
-			else if (t_event -> mouse . press . state == kMCMousePressStateUp)
+			else if (t_event -> mouse . press . state == kOXTMousePressStateUp)
 			{
 				if (s_click_count != 1)
 					t_target -> mup(t_event -> mouse . press . button + 1, false);
@@ -437,7 +437,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			else
 			{
 				s_click_count = 0;
-				MCInputSetTripleClick(false);
+				OXTInputSetTripleClick(false);
 			
 				// If the press was 'released' i.e. cancelled then we stop messages, mup then
 				// dispatch a mouseRelease message ourselves.
@@ -452,69 +452,69 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				//t_target -> setstate(False, CS_NO_MESSAGES);
                 
                 {
-                    MCMessagesLocked t_locked;
+                    OXTMessagesLocked t_locked;
                     t_target -> mup(t_event -> mouse . press . button + 1, false);
                 }
 				
-				t_target -> message_with_args(MCM_mouse_release, t_event -> mouse . press . button + 1);
+				t_target -> message_with_args(OXTM_mouse_release, t_event -> mouse . press . button + 1);
 			}
 		}
 		break;
 
-	case kMCEventTypeMouseWheel:
+	case kOXTEventTypeMouseWheel:
 		// Notice that we recompute mfocused twice - this is because calling the key handler
 		// could invalidate mfocused in between.
-		if (MCEventQueueIsForMouseStack(t_event))
+		if (OXTEventQueueIsForMouseStack(t_event))
 		{
-			MCObject *mfocused;
+			OXTObject *mfocused;
 			
-			mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
+			mfocused = OXTInputGetMouseStack()->getcard()->getmfocused();
 			if (mfocused == NULL)
-				mfocused = MCInputGetMouseStack() -> getcard();
+				mfocused = OXTInputGetMouseStack() -> getcard();
 			if (mfocused == NULL)
-				mfocused = MCInputGetMouseStack();
+				mfocused = OXTInputGetMouseStack();
 			
-			MCInputSetEventTime(t_event -> mouse . time);
-			MCInputSetModifiers(t_event -> mouse . wheel . modifiers);
+			OXTInputSetEventTime(t_event -> mouse . time);
+			OXTInputSetModifiers(t_event -> mouse . wheel . modifiers);
 			if (t_event -> mouse . wheel . dv != 0)
-				mfocused -> kdown(kMCEmptyString, t_event -> mouse . wheel . dv < 0 ? XK_WheelUp : XK_WheelDown);
+				mfocused -> kdown(kOXTEmptyString, t_event -> mouse . wheel . dv < 0 ? XK_WheelUp : XK_WheelDown);
 			
 			// (and the stack may be closed since, too)
-			if (MCInputGetMouseStack() == nil)
+			if (OXTInputGetMouseStack() == nil)
 				break;
 			
-			mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
+			mfocused = OXTInputGetMouseStack()->getcard()->getmfocused();
 			if (mfocused == NULL)
-				mfocused = MCInputGetMouseStack() -> getcard();
+				mfocused = OXTInputGetMouseStack() -> getcard();
 			if (mfocused == NULL)
-				mfocused = MCInputGetMouseStack();
+				mfocused = OXTInputGetMouseStack();
 			
 			if (t_event -> mouse . wheel . dh != 0)
-				mfocused -> kdown(kMCEmptyString, t_event -> mouse . wheel . dh < 0 ? XK_WheelLeft : XK_WheelRight);
+				mfocused -> kdown(kOXTEmptyString, t_event -> mouse . wheel . dh < 0 ? XK_WheelLeft : XK_WheelRight);
 		}
 		break;
 
-	case kMCEventTypeMousePosition:
-		if (MCEventQueueIsForMouseStack(t_event) || t_menu != nil)
+	case kOXTEventTypeMousePosition:
+		if (OXTEventQueueIsForMouseStack(t_event) || t_menu != nil)
 		{
-			MCInputSetEventTime(t_event -> mouse . time);
-			MCInputSetModifiers(t_event -> mouse . position . modifiers);
+			OXTInputSetEventTime(t_event -> mouse . time);
+			OXTInputSetModifiers(t_event -> mouse . position . modifiers);
 
-			MCObject *t_target;
-			t_target = t_menu != nil ? t_menu : MCInputGetMouseStack();
+			OXTObject *t_target;
+			t_target = t_menu != nil ? t_menu : OXTInputGetMouseStack();
 			
 			// IM-2013-09-30: [[ FullscreenMode ]] Translate mouse location to stack coords
-			MCPoint t_mouseloc;
-			t_mouseloc = MCPointMake(t_event->mouse.position.x, t_event->mouse.position.y);
+			OXTPoint t_mouseloc;
+			t_mouseloc = OXTPointMake(t_event->mouse.position.x, t_event->mouse.position.y);
 			
 			// IM-2013-10-03: [[ FullscreenMode ]] Transform mouseloc based on the mousestack
 			// (while a menu is open, the mouse can be in no stack)
-			if (MCInputGetMouseStack() != nil)
-				t_mouseloc = MCInputGetMouseStack()->windowtostackloc(t_mouseloc);
+			if (OXTInputGetMouseStack() != nil)
+				t_mouseloc = OXTInputGetMouseStack()->windowtostackloc(t_mouseloc);
 			
-			MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
+			OXTInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 
-			MCObjectKeeper t_keeper(t_target);
+			OXTObjectKeeper t_keeper(t_target);
 			t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);
 
 #if defined(__EMSCRIPTEN__)
@@ -522,23 +522,23 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			// engines do (w32-mouse.cpp, mac-mouse.mm): when the mouse has
 			// moved dragDelta points from where a button went down, while
 			// it is still down. The page then follows the drag
-			// (MCScreenDC::dodragdrop(), em-dc.cpp). Mobile engines have
+			// (OXTScreenDC::dodragdrop(), em-dc.cpp). Mobile engines have
 			// no drag and drop.
-			if (t_menu == nil && MCInputGetButtons() != 0 && !s_drag_click &&
-				MCInputGetMouseStack() != nil && MCInputGetClickStack() == MCInputGetMouseStack() &&
-				(MCU_abs(MCInputGetMouseX() - MCInputGetClickX()) >= MCInterfacePointerSettings() . drag_delta ||
-				 MCU_abs(MCInputGetMouseY() - MCInputGetClickY()) >= MCInterfacePointerSettings() . drag_delta))
+			if (t_menu == nil && OXTInputGetButtons() != 0 && !s_drag_click &&
+				OXTInputGetMouseStack() != nil && OXTInputGetClickStack() == OXTInputGetMouseStack() &&
+				(OXTU_abs(OXTInputGetMouseX() - OXTInputGetClickX()) >= OXTInterfacePointerSettings() . drag_delta ||
+				 OXTU_abs(OXTInputGetMouseY() - OXTInputGetClickY()) >= OXTInterfacePointerSettings() . drag_delta))
 			{
 				s_drag_click = true;
-				MCdispatcher -> wmdrag(MCInputGetMouseStack() -> getwindow());
+				OXTdispatcher -> wmdrag(OXTInputGetMouseStack() -> getwindow());
 			}
 #endif
 		}
 		break;
 
-	case kMCEventTypeKeyFocus:
+	case kOXTEventTypeKeyFocus:
     {
-		MCStackHandle t_stack = t_event->key.stack;
+		OXTStackHandle t_stack = t_event->key.stack;
 		
 		if (t_stack.IsValid())
 		{
@@ -550,22 +550,22 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		break;
     }
 
-	case kMCEventTypeKeyPress:
+	case kOXTEventTypeKeyPress:
 		{
-			MCStackHandle t_stack = t_event->key.stack;
+			OXTStackHandle t_stack = t_event->key.stack;
 
-			MCObject *t_target = t_menu != nil ? t_menu : t_stack;
-			MCObjectKeeper t_keeper(t_target);
+			OXTObject *t_target = t_menu != nil ? t_menu : t_stack;
+			OXTObjectKeeper t_keeper(t_target);
 
-			MCInputSetModifiers(t_event -> key . press . modifiers);
+			OXTInputSetModifiers(t_event -> key . press . modifiers);
 
-			MCAutoStringRef t_char;
+			OXTAutoStringRef t_char;
 
 			if (t_event -> key . press . char_code == 0)
 			{
 				// If 'char_code' is 0, then this key press has not generated a
 				// character.
-				t_char = kMCEmptyString;
+				t_char = kOXTEmptyString;
 			}
 			else
 			{
@@ -573,24 +573,24 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				// UTF-16 codeunits
 				unichar_t t_unichars[2];
 				uindex_t t_length = 1;
-				if (MCUnicodeCodepointToSurrogates(t_event->key.press.char_code, t_unichars[0], t_unichars[1]))
+				if (OXTUnicodeCodepointToSurrogates(t_event->key.press.char_code, t_unichars[0], t_unichars[1]))
 					t_length = 2;
 
 				// Now the string is created with the appropriate unicode-capable function
-				MCStringCreateWithChars(t_unichars, t_length, &t_char);
+				OXTStringCreateWithChars(t_unichars, t_length, &t_char);
 			}
 
-			if (t_event->key.press.state == kMCEventKeyStateDown || t_event->key.press.state == kMCEventKeyStatePressed)
+			if (t_event->key.press.state == kOXTEventKeyStateDown || t_event->key.press.state == kOXTEventKeyStatePressed)
 				t_target -> kdown(*t_char, t_event -> key . press . key_code);
 
-			if (t_event->key.press.state == kMCEventKeyStateUp || t_event->key.press.state == kMCEventKeyStatePressed)
+			if (t_event->key.press.state == kOXTEventKeyStateUp || t_event->key.press.state == kOXTEventKeyStatePressed)
 				t_target -> kup(*t_char, t_event -> key . press . key_code);
 		}
 		break;
 
-	case kMCEventTypeImeCompose:
+	case kOXTEventTypeImeCompose:
 		{
-			MCField *t_field = MCField::getactive();
+			OXTField *t_field = OXTField::getactive();
 			if (t_field == nil)
 				break;
 
@@ -601,111 +601,111 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			t_field -> setcompositioncursoroffset(t_event -> ime . compose . offset * 2);
 
-			MCAutoStringRef t_unichars;
-			MCStringCreateWithChars((const unichar_t *)t_event->ime.compose.chars, t_event->ime.compose.char_count, &t_unichars);
+			OXTAutoStringRef t_unichars;
+			OXTStringCreateWithChars((const unichar_t *)t_event->ime.compose.chars, t_event->ime.compose.char_count, &t_unichars);
 			
 			// MW-2012-02-13: [[ Block Unicode ]] Use the new 'finsert' method in
 			//   unicode mode.
 			t_field -> finsertnew(FT_IMEINSERT, *t_unichars, LCH_UNICODE);
 
 			// (A handler of the messages about the text may have deleted the field)
-			t_field = MCField::getactive();
+			t_field = OXTField::getactive();
 			if (t_field != nil && t_event -> ime . compose . enabled)
 			{
-				MCRectangle r;
+				OXTRectangle r;
 				t_field -> getcompositionrect(r, -1);
-				MCModeConfigureIme(t_field -> getstack(), true, r . x, r . y + r . height);
+				OXTModeConfigureIme(t_field -> getstack(), true, r . x, r . y + r . height);
 			}
 		}
         break;
             
-    case kMCEventTypeCustom:
+    case kOXTEventTypeCustom:
         t_event -> custom . event -> Dispatch();
         break;
 		
-	case kMCEventTypeTouch:
+	case kOXTEventTypeTouch:
 
 	{
 #ifdef _MOBILE
-		MCStackHandle t_stack(t_event->touch.stack);
+		OXTStackHandle t_stack(t_event->touch.stack);
         if (t_stack)
         {
             handle_touch(t_stack, t_event->touch.phase, t_event->touch.id, t_event->touch.taps, t_event->touch.x, t_event->touch.y);
         }
 #else
-        MCUnreachable();
+        OXTUnreachable();
 #endif
 
 		break;
 	}
 		
-	case kMCEventTypeMotion:
+	case kOXTEventTypeMotion:
 #ifdef _MOBILE
 		{
-			MCNameRef t_message;
-			MCStringRef t_motion;
+			OXTNameRef t_message;
+			OXTStringRef t_motion;
 			switch(t_event -> motion . type)
 			{
-				case kMCEventMotionShakeBegan:
-					t_motion = MCSTR("shake");
-					t_message = MCM_motion_start;
+				case kOXTEventMotionShakeBegan:
+					t_motion = OXTSTR("shake");
+					t_message = OXTM_motion_start;
 					break;
-				case kMCEventMotionShakeEnded:
-					t_motion = MCSTR("shake");
-					t_message = MCM_motion_end;
+				case kOXTEventMotionShakeEnded:
+					t_motion = OXTSTR("shake");
+					t_message = OXTM_motion_end;
 					break;
-				case kMCEventMotionShakeCancelled:
-					t_motion = MCSTR("shake");
-					t_message = MCM_motion_release;
+				case kOXTEventMotionShakeCancelled:
+					t_motion = OXTSTR("shake");
+					t_message = OXTM_motion_release;
 					break;
 			}
 			
-			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
+			OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
 		}
 #else
-		MCUnreachable();
+		OXTUnreachable();
 #endif
 		break;
 		
-	case kMCEventTypeAcceleration:
+	case kOXTEventTypeAcceleration:
 #ifdef _MOBILE
 		{
-			MCAutoStringRef t_value;
-            /* UNCHECKED */ MCStringFormat(&t_value, "%.6f,%.6f,%.6f,%f", t_event -> acceleration . x, t_event -> acceleration . y, t_event -> acceleration . z, t_event -> acceleration . t);
-			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_acceleration_changed, *t_value);
+			OXTAutoStringRef t_value;
+            /* UNCHECKED */ OXTStringFormat(&t_value, "%.6f,%.6f,%.6f,%f", t_event -> acceleration . x, t_event -> acceleration . y, t_event -> acceleration . z, t_event -> acceleration . t);
+			OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(OXTM_acceleration_changed, *t_value);
 		}
 #else
-		MCUnreachable();
+		OXTUnreachable();
 #endif
 		break;
 		
-	case kMCEventTypeOrientation:
+	case kOXTEventTypeOrientation:
 #ifdef _MOBILE
-		MCDefaultStackGet() -> getcurcard() -> message(MCM_orientation_changed);
+		OXTDefaultStackGet() -> getcurcard() -> message(OXTM_orientation_changed);
 #else
-		MCUnreachable();
+		OXTUnreachable();
 #endif
 		break;
 		
-	case kMCEventTypeLocation:
+	case kOXTEventTypeLocation:
 #ifdef _MOBILE
-		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_location_changed : MCM_location_error);
+		OXTDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? OXTM_location_changed : OXTM_location_error);
 #else
-		MCUnreachable();
+		OXTUnreachable();
 #endif
 		break;
 		
-	case kMCEventTypeHeading:
+	case kOXTEventTypeHeading:
 #ifdef _MOBILE
-		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_heading_changed : MCM_heading_error);
+		OXTDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? OXTM_heading_changed : OXTM_heading_error);
 #else
-		MCUnreachable();
+		OXTUnreachable();
 #endif
 		break;
 	}
 }
 
-static void MCEventQueueRemoveEvent(MCEvent *p_event)
+static void OXTEventQueueRemoveEvent(OXTEvent *p_event)
 {
 	if (s_first_event == p_event)
 	{
@@ -715,7 +715,7 @@ static void MCEventQueueRemoveEvent(MCEvent *p_event)
 	}
 	else
 	{
-		MCEvent *t_previous;
+		OXTEvent *t_previous;
 		for(t_previous = s_first_event; t_previous -> next != p_event; t_previous = t_previous -> next)
 			;
 		t_previous -> next = p_event -> next;
@@ -724,24 +724,24 @@ static void MCEventQueueRemoveEvent(MCEvent *p_event)
 	}
 }
 
-static MCObjectProxy<MCStack>* MCEventQueueGetEventStack(MCEvent *p_event)
+static OXTObjectProxy<OXTStack>* OXTEventQueueGetEventStack(OXTEvent *p_event)
 {
 	switch(p_event -> type)
 	{
-		case kMCEventTypeWindowReshape:
+		case kOXTEventTypeWindowReshape:
 			return p_event -> window . stack;
 			
-		case kMCEventTypeMouseFocus:
-		case kMCEventTypeMousePress:
-		case kMCEventTypeMouseWheel:
-		case kMCEventTypeMousePosition:
+		case kOXTEventTypeMouseFocus:
+		case kOXTEventTypeMousePress:
+		case kOXTEventTypeMouseWheel:
+		case kOXTEventTypeMousePosition:
 			return p_event -> mouse . stack;
 			
-		case kMCEventTypeKeyFocus:
-		case kMCEventTypeKeyPress:
+		case kOXTEventTypeKeyFocus:
+		case kOXTEventTypeKeyPress:
 			return p_event -> key . stack;
 			
-		case kMCEventTypeImeCompose:
+		case kOXTEventTypeImeCompose:
 			return p_event -> ime . stack;
 			
 		default:
@@ -751,37 +751,37 @@ static MCObjectProxy<MCStack>* MCEventQueueGetEventStack(MCEvent *p_event)
 	return nil;
 }
 
-static void MCEventQueueDestroyEvent(MCEvent *p_event)
+static void OXTEventQueueDestroyEvent(OXTEvent *p_event)
 {
-    if (p_event -> type == kMCEventTypeImeCompose)
-        MCMemoryDeleteArray(p_event -> ime . compose . chars);
-    else if (p_event -> type == kMCEventTypeUpdateMenu)
+    if (p_event -> type == kOXTEventTypeImeCompose)
+        OXTMemoryDeleteArray(p_event -> ime . compose . chars);
+    else if (p_event -> type == kOXTEventTypeUpdateMenu)
     {
-		MCObjectHandle(p_event->menu.target).ExternalRelease();
+		OXTObjectHandle(p_event->menu.target).ExternalRelease();
     }
-    else if (p_event -> type == kMCEventTypeMenuPick)
+    else if (p_event -> type == kOXTEventTypeMenuPick)
     {
-		MCObjectHandle(p_event->menu.target).ExternalRelease();
-        MCValueRelease(p_event -> menu . pick . string);
+		OXTObjectHandle(p_event->menu.target).ExternalRelease();
+        OXTValueRelease(p_event -> menu . pick . string);
     }
-    else if (MCEventQueueGetEventStack(p_event) != nil)
+    else if (OXTEventQueueGetEventStack(p_event) != nil)
     {
-        MCStackHandle(MCEventQueueGetEventStack(p_event)).ExternalRelease();
+        OXTStackHandle(OXTEventQueueGetEventStack(p_event)).ExternalRelease();
     }
-    else if (p_event -> type == kMCEventTypeCustom)
+    else if (p_event -> type == kOXTEventTypeCustom)
     {
         p_event -> custom . event -> Destroy();
     }
     
-    MCMemoryDelete(p_event);
+    OXTMemoryDelete(p_event);
 }
 
-bool MCEventQueueDispatch(void)
+bool OXTEventQueueDispatch(void)
 {
 	if (s_first_event == nil)
 		return false;
 
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = s_first_event;
 	if (t_event -> next == nil)
 		s_first_event = s_last_event = nil;
@@ -790,30 +790,30 @@ bool MCEventQueueDispatch(void)
 
 	// (what is for a stack that is gone is for nobody, also not for an open menu. On a Mac
 	// the events of a stack that is deleted stay in the queue)
-	MCStackHandle t_stack = MCEventQueueGetEventStack(t_event);
+	OXTStackHandle t_stack = OXTEventQueueGetEventStack(t_event);
 	if (!t_stack . IsBound() || t_stack . IsValid())
-		MCEventQueueDispatchEvent(t_event);
+		OXTEventQueueDispatchEvent(t_event);
 	
-	MCEventQueueDestroyEvent(t_event);
+	OXTEventQueueDestroyEvent(t_event);
 	
 	return true;
 }
 
-void MCEventQueueFlush(MCStack *p_stack)
+void OXTEventQueueFlush(OXTStack *p_stack)
 {
 	bool t_changed;
 	do
 	{
 		t_changed = false;
-		for(MCEvent *t_event = s_first_event; t_event != nil; t_event = t_event -> next)
+		for(OXTEvent *t_event = s_first_event; t_event != nil; t_event = t_event -> next)
         {
-			MCStackHandle t_stack = MCEventQueueGetEventStack(t_event);
+			OXTStackHandle t_stack = OXTEventQueueGetEventStack(t_event);
             
             // Remove events referencing this stack or any dead stack
             if (t_stack.IsBound() && (!t_stack.IsValid() || t_stack.UnsafeGet() == p_stack))
 			{
-				MCEventQueueRemoveEvent(t_event);
-				MCEventQueueDestroyEvent(t_event);
+				OXTEventQueueRemoveEvent(t_event);
+				OXTEventQueueDestroyEvent(t_event);
 				t_changed = true;
 				break;
 			}
@@ -822,17 +822,17 @@ void MCEventQueueFlush(MCStack *p_stack)
 	while(t_changed);
 }
 
-void MCEventQueueFilter(MCEventQueueFilterCallback p_callback, void *p_context)
+void OXTEventQueueFilter(OXTEventQueueFilterCallback p_callback, void *p_context)
 {
-	MCEvent *t_new_first_event, *t_new_last_event;
+	OXTEvent *t_new_first_event, *t_new_last_event;
 	t_new_first_event = nil;
 	t_new_last_event = nil;
 	
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = s_first_event;
 	while(t_event != nil)
 	{
-		MCEvent *t_next_event;
+		OXTEvent *t_next_event;
 		t_next_event = t_event -> next;
 		
 		if (p_callback(p_context, t_event))
@@ -844,7 +844,7 @@ void MCEventQueueFilter(MCEventQueueFilterCallback p_callback, void *p_context)
 			t_new_last_event = t_event;
 		}
 		else
-			MCEventQueueDestroyEvent(t_event);
+			OXTEventQueueDestroyEvent(t_event);
 		
 		t_event = t_next_event;
 	}
@@ -858,18 +858,18 @@ void MCEventQueueFilter(MCEventQueueFilterCallback p_callback, void *p_context)
 
 // Search through the eventqueue for a mouse click (mousedown followed by mouseup)
 // and remove it from the queue. This will also remove all but the last mousemove.
-bool MCEventQueueGetMouseClick(uint32_t p_button)
+bool OXTEventQueueGetMouseClick(uint32_t p_button)
 {
 	// Look for the first mouse down event in the queue
-	MCEvent *t_mouse_down, *t_mouse_move;
+	OXTEvent *t_mouse_down, *t_mouse_move;
 	t_mouse_down = nil;
     t_mouse_move = nil;
-	for(MCEvent *t_event = s_first_event; t_event != nil; t_event = t_event -> next)
+	for(OXTEvent *t_event = s_first_event; t_event != nil; t_event = t_event -> next)
 	{
-		if (t_event -> type == kMCEventTypeMousePosition)
+		if (t_event -> type == kOXTEventTypeMousePosition)
 			t_mouse_move = t_event;
-		if (t_event -> type == kMCEventTypeMousePress &&
-			t_event -> mouse . press . state == kMCMousePressStateDown &&
+		if (t_event -> type == kOXTEventTypeMousePress &&
+			t_event -> mouse . press . state == kOXTMousePressStateDown &&
 		    (p_button == 0 || (uint32_t) t_event -> mouse . press . button == p_button))
 		{
 			t_mouse_down = t_event;
@@ -881,11 +881,11 @@ bool MCEventQueueGetMouseClick(uint32_t p_button)
 		return false;
 	
 	// Look for a subsequent mouse up event in the queue
-	MCEvent *t_mouse_up;
+	OXTEvent *t_mouse_up;
 	t_mouse_up = nil;
-	for(MCEvent *t_event = t_mouse_down -> next; t_event != nil; t_event = t_event -> next)
-		if (t_event -> type == kMCEventTypeMousePress &&
-			t_event -> mouse . press . state == kMCMousePressStateUp &&
+	for(OXTEvent *t_event = t_mouse_down -> next; t_event != nil; t_event = t_event -> next)
+		if (t_event -> type == kOXTEventTypeMousePress &&
+			t_event -> mouse . press . state == kOXTMousePressStateUp &&
 		    (p_button == 0 || (uint32_t) t_event -> mouse . press . button == p_button))
 		{
 			t_mouse_up = t_event;
@@ -897,45 +897,45 @@ bool MCEventQueueGetMouseClick(uint32_t p_button)
 	
 	// The mouse can have come into the stack with the click: then the event
 	// that says so is still in the queue.
-	MCStack *t_stack;
-	t_stack = MCInputGetMouseStack();
+	OXTStack *t_stack;
+	t_stack = OXTInputGetMouseStack();
 	if (t_stack == nil)
-		t_stack = MCEventQueueGetMouseEventStack(t_mouse_up);
+		t_stack = OXTEventQueueGetMouseEventStack(t_mouse_up);
 	
-	MCInputSetModifiers(t_mouse_up -> mouse . press . modifiers);
-	MCInputSetClickStack(t_stack);
+	OXTInputSetModifiers(t_mouse_up -> mouse . press . modifiers);
+	OXTInputSetClickStack(t_stack);
     
     // If there is a mouse-move event then update the clickloc with that position
     // otherwise use the mouse's place.
     if (t_mouse_move != nil)
     {
         // Take into account fullscreenmode.
-        MCPoint t_mouseloc;
-        t_mouseloc = MCPointMake(t_mouse_move->mouse.position.x, t_mouse_move->mouse.position.y);
+        OXTPoint t_mouseloc;
+        t_mouseloc = OXTPointMake(t_mouse_move->mouse.position.x, t_mouse_move->mouse.position.y);
         if (t_stack != nil)
             t_mouseloc = t_stack->windowtostackloc(t_mouseloc);
         
-        MCInputSetClickLoc(t_mouseloc . x, t_mouseloc . y);
+        OXTInputSetClickLoc(t_mouseloc . x, t_mouseloc . y);
 	}
     else
-        MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
+        OXTInputSetClickLoc(OXTInputGetMouseX(), OXTInputGetMouseY());
     
 	// Now remove *all* mouse events from the queue up to and including the
 	// mouse up.
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = s_first_event;
 	for(;;)
 	{
-		MCEvent *t_next;
+		OXTEvent *t_next;
 		t_next = t_event -> next;
 		
-		if (t_event -> type == kMCEventTypeMouseFocus ||
-			t_event -> type == kMCEventTypeMousePosition ||
-			t_event -> type == kMCEventTypeMousePress ||
-			t_event -> type == kMCEventTypeMouseWheel)
+		if (t_event -> type == kOXTEventTypeMouseFocus ||
+			t_event -> type == kOXTEventTypeMousePosition ||
+			t_event -> type == kOXTEventTypeMousePress ||
+			t_event -> type == kOXTEventTypeMouseWheel)
 		{
-			MCEventQueueRemoveEvent(t_event);
-			MCEventQueueDestroyEvent(t_event);
+			OXTEventQueueRemoveEvent(t_event);
+			OXTEventQueueDestroyEvent(t_event);
 		}
 		
 		if (t_event == t_mouse_up)
@@ -947,20 +947,20 @@ bool MCEventQueueGetMouseClick(uint32_t p_button)
 	return true;
 }
 
-static bool MCEventQueueEventIsMouse(MCEvent *p_event)
+static bool OXTEventQueueEventIsMouse(OXTEvent *p_event)
 {
-	return p_event -> type == kMCEventTypeMouseFocus ||
-		p_event -> type == kMCEventTypeMousePosition ||
-		p_event -> type == kMCEventTypeMousePress ||
-		p_event -> type == kMCEventTypeMouseWheel;
+	return p_event -> type == kOXTEventTypeMouseFocus ||
+		p_event -> type == kOXTEventTypeMousePosition ||
+		p_event -> type == kOXTEventTypeMousePress ||
+		p_event -> type == kOXTEventTypeMouseWheel;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCEventQueuePost(MCEventType p_type, MCEvent*& r_event)
+static bool OXTEventQueuePost(OXTEventType p_type, OXTEvent*& r_event)
 {
-	MCEvent *t_event;
-	if (!MCMemoryNew(t_event))
+	OXTEvent *t_event;
+	if (!OXTMemoryNew(t_event))
 		return false;
 
 	if (s_last_event == nil)
@@ -975,17 +975,17 @@ static bool MCEventQueuePost(MCEventType p_type, MCEvent*& r_event)
 	
 	// MW-2011-08-16: [[ Wait ]] Ping any running wait loop to make sure it
 	//   picks up the new event if it wants to.
-	MCscreen -> pingwait();
+	OXTscreen -> pingwait();
 	
 	r_event = t_event;
 
 	return true;
 }
 
-static bool MCEventQueuePostAtFront(MCEventType p_type, MCEvent*& r_event)
+static bool OXTEventQueuePostAtFront(OXTEventType p_type, OXTEvent*& r_event)
 {
-	MCEvent *t_event;
-	if (!MCMemoryNew(t_event))
+	OXTEvent *t_event;
+	if (!OXTMemoryNew(t_event))
 		return false;
 	
 	if (s_first_event == nil)
@@ -1000,7 +1000,7 @@ static bool MCEventQueuePostAtFront(MCEventType p_type, MCEvent*& r_event)
 	
 	// MW-2011-08-16: [[ Wait ]] Ping any running wait loop to make sure it
 	//   picks up the new event if it wants to.
-	MCscreen -> pingwait();
+	OXTscreen -> pingwait();
 	
 	r_event = t_event;
 	
@@ -1009,10 +1009,10 @@ static bool MCEventQueuePostAtFront(MCEventType p_type, MCEvent*& r_event)
 
 //////////
 
-bool MCEventQueuePostNotify(MCEventQueueNotifyCallback p_callback, void *p_state)
+bool OXTEventQueuePostNotify(OXTEventQueueNotifyCallback p_callback, void *p_state)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeNotify, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeNotify, t_event))
 		return false;
 
 	t_event -> notify . callback = p_callback;
@@ -1024,18 +1024,18 @@ bool MCEventQueuePostNotify(MCEventQueueNotifyCallback p_callback, void *p_state
 //////////
 
 // IM-2014-02-14: [[ HiDPI ]] Post backing scale changes with window reshape message
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostWindowReshape(MCStack *p_stack, MCGFloat p_backing_scale)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostWindowReshape(OXTStack *p_stack, OXTGFloat p_backing_scale)
 {
 	// We look through the current event queue, looking for the last window
 	// reshape event for this stack and coalesce the event.
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
     {
-        if (t_new_event -> type == kMCEventTypeWindowReshape)
+        if (t_new_event -> type == kOXTEventTypeWindowReshape)
         {
-            MCStackHandle t_stack = t_new_event->window.stack;
+            OXTStackHandle t_stack = t_new_event->window.stack;
             if (t_stack.IsValid() && t_stack == p_stack)
             {
                 t_event = t_new_event;
@@ -1047,11 +1047,11 @@ bool MCEventQueuePostWindowReshape(MCStack *p_stack, MCGFloat p_backing_scale)
 	// with a more recent mouse position event.
 	if (t_event != nil)
 	{
-		MCEventQueueRemoveEvent(t_event);
-		MCEventQueueDestroyEvent(t_event);
+		OXTEventQueueRemoveEvent(t_event);
+		OXTEventQueueDestroyEvent(t_event);
 	}
 
-	if (!MCEventQueuePost(kMCEventTypeWindowReshape, t_event))
+	if (!OXTEventQueuePost(kOXTEventTypeWindowReshape, t_event))
 		return false;
 	
 	t_event -> window . stack = p_stack->GetHandle().ExternalRetain();
@@ -1062,9 +1062,9 @@ bool MCEventQueuePostWindowReshape(MCStack *p_stack, MCGFloat p_backing_scale)
 
 //////////
 
-static bool MCEventQueuePostMouse(MCEventType p_type, MCStack *p_stack, uint32_t p_time, MCEvent*& r_event)
+static bool OXTEventQueuePostMouse(OXTEventType p_type, OXTStack *p_stack, uint32_t p_time, OXTEvent*& r_event)
 {
-	if (!MCEventQueuePost(p_type, r_event))
+	if (!OXTEventQueuePost(p_type, r_event))
 		return false;
 
 	r_event -> mouse . stack = p_stack->GetHandle().ExternalRetain();
@@ -1073,40 +1073,40 @@ static bool MCEventQueuePostMouse(MCEventType p_type, MCStack *p_stack, uint32_t
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostMouseFocus(MCStack *p_stack, uint32_t p_time, bool p_inside)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostMouseFocus(OXTStack *p_stack, uint32_t p_time, bool p_inside)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePostMouse(kMCEventTypeMouseFocus, p_stack, p_time, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePostMouse(kOXTEventTypeMouseFocus, p_stack, p_time, t_event))
 		return false;
 	
 	t_event -> mouse . focus . inside = p_inside;
 
-	//MCLog("MouseFocus(%p, %d, %d)", p_stack, p_time, p_inside);
+	//OXTLog("MouseFocus(%p, %d, %d)", p_stack, p_time, p_inside);
 	
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, MCMousePressState p_state, int32_t p_button)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostMousePress(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, OXTMousePressState p_state, int32_t p_button)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePostMouse(kMCEventTypeMousePress, p_stack, p_time, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePostMouse(kOXTEventTypeMousePress, p_stack, p_time, t_event))
 		return false;
 
 	t_event -> mouse . press . modifiers = p_modifiers;
 	t_event -> mouse . press . state = p_state;
 	t_event -> mouse . press . button = p_button;
 	
-	//MCLog("MousePress(%p, %d, %d, %d, %d)", p_stack, p_time, p_modifiers, p_state, p_button);
+	//OXTLog("MousePress(%p, %d, %d, %d, %d)", p_stack, p_time, p_modifiers, p_state, p_button);
 	
 	return true;
 }
 
-bool MCEventQueuePostMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
+bool OXTEventQueuePostMouseWheel(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePostMouse(kMCEventTypeMouseWheel, p_stack, p_time, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePostMouse(kOXTEventTypeMouseWheel, p_stack, p_time, t_event))
 		return false;
 
 	t_event -> mouse . wheel . modifiers = p_modifiers;
@@ -1116,19 +1116,19 @@ bool MCEventQueuePostMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_mo
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostMousePosition(OXTStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
 {
 	// We look through the current event queue, looking for the last mouse
 	// position event for this stack. If we encounter a press, wheel or focus
 	// event, we reset our search.
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (MCEventQueueEventIsMouse(t_new_event) &&
-			MCStackHandle(t_new_event->mouse.stack) == p_stack)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (OXTEventQueueEventIsMouse(t_new_event) &&
+			OXTStackHandle(t_new_event->mouse.stack) == p_stack)
 		{
-			if (t_new_event -> type == kMCEventTypeMousePosition)
+			if (t_new_event -> type == kOXTEventTypeMousePosition)
 				t_event = t_new_event;
 			else
 				t_event = nil;
@@ -1138,27 +1138,27 @@ bool MCEventQueuePostMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p
 	// with a more recent mouse position event.
 	if (t_event != nil)
 	{
-		MCEventQueueRemoveEvent(t_event);
-		MCEventQueueDestroyEvent(t_event);
+		OXTEventQueueRemoveEvent(t_event);
+		OXTEventQueueDestroyEvent(t_event);
 	}
 		
-	if (!MCEventQueuePostMouse(kMCEventTypeMousePosition, p_stack, p_time, t_event))
+	if (!OXTEventQueuePostMouse(kOXTEventTypeMousePosition, p_stack, p_time, t_event))
 		return false;
 
 	t_event -> mouse . position . modifiers = p_modifiers;
 	t_event -> mouse . position . x = p_x;
 	t_event -> mouse . position . y = p_y;
 	
-	//MCLog("MousePosition(%p, %d, %d, %d, %d)", p_stack, p_time, p_modifiers, p_x, p_y);
+	//OXTLog("MousePosition(%p, %d, %d, %d, %d)", p_stack, p_time, p_modifiers, p_x, p_y);
 	
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostKeyFocus(MCStack *p_stack, bool p_owner)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostKeyFocus(OXTStack *p_stack, bool p_owner)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeKeyFocus, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeKeyFocus, t_event))
 		return false;
 
 	t_event -> key . stack = p_stack->GetHandle().ExternalRetain();
@@ -1167,11 +1167,11 @@ bool MCEventQueuePostKeyFocus(MCStack *p_stack, bool p_owner)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostKeyPress(MCStack *p_stack, uint32_t p_modifiers, uint32_t p_char_code, uint32_t p_key_code, MCEventKeyState p_key_state)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostKeyPress(OXTStack *p_stack, uint32_t p_modifiers, uint32_t p_char_code, uint32_t p_key_code, OXTEventKeyState p_key_state)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeKeyPress, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeKeyPress, t_event))
 		return false;
 
 	t_event -> key . stack = p_stack->GetHandle().ExternalRetain();
@@ -1183,21 +1183,21 @@ bool MCEventQueuePostKeyPress(MCStack *p_stack, uint32_t p_modifiers, uint32_t p
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCEventQueuePostImeCompose(MCStack *p_stack, bool p_enabled, uint32_t p_offset, const uint16_t *p_chars, uint32_t p_char_count)
+OXT_DLLEXPORT_DEF
+bool OXTEventQueuePostImeCompose(OXTStack *p_stack, bool p_enabled, uint32_t p_offset, const uint16_t *p_chars, uint32_t p_char_count)
 {
 	// Fix for menu crash: Check for null stack pointer
 	if (p_stack == nullptr)
 		return false;
 	
 	uint16_t *t_new_chars;
-	if (!MCMemoryNewArray(p_char_count, t_new_chars))
+	if (!OXTMemoryNewArray(p_char_count, t_new_chars))
 		return false;
 
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeImeCompose, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeImeCompose, t_event))
 	{
-		MCMemoryDeleteArray(t_new_chars);
+		OXTMemoryDeleteArray(t_new_chars);
 		return false;
 	}
 
@@ -1207,33 +1207,33 @@ bool MCEventQueuePostImeCompose(MCStack *p_stack, bool p_enabled, uint32_t p_off
 	t_event -> ime . compose . chars = t_new_chars;
 	t_event -> ime . compose . char_count = p_char_count;
 
-	MCMemoryCopy(t_new_chars, p_chars, sizeof(uint16_t) * p_char_count);
+	OXTMemoryCopy(t_new_chars, p_chars, sizeof(uint16_t) * p_char_count);
 
 	return true;
 }
 
-bool MCEventQueuePostQuitApp(void)
+bool OXTEventQueuePostQuitApp(void)
 {
-	MCEvent *t_event;
-	return MCEventQueuePost(kMCEventTypeQuitApp, t_event);
+	OXTEvent *t_event;
+	return OXTEventQueuePost(kOXTEventTypeQuitApp, t_event);
 }
 
-bool MCEventQueuePostSuspendApp(void)
+bool OXTEventQueuePostSuspendApp(void)
 {
-	MCEvent *t_event;
-	return MCEventQueuePost(kMCEventTypeSuspendApp, t_event);
+	OXTEvent *t_event;
+	return OXTEventQueuePost(kOXTEventTypeSuspendApp, t_event);
 }
 
-bool MCEventQueuePostResumeApp(void)
+bool OXTEventQueuePostResumeApp(void)
 {
-	MCEvent *t_event;
-	return MCEventQueuePost(kMCEventTypeResumeApp, t_event);
+	OXTEvent *t_event;
+	return OXTEventQueuePost(kOXTEventTypeResumeApp, t_event);
 }
 
-bool MCEventQueuePostUpdateMenu(MCObjectHandle p_target)
+bool OXTEventQueuePostUpdateMenu(OXTObjectHandle p_target)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeUpdateMenu, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeUpdateMenu, t_event))
 		return false;
     
 	t_event -> menu . target = p_target.ExternalRetain();
@@ -1241,27 +1241,27 @@ bool MCEventQueuePostUpdateMenu(MCObjectHandle p_target)
 	return true;
 }
 
-bool MCEventQueuePostMenuPick(MCObjectHandle p_target, MCStringRef p_string)
+bool OXTEventQueuePostMenuPick(OXTObjectHandle p_target, OXTStringRef p_string)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeMenuPick, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeMenuPick, t_event))
 		return false;
 
 	t_event -> menu . target = p_target.ExternalRetain();
     
     // SN-2014-06-23: pick updated to StringRef
-	return MCStringCopy(p_string, t_event -> menu . pick . string);
+	return OXTStringCopy(p_string, t_event -> menu . pick . string);
 }
 
-bool MCEventQueuePostCustom(MCCustomEvent *p_event)
+bool OXTEventQueuePostCustom(OXTCustomEvent *p_event)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
 	if (t_success)
-		t_success = MCEventQueuePost(kMCEventTypeCustom, t_event);
+		t_success = OXTEventQueuePost(kOXTEventTypeCustom, t_event);
     
 	if (t_success)
 		t_event -> custom . event = p_event;
@@ -1269,15 +1269,15 @@ bool MCEventQueuePostCustom(MCCustomEvent *p_event)
 	return t_success;
 }
 
-bool MCEventQueuePostCustomAtFront(MCCustomEvent *p_event)
+bool OXTEventQueuePostCustomAtFront(OXTCustomEvent *p_event)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
 	if (t_success)
-		t_success = MCEventQueuePostAtFront(kMCEventTypeCustom, t_event);
+		t_success = OXTEventQueuePostAtFront(kOXTEventTypeCustom, t_event);
 	
 	if (t_success)
 		t_event -> custom . event = p_event;
@@ -1289,18 +1289,18 @@ bool MCEventQueuePostCustomAtFront(MCCustomEvent *p_event)
 
 #ifdef _MOBILE
 
-struct MCTouch
+struct OXTTouch
 {
-	MCTouch *next;
+	OXTTouch *next;
 	uint32_t id;
 	int32_t x, y;
-	MCObjectHandle target;
+	OXTObjectHandle target;
 };
 
-static MCTouch *s_touches = nil;
+static OXTTouch *s_touches = nil;
 static bool s_touches_for_widget = false;
 
-static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y)
+static void handle_touch(OXTStack *p_stack, OXTEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y)
 {
     /* Touch messages might flow to a widget, or to a control.
      *
@@ -1312,25 +1312,25 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
      * sequence is considered not grabbed by the widget event manager and no
      * touch events should flow into the widget event manager. */
 
-	MCTouch *t_previous_touch;
+	OXTTouch *t_previous_touch;
 	t_previous_touch = nil;
 	
-	MCTouch *t_touch;
+	OXTTouch *t_touch;
 	t_touch = nil;
 	
-	MCObject *t_target;
+	OXTObject *t_target;
 	t_target = nil;
 	
 	// IM-2013-09-30: [[ FullscreenMode ]] Translate touch location to stack coords
-	MCPoint t_touch_loc;
-	t_touch_loc = p_stack->view_viewtostackloc(MCPointMake(x, y));
+	OXTPoint t_touch_loc;
+	t_touch_loc = p_stack->view_viewtostackloc(OXTPointMake(x, y));
 
     /* If true, then the event should be passed to the widget event manager
      * first. If the touches are already grabbed by a widget then the event
      * must be passed to the widget event manager. */
     bool t_widget_first = s_touches_for_widget;
 
-    if (p_phase != kMCEventTouchPhaseBegan)
+    if (p_phase != kOXTEventTouchPhaseBegan)
     {
         for(t_touch = s_touches; t_touch != nil; t_previous_touch = t_touch, t_touch = t_touch -> next)
             if (t_touch -> id == p_id)
@@ -1348,8 +1348,8 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
             // MW-2011-09-05: [[ Bug 9683 ]] Make sure we remove (and delete the touch) here if
             //   it is 'end' or 'cancelled' so that a cleartouches inside an invoked handler
             //   doesn't cause a crash.			
-            if (p_phase == kMCEventTouchPhaseEnded ||
-				p_phase == kMCEventTouchPhaseCancelled ||
+            if (p_phase == kOXTEventTouchPhaseEnded ||
+				p_phase == kOXTEventTouchPhaseCancelled ||
 				!(t_touch -> target).IsValid())
             {
                 if (t_previous_touch == nil)
@@ -1363,7 +1363,7 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
     }
     else
     {
-        t_touch = new (nothrow) MCTouch;
+        t_touch = new (nothrow) OXTTouch;
         t_touch -> next = s_touches;
         t_touch -> id = p_id;
 
@@ -1404,7 +1404,7 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
              * touches in a sequence (s_touches_for_widget == true), then
              * make sure all future touches are handled by the widget em and
              * don't fall through to the engine. */
-            if (MCWidgetGetEventManager()->event_touch(MCObjectCast<MCWidget>(t_target),
+            if (OXTWidgetGetEventManager()->event_touch(OXTObjectCast<OXTWidget>(t_target),
                                                   p_id, p_phase, t_touch_loc.x, t_touch_loc.y) ||
                 s_touches_for_widget)
             {
@@ -1417,17 +1417,17 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
         
         switch(p_phase)
         {
-            case kMCEventTouchPhaseBegan:
-                t_target -> message_with_args(MCM_touch_start, p_id);
+            case kOXTEventTouchPhaseBegan:
+                t_target -> message_with_args(OXTM_touch_start, p_id);
                 break;
-            case kMCEventTouchPhaseMoved:
-                t_target -> message_with_args(MCM_touch_move, p_id, t_touch_loc.x, t_touch_loc.y);
+            case kOXTEventTouchPhaseMoved:
+                t_target -> message_with_args(OXTM_touch_move, p_id, t_touch_loc.x, t_touch_loc.y);
                 break;
-            case kMCEventTouchPhaseEnded:
-                t_target -> message_with_args(MCM_touch_end, p_id);
+            case kOXTEventTouchPhaseEnded:
+                t_target -> message_with_args(OXTM_touch_end, p_id);
                 break;
-            case kMCEventTouchPhaseCancelled:
-                t_target -> message_with_args(MCM_touch_release, p_id);
+            case kOXTEventTouchPhaseCancelled:
+                t_target -> message_with_args(OXTM_touch_release, p_id);
                 break;
         }
 	}
@@ -1438,7 +1438,7 @@ static void clear_touches(void)
 {
 	while(s_touches != nil)
 	{
-		MCTouch *t_touch;
+		OXTTouch *t_touch;
 		t_touch = s_touches;
 		s_touches = s_touches -> next;
 		
@@ -1446,19 +1446,19 @@ static void clear_touches(void)
 	}
 }
 
-bool MCEventQueuePostTouch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t p_x, int32_t p_y)
+bool OXTEventQueuePostTouch(OXTStack *p_stack, OXTEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t p_x, int32_t p_y)
 {
-	MCEvent *t_event = nil;
+	OXTEvent *t_event = nil;
 	
 	// If there is an existing unhandled touch move event in the queue, this new
 	// one can be coalesced with it.
 	bool t_existing = false;
-	if (p_phase == kMCEventTouchPhaseMoved)
+	if (p_phase == kOXTEventTouchPhaseMoved)
 	{
-		for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event->next)
+		for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event->next)
 		{
-			if (t_new_event -> type == kMCEventTypeTouch &&
-				MCStackHandle(t_new_event->touch.stack) == p_stack &&
+			if (t_new_event -> type == kOXTEventTypeTouch &&
+				OXTStackHandle(t_new_event->touch.stack) == p_stack &&
 				t_new_event->touch.id == p_id &&
 				t_new_event->touch.phase == p_phase)
 			{
@@ -1470,7 +1470,7 @@ bool MCEventQueuePostTouch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t
 	
 	// If there was no existing event, create and add a new one
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeTouch, t_event))
+		!OXTEventQueuePost(kOXTEventTypeTouch, t_event))
 		return false;
 	
 	// Store a reference to the stack if this is a newly-created event
@@ -1487,10 +1487,10 @@ bool MCEventQueuePostTouch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t
 	return true;
 }
 
-bool MCEventQueuePostMotion(MCStack *p_stack, MCEventMotionType p_type, uint32_t p_timestamp)
+bool OXTEventQueuePostMotion(OXTStack *p_stack, OXTEventMotionType p_type, uint32_t p_timestamp)
 {
-	MCEvent *t_event;
-	if (!MCEventQueuePost(kMCEventTypeMotion, t_event))
+	OXTEvent *t_event;
+	if (!OXTEventQueuePost(kOXTEventTypeMotion, t_event))
 		return false;
 	
 	t_event -> motion . stack = p_stack->GetHandle().ExternalRetain();
@@ -1499,19 +1499,19 @@ bool MCEventQueuePostMotion(MCStack *p_stack, MCEventMotionType p_type, uint32_t
 	return true;	
 }
 
-bool MCEventQueuePostAccelerationChanged(double x, double y, double z, double t)
+bool OXTEventQueuePostAccelerationChanged(double x, double y, double z, double t)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeAcceleration)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeAcceleration)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeAcceleration, t_event))
+		!OXTEventQueuePost(kOXTEventTypeAcceleration, t_event))
 		return false;
 	
 	t_event -> acceleration . x = x;
@@ -1522,37 +1522,37 @@ bool MCEventQueuePostAccelerationChanged(double x, double y, double z, double t)
 	return true;	
 }
 
-bool MCEventQueuePostOrientationChanged(void)
+bool OXTEventQueuePostOrientationChanged(void)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeOrientation)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeOrientation)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeOrientation, t_event))
+		!OXTEventQueuePost(kOXTEventTypeOrientation, t_event))
 		return false;
 	
 	return true;
 }
 
-bool MCEventQueuePostLocationChanged(void)
+bool OXTEventQueuePostLocationChanged(void)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeLocation)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeLocation)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeLocation, t_event))
+		!OXTEventQueuePost(kOXTEventTypeLocation, t_event))
 		return false;
 	
 	t_event -> location . error = nil;
@@ -1560,19 +1560,19 @@ bool MCEventQueuePostLocationChanged(void)
 	return true;
 }
 
-bool MCEventQueuePostLocationError(void)
+bool OXTEventQueuePostLocationError(void)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeLocation)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeLocation)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeLocation, t_event))
+		!OXTEventQueuePost(kOXTEventTypeLocation, t_event))
 		return false;
 	
 	t_event -> location . error = "";
@@ -1580,19 +1580,19 @@ bool MCEventQueuePostLocationError(void)
 	return true;
 }
 
-bool MCEventQueuePostHeadingChanged(void)
+bool OXTEventQueuePostHeadingChanged(void)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeHeading)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeHeading)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeHeading, t_event))
+		!OXTEventQueuePost(kOXTEventTypeHeading, t_event))
 		return false;
 	
 	t_event -> location . error = nil;
@@ -1600,19 +1600,19 @@ bool MCEventQueuePostHeadingChanged(void)
 	return true;
 }
 
-bool MCEventQueuePostHeadingError(void)
+bool OXTEventQueuePostHeadingError(void)
 {
-	MCEvent *t_event;
+	OXTEvent *t_event;
 	t_event = nil;
-	for(MCEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kMCEventTypeHeading)
+	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
+		if (t_new_event -> type == kOXTEventTypeHeading)
 		{
 			t_event = t_new_event;
 			break;
 		}
 	
 	if (t_event == nil &&
-		!MCEventQueuePost(kMCEventTypeHeading, t_event))
+		!OXTEventQueuePost(kOXTEventTypeHeading, t_event))
 		return false;
 	
 	t_event -> location . error = "";
@@ -1622,26 +1622,26 @@ bool MCEventQueuePostHeadingError(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool clear_touches_filter(void *p_context, MCEvent *p_event)
+static bool clear_touches_filter(void *p_context, OXTEvent *p_event)
 {
 	// MW-2011-03-30: [[ Bug ]] Don't clear the 'MouseFocus' messages as this
 	//   stops later mouse downs from working!
-	if (p_event -> type == kMCEventTypeMousePosition ||
-		p_event -> type == kMCEventTypeMousePress ||
-		p_event -> type == kMCEventTypeMouseWheel ||
-		p_event -> type == kMCEventTypeTouch)
+	if (p_event -> type == kOXTEventTypeMousePosition ||
+		p_event -> type == kOXTEventTypeMousePress ||
+		p_event -> type == kOXTEventTypeMouseWheel ||
+		p_event -> type == kOXTEventTypeTouch)
 		return false;
 	
 	return true;
 }
 
-void MCEventQueueClearTouches(void)
+void OXTEventQueueClearTouches(void)
 {
 	// Clear the static state we have tracking touches.
 	clear_touches();
 	
 	// And now clear anything touch-related in the message queue
-	MCEventQueueFilter(clear_touches_filter, nil);
+	OXTEventQueueFilter(clear_touches_filter, nil);
 }
 
 #endif

@@ -18,8 +18,8 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_LOCALE__
-#define __MC_FOUNDATION_LOCALE__
+#ifndef __OXT_FOUNDATION_LOCALE__
+#define __OXT_FOUNDATION_LOCALE__
 
 #include "foundation.h"
 
@@ -29,35 +29,35 @@
 
 
 // Locale text layouts
-enum MCLocaleTextLayout
+enum OXTLocaleTextLayout
 {
-    kMCLocaleTextLayoutLTR = 0,     // Left to right
-    kMCLocaleTextLayoutRTL = 1,     // Right to left
-    kMCLocaleTextLayoutTTB = 2,     // Top to bottom
-    kMCLocaleTextLayoutBTT = 3,     // Bottom to top
+    kOXTLocaleTextLayoutLTR = 0,     // Left to right
+    kOXTLocaleTextLayoutRTL = 1,     // Right to left
+    kOXTLocaleTextLayoutTTB = 2,     // Top to bottom
+    kOXTLocaleTextLayoutBTT = 3,     // Bottom to top
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Opaque pointer type to a locale
-typedef struct __MCLocale* MCLocaleRef;
+typedef struct __OXTLocale* OXTLocaleRef;
 
 // Gets a reference to the named locale or returns false
-bool    MCLocaleCreateWithName(MCStringRef p_locale_name, MCLocaleRef &r_locale);
+bool    OXTLocaleCreateWithName(OXTStringRef p_locale_name, OXTLocaleRef &r_locale);
 
 // Gets a reference to a locale using a Win32 LCID
-bool    MCLocaleCreateWithLCID(uint32_t LCID, MCLocaleRef &r_locale);
+bool    OXTLocaleCreateWithLCID(uint32_t LCID, OXTLocaleRef &r_locale);
 
 // Increments the reference count for the given locale
-MCLocaleRef MCLocaleRetain(MCLocaleRef p_locale);
+OXTLocaleRef OXTLocaleRetain(OXTLocaleRef p_locale);
 
 // Releases a reference to a locale
-void    MCLocaleRelease(MCLocaleRef p_locale);
+void    OXTLocaleRelease(OXTLocaleRef p_locale);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Well-known locales. Do not change these directly!
-extern MCLocaleRef kMCLocaleBasic;        // Compatible with older LiveCode versions
+extern OXTLocaleRef kOXTLocaleBasic;        // Compatible with older LiveCode versions
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -65,9 +65,9 @@ extern MCLocaleRef kMCLocaleBasic;        // Compatible with older LiveCode vers
 // the engine global variables that depend on the locale (e.g number and date
 // formatters).
 //
-// This releases the locale object held in MCLcurrent and takes ownership of the
+// This releases the locale object held in OXTLcurrent and takes ownership of the
 // given locale object.
-bool MCLocaleSetCurrentLocale(MCLocaleRef);
+bool OXTLocaleSetCurrentLocale(OXTLocaleRef);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -82,32 +82,32 @@ bool MCLocaleSetCurrentLocale(MCLocaleRef);
 // display in "en_GB" would return language "French" and country "France".
 
 // Returns the identifying name of the given locale
-MCStringRef MCLocaleGetName(MCLocaleRef p_locale);
-bool MCLocaleCopyNameLocalised(MCLocaleRef p_locale,
-                              MCLocaleRef p_in_language,
-                              MCStringRef &r_string);
+OXTStringRef OXTLocaleGetName(OXTLocaleRef p_locale);
+bool OXTLocaleCopyNameLocalised(OXTLocaleRef p_locale,
+                              OXTLocaleRef p_in_language,
+                              OXTStringRef &r_string);
 
 // Returns the language code of the locale
-MCStringRef MCLocaleGetLanguage(MCLocaleRef);
-bool MCLocaleCopyLanguageLocalised(MCLocaleRef p_locale,
-                                  MCLocaleRef p_in_language,
-                                  MCStringRef &r_string);
+OXTStringRef OXTLocaleGetLanguage(OXTLocaleRef);
+bool OXTLocaleCopyLanguageLocalised(OXTLocaleRef p_locale,
+                                  OXTLocaleRef p_in_language,
+                                  OXTStringRef &r_string);
 
 // Returns the country code of the locale
-MCStringRef MCLocaleGetCountry(MCLocaleRef);
-bool MCLocaleCopyCountryLocalised(MCLocaleRef p_locale,
-                                 MCLocaleRef p_in_language,
-                                 MCStringRef &r_string);
+OXTStringRef OXTLocaleGetCountry(OXTLocaleRef);
+bool OXTLocaleCopyCountryLocalised(OXTLocaleRef p_locale,
+                                 OXTLocaleRef p_in_language,
+                                 OXTStringRef &r_string);
 
 // Returns the writing script used by the locale
-MCStringRef MCLocaleGetScript(MCLocaleRef);
-bool MCLocaleCopyScriptLocalised(MCLocaleRef p_locale,
-                                 MCLocaleRef p_in_language,
-                                 MCStringRef &r_string);
+OXTStringRef OXTLocaleGetScript(OXTLocaleRef);
+bool OXTLocaleCopyScriptLocalised(OXTLocaleRef p_locale,
+                                 OXTLocaleRef p_in_language,
+                                 OXTStringRef &r_string);
 
 // Returns the line and character orientation of the locale
-MCLocaleTextLayout MCLocaleGetLineDirection(MCLocaleRef);
-MCLocaleTextLayout MCLocaleGetCharacterDirection(MCLocaleRef);
+OXTLocaleTextLayout OXTLocaleGetLineDirection(OXTLocaleRef);
+OXTLocaleTextLayout OXTLocaleGetCharacterDirection(OXTLocaleRef);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -115,23 +115,23 @@ MCLocaleTextLayout MCLocaleGetCharacterDirection(MCLocaleRef);
 
 
 // Number formatting styles
-enum MCNumberFormatStyle
+enum OXTNumberFormatStyle
 {
-    kMCNumberFormatStyleDefault,
+    kOXTNumberFormatStyleDefault,
     
-    kMCNumberFormatStyleDecimalPattern,
-    kMCNumberFormatStyleDecimal,
-    kMCNumberFormatStyleCurrency,
-    kMCNumberFormatStylePercent,
-    kMCNumberFormatStyleScientific,
-    kMCNumberFormatStyleSpellout,
-    kMCNumberFormatStyleOrdinal,
-    kMCNumberFormatStyleDuration,
-    kMCNumberFormatStyleNumberingSystem,
-    kMCNumberFormatStylePatternRulebased,
-    kMCNumberFormatStylePatternISO,
-    kMCNumberFormatStyleCurrencyISO,
-    kMCNumberFormatStyleCurrencyPlural
+    kOXTNumberFormatStyleDecimalPattern,
+    kOXTNumberFormatStyleDecimal,
+    kOXTNumberFormatStyleCurrency,
+    kOXTNumberFormatStylePercent,
+    kOXTNumberFormatStyleScientific,
+    kOXTNumberFormatStyleSpellout,
+    kOXTNumberFormatStyleOrdinal,
+    kOXTNumberFormatStyleDuration,
+    kOXTNumberFormatStyleNumberingSystem,
+    kOXTNumberFormatStylePatternRulebased,
+    kOXTNumberFormatStylePatternISO,
+    kOXTNumberFormatStyleCurrencyISO,
+    kOXTNumberFormatStyleCurrencyPlural
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -139,16 +139,16 @@ enum MCNumberFormatStyle
 // TODO: explain the pattern syntax for number formatting
 
 // Converts from an integer or floating-point value to text
-bool    MCLocaleFormatInteger(MCLocaleRef, MCNumberFormatStyle, int64_t, MCStringRef&);
-bool    MCLocaleFormatReal(MCLocaleRef, MCNumberFormatStyle, real64_t, MCStringRef&);
-bool    MCLocaleFormatIntegerWithPattern(MCLocaleRef, MCStringRef, int64_t, MCStringRef&);
-bool    MCLocaleFormatRealWithPattern(MCLocaleRef, MCStringRef, real64_t, MCStringRef&);
+bool    OXTLocaleFormatInteger(OXTLocaleRef, OXTNumberFormatStyle, int64_t, OXTStringRef&);
+bool    OXTLocaleFormatReal(OXTLocaleRef, OXTNumberFormatStyle, real64_t, OXTStringRef&);
+bool    OXTLocaleFormatIntegerWithPattern(OXTLocaleRef, OXTStringRef, int64_t, OXTStringRef&);
+bool    OXTLocaleFormatRealWithPattern(OXTLocaleRef, OXTStringRef, real64_t, OXTStringRef&);
 
 // Converts from text to an integer or floating-point value
-bool    MCLocaleParseInteger(MCLocaleRef, MCNumberFormatStyle, MCStringRef, int64_t&);
-bool    MCLocaleParseReal(MCLocaleRef, MCNumberFormatStyle, MCStringRef, real64_t&);
-bool    MCLocalePatternParseInteger(MCLocaleRef, MCStringRef, MCStringRef, int64_t&);
-bool    MCLocalePatternParseReal(MCLocaleRef, MCStringRef, MCStringRef, real64_t&);
+bool    OXTLocaleParseInteger(OXTLocaleRef, OXTNumberFormatStyle, OXTStringRef, int64_t&);
+bool    OXTLocaleParseReal(OXTLocaleRef, OXTNumberFormatStyle, OXTStringRef, real64_t&);
+bool    OXTLocalePatternParseInteger(OXTLocaleRef, OXTStringRef, OXTStringRef, int64_t&);
+bool    OXTLocalePatternParseReal(OXTLocaleRef, OXTStringRef, OXTStringRef, real64_t&);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -156,62 +156,62 @@ bool    MCLocalePatternParseReal(MCLocaleRef, MCStringRef, MCStringRef, real64_t
 
 
 // Chooses between a locale's default calendar and the Gregorian calendar
-enum MCCalendarType
+enum OXTCalendarType
 {
-    kMCCalendarTypeDefault,
-    kMCCalendarTypeGregorian
+    kOXTCalendarTypeDefault,
+    kOXTCalendarTypeGregorian
 };
 
 // Symbolic names for days of the week. LiveCode months are 1-based
-enum MCDay
+enum OXTDay
 {
-    kMCDaySunday = 1,
-    kMCDayMonday,
-    kMCDayTuesday,
-    kMCDayWednesday,
-    kMCDayThursday,
-    kMCDayFriday,
-    kMCDaySaturday
+    kOXTDaySunday = 1,
+    kOXTDayMonday,
+    kOXTDayTuesday,
+    kOXTDayWednesday,
+    kOXTDayThursday,
+    kOXTDayFriday,
+    kOXTDaySaturday
 };
 
 // Symbolic names for months of the year. LiveCode months are 1-based
-enum MCMonth
+enum OXTMonth
 {
-    kMCMonthJanuary = 1,
-    kMCMonthFebruary,
-    kMCMonthMarch,
-    kMCMonthApril,
-    kMCMonthMay,
-    kMCMonthJune,
-    kMCMonthJuly,
-    kMCMonthAugust,
-    kMCMonthSeptember,
-    kMCMonthOctober,
-    kMCMonthNovember,
-    kMCMonthDecember,
-    kMCMonthUndecimber, // Thirteenth month; required for lunar calendars
+    kOXTMonthJanuary = 1,
+    kOXTMonthFebruary,
+    kOXTMonthMarch,
+    kOXTMonthApril,
+    kOXTMonthMay,
+    kOXTMonthJune,
+    kOXTMonthJuly,
+    kOXTMonthAugust,
+    kOXTMonthSeptember,
+    kOXTMonthOctober,
+    kOXTMonthNovember,
+    kOXTMonthDecember,
+    kOXTMonthUndecimber, // Thirteenth month; required for lunar calendars
 };
 
 // Time zone display name lengths
-enum MCTimeZoneDisplayType
+enum OXTTimeZoneDisplayType
 {
-    kMCTimeZoneDisplayTypeShort = 1,
-    kMCTimeZoneDisplayTypeLong,
-    kMCTimeZoneDisplayTypeShortGeneric,
-    kMCTimeZoneDisplayTimeLongGeneric,
-    kMCTimeZoneDisplayTypeShortGMT,
-    kMCTimeZoneDisplayTypeLongGMT,
-    kMCTimeZoneDisplayTypeShortCommonlyUsed,
-    kMCTimeZoneDisplayTypeGenericLocation
+    kOXTTimeZoneDisplayTypeShort = 1,
+    kOXTTimeZoneDisplayTypeLong,
+    kOXTTimeZoneDisplayTypeShortGeneric,
+    kOXTTimeZoneDisplayTimeLongGeneric,
+    kOXTTimeZoneDisplayTypeShortGMT,
+    kOXTTimeZoneDisplayTypeLongGMT,
+    kOXTTimeZoneDisplayTypeShortCommonlyUsed,
+    kOXTTimeZoneDisplayTypeGenericLocation
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Time representation. Count of milliseconds since 1970-01-01 00:00:00 UTC
-typedef double MCAbsoluteTime;
+typedef double OXTAbsoluteTime;
 
 // Wall-clock time. Note that some fields are redundant
-struct MCShinyNewDate
+struct OXTShinyNewDate
 {
     // For Gregorian calendars, the era value is always 0 and BC dates are
     // indicated with negative year values. For non-Gregorian calendars, the
@@ -259,46 +259,46 @@ struct MCShinyNewDate
 //
 
 // Opaque type representing a time zone
-typedef struct __MCTimeZone* MCTimeZoneRef;
+typedef struct __OXTTimeZone* OXTTimeZoneRef;
 
 // Creates a time zone with the given identifier
-bool    MCTimeZoneCreate(MCStringRef p_name, MCTimeZoneRef &r_tz);
+bool    OXTTimeZoneCreate(OXTStringRef p_name, OXTTimeZoneRef &r_tz);
 
 // Destroys an existing time zone object
-void    MCTimeZoneRelease(MCTimeZoneRef);
+void    OXTTimeZoneRelease(OXTTimeZoneRef);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCTimeZoneRef    kMCTimeZoneSystem;  // The system time zone
-extern MCTimeZoneRef    kMCTimeZoneUTC;     // The UTC time zone
+extern OXTTimeZoneRef    kOXTTimeZoneSystem;  // The system time zone
+extern OXTTimeZoneRef    kOXTTimeZoneUTC;     // The UTC time zone
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Returns whether the given time zone implements daylight savings time
-bool    MCTimeZoneHasDaylightSavings(MCTimeZoneRef);
+bool    OXTTimeZoneHasDaylightSavings(OXTTimeZoneRef);
 
 // Returns whether the time zone was under DST at the given time
-bool    MCTimeZoneIsDateDST(MCTimeZoneRef, MCAbsoluteTime);
+bool    OXTTimeZoneIsDateDST(OXTTimeZoneRef, OXTAbsoluteTime);
 
 // Returns the offset between the time zone outwith DST (in milliseconds)
-int32_t  MCTimeZoneGetRawOffset(MCTimeZoneRef);
+int32_t  OXTTimeZoneGetRawOffset(OXTTimeZoneRef);
 
 // Returns the offset from GMT at the given time (in milliseconds)
-int32_t  MCTimeZoneGetOffsetAtTime(MCTimeZoneRef, const MCShinyNewDate&);
+int32_t  OXTTimeZoneGetOffsetAtTime(OXTTimeZoneRef, const OXTShinyNewDate&);
 
 // Returns the name identifying the time zone (e.g. "Europe/London")
-MCStringRef MCTimeZoneGetName(MCTimeZoneRef);
+OXTStringRef OXTTimeZoneGetName(OXTTimeZoneRef);
 
 // Returns the name used to describe the time zone in the given locale
-bool    MCTimeZoneCopyNameLocalised(MCTimeZoneRef, MCLocaleRef, MCTimeZoneDisplayType, bool p_in_dst, MCStringRef &r_name);
+bool    OXTTimeZoneCopyNameLocalised(OXTTimeZoneRef, OXTLocaleRef, OXTTimeZoneDisplayType, bool p_in_dst, OXTStringRef &r_name);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // What is the first day of the week according to the given locale?
-MCDay MCLocaleGetFirstDayOfWeel(MCLocaleRef);
+OXTDay OXTLocaleGetFirstDayOfWeel(OXTLocaleRef);
 
 // Is the calendar Gregorian or something else?
-bool MCLocaleCalendarIsGregorian(MCLocaleRef);
+bool OXTLocaleCalendarIsGregorian(OXTLocaleRef);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -307,10 +307,10 @@ bool MCLocaleCalendarIsGregorian(MCLocaleRef);
 // use non-Gregorian calendars)
 
 // Converts from an absolute time to a local time
-bool    MCDateCreateWithAbsoluteTime(MCLocaleRef, MCTimeZoneRef, MCAbsoluteTime, MCShinyNewDate&);
+bool    OXTDateCreateWithAbsoluteTime(OXTLocaleRef, OXTTimeZoneRef, OXTAbsoluteTime, OXTShinyNewDate&);
 
 // Converts from a local time to an absolute time
-bool    MCDateConvertToAbsolute(MCLocaleRef, MCTimeZoneRef, const MCShinyNewDate&, MCAbsoluteTime&);
+bool    OXTDateConvertToAbsolute(OXTLocaleRef, OXTTimeZoneRef, const OXTShinyNewDate&, OXTAbsoluteTime&);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -318,88 +318,88 @@ bool    MCDateConvertToAbsolute(MCLocaleRef, MCTimeZoneRef, const MCShinyNewDate
 
 
 // Date format styles
-enum MCDateStyle
+enum OXTDateStyle
 {
-    kMCDateStyleDefault   = 0x00,
-    kMCDateStyleFull      = 0x01,
-    kMCDateStyleLong      = 0x02,
-    kMCDateStyleMedium    = 0x03,
-    kMCDateStyleShort     = 0x04,
-    kMCDateStyleNone      = 0x05,
+    kOXTDateStyleDefault   = 0x00,
+    kOXTDateStyleFull      = 0x01,
+    kOXTDateStyleLong      = 0x02,
+    kOXTDateStyleMedium    = 0x03,
+    kOXTDateStyleShort     = 0x04,
+    kOXTDateStyleNone      = 0x05,
     
     // When set with one of the above options, the date is relative to the
     // current time (e.g. "yesterday", "today" and "tomorrow"). If a relative
     // date is not appropriate, the other date style will be used.
-    kMCDateStyleRelative  = 0x80
+    kOXTDateStyleRelative  = 0x80
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Formats a date using a locale date/time style
-bool    MCLocaleFormatDate(MCLocaleRef, MCDateStyle p_date, MCDateStyle p_time, MCTimeZoneRef, const MCShinyNewDate&, MCStringRef&);
+bool    OXTLocaleFormatDate(OXTLocaleRef, OXTDateStyle p_date, OXTDateStyle p_time, OXTTimeZoneRef, const OXTShinyNewDate&, OXTStringRef&);
 
 // Formats a date using a specified pattern
-bool    MCLocaleFormatDateWithPattern(MCLocaleRef, MCTimeZoneRef, MCStringRef, const MCShinyNewDate&, MCStringRef&);
+bool    OXTLocaleFormatDateWithPattern(OXTLocaleRef, OXTTimeZoneRef, OXTStringRef, const OXTShinyNewDate&, OXTStringRef&);
 
 // Parses a date using a locale date/time style
-bool    MCLocaleParseDate(MCLocaleRef, MCDateStyle p_date, MCDateStyle p_time, MCStringRef, MCShinyNewDate&);
+bool    OXTLocaleParseDate(OXTLocaleRef, OXTDateStyle p_date, OXTDateStyle p_time, OXTStringRef, OXTShinyNewDate&);
 
 // Parses a date using a specified pattern
-bool    MCLocaleParseDateWithPattern(MCLocaleRef, MCStringRef, MCStringRef, MCShinyNewDate&);
+bool    OXTLocaleParseDateWithPattern(OXTLocaleRef, OXTStringRef, OXTStringRef, OXTShinyNewDate&);
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
 
 // Break iterator types
-enum MCBreakIteratorType
+enum OXTBreakIteratorType
 {
-    kMCBreakIteratorTypeCharacter,  // Grapheme boundaries
-    kMCBreakIteratorTypeWord,       // Word boundaries
-    kMCBreakIteratorTypeLine,       // Line boundaries
-    kMCBreakIteratorTypeSentence,   // Sentence boundaries
-    kMCBreakIteratorTypeTitle       // Title casing boundaries
+    kOXTBreakIteratorTypeCharacter,  // Grapheme boundaries
+    kOXTBreakIteratorTypeWord,       // Word boundaries
+    kOXTBreakIteratorTypeLine,       // Line boundaries
+    kOXTBreakIteratorTypeSentence,   // Sentence boundaries
+    kOXTBreakIteratorTypeTitle       // Title casing boundaries
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Opaque handle to a break iterator
-typedef struct __MCBreakIterator* MCBreakIteratorRef;
+typedef struct __OXTBreakIterator* OXTBreakIteratorRef;
 
 // Creates a break iterator for the specified locale and type
-bool    MCLocaleBreakIteratorCreate(MCLocaleRef, MCBreakIteratorType, MCBreakIteratorRef&);
+bool    OXTLocaleBreakIteratorCreate(OXTLocaleRef, OXTBreakIteratorType, OXTBreakIteratorRef&);
 
 // Destroys an existing break iterator
-void    MCLocaleBreakIteratorRelease(MCBreakIteratorRef);
+void    OXTLocaleBreakIteratorRelease(OXTBreakIteratorRef);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Value returned to indicate that there is no more breakable text
-#define kMCLocaleBreakIteratorDone  ((uindex_t)-1)
+#define kOXTLocaleBreakIteratorDone  ((uindex_t)-1)
 
 // Sets the text associated with a break iterator
-bool    MCLocaleBreakIteratorSetText(MCBreakIteratorRef, MCStringRef);
+bool    OXTLocaleBreakIteratorSetText(OXTBreakIteratorRef, OXTStringRef);
 
 // Returns the index of the next break point or zero if not possible
-uindex_t MCLocaleBreakIteratorAdvance(MCBreakIteratorRef);
+uindex_t OXTLocaleBreakIteratorAdvance(OXTBreakIteratorRef);
 
 // Advances by n boundaries
-uindex_t MCLocaleBreakIteratorNext(MCBreakIteratorRef, uindex_t p_count);
+uindex_t OXTLocaleBreakIteratorNext(OXTBreakIteratorRef, uindex_t p_count);
 
 // Returns whether the given index into the iterator's text is a boundary
-bool    MCLocaleBreakIteratorIsBoundary(MCBreakIteratorRef, uindex_t);
+bool    OXTLocaleBreakIteratorIsBoundary(OXTBreakIteratorRef, uindex_t);
 
 // Finds the first boundary before the given code unit index
-uindex_t MCLocaleBreakIteratorBefore(MCBreakIteratorRef, uindex_t);
+uindex_t OXTLocaleBreakIteratorBefore(OXTBreakIteratorRef, uindex_t);
 
 // Finds the first boundary after the given code unit index
-uindex_t MCLocaleBreakIteratorAfter(MCBreakIteratorRef, uindex_t);
+uindex_t OXTLocaleBreakIteratorAfter(OXTBreakIteratorRef, uindex_t);
 
 // Custom advance method for word break iterator.
-bool MCLocaleWordBreakIteratorAdvance(MCStringRef self, MCBreakIteratorRef p_iter, MCRange& x_range);
+bool OXTLocaleWordBreakIteratorAdvance(OXTStringRef self, OXTBreakIteratorRef p_iter, OXTRange& x_range);
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
 
-#endif  /* ifndef __MC_FOUNDATION_LOCALE__ */
+#endif  /* ifndef __OXT_FOUNDATION_LOCALE__ */

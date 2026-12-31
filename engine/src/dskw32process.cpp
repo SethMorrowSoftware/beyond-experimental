@@ -116,51 +116,51 @@ static void wake_up(void *)
 static void shell_output_read(void)
 {
     // (the engine sleeps until there is something for it to do)
-    MCNotifyPush(wake_up, nil, false, false);
+    OXTNotifyPush(wake_up, nil, false, false);
 }
 
-bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode)
+bool OXTWindowsProcesses::Shell(OXTStringRef p_command, OXTDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
 
     // SN-2014-06-16 [[ Bug 12648 ]] Shell command does not accept spaces despite being quoted (Windows)
     // Fix for 7
-    MCAutoStringRef t_cmd;
-    /* UNCHECKED */ MCStringFormat(&t_cmd, "%@ /C \"%@\"", MCFilesProcessSettings() . shell_command, p_command);
-    MCAutoStringRefAsLPWSTR t_wcmd;
+    OXTAutoStringRef t_cmd;
+    /* UNCHECKED */ OXTStringFormat(&t_cmd, "%@ /C \"%@\"", OXTFilesProcessSettings() . shell_command, p_command);
+    OXTAutoStringRefAsLPWSTR t_wcmd;
     /* UNCHECKED */ t_wcmd.Lock(*t_cmd);
 
-    MCWindowsProgram t_shell;
-    MCWindowsOutputReader t_reader;
+    OXTWindowsProgram t_shell;
+    OXTWindowsOutputReader t_reader;
     uindex_t index = 0;
-    if (!MCWindowsStartProgram(*t_wcmd, MCFilesProcessSettings() . hide_console_windows, t_shell))
+    if (!OXTWindowsStartProgram(*t_wcmd, OXTFilesProcessSettings() . hide_console_windows, t_shell))
     {
-        MCS_seterrno(GetLastError());
-        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
+        OXTS_seterrno(GetLastError());
+        OXTeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
         return false;
     }
     if (!t_reader.Start(t_shell, shell_output_read) ||
-        !MCprocesses.Add(MCM_shell, OM_NEITHER, index))
+        !OXTprocesses.Add(OXTM_shell, OM_NEITHER, index))
     {
         TerminateProcess(t_shell.process.Get(), 0);
-        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
+        OXTeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
         return false;
     }
-    MCprocesses[index].pid = t_shell.id;
+    OXTprocesses[index].pid = t_shell.id;
 
     // There is nothing for the command to read
     t_shell.input.Close();
 
     bool t_aborted = false;
     while (!t_aborted && !t_reader.IsDone())
-        t_aborted = MCprocesses.GetHost()->Wait(READ_INTERVAL, true);
+        t_aborted = OXTprocesses.GetHost()->Wait(READ_INTERVAL, true);
     t_reader.Stop();
 
     // (the thread needed the handle until now)
-    MCprocesses[index].phandle = (MCWinSysHandle)t_shell.process.Take();
+    OXTprocesses[index].phandle = (OXTWinSysHandle)t_shell.process.Take();
     if (t_aborted)
     {
-        MCeerror->add(EE_SHELL_ABORT, 0, 0, *t_cmd);
+        OXTeerror->add(EE_SHELL_ABORT, 0, 0, *t_cmd);
         Kill(t_shell.id, 0);
         IO_cleanprocesses();
         return false;
@@ -168,21 +168,21 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
 
     // A program closes its output as it ends, a moment before Windows has its
     // exit code
-    WaitForSingleObject(MCprocesses[index].phandle, DWORD(SHELL_COUNT * SHELL_INTERVAL * 1000));
+    WaitForSingleObject(OXTprocesses[index].phandle, DWORD(SHELL_COUNT * SHELL_INTERVAL * 1000));
     CheckProcesses();
-    r_retcode = MCprocesses[index].retcode;
+    r_retcode = OXTprocesses[index].retcode;
 
     // One that has closed its output but runs on is ended with the engine, as
     // any other whose output it reads
-    if (MCprocesses[index].pid != 0)
-        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_shell.output.Take());
+    if (OXTprocesses[index].pid != 0)
+        OXTprocesses[index].ihandle = OXTWindowsPipeFileHandleCreate((OXTWinSysHandle)t_shell.output.Take());
     IO_cleanprocesses();
 
     size_t t_length = 0;
     byte_t *t_bytes = (byte_t *)t_reader.GetOutput().Take(t_length);
     if (t_bytes == nil)
         return false;
-    if (!MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+    if (!OXTDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
     {
         free(t_bytes);
         return false;
@@ -199,11 +199,11 @@ static void forget_process(Streamnode& x_process)
     x_process.pid = 0;
 }
 
-void MCWindowsProcesses::CheckProcesses(void)
+void OXTWindowsProcesses::CheckProcesses(void)
 {
-    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+    for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
     {
-        Streamnode& t_process = MCprocesses[i];
+        Streamnode& t_process = OXTprocesses[i];
         if (t_process.phandle == NULL ||
             WaitForSingleObject(t_process.phandle, 0) == WAIT_TIMEOUT)
             continue;
@@ -222,7 +222,7 @@ void MCWindowsProcesses::CheckProcesses(void)
         //   ended used to be marked 'ATEOF' here. Its handle needs no
         //   mark now: the engine closes its copy of the process's end
         //   of the pipe once the process has started, so the pipe
-        //   breaks when the process exits and MCStdioFileHandle::Read
+        //   breaks when the process exits and OXTStdioFileHandle::Read
         //   takes ERROR_BROKEN_PIPE as the end of file (checked by
         //   TestReadFromProcessUntilEOF in tests/lcs/core/files).
 
@@ -235,47 +235,47 @@ void MCWindowsProcesses::CheckProcesses(void)
 
 // MW-2010-05-09: Updated to add 'elevated' parameter for executing binaries
 //   at increased privilege level.
-bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+bool OXTWindowsProcesses::StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
-    MCAutoStringRef t_cmdline;
-    if (p_doc != nil && !MCStringIsEmpty(p_doc))
-        /* UNCHECKED */ MCStringFormat(&t_cmdline, "%@ \"%@\"", p_name, p_doc);
+    OXTAutoStringRef t_cmdline;
+    if (p_doc != nil && !OXTStringIsEmpty(p_doc))
+        /* UNCHECKED */ OXTStringFormat(&t_cmdline, "%@ \"%@\"", p_name, p_doc);
     else
-        t_cmdline = MCNameGetString(p_name);
+        t_cmdline = OXTNameGetString(p_name);
 
-    MCWindowsProgram t_program;
+    OXTWindowsProgram t_program;
     bool t_started;
     bool t_access_denied = false;
     // There's no such thing as Elevation before Vista (majorversion 6)
-    if (!p_elevated || MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
+    if (!p_elevated || OXTOSVersionGetCurrent() < OXTOSVersionMake(6,0,0))
     {
-        MCAutoStringRefAsLPWSTR t_cmdline_wstr;
+        OXTAutoStringRefAsLPWSTR t_cmdline_wstr;
         /* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);
-        t_started = MCWindowsStartProgram(*t_cmdline_wstr, MCFilesProcessSettings() . hide_console_windows, t_program);
+        t_started = OXTWindowsStartProgram(*t_cmdline_wstr, OXTFilesProcessSettings() . hide_console_windows, t_program);
     }
     else
         t_started = StartElevatedProcess(*t_cmdline, t_program, t_access_denied);
     if (!t_started)
-        MCS_seterrno(GetLastError());
+        OXTS_seterrno(GetLastError());
 
     uindex_t index;
-    if (!t_started || !MCprocesses.Add(p_name, (Open_mode)p_mode, index))
+    if (!t_started || !OXTprocesses.Add(p_name, (Open_mode)p_mode, index))
     {
-        MCprocesses.GetHost()->SetResult(t_access_denied ? "access denied" : "not opened");
+        OXTprocesses.GetHost()->SetResult(t_access_denied ? "access denied" : "not opened");
         return false;
     }
 
-    MCprocesses.GetHost()->ClearResult();
-    MCprocesses[index].pid = t_program.id;
-    MCprocesses[index].phandle = (MCWinSysHandle)t_program.process.Take();
+    OXTprocesses.GetHost()->ClearResult();
+    OXTprocesses[index].pid = t_program.id;
+    OXTprocesses[index].phandle = (OXTWinSysHandle)t_program.process.Take();
     if (p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE)
-        MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_program.input.Take());
+        OXTprocesses[index].ohandle = OXTWindowsPipeFileHandleCreate((OXTWinSysHandle)t_program.input.Take());
     if (p_mode == OM_READ || p_mode == OM_UPDATE)
-        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_program.output.Take());
+        OXTprocesses[index].ihandle = OXTWindowsPipeFileHandleCreate((OXTWinSysHandle)t_program.output.Take());
     return true;
 }
 
-bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsProgram& r_program, bool& r_access_denied)
+bool OXTWindowsProcesses::StartElevatedProcess(OXTStringRef p_cmd_line, OXTWindowsProgram& r_program, bool& r_access_denied)
 {
 	// Unfortunately, one cannot use any 'CreateProcess' type calls to
     // elevate a process - one must use ShellExecuteEx. This unfortunately
@@ -301,9 +301,9 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
     wsprintfW(t_parameters, L"-elevated-slave%08x", GetCurrentThreadId());
 
 	// We need the command line of the running engine as a wstring.
-	MCAutoStringRefAsWString t_slave_wstr;
+	OXTAutoStringRefAsWString t_slave_wstr;
 	// We need the command line of the requested process as a wstring.
-	MCAutoStringRefAsWString t_cmd_line_wstr;
+	OXTAutoStringRefAsWString t_cmd_line_wstr;
 
 	// This records the Win32 error code if one of the API calls fails.
 	DWORD t_error = ERROR_SUCCESS;
@@ -330,7 +330,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
 	HANDLE t_process_handle = NULL;
 	DWORD t_process_id = 0;
 
-	if (!t_slave_wstr.Lock(MCStartupGetEnginePath()) ||
+	if (!t_slave_wstr.Lock(OXTStartupGetEnginePath()) ||
 		!t_cmd_line_wstr.Lock(p_cmd_line))
 	{
 		t_slave_died = TRUE;
@@ -343,7 +343,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
     memset(&t_info, 0, sizeof(SHELLEXECUTEINFOW));
     t_info . cbSize = sizeof(SHELLEXECUTEINFOW);
     t_info . fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NO_CONSOLE ;
-    t_info . hwnd = (HWND)MCprocesses.GetHost()->GetWindow();
+    t_info . hwnd = (HWND)OXTprocesses.GetHost()->GetWindow();
     t_info . lpVerb = L"runas";
     t_info . lpFile = *t_slave_wstr;
     t_info . lpParameters = t_parameters;
@@ -494,7 +494,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
 
 	// We write the requested command line and the current env vars
 	// to the slave process next.
-	if (!write_blob_to_pipe(t_output_pipe, sizeof(wchar_t) * (MCStringGetLength(p_cmd_line) + 1), *t_cmd_line_wstr) ||
+	if (!write_blob_to_pipe(t_output_pipe, sizeof(wchar_t) * (OXTStringGetLength(p_cmd_line) + 1), *t_cmd_line_wstr) ||
         !write_blob_to_pipe(t_output_pipe, sizeof(wchar_t) * t_env_length, t_env_strings))
 	{
 		t_slave_deaf = TRUE;
@@ -577,47 +577,47 @@ cleanup:
 	return true;
 }
 
-void MCWindowsProcesses::CloseProcess(uint2 p_index)
+void OXTWindowsProcesses::CloseProcess(uint2 p_index)
 {
-    if (MCprocesses[p_index].ihandle != NULL)
+    if (OXTprocesses[p_index].ihandle != NULL)
     {
-        MCS_close(MCprocesses[p_index].ihandle);
-        MCprocesses[p_index].ihandle = NULL;
+        OXTS_close(OXTprocesses[p_index].ihandle);
+        OXTprocesses[p_index].ihandle = NULL;
     }
-    if (MCprocesses[p_index].ohandle != NULL)
+    if (OXTprocesses[p_index].ohandle != NULL)
     {
-        MCS_close(MCprocesses[p_index].ohandle);
-        MCprocesses[p_index].ohandle = NULL;
+        OXTS_close(OXTprocesses[p_index].ohandle);
+        OXTprocesses[p_index].ohandle = NULL;
     }
-    MCprocesses[p_index].mode = OM_NEITHER;
+    OXTprocesses[p_index].mode = OM_NEITHER;
 }
 
-void MCWindowsProcesses::Kill(int4 p_pid, int4 p_sig)
+void OXTWindowsProcesses::Kill(int4 p_pid, int4 p_sig)
 {
-    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
-        if (p_pid == MCprocesses[i].pid && MCprocesses[i].phandle != NULL)
+    for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
+        if (p_pid == OXTprocesses[i].pid && OXTprocesses[i].phandle != NULL)
         {
-            TerminateProcess(MCprocesses[i].phandle, 0);
-            forget_process(MCprocesses[i]);
+            TerminateProcess(OXTprocesses[i].phandle, 0);
+            forget_process(OXTprocesses[i]);
             break;
         }
 }
 
-void MCWindowsProcesses::KillAll(void)
+void OXTWindowsProcesses::KillAll(void)
 {
-    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+    for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
     {
-        if (MCprocesses[i].ihandle != NULL || MCprocesses[i].ohandle != NULL)
-            TerminateProcess(MCprocesses[i].phandle, 0);
-        forget_process(MCprocesses[i]);
+        if (OXTprocesses[i].ihandle != NULL || OXTprocesses[i].ohandle != NULL)
+            TerminateProcess(OXTprocesses[i].phandle, 0);
+        forget_process(OXTprocesses[i]);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCWindowsProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
+void OXTWindowsProcesses::SetEnv(OXTStringRef p_name, OXTStringRef p_value)
 {
-	MCAutoStringRefAsWString t_name_wstr, t_value_wstr;
+	OXTAutoStringRefAsWString t_name_wstr, t_value_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 	if (p_value != nil)
 		/* UNCHECKED */ t_value_wstr.Lock(p_value);
@@ -626,9 +626,9 @@ void MCWindowsProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
 	/* UNCHECKED */ SetEnvironmentVariableW(*t_name_wstr, p_value != nil ? *t_value_wstr : NULL);
 }
 
-bool MCWindowsProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
+bool OXTWindowsProcesses::GetEnv(OXTStringRef p_name, OXTStringRef& r_value)
 {
-	MCAutoStringRefAsWString t_name_wstr;
+	OXTAutoStringRefAsWString t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 
 	// Get the size of the named environment variable
@@ -646,12 +646,12 @@ bool MCWindowsProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
 		else
 		{
 			// Otherwise, the variable must have been empty
-			r_value = MCValueRetain(kMCEmptyString);
+			r_value = OXTValueRetain(kOXTEmptyString);
 			return true;
 		}
 	}
 
-	MCAutoArray<unichar_t> t_string;
+	OXTAutoArray<unichar_t> t_string;
 	if (!t_string.New(t_size))
 		return false;
 
@@ -665,14 +665,14 @@ bool MCWindowsProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
 		return false;
 	}
 
-	return MCStringCreateWithChars(t_string.Ptr(), t_result, r_value);
+	return OXTStringCreateWithChars(t_string.Ptr(), t_result, r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2010-05-09: This is bootstrap 'main' that effectively implemented a CreateProcess
 //   via 'ShellExecute' 'runas'.
-int MCS_windows_elevation_bootstrap_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
+int OXTS_windows_elevation_bootstrap_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
 	bool t_success;
 	t_success = true;

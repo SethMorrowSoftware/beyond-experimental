@@ -43,7 +43,7 @@ namespace
 {
 
 // A screen that writes down what is asked of it
-class Screen : public MCUIDC
+class Screen : public OXTUIDC
 {
 public:
 	std::vector<std::string> log;
@@ -56,18 +56,18 @@ public:
 		return stop;
 	}
 
-	void delaymessage(MCObject *, MCNameRef p_message, MCStringRef p_first, MCStringRef p_second) override
+	void delaymessage(OXTObject *, OXTNameRef p_message, OXTStringRef p_first, OXTStringRef p_second) override
 	{
 		log.push_back(Text(p_message) + ": " + Text(p_first) + (p_second != nil ? " " + Text(p_second) : ""));
 	}
 
-	void addmessage(MCObject *, MCNameRef p_message, real8 p_time, MCParameter *p_parameters) override
+	void addmessage(OXTObject *, OXTNameRef p_message, real8 p_time, OXTParameter *p_parameters) override
 	{
-		std::string t_line = Text(p_message) + (p_time == MCS_lasttime() ? ":" : " at another time:");
+		std::string t_line = Text(p_message) + (p_time == OXTS_lasttime() ? ":" : " at another time:");
 		while (p_parameters != nil)
 		{
 			t_line += " " + Text(p_parameters->getvalueref_argument());
-			MCParameter *t_next = p_parameters->getnext();
+			OXTParameter *t_next = p_parameters->getnext();
 			delete p_parameters;
 			p_parameters = t_next;
 		}
@@ -75,16 +75,16 @@ public:
 	}
 
 	// With what kind of value it is
-	static std::string Text(MCValueRef p_value)
+	static std::string Text(OXTValueRef p_value)
 	{
-		switch (MCValueGetTypeCode(p_value))
+		switch (OXTValueGetTypeCode(p_value))
 		{
-		case kMCValueTypeCodeName:
-			return std::string("name ") + MCStringGetCString(MCNameGetString((MCNameRef)p_value));
-		case kMCValueTypeCodeString:
-			return std::string("text ") + MCStringGetCString((MCStringRef)p_value);
-		case kMCValueTypeCodeData:
-			return "data " + std::string((const char *)MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value));
+		case kOXTValueTypeCodeName:
+			return std::string("name ") + OXTStringGetCString(OXTNameGetString((OXTNameRef)p_value));
+		case kOXTValueTypeCodeString:
+			return std::string("text ") + OXTStringGetCString((OXTStringRef)p_value);
+		case kOXTValueTypeCodeData:
+			return "data " + std::string((const char *)OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value));
 		default:
 			return "?";
 		}
@@ -96,63 +96,63 @@ class engine_host : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
-		ASSERT_TRUE(MCScriptResultInitialize());
-		m_old_screen = MCscreen;
+		ASSERT_TRUE(OXTInitialize());
+		if (OXTsystem == nil)
+			OXTS_preinit();
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		m_old_screen = OXTscreen;
 		m_screen = new Screen;
-		MCScreenReplace(m_screen);
+		OXTScreenReplace(m_screen);
 	}
 
 	void TearDown() override
 	{
 		delete m_screen;
-		MCScreenReplace(m_old_screen);
-		MCScriptResultFinalize();
-		MCFinalize();
+		OXTScreenReplace(m_old_screen);
+		OXTScriptResultFinalize();
+		OXTFinalize();
 	}
 
 	Screen *m_screen = nullptr;
 
 private:
-	MCUIDC *m_old_screen = nullptr;
+	OXTUIDC *m_old_screen = nullptr;
 };
 
 } // namespace
 
 TEST_F(engine_host, waits_with_the_screen)
 {
-	EXPECT_FALSE(MCEngineGetHost()->Wait(0.25, true));
+	EXPECT_FALSE(OXTEngineGetHost()->Wait(0.25, true));
 	m_screen->stop = true;
-	EXPECT_TRUE(MCEngineGetHost()->Wait(2, false));
+	EXPECT_TRUE(OXTEngineGetHost()->Wait(2, false));
 	EXPECT_EQ(std::vector<std::string>({"wait 0.250000, until something", "wait 2.000000"}), m_screen->log);
 }
 
 TEST_F(engine_host, sets_the_result_of_scripts)
 {
-	MCEngineGetHost()->SetResult("not opened");
-	EXPECT_TRUE(MCStringIsEqualToCString((MCStringRef)MCScriptResultGet(), "not opened", kMCStringOptionCompareExact));
+	OXTEngineGetHost()->SetResult("not opened");
+	EXPECT_TRUE(OXTStringIsEqualToCString((OXTStringRef)OXTScriptResultGet(), "not opened", kOXTStringOptionCompareExact));
 
 	// (An empty result is not one that nobody has set)
-	MCEngineGetHost()->SetResult("");
-	EXPECT_TRUE(MCScriptResultIsEmpty());
-	EXPECT_FALSE(MCEngineGetHost()->IsResultClear());
-	MCEngineGetHost()->ClearResult();
-	EXPECT_TRUE(MCEngineGetHost()->IsResultClear());
-	EXPECT_TRUE(MCScriptResultIsClear());
+	OXTEngineGetHost()->SetResult("");
+	EXPECT_TRUE(OXTScriptResultIsEmpty());
+	EXPECT_FALSE(OXTEngineGetHost()->IsResultClear());
+	OXTEngineGetHost()->ClearResult();
+	EXPECT_TRUE(OXTEngineGetHost()->IsResultClear());
+	EXPECT_TRUE(OXTScriptResultIsClear());
 }
 
 // Those with data count from the time that was read last
 TEST_F(engine_host, puts_messages_in_the_queue)
 {
-	MCS_time();
-	MCAutoDataRef t_data;
-	ASSERT_TRUE(MCDataCreateWithBytes((const byte_t *)"hello", 5, &t_data));
-	MCEngineGetHost()->Send(nil, MCNAME("closed"), MCSTR("a"));
-	MCEngineGetHost()->Send(nil, MCNAME("failed"), MCSTR("a"), MCSTR("timeout"));
-	MCEngineGetHost()->SendData(nil, MCNAME("read"), MCNAME("a"), *t_data);
-	MCEngineGetHost()->SendData(nil, MCNAME("heard"), MCNAME("b"), *t_data, MCNAME("a"));
+	OXTS_time();
+	OXTAutoDataRef t_data;
+	ASSERT_TRUE(OXTDataCreateWithBytes((const byte_t *)"hello", 5, &t_data));
+	OXTEngineGetHost()->Send(nil, OXTNAME("closed"), OXTSTR("a"));
+	OXTEngineGetHost()->Send(nil, OXTNAME("failed"), OXTSTR("a"), OXTSTR("timeout"));
+	OXTEngineGetHost()->SendData(nil, OXTNAME("read"), OXTNAME("a"), *t_data);
+	OXTEngineGetHost()->SendData(nil, OXTNAME("heard"), OXTNAME("b"), *t_data, OXTNAME("a"));
 	EXPECT_EQ(std::vector<std::string>({
 		"name closed: text a",
 		"name failed: text a text timeout",
@@ -163,6 +163,6 @@ TEST_F(engine_host, puts_messages_in_the_queue)
 // Nothing plays
 TEST_F(engine_host, goes_on_with_no_sound)
 {
-	MCEngineGetHost()->KeepPlaying();
+	OXTEngineGetHost()->KeepPlaying();
 	EXPECT_TRUE(m_screen->log.empty());
 }

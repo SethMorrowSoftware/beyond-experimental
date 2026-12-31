@@ -29,14 +29,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   Android                             a call of Java   mblandroiddc.cpp
 //
 // Whoever has something for the main thread puts it where that thread looks (the
-// queue of notifications, notify.h), and then calls MCWakeUp.
+// queue of notifications, notify.h), and then calls OXTWakeUp.
 
 // Before anything else here, on the main thread. It can be called again.
-bool MCWakeUpInitialize(void);
+bool OXTWakeUpInitialize(void);
 
 // Ends the main thread's sleep, or its next one if it does not sleep now. On any
 // thread; on Android one that Java knows.
-void MCWakeUp(void);
+void OXTWakeUp(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

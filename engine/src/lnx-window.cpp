@@ -71,21 +71,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // windows) is not asked for ever
 #define WINDOW_ASK_AGAIN_LIMIT 3
 
-static bool is_same_place(const MCRectangle& p_a, const MCRectangle& p_b)
+static bool is_same_place(const OXTRectangle& p_a, const OXTRectangle& p_b)
 {
 	return p_a.x == p_b.x && p_a.y == p_b.y;
 }
 
-static bool is_same_size(const MCRectangle& p_a, const MCRectangle& p_b)
+static bool is_same_size(const OXTRectangle& p_a, const OXTRectangle& p_b)
 {
 	return p_a.width == p_b.width && p_a.height == p_b.height;
 }
 
-void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize)
+void OXTLinuxWindowRequests::ask(const OXTRectangle& p_wanted, const OXTRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize)
 {
 	// The window can seem to have this place or size only because the window
 	// manager has not come yet to what it was asked for last, which was another one
-	MCRectangle t_last;
+	OXTRectangle t_last;
 	t_last = p_now < m_asked_until ? m_asked : p_has;
 
 	r_move = p_place && (m_ask_always || !is_same_place(p_has, p_wanted) || !is_same_place(t_last, p_wanted));
@@ -101,7 +101,7 @@ void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& 
 	if (!r_move && !r_resize)
 		return;
 
-	if (p_now >= MCMax(m_asked_until, m_opening_until))
+	if (p_now >= OXTMax(m_asked_until, m_opening_until))
 		forget();
 	remember(t_last);
 	remember(p_has);
@@ -114,13 +114,13 @@ void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& 
 		m_believed_at = p_now + WINDOW_SILENCE;
 }
 
-bool MCLinuxWindowRequests::returns_to_screen()
+bool OXTLinuxWindowRequests::returns_to_screen()
 {
 	m_ask_always = m_was_shown;
 	return m_was_shown;
 }
 
-void MCLinuxWindowRequests::opens(real8 p_now)
+void OXTLinuxWindowRequests::opens(real8 p_now)
 {
 	if (p_now >= m_asked_until)
 		forget();
@@ -136,10 +136,10 @@ void MCLinuxWindowRequests::opens(real8 p_now)
 	doubt(p_now);
 }
 
-bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize)
+bool OXTLinuxWindowRequests::configured(const OXTRectangle& p_said, const OXTRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize)
 {
 	r_move = r_resize = false;
-	if (MCU_equal_rect(p_said, m_rect) && !MCU_equal_rect(p_has, m_rect))
+	if (OXTU_equal_rect(p_said, m_rect) && !OXTU_equal_rect(p_has, m_rect))
 	{
 		doubt(p_now);
 		return false;
@@ -193,7 +193,7 @@ bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectan
 	}
 	else if (t_is_place)
 		// What else it said before that comes at once, if it is not here yet
-		m_asked_until = MCMin(m_asked_until, p_now + WINDOW_SILENCE);
+		m_asked_until = OXTMin(m_asked_until, p_now + WINDOW_SILENCE);
 	else if (p_now < m_placing_until && p_has.x == 0 && p_has.y == 0)
 	{
 		doubt(p_now);
@@ -206,13 +206,13 @@ bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectan
 	return true;
 }
 
-void MCLinuxWindowRequests::doubt(real8 p_now)
+void OXTLinuxWindowRequests::doubt(real8 p_now)
 {
 	m_is_waiting = true;
 	m_believed_at = p_now + WINDOW_SILENCE;
 }
 
-bool MCLinuxWindowRequests::believe(const MCRectangle& p_has, real8 p_now)
+bool OXTLinuxWindowRequests::believe(const OXTRectangle& p_has, real8 p_now)
 {
 	const bool t_is_opening = p_now < m_opening_until;
 	if (t_is_opening && !m_is_answered && !is_same_size(p_has, m_asked))
@@ -230,10 +230,10 @@ bool MCLinuxWindowRequests::believe(const MCRectangle& p_has, real8 p_now)
 	return true;
 }
 
-void MCLinuxWindowRequests::remember(const MCRectangle& p_rect)
+void OXTLinuxWindowRequests::remember(const OXTRectangle& p_rect)
 {
 	uindex_t i = 0;
-	while (i < m_old_count && !MCU_equal_rect(p_rect, m_old[i]))
+	while (i < m_old_count && !OXTU_equal_rect(p_rect, m_old[i]))
 		i++;
 	if (i == kOldRects)
 	{
@@ -245,13 +245,13 @@ void MCLinuxWindowRequests::remember(const MCRectangle& p_rect)
 		m_old_count++;
 }
 
-void MCLinuxWindowRequests::forget()
+void OXTLinuxWindowRequests::forget()
 {
 	m_old_count = 0;
 	m_is_old_full = false;
 }
 
-bool MCLinuxWindowRequests::is_old(const MCRectangle& p_rect, bool p_size) const
+bool OXTLinuxWindowRequests::is_old(const OXTRectangle& p_rect, bool p_size) const
 {
 	for (uindex_t i = 0; i < m_old_count; i++)
 		if (p_size ? is_same_size(p_rect, m_old[i]) : is_same_place(p_rect, m_old[i]))
@@ -259,7 +259,7 @@ bool MCLinuxWindowRequests::is_old(const MCRectangle& p_rect, bool p_size) const
 	return m_is_old_full;
 }
 
-static void ask_window_manager(GdkWindow *p_window, const MCRectangle& p_rect, bool p_move, bool p_resize)
+static void ask_window_manager(GdkWindow *p_window, const OXTRectangle& p_rect, bool p_move, bool p_resize)
 {
 	if (p_move && p_resize)
 		gdk_window_move_resize(p_window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
@@ -270,29 +270,29 @@ static void ask_window_manager(GdkWindow *p_window, const MCRectangle& p_rect, b
 }
 
 // They are kept with the window
-static MCLinuxWindowRequests& window_requests(GdkWindow *p_window)
+static OXTLinuxWindowRequests& window_requests(GdkWindow *p_window)
 {
 	static const char s_key[] = "oxt-window-requests";
-	MCLinuxWindowRequests *t_requests;
-	t_requests = static_cast<MCLinuxWindowRequests *>(g_object_get_data(G_OBJECT(p_window), s_key));
+	OXTLinuxWindowRequests *t_requests;
+	t_requests = static_cast<OXTLinuxWindowRequests *>(g_object_get_data(G_OBJECT(p_window), s_key));
 	if (t_requests == nullptr)
 	{
-		t_requests = new MCLinuxWindowRequests;
+		t_requests = new OXTLinuxWindowRequests;
 		g_object_set_data_full(G_OBJECT(p_window), s_key, t_requests,
-							   [](gpointer p_requests) { delete static_cast<MCLinuxWindowRequests *>(p_requests); });
+							   [](gpointer p_requests) { delete static_cast<OXTLinuxWindowRequests *>(p_requests); });
 	}
 	return *t_requests;
 }
 
-bool MCLinuxWindowConfigured(GdkWindow *p_window, const MCRectangle& p_said, MCRectangle& r_rect)
+bool OXTLinuxWindowConfigured(GdkWindow *p_window, const OXTRectangle& p_said, OXTRectangle& r_rect)
 {
-	MCScreenDC *t_screen = static_cast<MCScreenDC *>(MCscreen);
+	OXTScreenDC *t_screen = static_cast<OXTScreenDC *>(OXTscreen);
 	if (!t_screen->device_getwindowgeometry(p_window, r_rect))
 		return false;
 
-	MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	OXTLinuxWindowRequests& t_requests = window_requests(p_window);
 	bool t_move, t_resize;
-	if (t_requests.configured(p_said, r_rect, MCscreen->clocktime(), t_move, t_resize))
+	if (t_requests.configured(p_said, r_rect, OXTscreen->clocktime(), t_move, t_resize))
 		return true;
 	ask_window_manager(p_window, t_requests.get_rect(), t_move, t_resize);
 	t_screen->LookAtWindowsLater();
@@ -302,32 +302,32 @@ bool MCLinuxWindowConfigured(GdkWindow *p_window, const MCRectangle& p_said, MCR
 // Of some windows the window manager has said only what was before the last request, and then
 // nothing more: they have stayed there, and their stacks learn it now, as if it said so
 // again. x_next becomes the time of the next look, when that is earlier
-void MCScreenDC::LookAtWindows(real8 p_now, real8& x_next)
+void OXTScreenDC::LookAtWindows(real8 p_now, real8& x_next)
 {
 	if (!m_looks_at_windows)
 		return;
 	m_looks_at_windows = false;
 
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
 	{
-		GdkWindow *t_window = MCOpenStacksGet(i)->getwindow();
+		GdkWindow *t_window = OXTOpenStacksGet(i)->getwindow();
 		if (t_window != nullptr)
 			LookAtWindow(t_window, p_now, x_next);
 	}
 }
 
-void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
+void OXTScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
 {
-	MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	OXTLinuxWindowRequests& t_requests = window_requests(p_window);
 	if (t_requests.get_believed_at() == 0)
 		return;
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	if (p_now >= t_requests.get_believed_at() && !device_getwindowgeometry(p_window, t_rect))
 		return;
 	if (p_now < t_requests.get_believed_at() || !t_requests.believe(t_rect, p_now))
 	{
 		m_looks_at_windows = true;
-		x_next = MCMin(x_next, t_requests.get_believed_at());
+		x_next = OXTMin(x_next, t_requests.get_believed_at());
 		return;
 	}
 
@@ -342,11 +342,11 @@ void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
 }
 
 // The rect that the window will have, if it does not have that already
-static bool get_expected_rect(GdkWindow *p_window, MCRectangle& r_rect)
+static bool get_expected_rect(GdkWindow *p_window, OXTRectangle& r_rect)
 {
 	if (p_window == nullptr)
 		return false;
-	const MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	const OXTLinuxWindowRequests& t_requests = window_requests(p_window);
 	if (!t_requests.is_waiting())
 		return false;
 	r_rect = t_requests.get_rect();
@@ -355,32 +355,32 @@ static bool get_expected_rect(GdkWindow *p_window, MCRectangle& r_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::realize()
+void OXTStack::realize()
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
 		start_externals();
 		return;
 	}
 
-	MCScreenDC *screen = (MCScreenDC *)MCscreen;
+	OXTScreenDC *screen = (OXTScreenDC *)OXTscreen;
 
 	// IM-2013-10-08: [[ FullscreenMode ]] Don't change stack rect if fullscreen
 	/* CODE DELETED */
 
 	// OXT-Beyond: [[ HiDPI ]] The window's rect in logical coords, for
 	// view_platform_setgeom, and in screen coords, for the new window.
-	MCRectangle t_logical_rect;
+	OXTRectangle t_logical_rect;
 	t_logical_rect = view_getrect();
 
 	if (t_logical_rect.width == 0)
-		t_logical_rect.width = MCminsize << 4;
+		t_logical_rect.width = OXTminsize << 4;
 	if (t_logical_rect.height == 0)
-		t_logical_rect.height = MCminsize << 3;
+		t_logical_rect.height = OXTminsize << 3;
 
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-	t_rect = MCscreen->logicaltoscreenrect(t_logical_rect);
+	t_rect = OXTscreen->logicaltoscreenrect(t_logical_rect);
 	
         GdkWindowAttr gdkwa;
         guint gdk_valid_wa;
@@ -400,12 +400,12 @@ void MCStack::realize()
         window = gdk_window_new(screen->getroot(), &gdkwa, gdk_valid_wa);
         window_requests(window).made(t_rect);
         // OXT-Beyond: a new window is opaque, and applyupdates gives it the
-        // stack's blendLevel when that differs (MCStack::SetBlendLevel)
+        // stack's blendLevel when that differs (OXTStack::SetBlendLevel)
         old_blendlevel = 100;
         
         // OXT-Beyond: [[ HiDPI ]] Draw the window at the desktop's scale (as
         // on Windows, w32-window.cpp), before its shape is made at that scale.
-        view_setbackingscale(MCLinuxGetLogicalToScreenScale());
+        view_setbackingscale(OXTLinuxGetLogicalToScreenScale());
         
         // FG-2014-07-30: [[ Bugfix 12905 ]]
         // This is necessary otherwise the window manager might ignore the
@@ -420,7 +420,7 @@ void MCStack::realize()
         
 	loadwindowshape();
 #ifndef _LINUX_GTK3
-	// (No shape is sharp: MCImage::makewindowshape makes none that is)
+	// (No shape is sharp: OXTImage::makewindowshape makes none that is)
 	if (m_window_shape != nil && m_window_shape -> is_sharp)
             gdk_window_shape_combine_mask(window, (GdkPixmap*)m_window_shape->handle, 0, 0);
 #endif
@@ -433,12 +433,12 @@ void MCStack::realize()
         //gdk_window_invalidate_rect(window, NULL, TRUE);
         //gdk_window_process_all_updates();
 
-	gdk_display_sync(MCLinuxGetDisplay());
+	gdk_display_sync(OXTLinuxGetDisplay());
 
 	start_externals();
 }
 
-void MCStack::setmodalhints()
+void OXTStack::setmodalhints()
 {
 	if (mode == WM_MODAL || mode == WM_SHEET)
 	{
@@ -448,23 +448,23 @@ void MCStack::setmodalhints()
 			t_window = getparentwindow();
 		}
 		
-		if (nullptr == t_window && MCTopStackGet() != nil) 
+		if (nullptr == t_window && OXTTopStackGet() != nil) 
 		{
-			t_window = MCTopStackGet()->getwindow();
+			t_window = OXTTopStackGet()->getwindow();
 		}
 		gdk_window_set_transient_for(window, t_window);
 
 		// OXT-Beyond: without the mark where GNOME would move the IDE's docked
 		// menu bar along with the dialog (lnxmisc.cpp)
-		extern bool MCLinuxDialogWouldDragOwner(GdkWindow *p_owner);
-		gdk_window_set_modal_hint(window, MCLinuxDialogWouldDragOwner(t_window) ? FALSE : TRUE);
+		extern bool OXTLinuxDialogWouldDragOwner(GdkWindow *p_owner);
+		gdk_window_set_modal_hint(window, OXTLinuxDialogWouldDragOwner(t_window) ? FALSE : TRUE);
 	}
 }
 
 // IM-2013-10-08: [[ FullscreenMode ]] Separate out window sizing hints
-void MCStack::setsizehints(void)
+void OXTStack::setsizehints(void)
 {
-	if (!opened || !MCStartupHasUI() || window == DNULL)
+	if (!opened || !OXTStartupHasUI() || window == DNULL)
 		return;
 
 	if (opened)
@@ -476,13 +476,13 @@ void MCStack::setsizehints(void)
 		{
 			// IM-2013-10-18: [[ FullscreenMode ]] Assume min/max sizes in view coords
 			// for resizable stacks - transform to device coords
-			MCRectangle t_minrect, t_maxrect;
-			t_minrect = MCRectangleMake(0, 0, minwidth, minheight);
-			t_maxrect = MCRectangleMake(0, 0, maxwidth, maxheight);
+			OXTRectangle t_minrect, t_maxrect;
+			t_minrect = OXTRectangleMake(0, 0, minwidth, minheight);
+			t_maxrect = OXTRectangleMake(0, 0, maxwidth, maxheight);
 			
 			// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-			t_minrect = MCscreen->logicaltoscreenrect(t_minrect);
-			t_maxrect = MCscreen->logicaltoscreenrect(t_maxrect);
+			t_minrect = OXTscreen->logicaltoscreenrect(t_minrect);
+			t_maxrect = OXTscreen->logicaltoscreenrect(t_maxrect);
 			
             t_geo.min_width = t_minrect.width;
             t_geo.max_width = t_maxrect.width;
@@ -493,8 +493,8 @@ void MCStack::setsizehints(void)
 		else
 		{
 			// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-			MCRectangle t_device_rect;
-			t_device_rect = MCscreen->logicaltoscreenrect(view_getrect());
+			OXTRectangle t_device_rect;
+			t_device_rect = OXTscreen->logicaltoscreenrect(view_getrect());
 			
 			t_geo.min_width = t_geo.max_width = t_device_rect.width;
             t_geo.min_height = t_geo.max_height = t_device_rect.height;
@@ -510,9 +510,9 @@ void MCStack::setsizehints(void)
 
 // What the window manager is told that a stack's window is, and what it is asked to put
 // around it
-MCLinuxWindowStyle MCLinuxGetWindowStyle(const MCWindowTraits& p_traits)
+OXTLinuxWindowStyle OXTLinuxGetWindowStyle(const OXTWindowTraits& p_traits)
 {
-	MCLinuxWindowStyle t_style;
+	OXTLinuxWindowStyle t_style;
 
 	// Choose the appropriate type hint for the window
 	switch (p_traits.mode)
@@ -638,36 +638,36 @@ static void set_window_class(GdkWindow *p_window)
 
 	// Use the name of the home stack as the application name for standalones
 	// and the LiveCode name and version for the IDE
-    MCAutoStringRef t_app_name;
-    MCAutoStringRefAsCString t_app_name_cstr;
-	int t_env = MCModeGetEnvironmentType();
-	if (t_env == kMCModeEnvironmentTypeEditor
-		|| t_env == kMCModeEnvironmentTypeInstaller
-		|| t_env == kMCModeEnvironmentTypeServer)
+    OXTAutoStringRef t_app_name;
+    OXTAutoStringRefAsCString t_app_name_cstr;
+	int t_env = OXTModeGetEnvironmentType();
+	if (t_env == kOXTModeEnvironmentTypeEditor
+		|| t_env == kOXTModeEnvironmentTypeInstaller
+		|| t_env == kOXTModeEnvironmentTypeServer)
 	{
         
-        MCAutoStringRef t_edition_name;
-        if (MCStringCreateMutable(0, &t_app_name) &&
-            MCEditionStringFromLicenseClass(MClicenseparameters.license_class, &t_edition_name))
+        OXTAutoStringRef t_edition_name;
+        if (OXTStringCreateMutable(0, &t_app_name) &&
+            OXTEditionStringFromLicenseClass(OXTlicenseparameters.license_class, &t_edition_name))
 		{
 			bool t_success = true;
-			if (t_env == kMCModeEnvironmentTypeEditor)
-				t_success = MCStringAppendFormat(*t_app_name, "%s%@_%s", MCapplicationstring, *t_edition_name, MC_BUILD_ENGINE_SHORT_VERSION);
+			if (t_env == kOXTModeEnvironmentTypeEditor)
+				t_success = OXTStringAppendFormat(*t_app_name, "%s%@_%s", OXTapplicationstring, *t_edition_name, OXT_BUILD_ENGINE_SHORT_VERSION);
 			else
-				t_success = MCStringAppendFormat(*t_app_name, "%s%@_%@_%s", MCapplicationstring, *t_edition_name, MCModeGetEnvironment(), MC_BUILD_ENGINE_SHORT_VERSION);
+				t_success = OXTStringAppendFormat(*t_app_name, "%s%@_%@_%s", OXTapplicationstring, *t_edition_name, OXTModeGetEnvironment(), OXT_BUILD_ENGINE_SHORT_VERSION);
 				
 			if (t_success)
 			{
-				t_success = MCStringFindAndReplaceChar(*t_app_name, '.', '_', kMCStringOptionCompareExact) 
-					&& MCStringFindAndReplaceChar(*t_app_name, '-', '_', kMCStringOptionCompareExact);
+				t_success = OXTStringFindAndReplaceChar(*t_app_name, '.', '_', kOXTStringOptionCompareExact) 
+					&& OXTStringFindAndReplaceChar(*t_app_name, '-', '_', kOXTStringOptionCompareExact);
 			}
 
 			// OXT-Beyond: a launcher's suffix for the IDE's class
-			// (MCLinuxAppendWindowClassSuffix in lnxmisc.cpp)
-			if (t_success && t_env == kMCModeEnvironmentTypeEditor)
+			// (OXTLinuxAppendWindowClassSuffix in lnxmisc.cpp)
+			if (t_success && t_env == kOXTModeEnvironmentTypeEditor)
 			{
-				extern bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class);
-				t_success = MCLinuxAppendWindowClassSuffix(*t_app_name);
+				extern bool OXTLinuxAppendWindowClassSuffix(OXTStringRef x_class);
+				t_success = OXTLinuxAppendWindowClassSuffix(*t_app_name);
 			}
 			
 			if (!t_success)
@@ -676,33 +676,33 @@ static void set_window_class(GdkWindow *p_window)
 	}
 	else
 	{
-		t_app_name = MCNameGetString(MCdispatcher->gethome()->getname());
+		t_app_name = OXTNameGetString(OXTdispatcher->gethome()->getname());
 	}
 
     if (t_app_name_cstr.Lock(*t_app_name))
 	{
 		chints.res_name = (char*)*t_app_name_cstr;
 		chints.res_class = (char*)*t_app_name_cstr;
-    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), x11::gdk_x11_drawable_get_xid(p_window), &chints);
+    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(OXTLinuxGetDisplay()), x11::gdk_x11_drawable_get_xid(p_window), &chints);
 	}
 }
 
-void MCStack::sethints()
+void OXTStack::sethints()
 {
-	if (!opened || !MCStartupHasUI() || window == DNULL)
+	if (!opened || !OXTStartupHasUI() || window == DNULL)
 		return;
 		
-	MCLinuxWindowStyle t_style;
-	t_style = MCLinuxGetWindowStyle(getwindowtraits());
+	OXTLinuxWindowStyle t_style;
+	t_style = OXTLinuxGetWindowStyle(getwindowtraits());
 
 	gdk_window_set_type_hint(window, t_style.type);
 	gdk_window_set_override_redirect(window, t_style.is_unmanaged);
 
     // TODO: initial input focus
-	//whints.input = MCpointerfocus;
+	//whints.input = OXTpointerfocus;
 	// (The initial state, for startUpIconic, is set in platform_openwindow.)
 
-    gdk_window_set_group(window, ((MCScreenDC*)MCscreen)->GetNullWindow());
+    gdk_window_set_group(window, ((OXTScreenDC*)OXTscreen)->GetNullWindow());
     
 	set_window_class(window);
 
@@ -710,7 +710,7 @@ void MCStack::sethints()
 	//if (mode >= WM_PALETTE)
 	//{
 	//	uint4 data = 5;
-	//	XChangeProperty(MCLinuxGetDisplay(), window, MClayeratom, XA_CARDINAL, 32,
+	//	XChangeProperty(OXTLinuxGetDisplay(), window, OXTlayeratom, XA_CARDINAL, 32,
 	//	                PropModeReplace, (unsigned char *)&data, 1);
 	//}
 	
@@ -724,27 +724,27 @@ void MCStack::sethints()
 		gdk_window_set_keep_above(window, TRUE);
 	}
 	
-	extern void MCLinuxWindowPutOnBackdrop(Window_mode p_mode, GdkWindow *p_window);
-	MCLinuxWindowPutOnBackdrop(mode, window);
+	extern void OXTLinuxWindowPutOnBackdrop(Window_mode p_mode, GdkWindow *p_window);
+	OXTLinuxWindowPutOnBackdrop(mode, window);
 
-	MCOpenStacksRaisePalettes(this);
+	OXTOpenStacksRaisePalettes(this);
 
 	// OXT-Beyond: a palette that opens belongs to the stack in front, where
-	// the window manager needs telling (labwc, KDE's; see MCLinuxSetPaletteOwner)
-	if (mode == WM_PALETTE && MCTopStackGet() != nil)
+	// the window manager needs telling (labwc, KDE's; see OXTLinuxSetPaletteOwner)
+	if (mode == WM_PALETTE && OXTTopStackGet() != nil)
 	{
-		extern void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner);
-		MCLinuxSetPaletteOwner(this, MCTopStackGet());
+		extern void OXTLinuxSetPaletteOwner(OXTStack *p_palette, OXTStack *p_owner);
+		OXTLinuxSetPaletteOwner(this, OXTTopStackGet());
 	}
 }
 
-void MCStack::destroywindowshape()
+void OXTStack::destroywindowshape()
 {
 	if (m_window_shape == nil)
 		return;
 
-	// (MCImage::makewindowshape has the data from malloc and the shape from MCMemoryNew)
-	MCMemoryDeallocate(m_window_shape -> data);
+	// (OXTImage::makewindowshape has the data from malloc and the shape from OXTMemoryNew)
+	OXTMemoryDeallocate(m_window_shape -> data);
 
 	// If the mask is sharp, then 'handle' is a Pixmap used to set the window
 	// shape. Otherwise it is nil.
@@ -753,59 +753,59 @@ void MCStack::destroywindowshape()
 		GdkPixmap *t_pixmap;
 		t_pixmap = (GdkPixmap*)m_window_shape -> handle;
 		if (t_pixmap != nil)
-			((MCScreenDC*)MCscreen) -> freepixmap(t_pixmap);
+			((OXTScreenDC*)OXTscreen) -> freepixmap(t_pixmap);
 	}
 
-	MCMemoryDelete(m_window_shape);
+	OXTMemoryDelete(m_window_shape);
 	m_window_shape = nil;
 }
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return false;
 }
 
-void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
+void OXTStack::view_platform_getframe(OXTRectangle& r_content, OXTRectangle& r_frame) const
 {
-	MCScreenDC *t_screen;
-	t_screen = static_cast<MCScreenDC *>(MCscreen);
+	OXTScreenDC *t_screen;
+	t_screen = static_cast<OXTScreenDC *>(OXTscreen);
 
 	// The window manager can move the window between the two questions: then they are asked
 	// again
-	MCRectangle t_content;
+	OXTRectangle t_content;
 	GdkRectangle t_frame;
 	t_screen->device_getwindowgeometry(window, t_content);
 	for (int i = 0; i < 3; i++)
 	{
-		MCRectangle t_before;
+		OXTRectangle t_before;
 		t_before = t_content;
 		gdk_window_get_frame_extents(window, &t_frame);
 		t_screen->device_getwindowgeometry(window, t_content);
-		if (MCU_equal_rect(t_before, t_content))
+		if (OXTU_equal_rect(t_before, t_content))
 			break;
 	}
 
 	r_content = t_screen->screentologicalrect(t_content);
-	r_frame = t_screen->screentologicalrect(MCRectangleMake(t_frame.x, t_frame.y, t_frame.width, t_frame.height));
+	r_frame = t_screen->screentologicalrect(OXTRectangleMake(t_frame.x, t_frame.y, t_frame.width, t_frame.height));
 }
 
 // IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
 // OXT-Beyond: [[ HiDPI ]] Where the desktop scales, set the geometry (and the
 // size limits) in screen coords.
-void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 	{
 		view_device_setgeom(p_rect, minwidth, minheight, maxwidth, maxheight);
 		return;
 	}
 
-	MCRectangle t_minrect, t_maxrect;
-	t_minrect = MCscreen->logicaltoscreenrect(MCRectangleMake(0, 0, minwidth, minheight));
-	t_maxrect = MCscreen->logicaltoscreenrect(MCRectangleMake(0, 0, maxwidth, maxheight));
-	view_device_setgeom(MCscreen->logicaltoscreenrect(p_rect),
+	OXTRectangle t_minrect, t_maxrect;
+	t_minrect = OXTscreen->logicaltoscreenrect(OXTRectangleMake(0, 0, minwidth, minheight));
+	t_maxrect = OXTscreen->logicaltoscreenrect(OXTRectangleMake(0, 0, maxwidth, maxheight));
+	view_device_setgeom(OXTscreen->logicaltoscreenrect(p_rect),
 						t_minrect.width, t_minrect.height,
 						t_maxrect.width, t_maxrect.height);
 }
@@ -813,7 +813,7 @@ void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 // IM-2013-08-12: [[ ResIndependence ]] factor out device-specific window-sizing code
 // set window rect to p_rect
 // IM-2014-01-29: [[ HiDPI ]] Parameterize min/max width/height
-void MCStack::view_device_setgeom(const MCRectangle &p_rect,
+void OXTStack::view_device_setgeom(const OXTRectangle &p_rect,
 	uint32_t p_minwidth, uint32_t p_minheight,
 	uint32_t p_maxwidth, uint32_t p_maxheight)
 {
@@ -826,8 +826,8 @@ void MCStack::view_device_setgeom(const MCRectangle &p_rect,
     t_width = gdk_window_get_width(window);
     t_height = gdk_window_get_height(window);
     
-    MCRectangle t_old_rect;
-    t_old_rect = MCU_make_rect(t_root_x, t_root_y, t_width, t_height);
+    OXTRectangle t_old_rect;
+    t_old_rect = OXTU_make_rect(t_root_x, t_root_y, t_width, t_height);
     
     // Where it is, is for the window manager to say, if the stack is told to leave that to it
     // and has not been moved since
@@ -862,7 +862,7 @@ void MCStack::view_device_setgeom(const MCRectangle &p_rect,
     }
     
     bool t_move, t_resize;
-    window_requests(window).ask(p_rect, t_old_rect, t_place, MCscreen->clocktime(), t_move, t_resize);
+    window_requests(window).ask(p_rect, t_old_rect, t_place, OXTscreen->clocktime(), t_move, t_resize);
 
     ask_window_manager(window, p_rect, t_move, t_resize);
 
@@ -874,7 +874,7 @@ void MCStack::view_device_setgeom(const MCRectangle &p_rect,
         gdk_window_unfullscreen(window);
 }
 
-void MCStack::platform_openwindow(Boolean override)
+void OXTStack::platform_openwindow(Boolean override)
 {
 	// MW-2010-11-29: Make sure we reset the geometry on the window before
 	//   it gets mapped - otherwise we will get upward drift due to StaticGravity
@@ -883,23 +883,23 @@ void MCStack::platform_openwindow(Boolean override)
 	// startUpIconic: open the window minimised. For a window that isn't
 	// mapped yet, GDK makes this its initial state when it is shown.
 	if (getflag(F_START_UP_ICONIC) && !gdk_window_is_visible(window))
-		MCscreen -> iconifywindow(window);
+		OXTscreen -> iconifywindow(window);
 	// OXT-Beyond: a window that was on the screen before is asked for its
 	// rect again, also when nothing has changed: the window manager moves it
-	// as it takes it out of its frame (MCLinuxWindowRequests)
+	// as it takes it out of its frame (OXTLinuxWindowRequests)
 	if (!gdk_window_is_visible(window))
 	{
-		MCLinuxWindowRequests& t_requests = window_requests(window);
+		OXTLinuxWindowRequests& t_requests = window_requests(window);
 		if (t_requests.returns_to_screen())
 			view_platform_setgeom(m_view_rect);
-		t_requests.opens(MCscreen->clocktime());
-		static_cast<MCScreenDC *>(MCscreen)->LookAtWindowsLater();
+		t_requests.opens(OXTscreen->clocktime());
+		static_cast<OXTScreenDC *>(OXTscreen)->LookAtWindowsLater();
 	}
-	MCscreen -> openwindow(window, override);
+	OXTscreen -> openwindow(window, override);
 	setmodalhints();
 }
 
-void MCStack::setopacity(unsigned char p_level)
+void OXTStack::setopacity(unsigned char p_level)
 {
 	gdouble t_opacity;
 	t_opacity = gdouble(p_level) / 255.0;
@@ -910,7 +910,7 @@ void MCStack::setopacity(unsigned char p_level)
         gdk_window_set_opacity(window, t_opacity);
 }
 
-void MCStack::enablewindow(bool p_enable)
+void OXTStack::enablewindow(bool p_enable)
 {
 	gint t_event_mask;
     
@@ -927,82 +927,82 @@ void MCStack::enablewindow(bool p_enable)
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Stub for ignoreMouseEvents.
-void MCStack::updateignoremouseevents(void)
+void OXTStack::updateignoremouseevents(void)
 {
 }
 
-void MCStack::updatemodifiedmark(void)
+void OXTStack::updatemodifiedmark(void)
 {
 }
 
 // MERG-2015-10-12: [[ DocumentFilename ]] Stub for documentFilename.
-void MCStack::updatedocumentfilename(void)
+void OXTStack::updatedocumentfilename(void)
 {
 }
 
-void MCStack::redrawicon(void)
+void OXTStack::redrawicon(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::openwindow(Window window, Boolean override)
+void OXTScreenDC::openwindow(Window window, Boolean override)
 {
-	MCStack *target = MCdispatcher->findstackd(window);
+	OXTStack *target = OXTdispatcher->findstackd(window);
 
 	// OXT-Beyond: (see there. The window manager has no part in a menu)
-	extern void MCLinuxWindowOpensAgain(GdkWindow *p_window);
+	extern void OXTLinuxWindowOpensAgain(GdkWindow *p_window);
 	if (!override && !gdk_window_is_visible(window))
-		MCLinuxWindowOpensAgain(window);
+		OXTLinuxWindowOpensAgain(window);
 
     gdk_window_show(window);
-	MCOpenStacksEnableForModal(window, false);
+	OXTOpenStacksEnableForModal(window, false);
 }
 
-void MCScreenDC::closewindow(Window window)
+void OXTScreenDC::closewindow(Window window)
 {
-	MCStack *target = MCdispatcher->findstackd(window);
-	MCOpenStacksEnableForModal(window, true);
-	extern void MCLinuxWindowClose(GdkWindow *p_window);
-	MCLinuxWindowClose(window);
+	OXTStack *target = OXTdispatcher->findstackd(window);
+	OXTOpenStacksEnableForModal(window, true);
+	extern void OXTLinuxWindowClose(GdkWindow *p_window);
+	OXTLinuxWindowClose(window);
 }
 
-void MCScreenDC::destroywindow(Window &window)
+void OXTScreenDC::destroywindow(Window &window)
 {
 	gdk_window_destroy(window);
 	window = DNULL;
 }
 
-void MCScreenDC::raisewindow(Window window)
+void OXTScreenDC::raisewindow(Window window)
 {
 	gdk_window_raise(window);
 }
 
-void MCScreenDC::iconifywindow(Window window)
+void OXTScreenDC::iconifywindow(Window window)
 {
 	gdk_window_iconify(window);
 }
 
-void MCScreenDC::uniconifywindow(Window window)
+void OXTScreenDC::uniconifywindow(Window window)
 {
 	gdk_window_deiconify(window);
 }
 
-void MCScreenDC::setname(Window window, MCStringRef newname)
+void OXTScreenDC::setname(Window window, OXTStringRef newname)
 {
-	MCAutoStringRefAsUTF8String t_newname_utf8;
+	OXTAutoStringRefAsUTF8String t_newname_utf8;
 	/* UNCHECKED */ t_newname_utf8 . Lock(newname);
 	
 	gdk_window_set_title(window, *t_newname_utf8);
 }
 
-void MCScreenDC::setinputfocus(Window window)
+void OXTScreenDC::setinputfocus(Window window)
 {
-	gdk_window_focus(window, MCInputGetEventTime());
+	gdk_window_focus(window, OXTInputGetEventTime());
 }
 
 // OXT-Beyond: [[ HiDPI ]] The window's geometry in logical coords
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
+bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &r_rect)
 {
 	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
 	// what it was asked for. A stack that a script closed, moved and opened at
@@ -1014,7 +1014,7 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
 	return true;
 }
 
-bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
+bool OXTScreenDC::device_getwindowgeometry(Window w, OXTRectangle &drect)
 {
 	Window root, child;
 	gint x, y;
@@ -1027,18 +1027,18 @@ bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
 #endif
     gdk_window_get_origin(w, &x, &y);
     
-	MCU_set_rect(drect, x, y, width, height);
+	OXTU_set_rect(drect, x, y, width, height);
 	return true;
 }
 
-uintptr_t MCScreenDC::dtouint(Drawable d)
+uintptr_t OXTScreenDC::dtouint(Drawable d)
 {
     if (d == DNULL)
         return 0;
     
     // OXT-Beyond: A window inside another one has no XID until somebody asks for it: GDK
     // makes an X window of it then. The windows of the desktop's dialogs come here with
-    // their events (MCDispatch::findstackd), and with GTK 3 the rows in the list of places
+    // their events (OXTDispatch::findstackd), and with GTK 3 the rows in the list of places
     // of its file dialogs were drawn on top of themselves from then on. No stack has such
     // a window.
     if (gdk_window_get_window_type(d) == GDK_WINDOW_CHILD)
@@ -1048,7 +1048,7 @@ uintptr_t MCScreenDC::dtouint(Drawable d)
     return x11::gdk_x11_drawable_get_xid(d);
 }
 
-Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
+Boolean OXTScreenDC::uinttowindow(uintptr_t id, Window &w)
 {
     // Look up the XID in GDK's window table
     w = x11::gdk_x11_window_lookup_for_display(dpy, id);
@@ -1061,41 +1061,41 @@ Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
 // IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
 // OXT-Beyond: [[ HiDPI ]] Where the desktop scales, bound the rect in device
 // coords and give it back in logical ones.
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
+void OXTScreenDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
 {
-	if (MCLinuxGetLogicalToScreenScale() == 1.0)
+	if (OXTLinuxGetLogicalToScreenScale() == 1.0)
 	{
 		device_boundrect(rect, title, m);
 		return;
 	}
 
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = logicaltoscreenrect(rect);
 	device_boundrect(t_rect, title, m);
 
 	// Only the position moves: keep the size as it was given.
-	MCPoint t_origin;
-	t_origin = screentologicalpoint(MCPointMake(t_rect.x, t_rect.y));
+	OXTPoint t_origin;
+	t_origin = screentologicalpoint(OXTPointMake(t_rect.x, t_rect.y));
 	rect.x = t_origin.x;
 	rect.y = t_origin.y;
 }
 
-void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode m)
+void OXTScreenDC::device_boundrect(OXTRectangle &rect, Boolean title, Window_mode m)
 {
-	MCRectangle srect;
+	OXTRectangle srect;
 	if (m >= WM_MODAL)
 	{
 		// (On the screen that most of it is on, not across two, as on Windows and the Mac)
-		MCDisplay t_display;
+		OXTDisplay t_display;
 		if (getnearestdisplay(screentologicalrect(rect), t_display))
 			srect = logicaltoscreenrect(t_display . viewport);
 		else
-			MCU_set_rect(srect, 0, 0, device_getwidth(), device_getheight());
+			OXTU_set_rect(srect, 0, 0, device_getwidth(), device_getheight());
 	}
 	else
 	{
 		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-		srect = logicaltoscreenrect(MCInterfaceWindowSettings() . bounding_rect);
+		srect = logicaltoscreenrect(OXTInterfaceWindowSettings() . bounding_rect);
 	}
 	
 	

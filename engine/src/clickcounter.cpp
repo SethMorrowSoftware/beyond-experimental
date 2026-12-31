@@ -23,7 +23,7 @@ static uint32_t distance_between(int32_t p_first, int32_t p_second)
 	return uint32_t(p_first < p_second ? p_second - p_first : p_first - p_second);
 }
 
-uint32_t MCClickCounter::Press(uint32_t p_button, MCPoint p_place, uint32_t p_time, uint32_t p_interval, uint32_t p_distance)
+uint32_t OXTClickCounter::Press(uint32_t p_button, OXTPoint p_place, uint32_t p_time, uint32_t p_interval, uint32_t p_distance)
 {
 	// (the clock of an X server and that of Windows start again at 0 after 49 days,
 	// which this difference does not notice)
@@ -42,18 +42,18 @@ uint32_t MCClickCounter::Press(uint32_t p_button, MCPoint p_place, uint32_t p_ti
 	return m_count;
 }
 
-void MCClickCounter::Release(uint32_t p_button, uint32_t p_time)
+void OXTClickCounter::Release(uint32_t p_button, uint32_t p_time)
 {
 	if (p_button == m_button)
 		m_time = p_time;
 }
 
-void MCClickCounter::Reset(void)
+void OXTClickCounter::Reset(void)
 {
 	m_count = 0;
 }
 
-uint32_t MCClickCounter::GetCountOf(uint32_t p_button) const
+uint32_t OXTClickCounter::GetCountOf(uint32_t p_button) const
 {
 	return p_button < kButtons ? m_counts[p_button] : 0;
 }

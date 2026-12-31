@@ -67,20 +67,20 @@ class LinuxEvents : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		MCInitialize();
-		MCSInitialize();
+		OXTInitialize();
+		OXTSInitialize();
 		initialise_required_weak_link_glib();
 		initialise_required_weak_link_X11();
 		initialise_required_weak_link_gobject();
 		initialise_required_weak_link_gdk();
-		m_screen = new MCScreenDC;
+		m_screen = new OXTScreenDC;
 	}
 
 	void TearDown() override
 	{
 		delete m_screen;
-		MCSFinalize();
-		MCFinalize();
+		OXTSFinalize();
+		OXTFinalize();
 	}
 
 	void Queue(const std::vector<GdkEventType>& p_kinds)
@@ -117,7 +117,7 @@ protected:
 		return t_flushed;
 	}
 
-	MCScreenDC *m_screen;
+	OXTScreenDC *m_screen;
 };
 
 typedef std::vector<GdkEventType> Kinds;
@@ -154,8 +154,8 @@ TEST_F(LinuxEvents, FlushEventsOfAllKinds)
 // began with a mouseRelease.)
 TEST_F(LinuxEvents, AClickThatIsTakenIsOver)
 {
-	MCUIDC *t_screen = MCscreen;
-	MCScreenReplace(m_screen);
+	OXTUIDC *t_screen = OXTscreen;
+	OXTScreenReplace(m_screen);
 
 	GdkEvent *t_press = gdk_event_new(GDK_BUTTON_PRESS);
 	t_press->button.button = 3;
@@ -168,12 +168,12 @@ TEST_F(LinuxEvents, AClickThatIsTakenIsOver)
 	Boolean t_abort = True;
 	EXPECT_TRUE(m_screen->getmouseclick(0, t_abort));
 	EXPECT_FALSE(t_abort);
-	EXPECT_EQ(0, MCInputGetButtons());
+	EXPECT_EQ(0, OXTInputGetButtons());
 	EXPECT_EQ(Kinds(), Left());
 
 	EXPECT_FALSE(m_screen->getmouseclick(0, t_abort));
 
-	MCScreenReplace(t_screen);
+	OXTScreenReplace(t_screen);
 }
 
 TEST_F(LinuxEvents, FlushEventsWithNothingThere)
@@ -192,7 +192,7 @@ TEST_F(LinuxEvents, FlushEventsWithNothingThere)
 // program, and can take its time)
 TEST_F(LinuxEvents, AnInputMethodThatIsLate)
 {
-	EXPECT_EQ(nullptr, MCField::getactive());
+	EXPECT_EQ(nullptr, OXTField::getactive());
 	char t_letter[] = "a";
 	char t_word[] = "\xe6\xbc\xa2\xe5\xad\x97";
 	m_screen->IME_OnCommit(nullptr, t_letter);

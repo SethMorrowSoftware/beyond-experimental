@@ -44,13 +44,13 @@ extern Boolean wsainit(void);
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-bool MCS_init_sockets()
+bool OXTS_init_sockets()
 {
 	return wsainit() == True;
 }
 
 #else
-bool MCS_init_sockets()
+bool OXTS_init_sockets()
 {
 	return true;
 }
@@ -58,15 +58,15 @@ bool MCS_init_sockets()
 #endif
 
 // Makes a socket that nothing waits for. The result says so when there can be none.
-static bool create_socket(Boolean p_datagram, MCSocketHandle& r_socket)
+static bool create_socket(Boolean p_datagram, OXTSocketHandle& r_socket)
 {
-	MCSocketHandle t_socket = MCS_take_socket(socket(AF_INET, p_datagram ? SOCK_DGRAM : SOCK_STREAM, 0));
-	if (!MCS_valid_socket(t_socket))
+	OXTSocketHandle t_socket = OXTS_take_socket(socket(AF_INET, p_datagram ? SOCK_DGRAM : SOCK_STREAM, 0));
+	if (!OXTS_valid_socket(t_socket))
 	{
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		MCS_seterrno(WSAGetLastError());
+		OXTS_seterrno(WSAGetLastError());
 #endif
-		MCsockets.GetScriptHost()->SetResult("can't create socket");
+		OXTsockets.GetScriptHost()->SetResult("can't create socket");
 		return false;
 	}
 
@@ -76,34 +76,34 @@ static bool create_socket(Boolean p_datagram, MCSocketHandle& r_socket)
 #endif
 
 	unsigned long t_no_waiting = 1;
-	MCS_socket_ioctl(t_socket, FIONBIO, t_no_waiting);
+	OXTS_socket_ioctl(t_socket, FIONBIO, t_no_waiting);
 
 	r_socket = t_socket;
 	return true;
 }
 
-bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
+bool OXTS_connect_socket(OXTSocket *p_socket, struct sockaddr_in *p_addr)
 {
-	p_socket->resolve_state = kMCSocketStateConnecting;	
+	p_socket->resolve_state = kOXTSocketStateConnecting;	
 	if (p_socket != NULL && p_socket->fd != 0)
 	{
 		
         // check to see if a local host or port has been passed and if so, attempt to bind
         // if no local host has been passed then, if set, use the network interface
-        MCAutoStringRef t_from_host;
-        MCAutoNumberRef t_from_port;
-        if (!MCValueIsEmpty(*p_socket->from))
+        OXTAutoStringRef t_from_host;
+        OXTAutoNumberRef t_from_port;
+        if (!OXTValueIsEmpty(*p_socket->from))
         {
-            if (!MCS_name_to_host_and_port(MCNameGetString(*p_socket->from), &t_from_host, &t_from_port))
+            if (!OXTS_name_to_host_and_port(OXTNameGetString(*p_socket->from), &t_from_host, &t_from_port))
             {
                 p_socket->error = strclone("error parsing the local host and port");
                 p_socket->doclose();
                 return false;
             }
         }
-        if (!t_from_host.IsSet() && MCNetworkConnectionSettings() . default_interface != NULL)
+        if (!t_from_host.IsSet() && OXTNetworkConnectionSettings() . default_interface != NULL)
         {
-            if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_from_host))
+            if (!OXTStringCreateWithCString(OXTNetworkConnectionSettings() . default_interface, &t_from_host))
             {
                 p_socket->error = strclone("error parsing the network interface address");
                 p_socket->doclose();
@@ -116,7 +116,7 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
             // the 0 defaults tell the OS to choose any avaliable host or port
             if (!t_from_host.IsSet())
             {
-                if (!MCStringCreateWithCString("0.0.0.0", &t_from_host))
+                if (!OXTStringCreateWithCString("0.0.0.0", &t_from_host))
                 {
                     p_socket->error = strclone("error setting the default local host");
                     p_socket->doclose();
@@ -125,7 +125,7 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
             }
             else if (!t_from_port.IsSet())
             {
-                if (!MCNumberCreateWithUnsignedInteger(0, &t_from_port))
+                if (!OXTNumberCreateWithUnsignedInteger(0, &t_from_port))
                 {
                     p_socket->error = strclone("error setting the default local port");
                     p_socket->doclose();
@@ -134,7 +134,7 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
             }
 
             struct sockaddr_in t_bind_addr;
-            if (!MCS_host_and_port_to_sockaddr(*t_from_host, *t_from_port, t_bind_addr))
+            if (!OXTS_host_and_port_to_sockaddr(*t_from_host, *t_from_port, t_bind_addr))
             {
                 p_socket->error = strclone("can't resolve local host and port");
                 p_socket->doclose();
@@ -200,21 +200,21 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
 #endif
 
 	}
-	return MCSocketsUpdateWatch();
+	return OXTSocketsUpdateWatch();
 }
 
 typedef struct _mc_open_socket_callback_info
 {
-	MCSocket *m_socket;
+	OXTSocket *m_socket;
 	struct sockaddr_in m_sockaddr;
-} MCOpenSocketCallbackInfo;
+} OXTOpenSocketCallbackInfo;
 
 bool open_socket_resolve_callback(void *p_context, bool p_resolved, bool p_final, struct sockaddr *p_addr, int p_addrlen)
 {
-	MCOpenSocketCallbackInfo *t_info = (MCOpenSocketCallbackInfo*)p_context;
-	MCSocket *t_socket = t_info->m_socket;
+	OXTOpenSocketCallbackInfo *t_info = (OXTOpenSocketCallbackInfo*)p_context;
+	OXTSocket *t_socket = t_info->m_socket;
 	if (t_socket->closing)
-		t_socket->resolve_state = kMCSocketStateClosed;
+		t_socket->resolve_state = kOXTSocketStateClosed;
 	else
 	{
 		if (p_resolved)
@@ -222,37 +222,37 @@ bool open_socket_resolve_callback(void *p_context, bool p_resolved, bool p_final
 			struct sockaddr_in *t_addr = (struct sockaddr_in*)p_addr;
 			t_addr->sin_family = t_info->m_sockaddr.sin_family;
 			t_addr->sin_port = t_info->m_sockaddr.sin_port;
-			MCS_connect_socket(t_socket, t_addr);
+			OXTS_connect_socket(t_socket, t_addr);
 		}
 		else
 		{
-			t_socket->resolve_state = kMCSocketStateError;
+			t_socket->resolve_state = kOXTSocketStateError;
 			t_socket->error = strclone("can't resolve hostname");
 			t_socket->doclose();
 		}
 	}
-	MCMemoryDelete(t_info);
+	OXTMemoryDelete(t_info);
 	return false;
 }
 
 // MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
-MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCObject *o, MCNameRef mess, Boolean secure, Boolean sslverify, MCStringRef sslcertfile, MCNameRef hostname)
+OXTSocket *OXTS_open_socket(OXTNameRef name, OXTNameRef from, Boolean datagram, OXTObject *o, OXTNameRef mess, Boolean secure, Boolean sslverify, OXTStringRef sslcertfile, OXTNameRef hostname)
 {
-	if (!MCS_init_sockets())
+	if (!OXTS_init_sockets())
 		return NULL;
 
 	struct sockaddr_in t_addr;
 	if (mess == NULL)
 	{
-		if (!MCS_name_to_sockaddr(MCNameGetString(name), t_addr))
+		if (!OXTS_name_to_sockaddr(OXTNameGetString(name), t_addr))
 		{
-			if (MCsockets.GetScriptHost()->IsResultClear())
-				MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
+			if (OXTsockets.GetScriptHost()->IsResultClear())
+				OXTsockets.GetScriptHost()->SetResult("can't resolve hostname");
 			return NULL;
 		}
 	}
 
-	MCSocketHandle sock;
+	OXTSocketHandle sock;
 	if (!create_socket(datagram, sock))
 		return NULL;
 
@@ -260,12 +260,12 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 	if(datagram)
 	{
 		int t_broadcast;
-		t_broadcast = MCNetworkConnectionSettings() . allow_datagram_broadcasts ? 1 : 0;
+		t_broadcast = OXTNetworkConnectionSettings() . allow_datagram_broadcasts ? 1 : 0;
 		setsockopt(sock, SOL_SOCKET, SO_BROADCAST, (const char *)&t_broadcast, sizeof(t_broadcast));
 	}
 
-	MCSocket *s = NULL;
-	s = (MCSocket *)new MCSocket(name, from, o, mess, datagram, sock, False, False,secure);
+	OXTSocket *s = NULL;
+	s = (OXTSocket *)new OXTSocket(name, from, o, mess, datagram, sock, False, False,secure);
 
 	if (s != NULL)
 	{
@@ -280,41 +280,41 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 		
 		// MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
 		if (s -> sslverify)
-			MCValueAssign(s -> endhostname, hostname);
+			OXTValueAssign(s -> endhostname, hostname);
 
 		if (mess == NULL)
 		{
-			if (!MCS_connect_socket(s, &t_addr))
+			if (!OXTS_connect_socket(s, &t_addr))
 			{
 				if (s->error != NULL)
-					MCsockets.GetScriptHost()->SetResult(s->error);
+					OXTsockets.GetScriptHost()->SetResult(s->error);
 				else
-					MCsockets.GetScriptHost()->SetResult("can't connect to host");
+					OXTsockets.GetScriptHost()->SetResult("can't connect to host");
 				delete s;
 				s = NULL;
 			}
 		}
 		else
 		{
-			MCOpenSocketCallbackInfo *t_info = nullptr;
-			/* UNCHECKED */ MCMemoryNew(t_info);
+			OXTOpenSocketCallbackInfo *t_info = nullptr;
+			/* UNCHECKED */ OXTMemoryNew(t_info);
 			t_info->m_socket = s;
-			s->resolve_state = kMCSocketStateResolving;
-			if (!MCS_name_to_sockaddr(MCNameGetString(s->name), &t_info->m_sockaddr, open_socket_resolve_callback, t_info))
+			s->resolve_state = kOXTSocketStateResolving;
+			if (!OXTS_name_to_sockaddr(OXTNameGetString(s->name), &t_info->m_sockaddr, open_socket_resolve_callback, t_info))
 			{
-				MCMemoryDelete(t_info);
+				OXTMemoryDelete(t_info);
 				delete s;
 				s = nil;
 
-				if (MCsockets.GetScriptHost()->IsResultClear())
-					MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
+				if (OXTsockets.GetScriptHost()->IsResultClear())
+					OXTsockets.GetScriptHost()->SetResult("can't resolve hostname");
 			}
 		}
 	}
 	return s;
 }
 
-void MCS_close_socket(MCSocket *s)
+void OXTS_close_socket(OXTSocket *s)
 {
 	s->deletereads();
 
@@ -326,26 +326,26 @@ void MCS_close_socket(MCSocket *s)
 		s->deletewrites();
 
 	s->closing = True;
-	MCSocketsUpdateWatch();
+	OXTSocketsUpdateWatch();
 }
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 static void set_result_to_last_error(void)
 {
 	int t_error = WSAGetLastError();
-	MCS_seterrno(t_error);
+	OXTS_seterrno(t_error);
 	char buffer[17 + I4L];
 	sprintf(buffer, "Error %d on socket", t_error);
-	MCsockets.GetScriptHost()->SetResult(buffer);
+	OXTsockets.GetScriptHost()->SetResult(buffer);
 }
 #endif
 
-MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean datagram,Boolean secure,Boolean sslverify, MCStringRef sslcertfile)
+OXTSocket *OXTS_accept(uint2 port, OXTObject *object, OXTNameRef message, Boolean datagram,Boolean secure,Boolean sslverify, OXTStringRef sslcertfile)
 {
-	if (!MCS_init_sockets())
+	if (!OXTS_init_sockets())
 		return NULL;
 
-	MCSocketHandle sock;
+	OXTSocketHandle sock;
 	if (!create_socket(datagram, sock))
 		return NULL;
 
@@ -362,8 +362,8 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 				// option not supported by OS, ignore error
 				break;
 			default:
-				MCsockets.GetScriptHost()->SetResult("can't reuse port");
-				MCS_destroy_socket(sock);
+				OXTsockets.GetScriptHost()->SetResult("can't reuse port");
+				OXTS_destroy_socket(sock);
 				return NULL;
 		}
     }
@@ -374,21 +374,21 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	memset((char *)&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
 	
-	if (MCNetworkConnectionSettings() . default_interface != NULL)
+	if (OXTNetworkConnectionSettings() . default_interface != NULL)
 	{
-		MCAutoStringRef t_interface;
-		if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_interface) ||
-			!MCS_name_to_sockaddr(*t_interface, addr))
+		OXTAutoStringRef t_interface;
+		if (!OXTStringCreateWithCString(OXTNetworkConnectionSettings() . default_interface, &t_interface) ||
+			!OXTS_name_to_sockaddr(*t_interface, addr))
 		{
-			MCsockets.GetScriptHost()->SetResult("can't resolve network interface");
-			MCS_destroy_socket(sock);
+			OXTsockets.GetScriptHost()->SetResult("can't resolve network interface");
+			OXTS_destroy_socket(sock);
 			return NULL;
 		}
 	}
 	else
-		addr.sin_addr.s_addr = MCSwapInt32HostToNetwork(INADDR_ANY);
+		addr.sin_addr.s_addr = OXTSwapInt32HostToNetwork(INADDR_ANY);
 	
-	addr.sin_port = MCSwapInt16HostToNetwork(port);
+	addr.sin_port = OXTSwapInt16HostToNetwork(port);
 	
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 
@@ -396,14 +396,14 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	        || (!datagram && listen(sock, SOMAXCONN)))
 	{
 		set_result_to_last_error();
-		MCS_destroy_socket(sock);
+		OXTS_destroy_socket(sock);
 		return NULL;
 	}
 #else
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0)
 	{
-		MCsockets.GetScriptHost()->SetResult("Error binding socket");
-		MCS_destroy_socket(sock);
+		OXTsockets.GetScriptHost()->SetResult("Error binding socket");
+		OXTS_destroy_socket(sock);
 		return NULL;
 	}
 	if (!datagram)
@@ -415,24 +415,24 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
         socklen_t addrsize = sizeof(addr);
         if (getsockname(sock, (sockaddr *)&addr, &addrsize) < 0)
         {
-            MCsockets.GetScriptHost()->SetResult("can't get bound port");
-            MCS_destroy_socket(sock);
+            OXTsockets.GetScriptHost()->SetResult("can't get bound port");
+            OXTS_destroy_socket(sock);
             return NULL;
         }
         
-        port =  MCSwapInt16NetworkToHost(((struct sockaddr_in *)&addr)->sin_port);
+        port =  OXTSwapInt16NetworkToHost(((struct sockaddr_in *)&addr)->sin_port);
     }
     
     // AL-2015-01-05: [[ Bug 14287 ]] Create name using the number of chars written to the string.
     uindex_t t_length;
-    /* UNCHECKED */ MCAutoPointer<char_t[]> t_port_chars = new (nothrow) char_t[U2L];
+    /* UNCHECKED */ OXTAutoPointer<char_t[]> t_port_chars = new (nothrow) char_t[U2L];
     t_length = sprintf((char *)(*t_port_chars), "%d", port);
 
-	MCNewAutoNameRef t_portname;
-	if (!MCNameCreateWithNativeChars(*t_port_chars, t_length, &t_portname))
+	OXTNewAutoNameRef t_portname;
+	if (!OXTNameCreateWithNativeChars(*t_port_chars, t_length, &t_portname))
         return nil;
     
-	MCSocket *t_socket = new MCSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
+	OXTSocket *t_socket = new OXTSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	// (one that has come since listen() is told of, too)
 	if (!t_socket->askfor(datagram ? FD_READ : FD_ACCEPT))
@@ -447,7 +447,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 
 // MM-2014-02-12: [[ SecureSocket ]] New secure socket command. If socket is not already secure, flag as secure to ensure future communications are encrypted.
 // MM-2014-06-13: [[ Bug 12567 ]] Added support for passing in host name to verify against.
-void MCS_secure_socket(MCSocket *s, Boolean sslverify, MCNameRef end_hostname)
+void OXTS_secure_socket(OXTSocket *s, Boolean sslverify, OXTNameRef end_hostname)
 {
 	if (!s -> secure)
 	{
@@ -456,7 +456,7 @@ void MCS_secure_socket(MCSocket *s, Boolean sslverify, MCNameRef end_hostname)
 		s -> sslstate |= SSTATE_RETRYCONNECT;
 		
 		if (s -> sslverify)
-			MCValueAssign(s -> endhostname, end_hostname);
+			OXTValueAssign(s -> endhostname, end_hostname);
 	}
 }
 

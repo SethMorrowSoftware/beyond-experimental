@@ -20,12 +20,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // The part of the Windows system that reads and changes the registry
-struct MCWindowsRegistry: public MCWindowsSystemServiceInterface
+struct OXTWindowsRegistry: public OXTWindowsSystemServiceInterface
 {
-	virtual bool QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MCStringRef& r_type, MCStringRef& r_error);
-	virtual bool SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRegistryValueType p_type, MCStringRef& r_error);
-	virtual bool DeleteRegistry(MCStringRef p_key, MCStringRef& r_error);
-	virtual bool ListRegistry(MCStringRef p_path, MCListRef& r_list, MCStringRef& r_error);
+	virtual bool QueryRegistry(OXTStringRef p_key, OXTValueRef& r_value, OXTStringRef& r_type, OXTStringRef& r_error);
+	virtual bool SetRegistry(OXTStringRef p_key, OXTValueRef p_value, OXTSRegistryValueType p_type, OXTStringRef& r_error);
+	virtual bool DeleteRegistry(OXTStringRef p_key, OXTStringRef& r_error);
+	virtual bool ListRegistry(OXTStringRef p_path, OXTListRef& r_list, OXTStringRef& r_error);
 };
 
 ////////////////////////////////////////////////////////////////////////////////

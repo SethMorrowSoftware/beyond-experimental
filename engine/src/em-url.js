@@ -40,20 +40,20 @@ mergeInto(LibraryManager.library, {
 		// ----------------------------------------------------------------
 
 		_postStatusStarted: function(callbackPtr, contextPtr) {
-			Module.ccall('MCEmscriptenUrlCallbackStarted',
+			Module.ccall('OXTEmscriptenUrlCallbackStarted',
 			             null,
-			             ['number', // MCSystemUrlCallback p_callback,
+			             ['number', // OXTSystemUrlCallback p_callback,
 			              'number'], // void *p_context
 			             [callbackPtr, contextPtr]);
 		},
 
 		_postStatusProgress: function(loadedLength, totalLength,
 		                              callbackPtr, contextPtr) {
-			Module.ccall('MCEmscriptenUrlCallbackProgress',
+			Module.ccall('OXTEmscriptenUrlCallbackProgress',
 			             null,
 			             ['number', // uint32_t p_loaded_length
 			              'number', // int32_t p_total_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [loadedLength, totalLength, callbackPtr, contextPtr]);
 		},
@@ -69,11 +69,11 @@ mergeInto(LibraryManager.library, {
 			                              dataLength);
 			dataHeap.set(dataStack);
 
-			Module.ccall('MCEmscriptenUrlCallbackFinished',
+			Module.ccall('OXTEmscriptenUrlCallbackFinished',
 			             null,
 			             ['number', // const byte_t *p_data
 			              'number', // uint32_t p_data_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [dataPtr, dataLength, callbackPtr, contextPtr]);
 
@@ -81,19 +81,19 @@ mergeInto(LibraryManager.library, {
 		},
 
 		_postStatusUploading: function(sentLength, callbackPtr, contextPtr) {
-			Module.ccall('MCEmscriptenUrlCallbackUploading',
+			Module.ccall('OXTEmscriptenUrlCallbackUploading',
 			             null,
 			             ['number', // uint32_t p_sent_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [sentLength, callbackPtr, contextPtr]);
 		},
 
 		_postStatusUploaded: function(sentLength, callbackPtr, contextPtr) {
-			Module.ccall('MCEmscriptenUrlCallbackUploaded',
+			Module.ccall('OXTEmscriptenUrlCallbackUploaded',
 			             null,
 			             ['number', // uint32_t p_sent_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [sentLength, callbackPtr, contextPtr]);
 		},
@@ -110,13 +110,13 @@ mergeInto(LibraryManager.library, {
 			var errorPtr = LiveCodeUtil.stringToUTF16(errorString);
 			var errorLength = errorString.length;
 
-			Module.ccall('MCEmscriptenUrlCallbackHttpError',
+			Module.ccall('OXTEmscriptenUrlCallbackHttpError',
 			             null,
 			             ['number', // const byte_t *p_data
 			              'number', // uint32_t p_data_length
 			              'number', // const unichar_t *p_error
 			              'number', // uint32_t p_error_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [dataPtr, dataLength, errorPtr, errorLength,
 			              callbackPtr, contextPtr]);
@@ -129,11 +129,11 @@ mergeInto(LibraryManager.library, {
 			var errorPtr = LiveCodeUtil.stringToUTF16(errorString);
 			var errorLength = errorString.length;
 
-			Module.ccall('MCEmscriptenUrlCallbackError',
+			Module.ccall('OXTEmscriptenUrlCallbackError',
 			             null,
 			             ['number', // const unichar_t *p_error
 			              'number', // uint32_t p_error_length
-			              'number', // MCSystemUrlCallback p_callback
+			              'number', // OXTSystemUrlCallback p_callback
 			              'number'], // void *p_context
 			             [errorPtr, errorLength, callbackPtr, contextPtr]);
 
@@ -369,8 +369,8 @@ mergeInto(LibraryManager.library, {
 	//   headersPtr, headersLength: Custom request headers
 	//   timeout:                   Socket timeout in milliseconds
 	//   callbackPtr, contextPtr:   Callback for request status updates
-	MCEmscriptenUrlLoad__deps: ['$LiveCodeUrl'],
-	MCEmscriptenUrlLoad: function(urlPtr, urlLength,
+	OXTEmscriptenUrlLoad__deps: ['$LiveCodeUrl'],
+	OXTEmscriptenUrlLoad: function(urlPtr, urlLength,
 	                              headersPtr, headersLength,
 	                              timeout,
 	                              callbackPtr, contextPtr) {
@@ -388,8 +388,8 @@ mergeInto(LibraryManager.library, {
 	//   dataPtr, dataLength:       The data
 	//   timeout:                   Socket timeout in seconds
 	//   callbackPtr, contextPtr:   Callback for request status updates
-	MCEmscriptenUrlPost__deps: ['$LiveCodeUrl'],
-	MCEmscriptenUrlPost: function(urlPtr, urlLength,
+	OXTEmscriptenUrlPost__deps: ['$LiveCodeUrl'],
+	OXTEmscriptenUrlPost: function(urlPtr, urlLength,
 	                              headersPtr, headersLength,
 	                              dataPtr, dataLength,
 	                              timeout,
@@ -403,8 +403,8 @@ mergeInto(LibraryManager.library, {
 		                            callbackPtr, contextPtr);
 	},
 
-	MCEmscriptenUrlPut__deps: ['$LiveCodeUrl'],
-	MCEmscriptenUrlPut: function(urlPtr, urlLength,
+	OXTEmscriptenUrlPut__deps: ['$LiveCodeUrl'],
+	OXTEmscriptenUrlPut: function(urlPtr, urlLength,
 	                             headersPtr, headersLength,
 	                             dataPtr, dataLength,
 	                             timeout,

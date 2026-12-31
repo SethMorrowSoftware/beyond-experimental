@@ -104,7 +104,7 @@ public class Engine extends View implements EngineApi
     private boolean m_wake_broken;
     // OXT-Beyond: whether the engine drew (invalidateBitmap) as it scheduled
     // the wake-up that is scheduled (finishDrawing); volatile, as another
-    // thread can schedule one (scheduleWakeUp, MCAndroidBreakWait)
+    // thread can schedule one (scheduleWakeUp, OXTAndroidBreakWait)
     private volatile boolean m_wake_after_drawing;
     // OXT-Beyond: the most wake-ups finishDrawing runs
     private static final int FINISH_DRAWING_WAKE_UPS = 8;
@@ -376,7 +376,7 @@ public class Engine extends View implements EngineApi
     // middle of, before the activity is destroyed (LiveCodeActivity's
     // onDestroy, before clearWakeUp and onDestroy). Once it has drawn, the
     // engine yields to this thread, with a wake-up due at once, so that
-    // Android shows what it drew (MCScreenDC's updatewindow), and goes on
+    // Android shows what it drew (OXTScreenDC's updatewindow), and goes on
     // when that wake-up comes. Android can make the activity again before
     // it comes (a density change, which Android 16 delivers while the
     // engine draws, as the probe's field redraws its caret): clearWakeUp
@@ -1285,7 +1285,7 @@ public class Engine extends View implements EngineApi
 
 ////////////////////////////////////////////////////////////////////////////////
 
-	// Called by MCScreenDC::popupanswerdialog()
+	// Called by OXTScreenDC::popupanswerdialog()
 	public void popupAnswerDialog(String p_title, String p_message, String p_ok_button, String p_cancel_button, String p_other_button)
 	{
         m_dialog_module.showAnswerDialog(p_title, p_message, p_ok_button, p_cancel_button, p_other_button);
@@ -4476,7 +4476,7 @@ public class Engine extends View implements EngineApi
 
 	// The DNS servers of the network Android routes through, one address a
 	// line (an IPv6 one without its %scope), for `the dnsServers`
-	// (MCAndroidSystem::GetDNSservers). Empty when Android tells the app
+	// (OXTAndroidSystem::GetDNSservers). Empty when Android tells the app
 	// nothing: no network, or no ACCESS_NETWORK_STATE permission (a
 	// SecurityException), so the function answers empty and never throws.
 	// The active network on Android 6 (API 23) and later; before it, the
@@ -4599,7 +4599,7 @@ public class Engine extends View implements EngineApi
     
     public static native Rect doGetFocusedRect();
 
-	// MW-2013-08-07: [[ ExternalsApiV5 ]] Native wrapper around MCScreenDC::wait
+	// MW-2013-08-07: [[ ExternalsApiV5 ]] Native wrapper around OXTScreenDC::wait
 	//   used by runActivity() API.
 	public static native void doWait(double time, boolean dispatch, boolean anyevent);
 	

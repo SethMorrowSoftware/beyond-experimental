@@ -149,21 +149,21 @@ static std::string without_seconds(std::string p_format)
 	return p_format.erase(t_from, t_to - t_from);
 }
 
-static void set_text(MCAutoStringRef& x_field, const std::string& p_text)
+static void set_text(OXTAutoStringRef& x_field, const std::string& p_text)
 {
 	// SN-2015-04-07: [[ Bug 15161 ]] We get a system string, not a C-string.
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 #if defined(__LINUX__)
-	bool t_success = MCStringCreateWithSysStringLossy(p_text.c_str(), &t_text);
+	bool t_success = OXTStringCreateWithSysStringLossy(p_text.c_str(), &t_text);
 #else
 	// (the web's C library has English alone)
-	bool t_success = MCStringCreateWithSysString(p_text.c_str(), &t_text);
+	bool t_success = OXTStringCreateWithSysString(p_text.c_str(), &t_text);
 #endif
 	if (t_success)
 		x_field . Reset(*t_text);
 }
 
-void MCUnixFetchDateTimeLocale(MCUnixLanguageInfo p_language, MCDateTimeLocale& r_locale)
+void OXTUnixFetchDateTimeLocale(OXTUnixLanguageInfo p_language, OXTDateTimeLocale& r_locale)
 {
 	// OK-2007-05-23: Fix for bug 5035. Adjusted to ensure that first element of weekday names is always Sunday.
 	for (int i = 0; i < 7; i++)
@@ -201,9 +201,9 @@ void MCUnixFetchDateTimeLocale(MCUnixLanguageInfo p_language, MCDateTimeLocale& 
 	set_text(r_locale . time_evening_suffix, t_has_words ? t_evening : "PM");
 }
 
-const MCDateTimeLocale *MCS_getdatetimelocale(void)
+const OXTDateTimeLocale *OXTS_getdatetimelocale(void)
 {
-	static MCDateTimeLocale *s_locale = nil;
+	static OXTDateTimeLocale *s_locale = nil;
 	if (s_locale == nil)
 	{
 		char *old_locale, *stored_locale;
@@ -211,8 +211,8 @@ const MCDateTimeLocale *MCS_getdatetimelocale(void)
 		stored_locale = strdup(old_locale);
 
 		setlocale(LC_TIME, "");						// Set the locale using the LANG environment
-		s_locale = new (nothrow) MCDateTimeLocale;
-		MCUnixFetchDateTimeLocale(nl_langinfo, *s_locale);
+		s_locale = new (nothrow) OXTDateTimeLocale;
+		OXTUnixFetchDateTimeLocale(nl_langinfo, *s_locale);
 		setlocale(LC_TIME, stored_locale);			// Restore the locale
 		free(stored_locale);
 	}
@@ -222,9 +222,9 @@ const MCDateTimeLocale *MCS_getdatetimelocale(void)
 
 #elif defined(_ANDROID_MOBILE) || defined(_DARWIN_SERVER)
 
-const MCDateTimeLocale *MCS_getdatetimelocale(void)
+const OXTDateTimeLocale *OXTS_getdatetimelocale(void)
 {
-	return MCDateTimeGetEnglishLocale();
+	return OXTDateTimeGetEnglishLocale();
 }
 
 #endif

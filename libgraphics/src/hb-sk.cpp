@@ -1,3 +1,7 @@
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <SkCanvas.h>
 #include <SkPaint.h>
 #include <SkTypeface.h>
@@ -243,7 +247,7 @@ hb_sk_face_finalize (hb_skia_face_t *p_typeface)
 
 }
 
-void hb_sk_set_face(MCHarfbuzzSkiaFace *p_face, hb_skia_face_t *p_hb_sk_face)
+void hb_sk_set_face(OXTHarfbuzzSkiaFace *p_face, hb_skia_face_t *p_hb_sk_face)
 {
     if (p_face -> face != 0)
         hb_face_destroy(p_face -> face);
@@ -258,7 +262,7 @@ static void hb_sk_font_destroy(void *user_data)
 }
 
 hb_font_t *
-hb_sk_font_create (MCHarfbuzzSkiaFace *typeface, hb_destroy_func_t destroy)
+hb_sk_font_create (OXTHarfbuzzSkiaFace *typeface, hb_destroy_func_t destroy)
 {
     hb_font_t *font;
     font = hb_font_create (typeface -> face);

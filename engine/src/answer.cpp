@@ -47,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "platform.h"
 #include "osspec.h"
 
-MCAnswer::~MCAnswer()
+OXTAnswer::~OXTAnswer()
 {
 	delete title;
 	
@@ -82,7 +82,7 @@ MCAnswer::~MCAnswer()
 	}
 }
 
-Parse_stat MCAnswer::parse(MCScriptPoint &sp)
+Parse_stat OXTAnswer::parse(OXTScriptPoint &sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 	
@@ -167,27 +167,27 @@ Parse_stat MCAnswer::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-Parse_errors MCAnswer::parse_pagesetup(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_pagesetup(OXTScriptPoint& sp)
 {
 	return PE_UNDEFINED;
 }
 
-Parse_errors MCAnswer::parse_printer(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_printer(OXTScriptPoint& sp)
 {
 	return PE_UNDEFINED;
 }
 
-Parse_errors MCAnswer::parse_effect(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_effect(OXTScriptPoint& sp)
 {
 	return PE_UNDEFINED;
 }
 
-Parse_errors MCAnswer::parse_record(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_record(OXTScriptPoint& sp)
 {
 	return PE_UNDEFINED;
 }
 
-Parse_errors MCAnswer::parse_colour(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_colour(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -198,7 +198,7 @@ Parse_errors MCAnswer::parse_colour(MCScriptPoint& sp)
 	return t_error;
 }
 
-Parse_errors MCAnswer::parse_file(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_file(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -230,7 +230,7 @@ Parse_errors MCAnswer::parse_file(MCScriptPoint& sp)
 		{
 			do
 			{
-				MCU_realloc((char **)&file . types, file . type_count, file . type_count + 1, sizeof(MCExpression *));
+				OXTU_realloc((char **)&file . types, file . type_count, file . type_count + 1, sizeof(OXTExpression *));
 				if (sp . parseexp(True, True, &file . types[file . type_count]) != PS_NORMAL)
 					t_error = PE_ANSWER_BADRESPONSE;
 				else
@@ -252,7 +252,7 @@ Parse_errors MCAnswer::parse_file(MCScriptPoint& sp)
 	return t_error;
 }
 
-Parse_errors MCAnswer::parse_folder(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_folder(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 		
@@ -267,7 +267,7 @@ Parse_errors MCAnswer::parse_folder(MCScriptPoint& sp)
 }
 
 // MW-2005-06-04: Relaxed syntax slightly - allowed 'and' and 'or' for connectors
-Parse_errors MCAnswer::parse_notify(MCScriptPoint& sp)
+Parse_errors OXTAnswer::parse_notify(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 	
@@ -281,7 +281,7 @@ Parse_errors MCAnswer::parse_notify(MCScriptPoint& sp)
 
 		do
 		{
-			MCU_realloc((char **)&notify . buttons, notify . button_count, notify . button_count + 1, sizeof(MCExpression *));
+			OXTU_realloc((char **)&notify . buttons, notify . button_count, notify . button_count + 1, sizeof(OXTExpression *));
 			if (sp . parseexp(True, True, &notify . buttons[notify . button_count]) != PS_NORMAL)
 				t_error = PE_ANSWER_BADRESPONSE;
 			else
@@ -293,64 +293,64 @@ Parse_errors MCAnswer::parse_notify(MCScriptPoint& sp)
 	return t_error;
 }
 
-void MCAnswer::exec_ctxt(MCExecContext& ctxt)
+void OXTAnswer::exec_ctxt(OXTExecContext& ctxt)
 {
-	MCAutoStringRef t_title;
-    if (!ctxt . EvalOptionalExprAsStringRef(title, kMCEmptyString, EE_ANSWER_BADTITLE, &t_title))
+	OXTAutoStringRef t_title;
+    if (!ctxt . EvalOptionalExprAsStringRef(title, kOXTEmptyString, EE_ANSWER_BADTITLE, &t_title))
         return;
         
     switch(mode)
 	{
         case AT_PAGESETUP:
-            MCPrintingExecAnswerPageSetup(ctxt, sheet == True);
+            OXTPrintingExecAnswerPageSetup(ctxt, sheet == True);
             break;
             
         case AT_PRINTER:
-            MCPrintingExecAnswerPrinter(ctxt, sheet == True);
+            OXTPrintingExecAnswerPrinter(ctxt, sheet == True);
             break;
             
         case AT_EFFECT:
-            MCMultimediaExecAnswerEffect(ctxt);
+            OXTMultimediaExecAnswerEffect(ctxt);
             break;
             
         case AT_RECORD:
-            MCMultimediaExecAnswerRecord(ctxt);
+            OXTMultimediaExecAnswerRecord(ctxt);
             break;
             
         case AT_COLOR:
 		{
-			MCColor t_initial_color;
-			MCColor *t_initial_color_ptr = &t_initial_color;
+			OXTColor t_initial_color;
+			OXTColor *t_initial_color_ptr = &t_initial_color;
 			
             // AL-2014-04-01: [[ Bug 12071 ]] If the intial color is empty (i.e. unset), pass nil ptr to dialog.
             ctxt . TryToEvalOptionalExprAsColor(colour . initial, nil, EE_ANSWER_BADQUESTION, t_initial_color_ptr);
             
-			MCDialogExecAnswerColor(ctxt, t_initial_color_ptr, *t_title, sheet == True);
+			OXTDialogExecAnswerColor(ctxt, t_initial_color_ptr, *t_title, sheet == True);
 			break;
 		}
             
         case AT_FILE:
         case AT_FILES:
 		{
-			MCAutoStringRef t_prompt, t_initial, t_filter;
-			MCAutoStringRefArray t_types;
-            if (!ctxt . EvalOptionalExprAsStringRef(file.prompt, kMCEmptyString, EE_ANSWER_BADQUESTION, &t_prompt))
+			OXTAutoStringRef t_prompt, t_initial, t_filter;
+			OXTAutoStringRefArray t_types;
+            if (!ctxt . EvalOptionalExprAsStringRef(file.prompt, kOXTEmptyString, EE_ANSWER_BADQUESTION, &t_prompt))
                 return;
 			if (!ctxt . EvalOptionalExprAsNullableStringRef(file.initial, EE_ANSWER_BADQUESTION, &t_initial))
                 return;
-			if (!ctxt . EvalOptionalExprAsStringRef(file.filter, kMCEmptyString, EE_ANSWER_BADQUESTION, &t_filter))
+			if (!ctxt . EvalOptionalExprAsStringRef(file.filter, kOXTEmptyString, EE_ANSWER_BADQUESTION, &t_filter))
                 return;
             
             
-            MCAutoStringRef t_initial_resolved;            
+            OXTAutoStringRef t_initial_resolved;            
             if (*t_initial != nil)
             {
                 // We only want to resolve the path if it is relative
                 // (otherwise it will be created where LiveCode is located)
-                if (MCStringContains(*t_initial, MCSTR("/"), kMCStringOptionCompareExact))
+                if (OXTStringContains(*t_initial, OXTSTR("/"), kOXTStringOptionCompareExact))
                 {
                     // IM-2014-08-06: [[ Bug 13096 ]] Allow file dialogs to work with relative paths by resolving to absolute
-                    if (!MCS_resolvepath(*t_initial, &t_initial_resolved))
+                    if (!OXTS_resolvepath(*t_initial, &t_initial_resolved))
                     {
                         ctxt . LegacyThrow(EE_NO_MEMORY);
                         return;
@@ -371,11 +371,11 @@ void MCAnswer::exec_ctxt(MCExecContext& ctxt)
 			}
             
 			if (t_types.Count() > 0)
-				MCDialogExecAnswerFileWithTypes(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_types, t_types.Count(), *t_title, sheet == True);
+				OXTDialogExecAnswerFileWithTypes(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_types, t_types.Count(), *t_title, sheet == True);
 			else if (*t_filter != nil)
-				MCDialogExecAnswerFileWithFilter(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_filter, *t_title, sheet == True);
+				OXTDialogExecAnswerFileWithFilter(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_filter, *t_title, sheet == True);
 			else
-				MCDialogExecAnswerFile(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
+				OXTDialogExecAnswerFile(ctxt, mode == AT_FILES, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
             
 			break;
 		}
@@ -383,21 +383,21 @@ void MCAnswer::exec_ctxt(MCExecContext& ctxt)
         case AT_FOLDER:
         case AT_FOLDERS:
 		{
-			MCAutoStringRef t_prompt, t_initial;
+			OXTAutoStringRef t_prompt, t_initial;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(file.prompt, EE_ANSWER_BADQUESTION, &t_prompt))
                 return;
 			if (!ctxt . EvalOptionalExprAsNullableStringRef(file.initial, EE_ANSWER_BADQUESTION, &t_initial))
                 return;
             
-            MCAutoStringRef t_initial_resolved;
+            OXTAutoStringRef t_initial_resolved;
             if (*t_initial != nil)
             {
                 // We only want to resolve the path if it is relative
                 // (otherwise it will be created where LiveCode is located)
-                if (MCStringContains(*t_initial, MCSTR("/"), kMCStringOptionCompareExact))
+                if (OXTStringContains(*t_initial, OXTSTR("/"), kOXTStringOptionCompareExact))
                 {
                     // IM-2014-08-06: [[ Bug 13096 ]] Allow file dialogs to work with relative paths by resolving to absolute
-                    if (!MCS_resolvepath(*t_initial, &t_initial_resolved))
+                    if (!OXTS_resolvepath(*t_initial, &t_initial_resolved))
                     {
                         ctxt . LegacyThrow(EE_NO_MEMORY);
                         return;
@@ -410,15 +410,15 @@ void MCAnswer::exec_ctxt(MCExecContext& ctxt)
                 }
             }
             
-			MCDialogExecAnswerFolder(ctxt, mode == AT_FOLDERS, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
+			OXTDialogExecAnswerFolder(ctxt, mode == AT_FOLDERS, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
             
 			break;
 		}
             
         default:
 		{
-			MCAutoStringRef t_prompt;
-			MCAutoStringRefArray t_buttons;
+			OXTAutoStringRef t_prompt;
+			OXTAutoStringRefArray t_buttons;
             
             if (!ctxt . EvalOptionalExprAsNullableStringRef(notify.prompt, EE_ANSWER_BADRESPONSE, &t_prompt))
                 return;
@@ -430,7 +430,7 @@ void MCAnswer::exec_ctxt(MCExecContext& ctxt)
                     return;
 			}
             
-			MCDialogExecAnswerNotify(ctxt, mode, *t_prompt, *t_buttons, t_buttons.Count(), *t_title, sheet == True);
+			OXTDialogExecAnswerNotify(ctxt, mode, *t_prompt, *t_buttons, t_buttons.Count(), *t_title, sheet == True);
 		}
 	}
 }

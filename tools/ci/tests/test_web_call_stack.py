@@ -16,7 +16,7 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """How the web engine tries how much of the browser's stack is left
-(MCEmscriptenAsyncTryStack in engine/src/em-async.js, for
+(OXTEmscriptenAsyncTryStack in engine/src/em-async.js, for
 engine/src/em-callstack.cpp). Run in Node with a stand-in for the engine's
 function:
 
@@ -60,7 +60,7 @@ const tryWith = (engine, calls) => {
         return engine(...args);
     } };
     try {
-        lib.MCEmscriptenAsyncTryStack(calls);
+        lib.OXTEmscriptenAsyncTryStack(calls);
         return { called, thrown: null };
     } catch (e) {
         return { called, thrown: e.name };
@@ -104,7 +104,7 @@ class TryStack(unittest.TestCase):
 
     def test_it_asks_the_engine_for_that_many_calls(self):
         self.assertEqual(self.result['enough'], {
-            'called': ['MCEmscriptenAsyncFillStack', [100]], 'thrown': None, 'deep': 100})
+            'called': ['OXTEmscriptenAsyncFillStack', [100]], 'thrown': None, 'deep': 100})
 
     def test_a_full_stack_comes_back(self):
         self.assertIsNone(self.result['full']['thrown'])
@@ -122,13 +122,13 @@ class TryStack(unittest.TestCase):
 PREFIX = r'''
 #include <stdint.h>
 #include <stddef.h>
-#define MC_DLLEXPORT_DEF
-template <class T, class U> inline T MCMin(T a, U b) { return a < b ? a : T(b); }
-template <class T, class U> inline T MCMax(T a, U b) { return a > b ? a : T(b); }
-extern "C" void MCEmscriptenAsyncTryStack(uint32_t p_calls);
-void MCEmscriptenAsyncYielded(void);
-uint32_t MCCallStackGetTaken(void *p_here);
-bool MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler);
+#define OXT_DLLEXPORT_DEF
+template <class T, class U> inline T OXTMin(T a, U b) { return a < b ? a : T(b); }
+template <class T, class U> inline T OXTMax(T a, U b) { return a > b ? a : T(b); }
+extern "C" void OXTEmscriptenAsyncTryStack(uint32_t p_calls);
+void OXTEmscriptenAsyncYielded(void);
+uint32_t OXTCallStackGetTaken(void *p_here);
+bool OXTEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler);
 '''
 
 # Reads numbers: how much of the engine's stack a handler finds taken, and how
@@ -138,24 +138,24 @@ bool MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler);
 STACK_HARNESS = r'''
 #include "prefix.h"
 #include <stdio.h>
-extern "C" void MCEmscriptenAsyncFillStack(uint32_t p_calls);
+extern "C" void OXTEmscriptenAsyncFillStack(uint32_t p_calls);
 static uint32_t s_left = 0;
 static int s_tries = 0;
-extern "C" void MCEmscriptenAsyncTryStack(uint32_t p_calls)
+extern "C" void OXTEmscriptenAsyncTryStack(uint32_t p_calls)
 {
 	// a call takes 3840 bytes, and one that does not fit is not made
 	uint32_t t_fit = s_left / 3840;
 	s_tries++;
 	if (t_fit > 0)
-		MCEmscriptenAsyncFillStack(t_fit < p_calls ? t_fit : p_calls);
+		OXTEmscriptenAsyncFillStack(t_fit < p_calls ? t_fit : p_calls);
 }
-uint32_t MCCallStackGetTaken(void *) { return 0; }
+uint32_t OXTCallStackGetTaken(void *) { return 0; }
 int main(void)
 {
 	uint32_t t_taken, t_in_a_handler;
 	while (scanf("%u %u %u", &t_taken, &s_left, &t_in_a_handler) == 3)
 	{
-		bool t_full = MCEmscriptenIsCallStackFull(t_taken, t_in_a_handler != 0);
+		bool t_full = OXTEmscriptenIsCallStackFull(t_taken, t_in_a_handler != 0);
 		printf("%d %d\n", t_full ? 1 : 0, s_tries);
 	}
 	return 0;

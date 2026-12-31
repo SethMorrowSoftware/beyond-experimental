@@ -38,42 +38,42 @@ class startup : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		MCStartupInitialize();
-		MCSecureModeInitialize();
+		ASSERT_TRUE(OXTInitialize());
+		OXTStartupInitialize();
+		OXTSecureModeInitialize();
 	}
 
 	void TearDown() override
 	{
-		MCStartupFinalize();
-		MCStartupInitialize();
-		MCSecureModeInitialize();
-		MCFinalize();
+		OXTStartupFinalize();
+		OXTStartupInitialize();
+		OXTSecureModeInitialize();
+		OXTFinalize();
 	}
 
 	// A path that nobody else has
-	static void make_path(const char *p_name, MCStringRef& r_path)
+	static void make_path(const char *p_name, OXTStringRef& r_path)
 	{
-		ASSERT_TRUE(MCStringFormat(r_path, "/folder/%s", p_name));
+		ASSERT_TRUE(OXTStringFormat(r_path, "/folder/%s", p_name));
 	}
 
-	static std::string text(MCStringRef p_string)
+	static std::string text(OXTStringRef p_string)
 	{
-		return p_string == nil ? "(none)" : MCStringGetCString(p_string);
+		return p_string == nil ? "(none)" : OXTStringGetCString(p_string);
 	}
 
 	static void add_stack(const char *p_name)
 	{
-		MCAutoStringRef t_path;
+		OXTAutoStringRef t_path;
 		make_path(p_name, &t_path);
-		MCStartupAddStack(*t_path);
+		OXTStartupAddStack(*t_path);
 	}
 
 	static std::vector<std::string> stacks(void)
 	{
 		std::vector<std::string> t_stacks;
-		for (uindex_t i = 0; i < MCStartupCountStacks(); i++)
-			t_stacks.push_back(text(MCStartupGetStack(i)));
+		for (uindex_t i = 0; i < OXTStartupCountStacks(); i++)
+			t_stacks.push_back(text(OXTStartupGetStack(i)));
 		return t_stacks;
 	}
 };
@@ -84,38 +84,38 @@ using Stacks = std::vector<std::string>;
 
 TEST_F(startup, nothing_is_known_at_first)
 {
-	EXPECT_EQ(nullptr, MCStartupGetEnginePath());
-	EXPECT_EQ(nullptr, MCStartupGetCodePath());
-	EXPECT_TRUE(MCStartupHasUI());
-	EXPECT_TRUE(MCStartupMapsFiles());
-	EXPECT_FALSE(MCStartupHadStacks());
-	EXPECT_EQ(0u, MCStartupCountStacks());
+	EXPECT_EQ(nullptr, OXTStartupGetEnginePath());
+	EXPECT_EQ(nullptr, OXTStartupGetCodePath());
+	EXPECT_TRUE(OXTStartupHasUI());
+	EXPECT_TRUE(OXTStartupMapsFiles());
+	EXPECT_FALSE(OXTStartupHadStacks());
+	EXPECT_EQ(0u, OXTStartupCountStacks());
 }
 
 TEST_F(startup, the_paths_are_kept)
 {
 	{
-		MCAutoStringRef t_engine, t_code;
+		OXTAutoStringRef t_engine, t_code;
 		make_path("engine", &t_engine);
 		make_path("code", &t_code);
-		MCStartupSetEnginePath(*t_engine);
-		MCStartupSetCodePath(*t_code);
+		OXTStartupSetEnginePath(*t_engine);
+		OXTStartupSetCodePath(*t_code);
 	}
-	EXPECT_EQ("/folder/engine", text(MCStartupGetEnginePath()));
-	EXPECT_EQ("/folder/code", text(MCStartupGetCodePath()));
+	EXPECT_EQ("/folder/engine", text(OXTStartupGetEnginePath()));
+	EXPECT_EQ("/folder/code", text(OXTStartupGetCodePath()));
 
 	// (The installer finds out where it is only when it has begun)
 	{
-		MCAutoStringRef t_engine;
+		OXTAutoStringRef t_engine;
 		make_path("installer", &t_engine);
-		MCStartupSetEnginePath(*t_engine);
+		OXTStartupSetEnginePath(*t_engine);
 	}
-	EXPECT_EQ("/folder/installer", text(MCStartupGetEnginePath()));
+	EXPECT_EQ("/folder/installer", text(OXTStartupGetEnginePath()));
 
 	// A crash can come after the end, and asks for the engine's
-	MCStartupFinalize();
-	EXPECT_EQ(nullptr, MCStartupGetEnginePath());
-	EXPECT_EQ(nullptr, MCStartupGetCodePath());
+	OXTStartupFinalize();
+	EXPECT_EQ(nullptr, OXTStartupGetEnginePath());
+	EXPECT_EQ(nullptr, OXTStartupGetCodePath());
 }
 
 TEST_F(startup, the_stacks_come_off_the_list_in_their_order)
@@ -125,92 +125,92 @@ TEST_F(startup, the_stacks_come_off_the_list_in_their_order)
 	add_stack("c");
 	EXPECT_EQ(Stacks({"/folder/a", "/folder/b", "/folder/c"}), stacks());
 
-	MCStartupRemoveStack();
+	OXTStartupRemoveStack();
 	EXPECT_EQ(Stacks({"/folder/b", "/folder/c"}), stacks());
 
 	// (A Mac says that it wants another one while they open)
 	add_stack("d");
-	MCStartupRemoveStack();
+	OXTStartupRemoveStack();
 	EXPECT_EQ(Stacks({"/folder/c", "/folder/d"}), stacks());
 
-	MCStartupRemoveStack();
-	MCStartupRemoveStack();
+	OXTStartupRemoveStack();
+	OXTStartupRemoveStack();
 	EXPECT_EQ(Stacks(), stacks());
-	EXPECT_TRUE(MCStartupHadStacks());
+	EXPECT_TRUE(OXTStartupHadStacks());
 }
 
 TEST_F(startup, an_engine_that_starts_again_knows_nothing)
 {
-	MCStartupSetEnginePath(MCSTR("/folder/engine"));
-	MCStartupSetCodePath(MCSTR("/folder"));
-	MCStartupSetHasUI(false);
-	MCStartupSetMapsFiles(false);
+	OXTStartupSetEnginePath(OXTSTR("/folder/engine"));
+	OXTStartupSetCodePath(OXTSTR("/folder"));
+	OXTStartupSetHasUI(false);
+	OXTStartupSetMapsFiles(false);
 	add_stack("a");
 
-	MCStartupFinalize();
-	MCStartupInitialize();
-	EXPECT_EQ(nullptr, MCStartupGetEnginePath());
-	EXPECT_EQ(nullptr, MCStartupGetCodePath());
-	EXPECT_TRUE(MCStartupHasUI());
-	EXPECT_TRUE(MCStartupMapsFiles());
-	EXPECT_FALSE(MCStartupHadStacks());
-	EXPECT_EQ(0u, MCStartupCountStacks());
+	OXTStartupFinalize();
+	OXTStartupInitialize();
+	EXPECT_EQ(nullptr, OXTStartupGetEnginePath());
+	EXPECT_EQ(nullptr, OXTStartupGetCodePath());
+	EXPECT_TRUE(OXTStartupHasUI());
+	EXPECT_TRUE(OXTStartupMapsFiles());
+	EXPECT_FALSE(OXTStartupHadStacks());
+	EXPECT_EQ(0u, OXTStartupCountStacks());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 TEST_F(startup, scripts_may_do_everything_at_first)
 {
-	EXPECT_EQ(0u, MCSecureModeGetRemoved());
-	EXPECT_FALSE(MCSecureModeIsHelper());
-	EXPECT_TRUE(MCSecureModeCanAccessDisk());
-	EXPECT_TRUE(MCSecureModeCanAccessNetwork());
-	EXPECT_TRUE(MCSecureModeCanAccessPrinter());
-	EXPECT_TRUE(MCSecureModeCanStartProcesses());
-	EXPECT_TRUE(MCSecureModeCanReadRegistry());
-	EXPECT_TRUE(MCSecureModeCanWriteRegistry());
-	EXPECT_TRUE(MCSecureModeCanAccessDoAlternate());
-	EXPECT_TRUE(MCSecureModeCanAccessExternal());
-	EXPECT_TRUE(MCSecureModeCanAccessExtension());
-	EXPECT_TRUE(MCSecureModeCanAccessAppleScript());
+	EXPECT_EQ(0u, OXTSecureModeGetRemoved());
+	EXPECT_FALSE(OXTSecureModeIsHelper());
+	EXPECT_TRUE(OXTSecureModeCanAccessDisk());
+	EXPECT_TRUE(OXTSecureModeCanAccessNetwork());
+	EXPECT_TRUE(OXTSecureModeCanAccessPrinter());
+	EXPECT_TRUE(OXTSecureModeCanStartProcesses());
+	EXPECT_TRUE(OXTSecureModeCanReadRegistry());
+	EXPECT_TRUE(OXTSecureModeCanWriteRegistry());
+	EXPECT_TRUE(OXTSecureModeCanAccessDoAlternate());
+	EXPECT_TRUE(OXTSecureModeCanAccessExternal());
+	EXPECT_TRUE(OXTSecureModeCanAccessExtension());
+	EXPECT_TRUE(OXTSecureModeCanAccessAppleScript());
 }
 
 TEST_F(startup, what_is_taken_away_from_scripts_does_not_come_back)
 {
-	MCSecureModeRemove(MC_SECUREMODE_PROCESS);
-	EXPECT_FALSE(MCSecureModeCanStartProcesses());
-	EXPECT_TRUE(MCSecureModeCanAccessDisk());
+	OXTSecureModeRemove(OXT_SECUREMODE_PROCESS);
+	EXPECT_FALSE(OXTSecureModeCanStartProcesses());
+	EXPECT_TRUE(OXTSecureModeCanAccessDisk());
 
-	MCSecureModeRemove(MC_SECUREMODE_REGISTRY_READ | MC_SECUREMODE_REGISTRY_WRITE);
-	EXPECT_FALSE(MCSecureModeCanStartProcesses());
-	EXPECT_FALSE(MCSecureModeCanReadRegistry());
-	EXPECT_FALSE(MCSecureModeCanWriteRegistry());
-	EXPECT_TRUE(MCSecureModeCanAccessDisk());
+	OXTSecureModeRemove(OXT_SECUREMODE_REGISTRY_READ | OXT_SECUREMODE_REGISTRY_WRITE);
+	EXPECT_FALSE(OXTSecureModeCanStartProcesses());
+	EXPECT_FALSE(OXTSecureModeCanReadRegistry());
+	EXPECT_FALSE(OXTSecureModeCanWriteRegistry());
+	EXPECT_TRUE(OXTSecureModeCanAccessDisk());
 
-	MCSecureModeRemove(0);
-	EXPECT_EQ(uint32_t(MC_SECUREMODE_PROCESS | MC_SECUREMODE_REGISTRY_READ | MC_SECUREMODE_REGISTRY_WRITE),
-	          MCSecureModeGetRemoved());
+	OXTSecureModeRemove(0);
+	EXPECT_EQ(uint32_t(OXT_SECUREMODE_PROCESS | OXT_SECUREMODE_REGISTRY_READ | OXT_SECUREMODE_REGISTRY_WRITE),
+	          OXTSecureModeGetRemoved());
 
 	// "set the securityPermissions" has every other bit too
-	MCSecureModeRemove(~uint32_t(MC_SECUREMODE_NETWORK));
-	EXPECT_EQ(uint32_t(MC_SECUREMODE_ALL & ~MC_SECUREMODE_NETWORK), MCSecureModeGetRemoved());
-	EXPECT_TRUE(MCSecureModeCanAccessNetwork());
-	EXPECT_FALSE(MCSecureModeCanAccessDisk());
-	EXPECT_FALSE(MCSecureModeIsHelper());
+	OXTSecureModeRemove(~uint32_t(OXT_SECUREMODE_NETWORK));
+	EXPECT_EQ(uint32_t(OXT_SECUREMODE_ALL & ~OXT_SECUREMODE_NETWORK), OXTSecureModeGetRemoved());
+	EXPECT_TRUE(OXTSecureModeCanAccessNetwork());
+	EXPECT_FALSE(OXTSecureModeCanAccessDisk());
+	EXPECT_FALSE(OXTSecureModeIsHelper());
 }
 
 TEST_F(startup, a_helper_is_an_engine_that_lost_everything_at_once)
 {
 	// (Bit by bit makes none, and the environment of an app stays what it was)
-	MCSecureModeRemove(MC_SECUREMODE_ALL);
-	EXPECT_EQ(uint32_t(MC_SECUREMODE_ALL), MCSecureModeGetRemoved());
-	EXPECT_FALSE(MCSecureModeIsHelper());
+	OXTSecureModeRemove(OXT_SECUREMODE_ALL);
+	EXPECT_EQ(uint32_t(OXT_SECUREMODE_ALL), OXTSecureModeGetRemoved());
+	EXPECT_FALSE(OXTSecureModeIsHelper());
 
-	MCSecureModeRemoveAll();
-	EXPECT_EQ(uint32_t(MC_SECUREMODE_ALL), MCSecureModeGetRemoved());
-	EXPECT_TRUE(MCSecureModeIsHelper());
+	OXTSecureModeRemoveAll();
+	EXPECT_EQ(uint32_t(OXT_SECUREMODE_ALL), OXTSecureModeGetRemoved());
+	EXPECT_TRUE(OXTSecureModeIsHelper());
 
-	MCSecureModeInitialize();
-	EXPECT_EQ(0u, MCSecureModeGetRemoved());
-	EXPECT_FALSE(MCSecureModeIsHelper());
+	OXTSecureModeInitialize();
+	EXPECT_EQ(0u, OXTSecureModeGetRemoved());
+	EXPECT_FALSE(OXTSecureModeIsHelper());
 }

@@ -30,7 +30,7 @@ mergeInto(LibraryManager.library, {
 	//
 	// Returns false if for some reason the standalone capsule is
 	// missing.
-	MCEmscriptenStandaloneGetDataJS: function(bufferPtr, lengthPtr) {
+	OXTEmscriptenStandaloneGetDataJS: function(bufferPtr, lengthPtr) {
 
 		// Check that the data was downloaded
 		var xhr = Module['livecodeStandaloneRequest'];
@@ -71,8 +71,8 @@ mergeInto(LibraryManager.library, {
 	// an eighth once it is over 1 MB) as the unpacking writes it, and
 	// keeps the room it grew into: about 10 MB for the web IDE's 70 MB.
 	// What a file holds and its size stay as they were.
-	MCEmscriptenStandaloneUnpackedJS__deps: ['$FS'],
-	MCEmscriptenStandaloneUnpackedJS: function() {
+	OXTEmscriptenStandaloneUnpackedJS__deps: ['$FS'],
+	OXTEmscriptenStandaloneUnpackedJS: function() {
 		var trim = function(node) {
 			for (var name in node.contents) {
 				var child = node.contents[name];

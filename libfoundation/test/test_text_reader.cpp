@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Two texts are compared codepoint by codepoint, with the case folded and with the
-// characters that join put together, as the script asks for it. MCTextReader
+// characters that join put together, as the script asks for it. OXTTextReader
 // reads a text in that way, and it knows a lot of cases that go quickly.
 //
 // Here the same is done as simply as it can be done, and one step at a time: the
@@ -115,7 +115,7 @@ public:
 
 	unichar_t operator [] (uindex_t p_index) const
 	{
-		return m_native ? unichar_t(MCUnicodeMapFromNative(m_native_chars[p_index])) : m_units[p_index];
+		return m_native ? unichar_t(OXTUnicodeMapFromNative(m_native_chars[p_index])) : m_units[p_index];
 	}
 
 	// The characters as they are kept
@@ -228,22 +228,22 @@ Chars ReadCodepoints(const Units& p_units, uindex_t p_from, uindex_t p_to)
 Chars Normalise(codepoint_t p_first, codepoint_t p_second, bool (*p_form)(const unichar_t *, uindex_t, unichar_t*&, uindex_t&))
 {
 	unichar_t t_units[2];
-	uindex_t t_length = MCStringCodepointToSurrogates(p_first, t_units);
+	uindex_t t_length = OXTStringCodepointToSurrogates(p_first, t_units);
 	Text t_text(t_units, t_length);
 	if (p_second != UINT32_MAX)
 	{
-		t_length = MCStringCodepointToSurrogates(p_second, t_units);
+		t_length = OXTStringCodepointToSurrogates(p_second, t_units);
 		t_text.append(t_units, t_length);
 	}
 
-	MCAutoArray<unichar_t> t_normalised;
+	OXTAutoArray<unichar_t> t_normalised;
 	EXPECT_TRUE(p_form(t_text.data(), uindex_t(t_text.size()), t_normalised.PtrRef(), t_normalised.SizeRef()));
 	return ReadCodepoints(t_normalised, 0, t_normalised.Size());
 }
 
 int CombiningClass(const Char& p_char)
 {
-	return MCUnicodeGetIntegerProperty(p_char.codepoint, kMCUnicodePropertyCanonicalCombiningClass);
+	return OXTUnicodeGetIntegerProperty(p_char.codepoint, kOXTUnicodePropertyCanonicalCombiningClass);
 }
 
 // NFC of a run, as the Unicode standard describes it: take everything apart, put the
@@ -252,7 +252,7 @@ Chars Compose(const Chars& p_run)
 {
 	Chars t_parts;
 	for (const Char& t_char : p_run)
-		for (Char t_part : Normalise(t_char.codepoint, UINT32_MAX, MCUnicodeNormaliseNFD))
+		for (Char t_part : Normalise(t_char.codepoint, UINT32_MAX, OXTUnicodeNormaliseNFD))
 		{
 			t_part.start = t_char.start;
 			t_part.finish = t_char.finish;
@@ -277,7 +277,7 @@ Chars Compose(const Chars& p_run)
 		if (t_starter != SIZE_MAX && t_last_class < t_class)
 		{
 			Char& x_starter = t_composed[t_starter];
-			Chars t_pair = Normalise(x_starter.codepoint, t_part.codepoint, MCUnicodeNormaliseNFC);
+			Chars t_pair = Normalise(x_starter.codepoint, t_part.codepoint, OXTUnicodeNormaliseNFC);
 			if (t_pair.size() == 1)
 			{
 				x_starter.codepoint = t_pair[0].codepoint;
@@ -298,29 +298,29 @@ Chars Compose(const Chars& p_run)
 	return t_composed;
 }
 
-bool Folds(MCUnicodeCompareOption p_option)
+bool Folds(OXTUnicodeCompareOption p_option)
 {
-	return p_option == kMCUnicodeCompareOptionFolded || p_option == kMCUnicodeCompareOptionCaseless;
+	return p_option == kOXTUnicodeCompareOptionFolded || p_option == kOXTUnicodeCompareOptionCaseless;
 }
 
-bool Composes(MCUnicodeCompareOption p_option)
+bool Composes(OXTUnicodeCompareOption p_option)
 {
-	return p_option == kMCUnicodeCompareOptionNormalised || p_option == kMCUnicodeCompareOptionCaseless;
+	return p_option == kOXTUnicodeCompareOptionNormalised || p_option == kOXTUnicodeCompareOptionCaseless;
 }
 
-codepoint_t Fold(codepoint_t p_codepoint, MCUnicodeCompareOption p_option)
+codepoint_t Fold(codepoint_t p_codepoint, OXTUnicodeCompareOption p_option)
 {
-	return Folds(p_option) ? codepoint_t(MCUnicodeGetCharacterProperty(p_codepoint, kMCUnicodePropertySimpleCaseFolding)) : p_codepoint;
+	return Folds(p_option) ? codepoint_t(OXTUnicodeGetCharacterProperty(p_codepoint, kOXTUnicodePropertySimpleCaseFolding)) : p_codepoint;
 }
 
 bool IsBase(codepoint_t p_codepoint)
 {
-	return MCUnicodeGetBinaryProperty(p_codepoint, kMCUnicodePropertyGraphemeBase) ||
-	       MCUnicodeGetBinaryProperty(p_codepoint, kMCUnicodePropertyWhiteSpace);
+	return OXTUnicodeGetBinaryProperty(p_codepoint, kOXTUnicodePropertyGraphemeBase) ||
+	       OXTUnicodeGetBinaryProperty(p_codepoint, kOXTUnicodePropertyWhiteSpace);
 }
 
 // What the characters from p_from to p_to are when they are compared
-Chars Read(const Sample& p_sample, uindex_t p_from, uindex_t p_to, MCUnicodeCompareOption p_option)
+Chars Read(const Sample& p_sample, uindex_t p_from, uindex_t p_to, OXTUnicodeCompareOption p_option)
 {
 	Chars t_chars = ReadCodepoints(p_sample, p_from, p_to);
 	for (Char& t_char : t_chars)
@@ -387,7 +387,7 @@ uindex_t StartOf(const Chars& p_chars, size_t p_count, uindex_t p_finish)
 }
 
 // Whether the text from p_from begins with the other one, and what of it that is
-bool BeginsWith(const Sample& p_sample, uindex_t p_from, const Sample& p_other, MCUnicodeCompareOption p_option, uindex_t& r_length)
+bool BeginsWith(const Sample& p_sample, uindex_t p_from, const Sample& p_other, OXTUnicodeCompareOption p_option, uindex_t& r_length)
 {
 	Chars t_chars = Read(p_sample, p_from, p_sample.length(), p_option);
 	Codepoints t_text = GetCodepoints(t_chars);
@@ -398,7 +398,7 @@ bool BeginsWith(const Sample& p_sample, uindex_t p_from, const Sample& p_other, 
 	return true;
 }
 
-bool EndsWith(const Sample& p_sample, uindex_t p_to, const Sample& p_other, MCUnicodeCompareOption p_option, uindex_t& r_length)
+bool EndsWith(const Sample& p_sample, uindex_t p_to, const Sample& p_other, OXTUnicodeCompareOption p_option, uindex_t& r_length)
 {
 	Chars t_chars = Read(p_sample, 0, p_to, p_option);
 	Codepoints t_text = GetCodepoints(t_chars);
@@ -410,7 +410,7 @@ bool EndsWith(const Sample& p_sample, uindex_t p_to, const Sample& p_other, MCUn
 }
 
 // The first place in the text from which on it begins with the other one
-bool Find(const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, MCRange& r_range)
+bool Find(const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, OXTRange& r_range)
 {
 	for (uindex_t i = 0; p_other.length() != 0 && i < p_sample.length(); i++)
 		if (BeginsWith(p_sample, i, p_other, p_option, r_range.length))
@@ -421,7 +421,7 @@ bool Find(const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption 
 	return false;
 }
 
-bool FirstIndexOfChar(const Sample& p_sample, codepoint_t p_char, MCUnicodeCompareOption p_option, uindex_t& r_index)
+bool FirstIndexOfChar(const Sample& p_sample, codepoint_t p_char, OXTUnicodeCompareOption p_option, uindex_t& r_index)
 {
 	Chars t_chars = Read(p_sample, 0, p_sample.length(), p_option);
 	for (size_t i = 0; i < t_chars.size(); i++)
@@ -434,7 +434,7 @@ bool FirstIndexOfChar(const Sample& p_sample, codepoint_t p_char, MCUnicodeCompa
 }
 
 // These look only where the other text's first (or last) codepoint is.
-bool FirstIndexOf(const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, uindex_t& r_index)
+bool FirstIndexOf(const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, uindex_t& r_index)
 {
 	Chars t_other = Read(p_other, 0, p_other.length(), p_option);
 	Chars t_chars = Read(p_sample, 0, p_sample.length(), p_option);
@@ -456,7 +456,7 @@ bool FirstIndexOf(const Sample& p_sample, const Sample& p_other, MCUnicodeCompar
 	return false;
 }
 
-bool LastIndexOf(const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, uindex_t& r_index)
+bool LastIndexOf(const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, uindex_t& r_index)
 {
 	Chars t_other = Read(p_other, 0, p_other.length(), p_option);
 	Chars t_chars = Read(p_sample, 0, p_sample.length(), p_option);
@@ -564,7 +564,7 @@ void ForSamples(Test p_test)
 		if (i % 5 == 0)
 			std::swap(t_sample, t_other);
 
-		for (MCUnicodeCompareOption t_option : { kMCUnicodeCompareOptionExact, kMCUnicodeCompareOptionNormalised, kMCUnicodeCompareOptionFolded, kMCUnicodeCompareOptionCaseless })
+		for (OXTUnicodeCompareOption t_option : { kOXTUnicodeCompareOptionExact, kOXTUnicodeCompareOptionNormalised, kOXTUnicodeCompareOptionFolded, kOXTUnicodeCompareOptionCaseless })
 		{
 			SCOPED_TRACE(testing::Message() << "text " << i << ", option " << int(t_option) << ": " << Show(t_sample) << "; the other: " << Show(t_other));
 			p_test(t_sample, t_other, t_option, t_numbers);
@@ -575,7 +575,7 @@ void ForSamples(Test p_test)
 }
 
 // What the reader says where it is, with p_read of the codepoints read
-void ExpectPlace(MCTextReader& p_reader, const Chars& p_chars, size_t p_read, uindex_t p_length, bool p_from_end)
+void ExpectPlace(OXTTextReader& p_reader, const Chars& p_chars, size_t p_read, uindex_t p_length, bool p_from_end)
 {
 	SCOPED_TRACE(testing::Message() << p_read << " codepoints read" << (p_from_end ? " from the end" : ""));
 	ASSERT_EQ(p_read < p_chars.size(), p_reader.HasData());
@@ -606,18 +606,18 @@ void ExpectPlace(MCTextReader& p_reader, const Chars& p_chars, size_t p_read, ui
 
 TEST(text_reader, reads_a_text_as_it_is_compared)
 {
-	ForSamples([](const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, Numbers& p_numbers)
+	ForSamples([](const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, Numbers& p_numbers)
 	{
 		Chars t_chars = Read(p_sample, 0, p_sample.length(), p_option);
 		for (bool t_from_end : { false, true })
 		{
-			MCTextReader t_reader(p_sample.chars(), p_sample.length(), p_sample.native(), p_option, t_from_end);
+			OXTTextReader t_reader(p_sample.chars(), p_sample.length(), p_sample.native(), p_option, t_from_end);
 
 			// On the way it goes back to a place where it has been.
 			size_t t_place_at = p_numbers.below(uindex_t(t_chars.size() + 1));
 			size_t t_back_from = t_place_at + p_numbers.below(uindex_t(t_chars.size() - t_place_at + 1));
 			bool t_was_back = false;
-			MCTextReader::Place t_place = t_reader.GetPlace();
+			OXTTextReader::Place t_place = t_reader.GetPlace();
 			for (size_t t_read = 0; ; t_read++)
 			{
 				ASSERT_NO_FATAL_FAILURE(ExpectPlace(t_reader, t_chars, t_read, p_sample.length(), t_from_end));
@@ -639,7 +639,7 @@ TEST(text_reader, reads_a_text_as_it_is_compared)
 }
 
 // The codepoints from the cursor to the end
-Codepoints ReadRest(MCTextReader& p_reader)
+Codepoints ReadRest(OXTTextReader& p_reader)
 {
 	Codepoints t_codepoints;
 	while (p_reader.HasData())
@@ -652,12 +652,12 @@ Codepoints ReadRest(MCTextReader& p_reader)
 
 TEST(text_reader, skips_only_what_is_not_looked_for)
 {
-	ForSamples([](const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, Numbers& p_numbers)
+	ForSamples([](const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, Numbers& p_numbers)
 	{
 		Codepoints t_codepoints = GetCodepoints(Read(p_sample, 0, p_sample.length(), p_option));
 		Codepoints t_other = GetCodepoints(Read(p_other, 0, p_other.length(), p_option));
 
-		MCTextReader t_reader(p_sample.chars(), p_sample.length(), p_sample.native(), p_option);
+		OXTTextReader t_reader(p_sample.chars(), p_sample.length(), p_sample.native(), p_option);
 		size_t t_from = p_numbers.below(uindex_t(t_codepoints.size() + 1));
 		for (size_t i = 0; i < t_from; i++)
 			t_reader.Advance();
@@ -670,9 +670,9 @@ TEST(text_reader, skips_only_what_is_not_looked_for)
 		EXPECT_TRUE(std::equal(t_rest.begin(), t_rest.end(), t_codepoints.begin() + t_to));
 		EXPECT_EQ(t_codepoints.begin() + t_to, std::find(t_codepoints.begin() + t_from, t_codepoints.begin() + t_to, t_wanted));
 
-		MCTextReader t_first(p_sample.chars(), p_sample.length(), p_sample.native(), p_option);
-		MCTextReader t_second(p_other.chars(), p_other.length(), p_other.native(), p_option);
-		MCTextReader::SkipSame(t_first, t_second);
+		OXTTextReader t_first(p_sample.chars(), p_sample.length(), p_sample.native(), p_option);
+		OXTTextReader t_second(p_other.chars(), p_other.length(), p_other.native(), p_option);
+		OXTTextReader::SkipSame(t_first, t_second);
 		Codepoints t_first_rest = ReadRest(t_first), t_second_rest = ReadRest(t_second);
 		ASSERT_LE(t_first_rest.size(), t_codepoints.size());
 		size_t t_same = t_codepoints.size() - t_first_rest.size();
@@ -703,7 +703,7 @@ int SignOf(int32_t p_number)
 
 TEST(text_reader, compares_and_searches_as_the_simple_way_does)
 {
-	ForSamples([](const Sample& p_sample, const Sample& p_other, MCUnicodeCompareOption p_option, Numbers& p_numbers)
+	ForSamples([](const Sample& p_sample, const Sample& p_other, OXTUnicodeCompareOption p_option, Numbers& p_numbers)
 	{
 		const void *t_chars = p_sample.chars(), *t_other_chars = p_other.chars();
 		uindex_t t_length = p_sample.length(), t_other_length = p_other.length();
@@ -711,20 +711,20 @@ TEST(text_reader, compares_and_searches_as_the_simple_way_does)
 		Codepoints t_codepoints = GetCodepoints(Read(p_sample, 0, t_length, p_option));
 		Codepoints t_other = GetCodepoints(Read(p_other, 0, t_other_length, p_option));
 
-		EXPECT_EQ(Compare(t_codepoints, t_other), SignOf(MCUnicodeCompare(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option)));
+		EXPECT_EQ(Compare(t_codepoints, t_other), SignOf(OXTUnicodeCompare(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option)));
 
 		EXPECT_FOUND(BeginsWith(p_sample, 0, p_other, p_option, t_index),
-		             MCUnicodeBeginsWith(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, &t_index), t_index);
+		             OXTUnicodeBeginsWith(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, &t_index), t_index);
 		EXPECT_FOUND(EndsWith(p_sample, t_length, p_other, p_option, t_index),
-		             MCUnicodeEndsWith(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, &t_index), t_index);
+		             OXTUnicodeEndsWith(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, &t_index), t_index);
 		EXPECT_FOUND(FirstIndexOf(p_sample, p_other, p_option, t_index),
-		             MCUnicodeFirstIndexOf(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_index), t_index);
+		             OXTUnicodeFirstIndexOf(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_index), t_index);
 		EXPECT_FOUND(LastIndexOf(p_sample, p_other, p_option, t_index),
-		             MCUnicodeLastIndexOf(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_index), t_index);
+		             OXTUnicodeLastIndexOf(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_index), t_index);
 
-		MCRange t_expected_range = { 0, 0 }, t_range = { 0, 0 };
+		OXTRange t_expected_range = { 0, 0 }, t_range = { 0, 0 };
 		bool t_is_there = Find(p_sample, p_other, p_option, t_expected_range);
-		EXPECT_EQ(t_is_there, MCUnicodeFind(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_range));
+		EXPECT_EQ(t_is_there, OXTUnicodeFind(t_chars, t_length, t_native, t_other_chars, t_other_length, t_other_native, p_option, t_range));
 		if (t_is_there)
 		{
 			EXPECT_EQ(t_expected_range.offset, t_range.offset);
@@ -736,20 +736,20 @@ TEST(text_reader, compares_and_searches_as_the_simple_way_does)
 		// (The simple way takes very long with many stars.)
 		uindex_t t_pattern_length = std::min(t_other_length, uindex_t(12));
 		EXPECT_EQ(WildcardMatch(t_codepoints, 0, GetCodepoints(Read(p_other, 0, t_pattern_length, p_option)), 0),
-		          MCUnicodeWildcardMatch(t_chars, t_length, t_native, t_other_chars, t_pattern_length, t_other_native, p_option));
+		          OXTUnicodeWildcardMatch(t_chars, t_length, t_native, t_other_chars, t_pattern_length, t_other_native, p_option));
 
 		if (!t_native)
 		{
 			const unichar_t *t_units = static_cast<const unichar_t *>(t_chars);
 			codepoint_t t_char = t_other_length == 0 ? 'z' : p_other[0];
 			EXPECT_FOUND(FirstIndexOfChar(p_sample, t_char, p_option, t_index),
-			             MCUnicodeFirstIndexOfChar(t_units, t_length, t_char, p_option, t_index), t_index);
+			             OXTUnicodeFirstIndexOfChar(t_units, t_length, t_char, p_option, t_index), t_index);
 
 			// Texts that are the same have the same hash.
 			if (!t_other_native && t_codepoints == t_other)
 			{
-				EXPECT_EQ(MCUnicodeHash(t_units, t_length, p_option),
-				          MCUnicodeHash(static_cast<const unichar_t *>(t_other_chars), t_other_length, p_option));
+				EXPECT_EQ(OXTUnicodeHash(t_units, t_length, p_option),
+				          OXTUnicodeHash(static_cast<const unichar_t *>(t_other_chars), t_other_length, p_option));
 			}
 		}
 	});
@@ -762,7 +762,7 @@ TEST(text_reader, many_accents)
 {
 	for (uindex_t t_count : { 254u, 255u, 256u, 257u, 511u, 512u, 2000u })
 		for (unichar_t t_accent : { 0x301, 0x344, 0x327 })
-			for (MCUnicodeCompareOption t_option : { kMCUnicodeCompareOptionNormalised, kMCUnicodeCompareOptionCaseless })
+			for (OXTUnicodeCompareOption t_option : { kOXTUnicodeCompareOptionNormalised, kOXTUnicodeCompareOptionCaseless })
 			{
 				SCOPED_TRACE(testing::Message() << t_count << " times " << t_accent << ", option " << int(t_option));
 				Text t_text = Text(1, 'e') + Text(t_count, t_accent) + Text(1, 'x');
@@ -770,7 +770,7 @@ TEST(text_reader, many_accents)
 				size_t t_expected = (t_accent == 0x344 ? 2 : 1) * t_count + 1;
 				for (bool t_from_end : { false, true })
 				{
-					MCTextReader t_reader(t_text.data(), uindex_t(t_text.size()), false, t_option, t_from_end);
+					OXTTextReader t_reader(t_text.data(), uindex_t(t_text.size()), false, t_option, t_from_end);
 					Codepoints t_codepoints = ReadRest(t_reader);
 					EXPECT_EQ(t_text.size(), t_reader.GetPosition());
 					// (From the end, the letter can be left alone.)
@@ -785,18 +785,18 @@ TEST(text_reader, many_accents)
 class text_reader_apart : public testing::Test
 {
 protected:
-	static MCStringRef Make(std::initializer_list<unichar_t> p_chars)
+	static OXTStringRef Make(std::initializer_list<unichar_t> p_chars)
 	{
-		static std::vector<MCStringRef> s_strings;
-		MCStringRef t_string = nil;
-		EXPECT_TRUE(MCStringCreateWithChars(p_chars.begin(), uindex_t(p_chars.size()), t_string));
+		static std::vector<OXTStringRef> s_strings;
+		OXTStringRef t_string = nil;
+		EXPECT_TRUE(OXTStringCreateWithChars(p_chars.begin(), uindex_t(p_chars.size()), t_string));
 		s_strings.push_back(t_string);
 		return t_string;
 	}
 
-	static bool Is(MCStringRef p_string, std::initializer_list<unichar_t> p_chars)
+	static bool Is(OXTStringRef p_string, std::initializer_list<unichar_t> p_chars)
 	{
-		return MCStringIsEqualTo(p_string, Make(p_chars), kMCStringOptionCompareExact);
+		return OXTStringIsEqualTo(p_string, Make(p_chars), kOXTStringOptionCompareExact);
 	}
 };
 
@@ -806,49 +806,49 @@ TEST_F(text_reader_apart, replace_takes_the_whole_letter)
 	const std::initializer_list<unichar_t> kLetters[] = { { 0xFB2A }, { 0x5E9 }, { 0x5E9, 0x5C1 } };
 	for (auto t_letter : kLetters)
 	{
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringMutableCopy(Make({ 'x', 0xFB2A, 'y', 0xFB2A, 0xFB2A, 'z', 0xFB2A }), &t_string));
-		EXPECT_TRUE(MCStringFindAndReplace(*t_string, Make(t_letter), MCSTR("-"), kMCStringOptionCompareCaseless));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringMutableCopy(Make({ 'x', 0xFB2A, 'y', 0xFB2A, 0xFB2A, 'z', 0xFB2A }), &t_string));
+		EXPECT_TRUE(OXTStringFindAndReplace(*t_string, Make(t_letter), OXTSTR("-"), kOXTStringOptionCompareCaseless));
 		EXPECT_TRUE(Is(*t_string, { 'x', '-', 'y', '-', '-', 'z', '-' }));
 	}
 }
 
 TEST_F(text_reader_apart, a_letter_is_not_one_without_its_dot)
 {
-	MCAutoStringRef t_string;
-	ASSERT_TRUE(MCStringMutableCopy(Make({ 0x5E9, 'x', 0x5E9, 0x5C2, 0x915 }), &t_string));
-	EXPECT_TRUE(MCStringFindAndReplace(*t_string, Make({ 0xFB2A }), MCSTR("-"), kMCStringOptionCompareCaseless));
-	EXPECT_TRUE(MCStringFindAndReplace(*t_string, Make({ 0x958 }), MCSTR("-"), kMCStringOptionCompareCaseless));
+	OXTAutoStringRef t_string;
+	ASSERT_TRUE(OXTStringMutableCopy(Make({ 0x5E9, 'x', 0x5E9, 0x5C2, 0x915 }), &t_string));
+	EXPECT_TRUE(OXTStringFindAndReplace(*t_string, Make({ 0xFB2A }), OXTSTR("-"), kOXTStringOptionCompareCaseless));
+	EXPECT_TRUE(OXTStringFindAndReplace(*t_string, Make({ 0x958 }), OXTSTR("-"), kOXTStringOptionCompareCaseless));
 	EXPECT_TRUE(Is(*t_string, { 0x5E9, 'x', 0x5E9, 0x5C2, 0x915 }));
 }
 
 TEST_F(text_reader_apart, split_goes_on_behind_the_letter)
 {
-	MCAutoArrayRef t_array;
-	ASSERT_TRUE(MCStringSplit(Make({ 'x', 0xFB2A, 'y', 0xFB2A, 'z' }), Make({ 0x5E9 }), nil, kMCStringOptionCompareCaseless, &t_array));
-	EXPECT_EQ(3u, MCArrayGetCount(*t_array));
+	OXTAutoArrayRef t_array;
+	ASSERT_TRUE(OXTStringSplit(Make({ 'x', 0xFB2A, 'y', 0xFB2A, 'z' }), Make({ 0x5E9 }), nil, kOXTStringOptionCompareCaseless, &t_array));
+	EXPECT_EQ(3u, OXTArrayGetCount(*t_array));
 }
 
 TEST_F(text_reader_apart, an_accent_is_where_its_letter_is)
 {
-	MCStringRef t_string = Make({ 'x', 0xFB2A, 0x5B8, 'y' });
+	OXTStringRef t_string = Make({ 'x', 0xFB2A, 0x5B8, 'y' });
 	uindex_t t_index = 0;
-	EXPECT_TRUE(MCStringFirstIndexOf(t_string, Make({ 0x5C1 }), 0, kMCStringOptionCompareCaseless, t_index));
+	EXPECT_TRUE(OXTStringFirstIndexOf(t_string, Make({ 0x5C1 }), 0, kOXTStringOptionCompareCaseless, t_index));
 	EXPECT_EQ(1u, t_index);
-	EXPECT_TRUE(MCStringFirstIndexOf(t_string, Make({ 0x5B8 }), 0, kMCStringOptionCompareCaseless, t_index));
+	EXPECT_TRUE(OXTStringFirstIndexOf(t_string, Make({ 0x5B8 }), 0, kOXTStringOptionCompareCaseless, t_index));
 	EXPECT_EQ(2u, t_index);
-	EXPECT_TRUE(MCStringFirstIndexOf(t_string, Make({ 0x5B8, 'y' }), 0, kMCStringOptionCompareCaseless, t_index));
+	EXPECT_TRUE(OXTStringFirstIndexOf(t_string, Make({ 0x5B8, 'y' }), 0, kOXTStringOptionCompareCaseless, t_index));
 	EXPECT_EQ(2u, t_index);
 }
 
 TEST_F(text_reader_apart, a_pattern_finds_them_behind_a_star)
 {
-	auto match = [](MCStringRef p_string, MCStringRef p_pattern)
+	auto match = [](OXTStringRef p_string, OXTStringRef p_pattern)
 	{
-		return MCStringWildcardMatch(p_string, MCRangeMake(0, UINDEX_MAX), p_pattern, kMCStringOptionCompareCaseless);
+		return OXTStringWildcardMatch(p_string, OXTRangeMake(0, UINDEX_MAX), p_pattern, kOXTStringOptionCompareCaseless);
 	};
 
-	MCStringRef t_string = Make({ 'x', 0xFB2A, 'y', 0xFB2A });
+	OXTStringRef t_string = Make({ 'x', 0xFB2A, 'y', 0xFB2A });
 	EXPECT_TRUE(match(t_string, Make({ '*', 0xFB2A, '*' })));
 	EXPECT_TRUE(match(t_string, Make({ '*', 0xFB2A })));
 	EXPECT_TRUE(match(t_string, Make({ '*', 0x5C1 })));
@@ -868,9 +868,9 @@ TEST(text_reader, a_pattern_with_many_stars)
 	for (int i = 0; i < 20; i++)
 		t_pattern += Text(1, '*') + Text(1, 'a');
 	t_pattern += 'b';
-	EXPECT_FALSE(MCUnicodeWildcardMatch(t_text.data(), uindex_t(t_text.size()), false, t_pattern.data(), uindex_t(t_pattern.size()), false, kMCUnicodeCompareOptionCaseless));
+	EXPECT_FALSE(OXTUnicodeWildcardMatch(t_text.data(), uindex_t(t_text.size()), false, t_pattern.data(), uindex_t(t_pattern.size()), false, kOXTUnicodeCompareOptionCaseless));
 	t_text += 'b';
-	EXPECT_TRUE(MCUnicodeWildcardMatch(t_text.data(), uindex_t(t_text.size()), false, t_pattern.data(), uindex_t(t_pattern.size()), false, kMCUnicodeCompareOptionCaseless));
+	EXPECT_TRUE(OXTUnicodeWildcardMatch(t_text.data(), uindex_t(t_text.size()), false, t_pattern.data(), uindex_t(t_pattern.size()), false, kOXTUnicodeCompareOptionCaseless));
 }
 
 } // namespace

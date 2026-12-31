@@ -48,76 +48,76 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidScrollerControl: public MCAndroidControl
+class OXTAndroidScrollerControl: public OXTAndroidControl
 {
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
-    static MCNativeControlActionInfo kActions[];
-	static MCNativeControlActionTable kActionTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
+    static OXTNativeControlActionInfo kActions[];
+	static OXTNativeControlActionTable kActionTable;
     
 public:
-    MCAndroidScrollerControl(void);
+    OXTAndroidScrollerControl(void);
     
-	virtual MCNativeControlType GetType(void);
+	virtual OXTNativeControlType GetType(void);
     
-    virtual const MCNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
-    virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
+    virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-    void SetContentRect(MCExecContext& ctxt, integer_t p_rect[4]);
-    void GetContentRect(MCExecContext& ctxt, integer_t r_rect[4]);
+    void SetContentRect(OXTExecContext& ctxt, integer_t p_rect[4]);
+    void GetContentRect(OXTExecContext& ctxt, integer_t r_rect[4]);
   
-    void SetHScroll(MCExecContext& ctxt, integer_t p_scroll);
-    void GetHScroll(MCExecContext& ctxt, integer_t& r_scroll);
-    void SetVScroll(MCExecContext& ctxt, integer_t p_scroll);
-    void GetVScroll(MCExecContext& ctxt, integer_t& r_scroll);
-    void SetScrollingEnabled(MCExecContext& ctxt, bool p_value);
-    void GetScrollingEnabled(MCExecContext& ctxt, bool& r_value);
-    void SetShowHorizontalIndicator(MCExecContext& ctxt, bool p_value);
-    void GetShowHorizontalIndicator(MCExecContext& ctxt, bool& r_value);
-    void SetShowVerticalIndicator(MCExecContext& ctxt, bool p_value);
-    void GetShowVerticalIndicator(MCExecContext& ctxt, bool& r_value);
+    void SetHScroll(OXTExecContext& ctxt, integer_t p_scroll);
+    void GetHScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+    void SetVScroll(OXTExecContext& ctxt, integer_t p_scroll);
+    void GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+    void SetScrollingEnabled(OXTExecContext& ctxt, bool p_value);
+    void GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value);
+    void SetShowHorizontalIndicator(OXTExecContext& ctxt, bool p_value);
+    void GetShowHorizontalIndicator(OXTExecContext& ctxt, bool& r_value);
+    void SetShowVerticalIndicator(OXTExecContext& ctxt, bool p_value);
+    void GetShowVerticalIndicator(OXTExecContext& ctxt, bool& r_value);
     
-    void GetTracking(MCExecContext& ctxt, bool& r_value);
-    void GetDragging(MCExecContext& ctxt, bool& r_value);
+    void GetTracking(OXTExecContext& ctxt, bool& r_value);
+    void GetDragging(OXTExecContext& ctxt, bool& r_value);
     
     void HandleScrollEvent(void);
-    void HandleEvent(MCNameRef p_message);
+    void HandleEvent(OXTNameRef p_message);
     
     bool CanPostScrollEvent(void) { return m_post_scroll_event; }
     void SetCanPostScrollEvent(bool p_post) { m_post_scroll_event = p_post; }
     
 protected:
-    virtual ~MCAndroidScrollerControl(void);
+    virtual ~OXTAndroidScrollerControl(void);
     virtual jobject CreateView(void);
     virtual void DeleteView(jobject view);
     
 private:
-    MCRectangle32 m_content_rect;
+    OXTRectangle32 m_content_rect;
     bool m_post_scroll_event;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCAndroidScrollerControl::kProperties[] =
+OXTPropertyInfo OXTAndroidScrollerControl::kProperties[] =
 {
-    DEFINE_RW_CTRL_PROPERTY(P_CONTENT_RECT, Int32X4, MCAndroidScrollerControl, ContentRect)
-    DEFINE_RW_CTRL_PROPERTY(P_HSCROLL, Int32, MCAndroidScrollerControl, HScroll)
-    DEFINE_RW_CTRL_PROPERTY(P_VSCROLL, Int32, MCAndroidScrollerControl, VScroll)
-    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, MCAndroidScrollerControl, ScrollingEnabled)
-    DEFINE_RW_CTRL_PROPERTY(P_SHOW_HORIZONTAL_INDICATOR, Bool, MCAndroidScrollerControl, ShowHorizontalIndicator)
-    DEFINE_RW_CTRL_PROPERTY(P_SHOW_VERTICAL_INDICATOR, Bool, MCAndroidScrollerControl, ShowVerticalIndicator)
-    DEFINE_RO_CTRL_PROPERTY(P_TRACKING, Bool, MCAndroidScrollerControl, Tracking)
-    DEFINE_RO_CTRL_PROPERTY(P_DRAGGING, Bool, MCAndroidScrollerControl, Dragging)
+    DEFINE_RW_CTRL_PROPERTY(P_CONTENT_RECT, Int32X4, OXTAndroidScrollerControl, ContentRect)
+    DEFINE_RW_CTRL_PROPERTY(P_HSCROLL, Int32, OXTAndroidScrollerControl, HScroll)
+    DEFINE_RW_CTRL_PROPERTY(P_VSCROLL, Int32, OXTAndroidScrollerControl, VScroll)
+    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, OXTAndroidScrollerControl, ScrollingEnabled)
+    DEFINE_RW_CTRL_PROPERTY(P_SHOW_HORIZONTAL_INDICATOR, Bool, OXTAndroidScrollerControl, ShowHorizontalIndicator)
+    DEFINE_RW_CTRL_PROPERTY(P_SHOW_VERTICAL_INDICATOR, Bool, OXTAndroidScrollerControl, ShowVerticalIndicator)
+    DEFINE_RO_CTRL_PROPERTY(P_TRACKING, Bool, OXTAndroidScrollerControl, Tracking)
+    DEFINE_RO_CTRL_PROPERTY(P_DRAGGING, Bool, OXTAndroidScrollerControl, Dragging)
 };
 
-MCObjectPropertyTable MCAndroidScrollerControl::kPropertyTable =
+OXTObjectPropertyTable OXTAndroidScrollerControl::kPropertyTable =
 {
-	&MCAndroidControl::kPropertyTable,
+	&OXTAndroidControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -125,44 +125,44 @@ MCObjectPropertyTable MCAndroidScrollerControl::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeControlActionInfo MCAndroidScrollerControl::kActions[] =
+OXTNativeControlActionInfo OXTAndroidScrollerControl::kActions[] =
 {
 };
 
-MCNativeControlActionTable MCAndroidScrollerControl::kActionTable =
+OXTNativeControlActionTable OXTAndroidScrollerControl::kActionTable =
 {
-    &MCAndroidControl::kActionTable,
+    &OXTAndroidControl::kActionTable,
     0,
     nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAndroidScrollerControl::MCAndroidScrollerControl(void)
+OXTAndroidScrollerControl::OXTAndroidScrollerControl(void)
 {
     m_content_rect.width = m_content_rect.height = m_content_rect.x = m_content_rect.y = 0;
     m_post_scroll_event = true;
 }
 
-MCAndroidScrollerControl::~MCAndroidScrollerControl(void)
+OXTAndroidScrollerControl::~OXTAndroidScrollerControl(void)
 {
     
 }
 
-MCNativeControlType MCAndroidScrollerControl::GetType(void)
+OXTNativeControlType OXTAndroidScrollerControl::GetType(void)
 {
-    return kMCNativeControlTypeScroller;
+    return kOXTNativeControlTypeScroller;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// SN-2014-11-27: [[ Bug 14046 ]] Add declarations for the MCScrollView* functions
-bool MCScrollViewGetHScroll(jobject p_view, int32_t &r_hscroll);
-bool MCScrollViewGetVScroll(jobject p_view, int32_t &r_vscroll);
-bool MCScrollViewSetHScroll(jobject p_view, int32_t p_hscroll);
-bool MCScrollViewSetVScroll(jobject p_view, int32_t p_vscroll);
+// SN-2014-11-27: [[ Bug 14046 ]] Add declarations for the OXTScrollView* functions
+bool OXTScrollViewGetHScroll(jobject p_view, int32_t &r_hscroll);
+bool OXTScrollViewGetVScroll(jobject p_view, int32_t &r_vscroll);
+bool OXTScrollViewSetHScroll(jobject p_view, int32_t p_hscroll);
+bool OXTScrollViewSetVScroll(jobject p_view, int32_t p_vscroll);
 
-void MCAndroidScrollerControl::SetContentRect(MCExecContext& ctxt, integer_t p_rect[4])
+void OXTAndroidScrollerControl::SetContentRect(OXTExecContext& ctxt, integer_t p_rect[4])
 {
     jobject t_view;
     t_view = GetView();
@@ -177,13 +177,13 @@ void MCAndroidScrollerControl::SetContentRect(MCExecContext& ctxt, integer_t p_r
     if (t_view != nil)
 	{
 		// SN-2014-11-27: [[ Bug 14046 ]] Apply the fix for the bug 11485.
-		MCGRectangle t_rect;
-		t_rect = MCNativeControlUserRectToDeviceRect(MCGRectangleMake(p_rect[0], p_rect[1], p_rect[2], p_rect[3]));
-        MCAndroidObjectRemoteCall(t_view, "setContentSize", "vii", nil, (integer_t)(t_rect.size.width), (integer_t)(t_rect.size.height));
+		OXTGRectangle t_rect;
+		t_rect = OXTNativeControlUserRectToDeviceRect(OXTGRectangleMake(p_rect[0], p_rect[1], p_rect[2], p_rect[3]));
+        OXTAndroidObjectRemoteCall(t_view, "setContentSize", "vii", nil, (integer_t)(t_rect.size.width), (integer_t)(t_rect.size.height));
 	}
 }
 
-void MCAndroidScrollerControl::GetContentRect(MCExecContext& ctxt, integer_t r_rect[4])
+void OXTAndroidScrollerControl::GetContentRect(OXTExecContext& ctxt, integer_t r_rect[4])
 {
     jobject t_view;
     t_view = GetView();
@@ -198,257 +198,257 @@ void MCAndroidScrollerControl::GetContentRect(MCExecContext& ctxt, integer_t r_r
     }
 }
 
-void MCAndroidScrollerControl::SetHScroll(MCExecContext& ctxt, integer_t p_scroll)
+void OXTAndroidScrollerControl::SetHScroll(OXTExecContext& ctxt, integer_t p_scroll)
 {
     jobject t_view;
     t_view = GetView();
     
     // SN-2014-11-27: [[ Bug 14046 ]] Apply the fix for the bug 11485.
     if (t_view)
-        MCScrollViewSetHScroll(t_view, p_scroll);
+        OXTScrollViewSetHScroll(t_view, p_scroll);
 }
 
-void MCAndroidScrollerControl::GetHScroll(MCExecContext& ctxt, integer_t& r_scroll)
+void OXTAndroidScrollerControl::GetHScroll(OXTExecContext& ctxt, integer_t& r_scroll)
 {
     jobject t_view;
     t_view = GetView();
     
     // SN-2014-11-27: [[ Bug 14046 ]] Apply the fix for the bug 11485.
     if (t_view)
-        MCScrollViewGetHScroll(t_view, r_scroll);
+        OXTScrollViewGetHScroll(t_view, r_scroll);
     else
         r_scroll = 0;
 }
 
-void MCAndroidScrollerControl::SetVScroll(MCExecContext& ctxt, integer_t p_scroll)
+void OXTAndroidScrollerControl::SetVScroll(OXTExecContext& ctxt, integer_t p_scroll)
 {
     jobject t_view;
     t_view = GetView();
     
     // SN-2014-11-27: [[ Bug 14046 ]] Apply the fix for the bug 11485.
     if (t_view)
-        MCScrollViewSetVScroll(t_view, p_scroll);
+        OXTScrollViewSetVScroll(t_view, p_scroll);
 }
 
-void MCAndroidScrollerControl::GetVScroll(MCExecContext& ctxt, integer_t& r_scroll)
+void OXTAndroidScrollerControl::GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll)
 {
     jobject t_view;
     t_view = GetView();
     
     // SN-2014-11-27: [[ Bug 14046 ]] Apply the fix for the bug 11485.
     if (t_view)
-        MCScrollViewGetVScroll(t_view, r_scroll);
+        OXTScrollViewGetVScroll(t_view, r_scroll);
     else
         r_scroll = 0;
 }
 
-void MCAndroidScrollerControl::SetScrollingEnabled(MCExecContext& ctxt, bool p_value)
+void OXTAndroidScrollerControl::SetScrollingEnabled(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
 }
 
-void MCAndroidScrollerControl::GetScrollingEnabled(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidScrollerControl::GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", &r_value);
 }
 
-void MCAndroidScrollerControl::SetShowHorizontalIndicator(MCExecContext& ctxt, bool p_value)
+void OXTAndroidScrollerControl::SetShowHorizontalIndicator(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "setHorizontalIndicator", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setHorizontalIndicator", "vb", nil, p_value);
 }
 
-void MCAndroidScrollerControl::GetShowHorizontalIndicator(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidScrollerControl::GetShowHorizontalIndicator(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "getHorizontalIndicator", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getHorizontalIndicator", "b", &r_value);
     else
         r_value = false;
 }
 
-void MCAndroidScrollerControl::SetShowVerticalIndicator(MCExecContext& ctxt, bool p_value)
+void OXTAndroidScrollerControl::SetShowVerticalIndicator(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "setVerticalIndicator", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setVerticalIndicator", "vb", nil, p_value);
 }
 
-void MCAndroidScrollerControl::GetShowVerticalIndicator(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidScrollerControl::GetShowVerticalIndicator(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "getVerticalIndicator", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getVerticalIndicator", "b", &r_value);
     else
         r_value = false;
 }
 
-void MCAndroidScrollerControl::GetTracking(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidScrollerControl::GetTracking(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "isTracking", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "isTracking", "b", &r_value);
 }
 
-void MCAndroidScrollerControl::GetDragging(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidScrollerControl::GetDragging(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view)
-        MCAndroidObjectRemoteCall(t_view, "isDragging", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "isDragging", "b", &r_value);
 }
 
-bool MCScrollViewGetHScroll(jobject p_view, int32_t &r_hscroll)
+bool OXTScrollViewGetHScroll(jobject p_view, int32_t &r_hscroll)
 {
     if (p_view == nil)
 		return false;
 
     // MM-2013-11-26: [[ Bug 11485 ]] The native control stores the scroll in device pixels, but the user expects in user pixels, so convert.
     int32_t t_hscroll;
-    MCAndroidObjectRemoteCall(p_view, "getHScroll", "i", &t_hscroll);
-    r_hscroll = MCNativeControlUserXLocFromDeviceXLoc(t_hscroll);
+    OXTAndroidObjectRemoteCall(p_view, "getHScroll", "i", &t_hscroll);
+    r_hscroll = OXTNativeControlUserXLocFromDeviceXLoc(t_hscroll);
 	return true;
 }
 
-bool MCScrollViewGetVScroll(jobject p_view, int32_t &r_vscroll)
+bool OXTScrollViewGetVScroll(jobject p_view, int32_t &r_vscroll)
 {
     if (p_view == nil)
 		return false;
 
     // MM-2013-11-26: [[ Bug 11485 ]] The native control stores the scroll in device pixels, but the user expects in user pixels, so convert.
     int32_t t_vscroll;
-    MCAndroidObjectRemoteCall(p_view, "getVScroll", "i", &t_vscroll);
-    r_vscroll = MCNativeControlUserYLocFromDeviceYLoc(t_vscroll);
+    OXTAndroidObjectRemoteCall(p_view, "getVScroll", "i", &t_vscroll);
+    r_vscroll = OXTNativeControlUserYLocFromDeviceYLoc(t_vscroll);
 	return true;
 }
 
-bool MCScrollViewSetHScroll(jobject p_view, int32_t p_hscroll)
+bool OXTScrollViewSetHScroll(jobject p_view, int32_t p_hscroll)
 {
     if (p_view == nil)
         return false;
     
     // MM-2013-11-26: [[ Bug 11485 ]] The native control expects the scroll in device pixels, but the user expects in user pixels, so convert.
     int32_t t_hscroll;
-    t_hscroll = MCNativeControlUserXLocToDeviceXLoc(p_hscroll);
-    MCAndroidObjectRemoteCall(p_view, "setHScroll", "vi", nil, t_hscroll);
+    t_hscroll = OXTNativeControlUserXLocToDeviceXLoc(p_hscroll);
+    OXTAndroidObjectRemoteCall(p_view, "setHScroll", "vi", nil, t_hscroll);
     return true;
 }
 
-bool MCScrollViewSetVScroll(jobject p_view, int32_t p_vscroll)
+bool OXTScrollViewSetVScroll(jobject p_view, int32_t p_vscroll)
 {
     if (p_view == nil)
         return false;
     
     // MM-2013-11-26: [[ Bug 11485 ]] The native control expects the scroll in device pixels, but the user expects in user pixels, so convert.
     int32_t t_vscroll;
-    t_vscroll = MCNativeControlUserYLocToDeviceYLoc(p_vscroll);
-    MCAndroidObjectRemoteCall(p_view, "setVScroll", "vi", nil, t_vscroll);
+    t_vscroll = OXTNativeControlUserYLocToDeviceYLoc(p_vscroll);
+    OXTAndroidObjectRemoteCall(p_view, "setVScroll", "vi", nil, t_vscroll);
     return true;
 }
 
-bool MCScrollViewGetContentOffset(jobject p_view, int32_t &r_x, int32_t &r_y)
+bool OXTScrollViewGetContentOffset(jobject p_view, int32_t &r_x, int32_t &r_y)
 {
-    return MCScrollViewGetHScroll(p_view, r_x) && MCScrollViewGetVScroll(p_view, r_y);
+    return OXTScrollViewGetHScroll(p_view, r_x) && OXTScrollViewGetVScroll(p_view, r_y);
 }
 
-bool MCScrollViewGetHorizontalIndicator(jobject p_view, bool &r_show_indicator)
+bool OXTScrollViewGetHorizontalIndicator(jobject p_view, bool &r_show_indicator)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "getHorizontalIndicator", "b", &r_show_indicator);
+    OXTAndroidObjectRemoteCall(p_view, "getHorizontalIndicator", "b", &r_show_indicator);
     return true;
 }
 
-bool MCScrollViewGetVerticalIndicator(jobject p_view, bool &r_show_indicator)
+bool OXTScrollViewGetVerticalIndicator(jobject p_view, bool &r_show_indicator)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "getVerticalIndicator", "b", &r_show_indicator);
+    OXTAndroidObjectRemoteCall(p_view, "getVerticalIndicator", "b", &r_show_indicator);
     return true;
 }
 
-bool MCScrollViewSetHorizontalIndicator(jobject p_view, bool p_show_indicator)
+bool OXTScrollViewSetHorizontalIndicator(jobject p_view, bool p_show_indicator)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "setHorizontalIndicator", "vb", nil, p_show_indicator);
+    OXTAndroidObjectRemoteCall(p_view, "setHorizontalIndicator", "vb", nil, p_show_indicator);
     return true;
 }
 
-bool MCScrollViewSetVerticalIndicator(jobject p_view, bool p_show_indicator)
+bool OXTScrollViewSetVerticalIndicator(jobject p_view, bool p_show_indicator)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "setVerticalIndicator", "vb", nil, p_show_indicator);
+    OXTAndroidObjectRemoteCall(p_view, "setVerticalIndicator", "vb", nil, p_show_indicator);
     return true;
 }
 
-bool MCScrollViewGetScrollingEnabled(jobject p_view, bool &r_enabled)
+bool OXTScrollViewGetScrollingEnabled(jobject p_view, bool &r_enabled)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "getScrollingEnabled", "b", &r_enabled);
+    OXTAndroidObjectRemoteCall(p_view, "getScrollingEnabled", "b", &r_enabled);
     return true;
 }
 
-bool MCScrollViewSetScrollingEnabled(jobject p_view, bool p_enabled)
+bool OXTScrollViewSetScrollingEnabled(jobject p_view, bool p_enabled)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "setScrollingEnabled", "vb", nil, p_enabled);
+    OXTAndroidObjectRemoteCall(p_view, "setScrollingEnabled", "vb", nil, p_enabled);
     return true;
 }
 
-bool MCScrollViewIsTracking(jobject p_view, bool &r_tracking)
+bool OXTScrollViewIsTracking(jobject p_view, bool &r_tracking)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "isTracking", "b", &r_tracking);
+    OXTAndroidObjectRemoteCall(p_view, "isTracking", "b", &r_tracking);
     return true;
 }
 
-bool MCScrollViewIsDragging(jobject p_view, bool &r_dragging)
+bool OXTScrollViewIsDragging(jobject p_view, bool &r_dragging)
 {
     if (p_view == nil)
         return false;
     
-    MCAndroidObjectRemoteCall(p_view, "isDragging", "b", &r_dragging);
+    OXTAndroidObjectRemoteCall(p_view, "isDragging", "b", &r_dragging);
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCNativeScrollerScrollEvent : public MCCustomEvent
+class OXTNativeScrollerScrollEvent : public OXTCustomEvent
 {
 public:
-	MCNativeScrollerScrollEvent(MCAndroidScrollerControl *p_target)
+	OXTNativeScrollerScrollEvent(OXTAndroidScrollerControl *p_target)
 	{
 		m_target = p_target;
 		m_target->Retain();
@@ -466,24 +466,24 @@ public:
 	}
 	
 private:
-	MCAndroidScrollerControl *m_target;
+	OXTAndroidScrollerControl *m_target;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidScrollerControl::HandleScrollEvent(void)
+void OXTAndroidScrollerControl::HandleScrollEvent(void)
 {
-	MCObject *t_target;
+	OXTObject *t_target;
 	t_target = GetOwner();
 	
 	int32_t t_x, t_y;
     SetCanPostScrollEvent(true);
-	if (t_target != nil && MCScrollViewGetContentOffset(GetView(), t_x, t_y))
+	if (t_target != nil && OXTScrollViewGetContentOffset(GetView(), t_x, t_y))
 	{
-		MCNativeControl *t_old_target;
+		OXTNativeControl *t_old_target;
 		t_old_target = ChangeTarget(this);
 		// PM-2016-01-14: [[Bug 16705]] Pass the correct offset - relative to the contentRect
-		t_target->message_with_args(MCM_scroller_did_scroll, t_x, t_y);
+		t_target->message_with_args(OXTM_scroller_did_scroll, t_x, t_y);
 		ChangeTarget(t_old_target);
 	}
 }
@@ -493,18 +493,18 @@ void MCAndroidScrollerControl::HandleScrollEvent(void)
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollChanged(JNIEnv *env, jobject object, jint left, jint top) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollChanged(JNIEnv *env, jobject object, jint left, jint top)
 {
-    MCAndroidControl *t_control = nil;
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
+    if (OXTAndroidControl::FindByView(object, t_control))
     {
-        MCAndroidScrollerControl *t_scroller = (MCAndroidScrollerControl*)t_control;
+        OXTAndroidScrollerControl *t_scroller = (OXTAndroidScrollerControl*)t_control;
         if (t_scroller->CanPostScrollEvent())
         {
             t_scroller->SetCanPostScrollEvent(false);
-            MCCustomEvent *t_event;
-            t_event = new (nothrow) MCNativeScrollerScrollEvent(t_scroller);
-            MCEventQueuePostCustom(t_event);
+            OXTCustomEvent *t_event;
+            t_event = new (nothrow) OXTNativeScrollerScrollEvent(t_scroller);
+            OXTEventQueuePostCustom(t_event);
         }
     }
 }
@@ -512,47 +512,47 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doS
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollBeginDrag(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollBeginDrag(JNIEnv *env, jobject object)
 {
-    MCLog("scrollViewBeginDrag");
-    MCAndroidControl *t_control = nil;
+    OXTLog("scrollViewBeginDrag");
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_scroller_begin_drag);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_scroller_begin_drag);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollEndDrag(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_ScrollerControl_doScrollEndDrag(JNIEnv *env, jobject object)
 {
-    MCLog("scrollViewEndDrag");
-    MCAndroidControl *t_control = nil;
+    OXTLog("scrollViewEndDrag");
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_scroller_end_drag);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_scroller_end_drag);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-jobject MCAndroidScrollerControl::CreateView(void)
+jobject OXTAndroidScrollerControl::CreateView(void)
 {
     jobject t_view;
-    MCAndroidEngineRemoteCall("createScrollerControl", "o", &t_view);
+    OXTAndroidEngineRemoteCall("createScrollerControl", "o", &t_view);
     return t_view;
 }
 
-void MCAndroidScrollerControl::DeleteView(jobject p_view)
+void OXTAndroidScrollerControl::DeleteView(jobject p_view)
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();
+    env = OXTJavaGetThreadEnv();
     
     env->DeleteGlobalRef(p_view);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeScrollerControlCreate(MCNativeControl *&r_control)
+bool OXTNativeScrollerControlCreate(OXTNativeControl *&r_control)
 {
-    r_control = new (nothrow) MCAndroidScrollerControl();
+    r_control = new (nothrow) OXTAndroidScrollerControl();
     return true;
 }
 

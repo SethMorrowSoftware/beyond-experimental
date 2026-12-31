@@ -44,7 +44,7 @@ VALUES = {
 # A function's name and what it takes, where it is written out
 FUNCTION = re.compile(r'^(?!\s*(?:else|if|while|for|return|switch)\b)[^\n;{}#()=]*?\b([\w:~]+)\s*'
                       r'\(([^;{}()]*)\)\s*(?:const\s*)?\{', re.M)
-STREAM = re.compile(r'\b(?:IO_handle|MCObjectInputStream|MCObjectOutputStream)\b')
+STREAM = re.compile(r'\b(?:IO_handle|OXTObjectInputStream|OXTObjectOutputStream)\b')
 # What is in the names of the functions that write or read a part of a stack file.
 # (A class can have an import too, which reads a picture or a sound.)
 SAVES_OR_LOADS = re.compile(r'(?:^|::)(?:extended)?(?:save|load)|(?:Save|Load|Pickle|Unpickle|Serialize|Unserialize)(?![a-z])|pickle_')
@@ -81,12 +81,12 @@ class TheSources(unittest.TestCase):
 
     def test_they_are_seen_there(self):
         """The check above sees nothing where it is blind, too."""
-        for name, function in (('stackfile-stack.cpp', 'MCStack::save_stack'), ('stackfile-object.cpp', 'MCObject::load'),
-                               ('stackfile-cards.cpp', 'MCCard::saveobjects'), ('stackfile-cards.cpp', 'MCGroup::extendedload'),
-                               ('stackfile-button.cpp', 'MCButton::extendedsave'), ('stackfile-widget.cpp', 'MCWidget::load'),
-                               ('stackfile-controls.cpp', 'MCGraphic::extendedsave'),
-                               ('stackfile-field.cpp', 'MCParagraph::save'), ('stackfile-media.cpp', 'MCImage::load'),
-                               ('stackfile-scrollbar.cpp', 'MCScrollbar::save')):
+        for name, function in (('stackfile-stack.cpp', 'OXTStack::save_stack'), ('stackfile-object.cpp', 'OXTObject::load'),
+                               ('stackfile-cards.cpp', 'OXTCard::saveobjects'), ('stackfile-cards.cpp', 'OXTGroup::extendedload'),
+                               ('stackfile-button.cpp', 'OXTButton::extendedsave'), ('stackfile-widget.cpp', 'OXTWidget::load'),
+                               ('stackfile-controls.cpp', 'OXTGraphic::extendedsave'),
+                               ('stackfile-field.cpp', 'OXTParagraph::save'), ('stackfile-media.cpp', 'OXTImage::load'),
+                               ('stackfile-scrollbar.cpp', 'OXTScrollbar::save')):
             self.assertIn(function, self.found.get(name, []), name)
 
     def test_each_value_is_still_there(self):
@@ -94,26 +94,26 @@ class TheSources(unittest.TestCase):
 
     def test_a_new_kind_of_object(self):
         self.assertEqual(functions('''
-IO_stat MCDial::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTDial::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return IO_NORMAL;
 }
 
-IO_stat MCDial::load(IO_handle stream, uint32_t version)
+IO_stat OXTDial::load(IO_handle stream, uint32_t version)
 {
 }
 
-// IO_stat MCDial::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version) {
-Boolean MCDial::import(MCStringRef fname, IO_handle stream)
+// IO_stat OXTDial::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version) {
+Boolean OXTDial::import(OXTStringRef fname, IO_handle stream)
 {
 	if (load(stream, 1)) {
 	}
 }
 
-void MCDial::saveundo(void)
+void OXTDial::saveundo(void)
 {
 }
-'''), ['MCDial::extendedsave', 'MCDial::load'])
+'''), ['OXTDial::extendedsave', 'OXTDial::load'])
 
 
 if __name__ == '__main__':

@@ -52,7 +52,7 @@
 #include "native-layer-win32.h"
 
 
-MCNativeLayerWin32::MCNativeLayerWin32(MCObject *p_object, HWND p_view) :
+OXTNativeLayerWin32::OXTNativeLayerWin32(OXTObject *p_object, HWND p_view) :
 	m_hwnd(p_view),
 	m_cached(NULL),
 	m_viewport_hwnd(nil)
@@ -60,7 +60,7 @@ MCNativeLayerWin32::MCNativeLayerWin32(MCObject *p_object, HWND p_view) :
 	m_object = p_object;
 }
 
-MCNativeLayerWin32::~MCNativeLayerWin32()
+OXTNativeLayerWin32::~OXTNativeLayerWin32()
 {
 	if (m_viewport_hwnd != NULL)
 	{
@@ -75,7 +75,7 @@ MCNativeLayerWin32::~MCNativeLayerWin32()
 // IM-2016-01-19: [[ NativeLayer ]] Windows (prior to Windows 8) doesn't do transparent child windows
 //    so instead we place each child window in its own container, sized to expose only the area that
 //    should be visible when the native layer is clipped by the bounds of any groups it is in.
-void MCNativeLayerWin32::doAttach()
+void OXTNativeLayerWin32::doAttach()
 {
 	HWND t_parent;
 	t_parent = getStackWindow();
@@ -95,7 +95,7 @@ void MCNativeLayerWin32::doAttach()
 	doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayerWin32::doDetach()
+void OXTNativeLayerWin32::doDetach()
 {
     // Change the window to an invisible child of the desktop
 	doSetVisible(false);
@@ -103,9 +103,9 @@ void MCNativeLayerWin32::doDetach()
 	SetParent(m_viewport_hwnd, NULL);
 }
 
-bool MCNativeLayerWin32::doPaint(MCGContextRef p_context)
+bool OXTNativeLayerWin32::doPaint(OXTGContextRef p_context)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = m_rect;
 
 	bool t_success;
@@ -152,10 +152,10 @@ bool MCNativeLayerWin32::doPaint(MCGContextRef p_context)
 		GetObjectW(m_cached, sizeof(BITMAP), &t_bitmap);
 
 		// Allocate some memory for capturing the bits from the bitmap
-		t_success = MCMemoryAllocate(t_bitmap.bmWidth * t_bitmap.bmHeight * 4, t_bits);
+		t_success = OXTMemoryAllocate(t_bitmap.bmWidth * t_bitmap.bmHeight * 4, t_bits);
 	}
 
-	MCGImageRef t_gimage;
+	OXTGImageRef t_gimage;
 	t_gimage = nil;
 
 	if (t_success)
@@ -182,35 +182,35 @@ bool MCNativeLayerWin32::doPaint(MCGContextRef p_context)
 		t_argb = reinterpret_cast<uint32_t*>(t_bits);
 		for (size_t i = 0; i < t_bitmap.bmWidth*t_bitmap.bmHeight; i++)
 		{
-			// Set to fully-opaque (kMCGRasterFormat_xRGB doesn't seem to work...)
+			// Set to fully-opaque (kOXTGRasterFormat_xRGB doesn't seem to work...)
 			t_argb[i] |= 0xFF000000;
 		}
 
 		// Turn these bits into something the engine can draw
-		MCGRaster t_raster;
-		MCImageDescriptor t_descriptor;
-		t_raster.format = kMCGRasterFormat_ARGB;
+		OXTGRaster t_raster;
+		OXTImageDescriptor t_descriptor;
+		t_raster.format = kOXTGRasterFormat_ARGB;
 		t_raster.width = t_bitmap.bmWidth;
 		t_raster.height = t_bitmap.bmHeight;
 		t_raster.stride = 4*t_bitmap.bmWidth;
 		t_raster.pixels = t_bits;
 		
-		t_success = MCGImageCreateWithRasterNoCopy(t_raster, t_gimage);
+		t_success = OXTGImageCreateWithRasterNoCopy(t_raster, t_gimage);
 	}
 
 	if (t_success)
 	{
 		// At last - we can draw it!
-		MCGRectangle rect = {{0, 0}, {MCGFloat(t_rect.width), MCGFloat(t_rect.height)}};
-		MCGContextDrawImage(p_context, t_gimage, rect, kMCGImageFilterNone);
+		OXTGRectangle rect = {{0, 0}, {OXTGFloat(t_rect.width), OXTGFloat(t_rect.height)}};
+		OXTGContextDrawImage(p_context, t_gimage, rect, kOXTGImageFilterNone);
 	}
 
 	if (t_gimage != nil)
-		MCGImageRelease(t_gimage);
+		OXTGImageRelease(t_gimage);
 
 	// Clean up the drawing resources that we allocated
 	if (t_bits != nil)
-		MCMemoryDeallocate(t_bits);
+		OXTMemoryDeallocate(t_bits);
 
 	if (t_hdc != nil)
 		DeleteDC(t_hdc);
@@ -220,20 +220,20 @@ bool MCNativeLayerWin32::doPaint(MCGContextRef p_context)
 	return t_success;
 }
 
-void MCNativeLayerWin32::updateViewGeometry()
+void OXTNativeLayerWin32::updateViewGeometry()
 {
-	m_intersect_rect = MCU_intersect_rect(m_viewport_rect, m_rect);
+	m_intersect_rect = OXTU_intersect_rect(m_viewport_rect, m_rect);
 
 	// IM-2016-02-18: [[ Bug 16603 ]] Transform view rect to device coords
-	MCRectangle t_intersect_rect;
-	t_intersect_rect = MCRectangleGetTransformedBounds(m_intersect_rect, m_object->getstack()->getdevicetransform());
+	OXTRectangle t_intersect_rect;
+	t_intersect_rect = OXTRectangleGetTransformedBounds(m_intersect_rect, m_object->getstack()->getdevicetransform());
 
 	// Move the window. Only trigger a repaint if not in edit mode
 	MoveWindow(m_viewport_hwnd, t_intersect_rect.x, t_intersect_rect.y, t_intersect_rect.width, t_intersect_rect.height, ShouldShowLayer());
 
 	// IM-2016-02-18: [[ Bug 16603 ]] Transform view rect to device coords
-	MCRectangle t_rect;
-	t_rect = MCRectangleGetTransformedBounds(m_rect, m_object->getstack()->getdevicetransform());
+	OXTRectangle t_rect;
+	t_rect = OXTRectangleGetTransformedBounds(m_rect, m_object->getstack()->getdevicetransform());
 
 	t_rect.x -= t_intersect_rect.x;
 	t_rect.y -= t_intersect_rect.y;
@@ -246,28 +246,28 @@ void MCNativeLayerWin32::updateViewGeometry()
 	m_cached = NULL;
 }
 
-void MCNativeLayerWin32::doSetViewportGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerWin32::doSetViewportGeometry(const OXTRectangle &p_rect)
 {
 	m_viewport_rect = p_rect;
 	updateViewGeometry();
 }
 
-void MCNativeLayerWin32::doSetGeometry(const MCRectangle& p_rect)
+void OXTNativeLayerWin32::doSetGeometry(const OXTRectangle& p_rect)
 {
 	m_rect = p_rect;
 	updateViewGeometry();
 }
 
-void MCNativeLayerWin32::doSetVisible(bool p_visible)
+void OXTNativeLayerWin32::doSetVisible(bool p_visible)
 {
 	ShowWindow(m_hwnd, p_visible ? SW_SHOWNOACTIVATE : SW_HIDE);
 	ShowWindow(m_viewport_hwnd, p_visible ? SW_SHOWNOACTIVATE : SW_HIDE);
 }
 
-void MCNativeLayerWin32::doRelayer()
+void OXTNativeLayerWin32::doRelayer()
 {
     // Find which native layer this should be inserted after
-	MCObject *t_before;
+	OXTObject *t_before;
 	t_before = findNextLayerBelow(m_object);
 
 	// Insert the widget in the correct place (but only if the card is current)
@@ -276,8 +276,8 @@ void MCNativeLayerWin32::doRelayer()
 		HWND t_insert_after;
 		if (t_before != NULL)
 		{
-			MCNativeLayerWin32 *t_before_layer;
-			t_before_layer = reinterpret_cast<MCNativeLayerWin32*>(t_before->getNativeLayer());
+			OXTNativeLayerWin32 *t_before_layer;
+			t_before_layer = reinterpret_cast<OXTNativeLayerWin32*>(t_before->getNativeLayer());
 			t_insert_after = t_before_layer->m_hwnd;
 		}
 		else
@@ -290,12 +290,12 @@ void MCNativeLayerWin32::doRelayer()
 	}	
 }
 
-HWND MCNativeLayerWin32::getStackWindow()
+HWND OXTNativeLayerWin32::getStackWindow()
 {
     return (HWND)m_object->getstack()->getrealwindow();
 }
 
-bool MCNativeLayerWin32::GetNativeView(void *&r_view)
+bool OXTNativeLayerWin32::GetNativeView(void *&r_view)
 {
 	r_view = m_hwnd;
 	return true;
@@ -303,12 +303,12 @@ bool MCNativeLayerWin32::GetNativeView(void *&r_view)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_view)
+OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_view)
 {
-	return new MCNativeLayerWin32(p_object, (HWND)p_view);
+	return new OXTNativeLayerWin32(p_object, (HWND)p_view);
 }
 
-extern HINSTANCE MChInst;
+extern HINSTANCE OXThInst;
 bool getcontainerclass(ATOM &r_class)
 {
 	static ATOM s_container_class = 0;
@@ -316,11 +316,11 @@ bool getcontainerclass(ATOM &r_class)
 	if (s_container_class == 0)
 	{
 		WNDCLASSEX t_class;
-		MCMemoryClear(t_class);
+		OXTMemoryClear(t_class);
 
 		t_class.cbSize = sizeof(WNDCLASSEX);
 		t_class.lpfnWndProc = DefWindowProc;
-		t_class.hInstance = MChInst;
+		t_class.hInstance = OXThInst;
 		t_class.lpszClassName = "LCCONTAINER";
 
 		s_container_class = RegisterClassEx(&t_class);
@@ -337,14 +337,14 @@ bool getcontainerclass(ATOM &r_class)
 	return true;
 }
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_container)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_container)
 {
 	ATOM t_class;
 	if (!getcontainerclass(t_class))
 		return false;
 
 	HWND t_container;
-	t_container = CreateWindow((LPCSTR)t_class, "Container", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, (HWND)p_object->getstack()->getrealwindow(), nil, MChInst, nil);
+	t_container = CreateWindow((LPCSTR)t_class, "Container", WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 1, 1, (HWND)p_object->getstack()->getrealwindow(), nil, OXThInst, nil);
 
 	DWORD t_err;
 	t_err = GetLastError();
@@ -356,7 +356,7 @@ bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_container
 	return true;
 }
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 	DestroyWindow((HWND)p_view);
 }

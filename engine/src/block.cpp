@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "paragraf.h"
 #include "line.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "util.h"
 #include "context.h"
 #include "mctheme.h"
@@ -47,9 +47,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 
-// Default MCBlock constructor - makes a block with everything initialized
+// Default OXTBlock constructor - makes a block with everything initialized
 // to zero.
-MCBlock::MCBlock(void)
+OXTBlock::OXTBlock(void)
 {
 	parent = NULL;
 	flags = F_CLEAR|F_HAS_UNICODE;
@@ -68,9 +68,9 @@ MCBlock::MCBlock(void)
 	m_font = nil;
 }
 
-// MCBlock copy constructor - copy an existing block.
+// OXTBlock copy constructor - copy an existing block.
 // Note that this copies everything except the linkage and opened state.
-MCBlock::MCBlock(const MCBlock &bref) : MCDLlist(bref)
+OXTBlock::OXTBlock(const OXTBlock &bref) : OXTDLlist(bref)
 {
 	parent = bref.parent;
 	flags = bref.flags;
@@ -79,19 +79,19 @@ MCBlock::MCBlock(const MCBlock &bref) : MCDLlist(bref)
 		atts = new (nothrow) Blockatts;
 		if (flags & F_HAS_COLOR)
 		{
-			atts->color = new (nothrow) MCColor;
+			atts->color = new (nothrow) OXTColor;
 			*atts->color = *bref.atts->color;
 		}
 		if (flags & F_HAS_BACK_COLOR)
 		{
-			atts->backcolor = new (nothrow) MCColor;
+			atts->backcolor = new (nothrow) OXTColor;
 			*atts->backcolor = *bref.atts->backcolor;
 		}
 
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Copy across the font attrs the other
 		//   block has.
 		if ((flags & F_HAS_FNAME) != 0)
-            atts->fontname = MCValueRetain(bref.atts->fontname);
+            atts->fontname = OXTValueRetain(bref.atts->fontname);
 		if ((flags & F_HAS_FSIZE) != 0)
 			atts -> fontsize = bref . atts -> fontsize;
 		if ((flags & F_HAS_FSTYLE) != 0)
@@ -102,11 +102,11 @@ MCBlock::MCBlock(const MCBlock &bref) : MCDLlist(bref)
 		// MW-2012-05-04: [[ Values ]] linkText / imageSource / metaData are now uniqued
 		//   strings.
 		if (flags & F_HAS_LINK)
-			atts -> linktext = MCValueRetain(bref . atts -> linktext);
+			atts -> linktext = OXTValueRetain(bref . atts -> linktext);
 		if (flags & F_HAS_IMAGE)
-			atts -> imagesource = MCValueRetain(bref . atts -> imagesource);
+			atts -> imagesource = OXTValueRetain(bref . atts -> imagesource);
 		if (flags & F_HAS_METADATA)
-			atts -> metadata = MCValueRetain(bref . atts -> metadata);
+			atts -> metadata = OXTValueRetain(bref . atts -> metadata);
 	}
 	else
 		atts = NULL;
@@ -125,22 +125,22 @@ MCBlock::MCBlock(const MCBlock &bref) : MCDLlist(bref)
 	m_font = nil;
 }
 
-// MCBlock deconstructor - frees all associated data structures.
-MCBlock::~MCBlock()
+// OXTBlock deconstructor - frees all associated data structures.
+OXTBlock::~OXTBlock()
 {
-	MCField::forgetlinkblock(this);
+	OXTField::forgetlinkblock(this);
 	while (opened)
 		close();
 	if (atts != NULL)
 		freeatts();
 }
 
-bool MCBlock::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor *p_visitor)
+bool OXTBlock::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor *p_visitor)
 {
 	return p_visitor -> OnBlock(this);
 }
 
-void MCBlock::open(MCFontRef p_parent_font)
+void OXTBlock::open(OXTFontRef p_parent_font)
 {
 	if (opened++ != 0)
 		return;
@@ -152,7 +152,7 @@ void MCBlock::open(MCFontRef p_parent_font)
 	width = 0;
 }
 
-void MCBlock::close()
+void OXTBlock::close()
 {
 	if (opened == 0 || --opened != 0)
 		return;
@@ -163,43 +163,43 @@ void MCBlock::close()
 }
 
 // MW-2012-02-14: [[ FontRefs ]] This method computes the fontref for the block.
-void MCBlock::mapfont(MCFontRef p_parent_font)
+void OXTBlock::mapfont(OXTFontRef p_parent_font)
 {
 	// If we have no font attrs set, then we just copy the parent font.
 	if (!hasfontattrs())
 	{
-		m_font = MCFontRetain(p_parent_font);
+		m_font = OXTFontRetain(p_parent_font);
 		return;
 	}
 
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Compute the attrs to write out. If we don't
 	//   have all of the attrs, fetch the inherited ones.
-	MCNameRef t_textfont;
+	OXTNameRef t_textfont;
 	uint2 t_textstyle, t_textsize;
 	getfontattrs(nil, t_textfont, t_textsize, t_textstyle);
 
 	// Compute the font style from the text style.
-	MCFontStyle t_font_style;
-	t_font_style = MCFontStyleFromTextStyle(t_textstyle);
+	OXTFontStyle t_font_style;
+	t_font_style = OXTFontStyleFromTextStyle(t_textstyle);
 
 	// If the parent font had printer metrics, then make sure we have them too.
-	if (MCFontHasPrinterMetrics(p_parent_font))
-		t_font_style |= kMCFontStylePrinterMetrics;
+	if (OXTFontHasPrinterMetrics(p_parent_font))
+		t_font_style |= kOXTFontStylePrinterMetrics;
 
 	// Create the fontref.
-	/* UNCHECKED */ MCFontCreate(t_textfont, t_font_style, t_textsize, m_font);
+	/* UNCHECKED */ OXTFontCreate(t_textfont, t_font_style, t_textsize, m_font);
 }
 
 // MW-2012-02-14: [[ FontRefs ]] This method delete the fontref associated with the block.
-void MCBlock::unmapfont(void)
+void OXTBlock::unmapfont(void)
 {
-	MCFontRelease(m_font);
+	OXTFontRelease(m_font);
 	m_font = nil;
 }
 
 // MW-2012-02-14: [[ FontRefs ]] This method updates the current fontref associated with the
 //   block, returning 'true' if it has changed.
-bool MCBlock::recomputefonts(MCFontRef p_parent_font)
+bool OXTBlock::recomputefonts(OXTFontRef p_parent_font)
 {
 	// If there are no font attributes, then we are updating to the parent font.
 	if (!hasfontattrs())
@@ -209,8 +209,8 @@ bool MCBlock::recomputefonts(MCFontRef p_parent_font)
 			return false;
 
 		// Otherwise change the current fontref for a copy of the parent fontref.
-		MCFontRelease(m_font);
-		m_font = MCFontRetain(p_parent_font);
+		OXTFontRelease(m_font);
+		m_font = OXTFontRetain(p_parent_font);
 
 		width = 0;
 
@@ -219,8 +219,8 @@ bool MCBlock::recomputefonts(MCFontRef p_parent_font)
 	}
 
 	// Take a copy of the current font.
-	MCFontRef t_current_font;
-	t_current_font = MCFontRetain(m_font);
+	OXTFontRef t_current_font;
+	t_current_font = OXTFontRetain(m_font);
 
 	// Unmap the current fontref, then map again.
 	unmapfont();
@@ -231,7 +231,7 @@ bool MCBlock::recomputefonts(MCFontRef p_parent_font)
 	t_changed = m_font != t_current_font;
 
 	// Get rid of the temporary copy of the old font we took.
-	MCFontRelease(t_current_font);
+	OXTFontRelease(t_current_font);
 
 	if (t_changed)
 		width = 0;
@@ -244,7 +244,7 @@ bool MCBlock::recomputefonts(MCFontRef p_parent_font)
 //   runs in the styledText format. To rectify this, the 'persistent_only' param
 //   indicates whether the comparison is for persistence (styledText) or for in-
 //   memory processing (defrag).
-Boolean MCBlock::sameatts(MCBlock *bptr, bool p_persistent_only)
+Boolean OXTBlock::sameatts(OXTBlock *bptr, bool p_persistent_only)
 {
 	// Check to see if a subset of the flags are the same, if they aren't the
 	// blocks are not the same. Notice that in 'persistent' mode (used by
@@ -317,9 +317,9 @@ Boolean MCBlock::sameatts(MCBlock *bptr, bool p_persistent_only)
 	return True;
 }
 
-void MCBlock::split(findex_t p_index)
+void OXTBlock::split(findex_t p_index)
 {
-	MCBlock *bptr = new (nothrow) MCBlock(*this);
+	OXTBlock *bptr = new (nothrow) OXTBlock(*this);
 	findex_t newlength = m_size - (p_index - m_index);
 	bptr->SetRange(p_index, newlength);
 	m_size -= newlength;
@@ -335,7 +335,7 @@ void MCBlock::split(findex_t p_index)
 
 // Compute the distance between x and the next tab stop position.
 // FG-2014-04-30: [[ TabAlignments ]] Blocks no longer contain tabs
-/*coord_t MCBlock::gettabwidth(coord_t x, findex_t i)
+/*coord_t OXTBlock::gettabwidth(coord_t x, findex_t i)
 {
 	uint2 *tabs;
 	uint2 ntabs;
@@ -352,7 +352,7 @@ void MCBlock::split(findex_t p_index)
 		findex_t cindex = 0;
 
 		// Count the number of preceeding tabs in the paragraph.
-		MCBlock *t_block;
+		OXTBlock *t_block;
 		t_block = parent -> getblocks();
 		findex_t j;
 		j = 0;
@@ -453,7 +453,7 @@ void MCBlock::split(findex_t p_index)
 
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the block's effective font attrs, using the base attrs
 //   in p_base_attrs (if non-nil). If p_base_attrs is nil, the parent's attrs are fetched and used.
-void MCBlock::getfontattrs(MCObjectFontAttrs *p_base_attrs, MCNameRef& r_fname, uint2& r_fsize, uint2& r_fstyle)
+void OXTBlock::getfontattrs(OXTObjectFontAttrs *p_base_attrs, OXTNameRef& r_fname, uint2& r_fsize, uint2& r_fstyle)
 {
 	if ((flags & F_FATTR_MASK) != F_FATTR_MASK)
 	{
@@ -479,7 +479,7 @@ void MCBlock::getfontattrs(MCObjectFontAttrs *p_base_attrs, MCNameRef& r_fname, 
 
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textFont setting of the block, returning true
 //   if there is one or false if there is not.
-bool MCBlock::gettextfont(MCNameRef& r_textfont) const
+bool OXTBlock::gettextfont(OXTNameRef& r_textfont) const
 {
 	if (getflag(F_HAS_FNAME))
 	{
@@ -491,12 +491,12 @@ bool MCBlock::gettextfont(MCNameRef& r_textfont) const
 
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textFont setting of the block, returning true
 //   if there is one or false if there is not.
-bool MCBlock::gettextfont(const char *& r_textfont) const
+bool OXTBlock::gettextfont(const char *& r_textfont) const
 {
 	if (getflag(F_HAS_FNAME))
 	{
         char *t_font;
-        /* UNCHECKED */ MCStringConvertToCString(MCNameGetString(atts -> fontname), t_font);
+        /* UNCHECKED */ OXTStringConvertToCString(OXTNameGetString(atts -> fontname), t_font);
 		r_textfont = t_font;
 		return true;
 	}
@@ -505,7 +505,7 @@ bool MCBlock::gettextfont(const char *& r_textfont) const
 
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textSize setting of the block, returning true
 //   if there is one or false if there is not.
-bool MCBlock::gettextsize(uint2& r_textsize) const
+bool OXTBlock::gettextsize(uint2& r_textsize) const
 {
 	if (getflag(F_HAS_FSIZE))
 	{
@@ -517,7 +517,7 @@ bool MCBlock::gettextsize(uint2& r_textsize) const
 
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textStyle setting of the block, returning true
 //   if there is one or false if there is not.
-bool MCBlock::gettextstyle(uint2& r_textstyle) const
+bool OXTBlock::gettextstyle(uint2& r_textstyle) const
 {
 	if (getflag(F_HAS_FSTYLE))
 	{
@@ -527,12 +527,12 @@ bool MCBlock::gettextstyle(uint2& r_textstyle) const
 	return false;
 }
 
-bool MCBlock::hasfontattrs(void) const
+bool OXTBlock::hasfontattrs(void) const
 {
 	return (flags & F_HAS_ALL_FATTR) != 0;
 }
 
-Boolean MCBlock::getshift(int2 &out)
+Boolean OXTBlock::getshift(int2 &out)
 {
 	if (!(flags & F_HAS_SHIFT))
 		return False;
@@ -540,7 +540,7 @@ Boolean MCBlock::getshift(int2 &out)
 	return True;
 }
 
-void MCBlock::setshift(int2 in)
+void OXTBlock::setshift(int2 in)
 {
 	if (in == 0)
 		flags &= ~F_HAS_SHIFT;
@@ -553,7 +553,7 @@ void MCBlock::setshift(int2 in)
 	}
 }
 
-Boolean MCBlock::getcolor(const MCColor *&outcolor)
+Boolean OXTBlock::getcolor(const OXTColor *&outcolor)
 {
 	if (!(flags & F_HAS_COLOR))
 		return False;
@@ -561,7 +561,7 @@ Boolean MCBlock::getcolor(const MCColor *&outcolor)
 	return True;
 }
 
-Boolean MCBlock::getbackcolor(const MCColor *&outcolor)
+Boolean OXTBlock::getbackcolor(const OXTColor *&outcolor)
 {
 	if (!(flags & F_HAS_BACK_COLOR))
 		return False;
@@ -569,7 +569,7 @@ Boolean MCBlock::getbackcolor(const MCColor *&outcolor)
 	return True;
 }
 
-void MCBlock::setcolor(const MCColor *newcolor)
+void OXTBlock::setcolor(const OXTColor *newcolor)
 {
 	if (newcolor == NULL)
 	{
@@ -584,13 +584,13 @@ void MCBlock::setcolor(const MCColor *newcolor)
 		if (atts == NULL)
 			atts = new (nothrow) Blockatts;
 		if (!(flags & F_HAS_COLOR))
-			atts->color = new (nothrow) MCColor;
+			atts->color = new (nothrow) OXTColor;
 		*atts->color = *newcolor;
 		flags |= F_HAS_COLOR;
 	}
 }
 
-void MCBlock::setbackcolor(const MCColor *newcolor)
+void OXTBlock::setbackcolor(const OXTColor *newcolor)
 {
 	if (newcolor == NULL)
 	{
@@ -605,18 +605,18 @@ void MCBlock::setbackcolor(const MCColor *newcolor)
 		if (atts == NULL)
 			atts = new (nothrow) Blockatts;
 		if (!(flags & F_HAS_BACK_COLOR))
-			atts->backcolor = new (nothrow) MCColor;
+			atts->backcolor = new (nothrow) OXTColor;
 		*atts->backcolor = *newcolor;
 		flags |= F_HAS_BACK_COLOR;
 	}
 }
 
-void MCBlock::freeatts()
+void OXTBlock::freeatts()
 {
 	freerefs();
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Free the fontname name if we have that attr.
 	if (flags & F_HAS_FNAME)
-		MCValueRelease(atts -> fontname);
+		OXTValueRelease(atts -> fontname);
 	if (flags & F_HAS_COLOR)
 		delete atts->color;
 	if (flags & F_HAS_BACK_COLOR)
@@ -626,14 +626,14 @@ void MCBlock::freeatts()
 	flags &= ~F_HAS_ATTS;
 }
 
-void MCBlock::freerefs()
+void OXTBlock::freerefs()
 {
 	// MW-2012-05-04: [[ Values ]] linkText / imageSource / metaData are now uniqued
 	//   strings.
 
 	if (flags & F_HAS_LINK)
 	{
-		MCValueRelease(atts -> linktext);
+		OXTValueRelease(atts -> linktext);
 		atts -> linktext = nil;
 	}
 
@@ -642,50 +642,50 @@ void MCBlock::freerefs()
 		if (opened)
 			closeimage();
 
-		MCValueRelease(atts -> imagesource);
+		OXTValueRelease(atts -> imagesource);
 		atts -> imagesource = nil;
 	}
 
 	if (flags & F_HAS_METADATA)
 	{
-		MCValueRelease(atts -> metadata);
+		OXTValueRelease(atts -> metadata);
 		atts -> metadata = nil;
 	}
 
 	flags &= ~(F_HAS_LINK | F_HAS_IMAGE | F_HAS_METADATA);
 }
 
-void MCBlock::openimage()
+void OXTBlock::openimage()
 {
 	if (flags & F_HAS_IMAGE)
 	{
-		MCField *t_field;
+		OXTField *t_field;
 		t_field = parent->getparent();
 		// MW-2009-02-02: [[ Improved image search ]]
 		// Search for the appropriate image object using the standard method - here we
 		// use the field as the starting point.
 		uint4 t_image_id;
-		if (MCU_stoui4(atts->imagesource, t_image_id))
+		if (OXTU_stoui4(atts->imagesource, t_image_id))
 			atts -> image = t_field -> resolveimageid(t_image_id);
 		else
 		{
-			MCNewAutoNameRef t_name;
-			/* UNCHECKED */ MCNameCreate(atts->imagesource, &t_name);
-			atts->image = static_cast<MCImage *>(MCObjectGetHost() -> FindImage(t_field->getstack(), *t_name));
+			OXTNewAutoNameRef t_name;
+			/* UNCHECKED */ OXTNameCreate(atts->imagesource, &t_name);
+			atts->image = static_cast<OXTImage *>(OXTObjectGetHost() -> FindImage(t_field->getstack(), *t_name));
 		}
 
 		if (atts->image != NULL)
 		{
 			{
-				MCHiddenImagesAreOpened t_opened;
+				OXTHiddenImagesAreOpened t_opened;
 				atts->image->open();
 			}
-			MCFieldGetHost() -> KeepImage(atts->image, t_field);
+			OXTFieldGetHost() -> KeepImage(atts->image, t_field);
 		}
 	}
 }
 
-void MCBlock::closeimage()
+void OXTBlock::closeimage()
 {
 	if (flags & F_HAS_IMAGE && atts->image != NULL)
 	{
@@ -694,7 +694,7 @@ void MCBlock::closeimage()
 	}
 }
 
-MCStringRef MCBlock::getlinktext()
+OXTStringRef OXTBlock::getlinktext()
 {
 	// MW-2012-10-01: [[ Bug 10178 ]] Added guard to ensure we don't get a null
 	//   dereference.
@@ -704,7 +704,7 @@ MCStringRef MCBlock::getlinktext()
 	return NULL;
 }
 
-MCStringRef MCBlock::getimagesource()
+OXTStringRef OXTBlock::getimagesource()
 {
 	// MW-2012-10-01: [[ Bug 10178 ]] Added guard to ensure we don't get a null
 	//   dereference.
@@ -714,17 +714,17 @@ MCStringRef MCBlock::getimagesource()
 	return NULL;
 }
 
-MCStringRef MCBlock::getmetadata(void)
+OXTStringRef OXTBlock::getmetadata(void)
 {
 	// MW-2012-10-01: [[ Bug 10178 ]] Added guard to ensure we don't get a null
 	//   dereference.
 	if (flags & F_HAS_METADATA && atts != nil && atts -> metadata != nil)
 		return atts -> metadata;
 
-	return kMCEmptyString;
+	return kOXTEmptyString;
 }
 
-void MCBlock::sethilite(Boolean on)
+void OXTBlock::sethilite(Boolean on)
 {
 	if (on)
 		flags |= F_HILITED;
@@ -732,9 +732,9 @@ void MCBlock::sethilite(Boolean on)
 		flags &= ~F_HILITED;
 }
 
-MCBlock *MCBlock::RetreatIndex(findex_t& x_index)
+OXTBlock *OXTBlock::RetreatIndex(findex_t& x_index)
 {
-	MCBlock *t_block;
+	OXTBlock *t_block;
 	t_block = this;
 	
 	if (x_index == 0)
@@ -765,9 +765,9 @@ MCBlock *MCBlock::RetreatIndex(findex_t& x_index)
 	return t_block;
 }
 
-MCBlock *MCBlock::AdvanceIndex(findex_t& x_index)
+OXTBlock *OXTBlock::AdvanceIndex(findex_t& x_index)
 {
-	MCBlock *t_block;
+	OXTBlock *t_block;
 	t_block = this;
 	
 	// MW-2012-08-29: [[ Bug 10322 ]] If we are at the end of the block, then we must
@@ -797,17 +797,17 @@ MCBlock *MCBlock::AdvanceIndex(findex_t& x_index)
 
 // MW-2012-02-21: [[ FieldExport ]] This method updates the given style struct with
 //   settings from this block.
-void MCBlock::exportattrs(MCFieldCharacterStyle& x_style)
+void OXTBlock::exportattrs(OXTFieldCharacterStyle& x_style)
 {
 	if (getflag(F_HAS_COLOR))
 	{
 		x_style . has_text_color = true;
-		x_style . text_color = MCColorGetPixel(*(atts -> color));
+		x_style . text_color = OXTColorGetPixel(*(atts -> color));
 	}
 	if (getflag(F_HAS_BACK_COLOR))
 	{
 		x_style . has_background_color = true;
-		x_style . background_color = MCColorGetPixel(*(atts -> backcolor));
+		x_style . background_color = OXTColorGetPixel(*(atts -> backcolor));
 	}
 	if (getflag(F_HAS_LINK))
 	{
@@ -848,19 +848,19 @@ void MCBlock::exportattrs(MCFieldCharacterStyle& x_style)
 
 // MW-2012-03-04: [[ FieldImport ]] This method updates the block's attributes to
 //   those described by the style struct.
-void MCBlock::importattrs(const MCFieldCharacterStyle& p_style)
+void OXTBlock::importattrs(const OXTFieldCharacterStyle& p_style)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	if (p_style . has_text_color)
 	{
-		MCColor t_color;
-		MCColorSetPixel(t_color, p_style . text_color);
+		OXTColor t_color;
+		OXTColorSetPixel(t_color, p_style . text_color);
 		setcolor(&t_color);
 	}
 	if (p_style . has_background_color)
 	{
-		MCColor t_color;
-		MCColorSetPixel(t_color, p_style . background_color);
+		OXTColor t_color;
+		OXTColorSetPixel(t_color, p_style . background_color);
 		setbackcolor(&t_color);
 	}
 	if (p_style . has_link_text)
@@ -870,10 +870,10 @@ void MCBlock::importattrs(const MCFieldCharacterStyle& p_style)
     if (p_style . has_metadata)
         SetMetadata(ctxt, p_style . metadata);
     if (p_style . has_text_font)
-        SetTextFont(ctxt, MCNameGetString(p_style . text_font));
+        SetTextFont(ctxt, OXTNameGetString(p_style . text_font));
 	if (p_style . has_text_style)
     {
-        MCInterfaceTextStyle t_style;
+        OXTInterfaceTextStyle t_style;
         t_style . style = p_style . text_style;
         SetTextStyle(ctxt, t_style);
     }
@@ -888,7 +888,7 @@ void MCBlock::importattrs(const MCFieldCharacterStyle& p_style)
 		setshift(p_style . text_shift);
 }
 
-bool MCBlock::imagechanged(MCImage *p_image, bool p_deleting)
+bool OXTBlock::imagechanged(OXTImage *p_image, bool p_deleting)
 {
 	if ((flags & F_HAS_IMAGE) && atts->image == p_image)
 	{
@@ -900,23 +900,23 @@ bool MCBlock::imagechanged(MCImage *p_image, bool p_deleting)
 	return false;
 }
 
-void MCBlock::GetRange(findex_t &r_index, findex_t &r_length)
+void OXTBlock::GetRange(findex_t &r_index, findex_t &r_length)
 {
 	r_index = m_index;
 	r_length = m_size;
 }
 
-findex_t MCBlock::GetOffset()
+findex_t OXTBlock::GetOffset()
 {
 	return m_index;
 }
 
-findex_t MCBlock::GetLength()
+findex_t OXTBlock::GetLength()
 {
 	return m_size;
 }
 
-void MCBlock::SetRange(findex_t p_index, findex_t p_length)
+void OXTBlock::SetRange(findex_t p_index, findex_t p_length)
 {
 	m_index = p_index;
 	m_size = p_length;
@@ -929,14 +929,14 @@ void MCBlock::SetRange(findex_t p_index, findex_t p_length)
 	// Update the 'has tabs' flag
     // FG-2014-04-30 [[ TabAlignments ]] Blocks no longer contain tabs
 	/*uindex_t t_where;
-	if (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', m_index, kMCStringOptionCompareExact, t_where)
+	if (OXTStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', m_index, kOXTStringOptionCompareExact, t_where)
 		&& t_where < m_index + m_size)
 		flags |= F_HAS_TAB;
 	else
 		flags &= ~F_HAS_TAB;*/
 }
 
-void MCBlock::MoveRange(findex_t p_index, findex_t p_length)
+void OXTBlock::MoveRange(findex_t p_index, findex_t p_length)
 {
 	m_index += p_index;
 	m_size += p_length;
@@ -951,23 +951,23 @@ void MCBlock::MoveRange(findex_t p_index, findex_t p_length)
 	// Update the 'has tabs' flag
     // FG-2014-04-30 [[ TabAlignments ]] Blocks no longer contain tabs
 	/*uindex_t t_where;
-	if (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', m_index, kMCStringOptionCompareExact, t_where)
+	if (OXTStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', m_index, kOXTStringOptionCompareExact, t_where)
 		&& t_where < m_index + m_size)
 		flags |= F_HAS_TAB;
 	else
 		flags &= ~F_HAS_TAB;*/
 }
 
-codepoint_t MCBlock::GetCodepointAtIndex(findex_t p_index) const
+codepoint_t OXTBlock::GetCodepointAtIndex(findex_t p_index) const
 {
 	return parent->GetCodepointAtIndex(m_index + p_index);
 }
 
 // AL-2014-07-29: [[ Bug 12896 ]] The next and previous blocks in the visual order may go over segment boundaries
 // AL-2014-07-30: [[ Bug 12924 ]] Calculate next and previous blocks more efficiently (and correctly).
-MCBlock *MCBlock::GetNextBlockVisualOrder()
+OXTBlock *OXTBlock::GetNextBlockVisualOrder()
 {
-    MCBlock *bptr = GetSegment() -> GetFirstBlock();
+    OXTBlock *bptr = GetSegment() -> GetFirstBlock();
     while (bptr != GetSegment() -> GetLastBlock())
     {
         // SN-2014-08-08: [[ Bug 13124 ]] Make sure we ignore the last empty block
@@ -977,7 +977,7 @@ MCBlock *MCBlock::GetNextBlockVisualOrder()
         bptr = bptr->next();
     }
     
-    MCSegment *last_segment = parent -> getsegments() -> prev();
+    OXTSegment *last_segment = parent -> getsegments() -> prev();
     // SN-2014-08-08: [[ Bug 13124 ]] Make sure we ignore the last empty block
     //  of the TAB-terminated paragraphs
     if (segment != last_segment
@@ -988,9 +988,9 @@ MCBlock *MCBlock::GetNextBlockVisualOrder()
     return nil;
 }
 
-MCBlock *MCBlock::GetPrevBlockVisualOrder()
+OXTBlock *OXTBlock::GetPrevBlockVisualOrder()
 {
-    MCBlock *bptr = GetSegment() -> GetFirstBlock();
+    OXTBlock *bptr = GetSegment() -> GetFirstBlock();
     while (bptr != GetSegment() -> GetLastBlock())
     {
         if (bptr->visual_index == visual_index - 1)
@@ -998,7 +998,7 @@ MCBlock *MCBlock::GetPrevBlockVisualOrder()
         bptr = bptr->next();
     }
     
-    MCSegment *first_segment = parent -> getsegments();
+    OXTSegment *first_segment = parent -> getsegments();
     if (segment != first_segment)
         return segment -> prev() -> GetLastVisualBlock();
     

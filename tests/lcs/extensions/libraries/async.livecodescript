@@ -622,9 +622,9 @@ end TestProcessArguments
 -- each its own message, and they come in the order they were written,
 -- with its end last. Messages of the stack's own that are due all the
 -- while (keepBusy) make each pass of the wait fetch the pieces at the time it
--- began (MCAsyncPostPending), which could be earlier than the time of the
+-- began (OXTAsyncPostPending), which could be earlier than the time of the
 -- pieces fetched where a notification was dispatched in between
--- (MCAsyncDrain): the later pieces were then put before the earlier ones
+-- (OXTAsyncDrain): the later pieces were then put before the earlier ones
 -- now and then, and a worker's reply of megabytes came back wrong.
 on TestProcessOutputInOrder
    TestSkipIfNot "shell"

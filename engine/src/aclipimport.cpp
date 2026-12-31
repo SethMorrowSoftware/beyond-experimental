@@ -65,7 +65,7 @@ static uint16_t get_extended_rate(const uint8_t *p_at)
 }
 
 // The samples from p_start on, of which the file says there are p_said bytes
-static bool set_samples(size_t p_size, size_t p_start, size_t p_said, MCAudioFileSound &x_sound)
+static bool set_samples(size_t p_size, size_t p_start, size_t p_said, OXTAudioFileSound &x_sound)
 {
 	if (p_start > p_size)
 		return false;
@@ -74,7 +74,7 @@ static bool set_samples(size_t p_size, size_t p_start, size_t p_said, MCAudioFil
 	return true;
 }
 
-static bool decode_au(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_sound)
+static bool decode_au(const uint8_t *p_file, size_t p_size, OXTAudioFileSound &x_sound)
 {
 	if (!holds(p_size, 0, 24))
 		return false;
@@ -83,7 +83,7 @@ static bool decode_au(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_
 	case 0:
 	case 1:
 		x_sound . width = 1;
-		x_sound . format = kMCAudioSampleMulaw;
+		x_sound . format = kOXTAudioSampleMulaw;
 		break;
 	case 2:
 		x_sound . width = 1;
@@ -102,7 +102,7 @@ static bool decode_au(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_
 	return set_samples(p_size, get_be32(p_file + 4), p_size, x_sound);
 }
 
-static bool decode_aiff(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_sound)
+static bool decode_aiff(const uint8_t *p_file, size_t p_size, OXTAudioFileSound &x_sound)
 {
 	size_t t_at = 12;
 	while (holds(p_size, t_at, 8))
@@ -160,7 +160,7 @@ static bool find_wave_chunk(const uint8_t *p_file, size_t p_size, const char *p_
 	return false;
 }
 
-static bool decode_wave(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_sound)
+static bool decode_wave(const uint8_t *p_file, size_t p_size, OXTAudioFileSound &x_sound)
 {
 	size_t t_at = 12;
 	if (!find_wave_chunk(p_file, p_size, "fmt ", t_at) || !holds(p_size, t_at, 24))
@@ -168,14 +168,14 @@ static bool decode_wave(const uint8_t *p_file, size_t p_size, MCAudioFileSound &
 	x_sound . channels = get_le16(p_file + t_at + 10);
 	x_sound . rate = get_le16(p_file + t_at + 12);
 	x_sound . width = get_le16(p_file + t_at + 22) >> 3;
-	x_sound . format = kMCAudioSampleUnsignedLinear;
+	x_sound . format = kOXTAudioSampleUnsignedLinear;
 
 	return skip_wave_chunk(p_file, p_size, t_at) &&
 	       find_wave_chunk(p_file, p_size, "data", t_at) &&
 	       set_samples(p_size, t_at + 8, get_le32(p_file + t_at + 4), x_sound);
 }
 
-bool MCAudioDecodeFile(const uint8_t *p_file, size_t p_size, MCAudioFileSound &x_sound)
+bool OXTAudioDecodeFile(const uint8_t *p_file, size_t p_size, OXTAudioFileSound &x_sound)
 {
 	if (holds(p_size, 0, 4) && is_tag(p_file, ".snd"))
 		return decode_au(p_file, p_size, x_sound);

@@ -32,7 +32,7 @@ else that AppKit draws.
 
 Printing keeps the light appearance: a control drawn for a printer
 (CONTEXT_TYPE_PRINTER, whose marks are played back later) is drawn as the
-light appearance shows it, as the printer's labels are (MCObject::
+light appearance shows it, as the printer's labels are (OXTObject::
 getforecolor leaves the dark colours out of printing).
 
 macOS 26 draws the cell of a combo box the other way up when it is given
@@ -69,9 +69,9 @@ class TheAppearance(unittest.TestCase):
         return self.draws[start:self.draws.index('\n}\n', start)]
 
     def test_what_appkit_draws_is_drawn_in_it(self):
-        turned = self.function('static void MCMacThemeDrawTurned(')
+        turned = self.function('static void OXTMacThemeDrawTurned(')
         steps = ['[t_image lockFocusFlipped: p_flipped];',
-                 '[MCMacThemeGetAppearance(p_info) performAsCurrentDrawingAppearance: p_draw];',
+                 '[OXTMacThemeGetAppearance(p_info) performAsCurrentDrawingAppearance: p_draw];',
                  '[t_image unlockFocus];']
         self.assertEqual(steps, sorted(steps, key=turned.index))
         # (nothing else draws into an image)
@@ -82,34 +82,34 @@ class TheAppearance(unittest.TestCase):
                            ('Scrollbar', '[t_scroller drawKnob]'),
                            ('ProgressBar', '[t_progress drawRect: '),
                            ('Button', '[[t_button cell] drawWithFrame: ')):
-            function = self.function('static void MCMacThemeDraw%s(' % what)
-            begin = function.index('MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{')
+            function = self.function('static void OXTMacThemeDraw%s(' % what)
+            begin = function.index('OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{')
             end = function.index('\n\t}', begin)
             self.assertLess(begin, function.index(draw), what)
             self.assertLess(function.index(draw), end, what)
-            self.assertIn('setAppearance: MCMacThemeGetAppearance(p_info)];', function, what)
+            self.assertIn('setAppearance: OXTMacThemeGetAppearance(p_info)];', function, what)
 
     def test_a_combo_box_alone_is_drawn_as_in_a_window(self):
         # flipped and with its control as the view, and all else with neither: one
         # without the other draws it upside down on one of the systems
         self.assertIn('void (^p_draw)(void), bool p_flipped = false)', self.draws)
-        button = self.function('static void MCMacThemeDrawButton(')
+        button = self.function('static void OXTMacThemeDrawButton(')
         self.assertIn('t_as_in_window = p_info . type == WTHEME_TYPE_COMBO;', button)
         self.assertIn(' inView: t_as_in_window ? t_button : nil];\n\t}, t_as_in_window);\n', button)
         self.assertEqual(self.draws.count('\n\t}, '), 1)
 
     def test_printing_keeps_the_light_appearance(self):
-        self.assertIn('return !p_info . light_appearance && MCPlatformGetSystemAppearanceIsDark();',
-                      self.function('static bool MCMacThemeIsDark('))
-        self.assertIn('appearanceNamed: MCMacThemeIsDark(p_info) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua]',
-                      self.function('static NSAppearance *MCMacThemeGetAppearance('))
+        self.assertIn('return !p_info . light_appearance && OXTPlatformGetSystemAppearanceIsDark();',
+                      self.function('static bool OXTMacThemeIsDark('))
+        self.assertIn('appearanceNamed: OXTMacThemeIsDark(p_info) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua]',
+                      self.function('static NSAppearance *OXTMacThemeGetAppearance('))
         self.assertIn('t_info . light_appearance = dc -> gettype() == CONTEXT_TYPE_PRINTER;', self.asks)
 
     def test_what_is_drawn_starts_empty(self):
         # (one that is not told may not be drawn in the light appearance by chance)
-        self.assertEqual(self.asks.count('MCThemeDrawInfo t_info = {};'), self.asks.count('MCThemeDrawInfo t_info'))
+        self.assertEqual(self.asks.count('OXTThemeDrawInfo t_info = {};'), self.asks.count('OXTThemeDrawInfo t_info'))
         # (a printer's marks copy all of it)
-        self.assertIn('return sizeof(MCThemeDrawInfo);', self.asks)
+        self.assertIn('return sizeof(OXTThemeDrawInfo);', self.asks)
 
 
 if __name__ == '__main__':

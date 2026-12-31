@@ -31,11 +31,11 @@
 
 // Utility functor, used to fetch the bytecode info struct for the given
 // opcode.
-struct MCScriptDescribeBytecodeOp_Impl
+struct OXTScriptDescribeBytecodeOp_Impl
 {
 public:
 	template<typename OpStruct>
-	bool Visit(const MCScriptBytecodeOpInfo*& r_info) const
+	bool Visit(const OXTScriptBytecodeOpInfo*& r_info) const
 	{
 		r_info = &OpStruct::Describe();
 		return true;
@@ -43,12 +43,12 @@ public:
 };
 
 static bool
-MCScriptDescribeBytecodeOp(uindex_t p_opcode,
-						   const MCScriptBytecodeOpInfo*& r_info)
+OXTScriptDescribeBytecodeOp(uindex_t p_opcode,
+						   const OXTScriptBytecodeOpInfo*& r_info)
 {
-	if (p_opcode > kMCScriptBytecodeOp__Last ||
-		!MCScriptBytecodeDispatchR((MCScriptBytecodeOp)p_opcode,
-								   MCScriptDescribeBytecodeOp_Impl(),
+	if (p_opcode > kOXTScriptBytecodeOp__Last ||
+		!OXTScriptBytecodeDispatchR((OXTScriptBytecodeOp)p_opcode,
+								   OXTScriptDescribeBytecodeOp_Impl(),
 								   r_info))
 	{
 		return false;
@@ -59,28 +59,28 @@ MCScriptDescribeBytecodeOp(uindex_t p_opcode,
 
 //////////
 
-class MCScriptCopyBytecodeNames_Impl
+class OXTScriptCopyBytecodeNames_Impl
 {
 public:
 	template<typename OpStruct>
-	bool Visit(MCProperListRef x_bytecode_names) const
+	bool Visit(OXTProperListRef x_bytecode_names) const
 	{
-		if (!MCProperListPushElementOntoBack(x_bytecode_names,
-											 MCSTR(OpStruct::Describe().name)))
+		if (!OXTProperListPushElementOntoBack(x_bytecode_names,
+											 OXTSTR(OpStruct::Describe().name)))
 			return false;
 		
 		return true;
 	}
 };
 
-bool MCScriptCopyBytecodeNames(MCProperListRef& r_bytecode_names)
+bool OXTScriptCopyBytecodeNames(OXTProperListRef& r_bytecode_names)
 {
-	MCAutoProperListRef t_bytecode_names;
-	if (!MCProperListCreateMutable(&t_bytecode_names))
+	OXTAutoProperListRef t_bytecode_names;
+	if (!OXTProperListCreateMutable(&t_bytecode_names))
 		return false;
 	
-	MCProperListRef t_bytecode_names_arg = *t_bytecode_names;
-	if (!MCScriptBytecodeForEach(MCScriptCopyBytecodeNames_Impl(),
+	OXTProperListRef t_bytecode_names_arg = *t_bytecode_names;
+	if (!OXTScriptBytecodeForEach(OXTScriptCopyBytecodeNames_Impl(),
 								 t_bytecode_names_arg))
 		return false;
 	
@@ -91,7 +91,7 @@ bool MCScriptCopyBytecodeNames(MCProperListRef& r_bytecode_names)
 
 //////////
 
-struct MCScriptLookupBytecode_Impl
+struct OXTScriptLookupBytecode_Impl
 {
 public:
 	struct Args
@@ -119,13 +119,13 @@ public:
 	}
 };
 
-bool MCScriptLookupBytecode(const char *p_name, uindex_t& r_opcode)
+bool OXTScriptLookupBytecode(const char *p_name, uindex_t& r_opcode)
 {
 	// If we get all the way through the bytecodes without returning false, then
 	// it means it wasn't found.
-	MCScriptLookupBytecode_Impl::Args t_args(p_name,
+	OXTScriptLookupBytecode_Impl::Args t_args(p_name,
 											 r_opcode);
-	if (MCScriptBytecodeForEach(MCScriptLookupBytecode_Impl(),
+	if (OXTScriptBytecodeForEach(OXTScriptLookupBytecode_Impl(),
 								t_args))
 		return false;
 	
@@ -134,21 +134,21 @@ bool MCScriptLookupBytecode(const char *p_name, uindex_t& r_opcode)
 
 //////////
 
-const char *MCScriptDescribeBytecode(uindex_t p_opcode)
+const char *OXTScriptDescribeBytecode(uindex_t p_opcode)
 {
-	const MCScriptBytecodeOpInfo *t_info;
-	if (!MCScriptDescribeBytecodeOp(p_opcode, t_info))
+	const OXTScriptBytecodeOpInfo *t_info;
+	if (!OXTScriptDescribeBytecodeOp(p_opcode, t_info))
 		return "<unknown>";
 	return t_info->name;
 }
 
 //////////
 
-MCScriptBytecodeParameterType MCScriptDescribeBytecodeParameter(uindex_t p_opcode, uindex_t p_index)
+OXTScriptBytecodeParameterType OXTScriptDescribeBytecodeParameter(uindex_t p_opcode, uindex_t p_index)
 {
-	const MCScriptBytecodeOpInfo *t_info;
-	if (!MCScriptDescribeBytecodeOp(p_opcode, t_info))
-		return kMCScriptBytecodeParameterTypeUnknown;
+	const OXTScriptBytecodeOpInfo *t_info;
+	if (!OXTScriptDescribeBytecodeOp(p_opcode, t_info))
+		return kOXTScriptBytecodeParameterTypeUnknown;
     
     const char *t_desc;
     t_desc = t_info->format;
@@ -161,7 +161,7 @@ MCScriptBytecodeParameterType MCScriptDescribeBytecodeParameter(uindex_t p_opcod
     {
         case '?':
             if (p_index >= t_desc_length - 1)
-                return kMCScriptBytecodeParameterTypeUnknown;
+                return kOXTScriptBytecodeParameterTypeUnknown;
             t_param_type = t_desc[p_index];
             break;
             
@@ -175,7 +175,7 @@ MCScriptBytecodeParameterType MCScriptDescribeBytecodeParameter(uindex_t p_opcod
             
         default:
             if (p_index >= t_desc_length)
-                return kMCScriptBytecodeParameterTypeUnknown;
+                return kOXTScriptBytecodeParameterTypeUnknown;
             t_param_type = t_desc[p_index];
             break;
     }
@@ -183,29 +183,29 @@ MCScriptBytecodeParameterType MCScriptDescribeBytecodeParameter(uindex_t p_opcod
     switch(t_param_type)
     {
         case 'l':
-            return kMCScriptBytecodeParameterTypeLabel;
+            return kOXTScriptBytecodeParameterTypeLabel;
         case 'r':
-            return kMCScriptBytecodeParameterTypeRegister;
+            return kOXTScriptBytecodeParameterTypeRegister;
         case 'c':
-            return kMCScriptBytecodeParameterTypeConstant;
+            return kOXTScriptBytecodeParameterTypeConstant;
         case 'd':
-            return kMCScriptBytecodeParameterTypeDefinition;
+            return kOXTScriptBytecodeParameterTypeDefinition;
         case 'v':
-            return kMCScriptBytecodeParameterTypeVariable;
+            return kOXTScriptBytecodeParameterTypeVariable;
         case 'h':
-            return kMCScriptBytecodeParameterTypeHandler;
+            return kOXTScriptBytecodeParameterTypeHandler;
         default:
             break;
     }
     
-    return kMCScriptBytecodeParameterTypeUnknown;
+    return kOXTScriptBytecodeParameterTypeUnknown;
 }
 
-bool MCScriptCheckBytecodeParameterCount(uindex_t p_opcode, uindex_t p_proposed_count)
+bool OXTScriptCheckBytecodeParameterCount(uindex_t p_opcode, uindex_t p_proposed_count)
 {
-	const MCScriptBytecodeOpInfo *t_info;
-	if (!MCScriptDescribeBytecodeOp(p_opcode, t_info))
-		return kMCScriptBytecodeParameterTypeUnknown;
+	const OXTScriptBytecodeOpInfo *t_info;
+	if (!OXTScriptDescribeBytecodeOp(p_opcode, t_info))
+		return kOXTScriptBytecodeParameterTypeUnknown;
 
     const char *t_desc;
     t_desc = t_info->format;
@@ -243,14 +243,14 @@ bool MCScriptCheckBytecodeParameterCount(uindex_t p_opcode, uindex_t p_proposed_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCScriptBytecodeLabel
+struct OXTScriptBytecodeLabel
 {
     uindex_t instruction;
 };
 
-struct MCScriptBytecodeInstruction
+struct OXTScriptBytecodeInstruction
 {
-    MCScriptBytecodeOp operation;
+    OXTScriptBytecodeOp operation;
     uindex_t arity;
     uindex_t operands;
     uindex_t address;
@@ -258,11 +258,11 @@ struct MCScriptBytecodeInstruction
     uindex_t line;
 };
 
-struct MCScriptModuleBuilder
+struct OXTScriptModuleBuilder
 {
     bool valid;
     
-    MCScriptModule module;
+    OXTScriptModule module;
     
     uindex_t current_handler;
     uindex_t current_param_count;
@@ -273,11 +273,11 @@ struct MCScriptModuleBuilder
     
     uindex_t current_syntax;
     
-    MCScriptType *current_type;
+    OXTScriptType *current_type;
     
-    MCScriptBytecodeLabel *labels;
+    OXTScriptBytecodeLabel *labels;
     uindex_t label_count;
-    MCScriptBytecodeInstruction *instructions;
+    OXTScriptBytecodeInstruction *instructions;
     uindex_t instruction_count;
     uindex_t *operands;
     uindex_t operand_count;
@@ -285,54 +285,54 @@ struct MCScriptModuleBuilder
     uindex_t current_file;
     uindex_t current_line;
     
-    MCProperListRef current_list_value;
-	MCArrayRef current_array_value;
+    OXTProperListRef current_list_value;
+	OXTArrayRef current_array_value;
 
-    MCScriptDefinitionKind *definition_kinds;
+    OXTScriptDefinitionKind *definition_kinds;
     uindex_t definition_kind_count;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __emit_constant(MCScriptModuleBuilderRef self, MCValueRef p_constant, uindex_t& r_index);
+static void __emit_constant(OXTScriptModuleBuilderRef self, OXTValueRef p_constant, uindex_t& r_index);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __append_definition_name(MCScriptModuleBuilderRef self, MCNameRef p_name)
+static bool __append_definition_name(OXTScriptModuleBuilderRef self, OXTNameRef p_name)
 {
-    if (!MCMemoryResizeArray(self -> module . definition_name_count + 1, self -> module . definition_names, self -> module . definition_name_count))
+    if (!OXTMemoryResizeArray(self -> module . definition_name_count + 1, self -> module . definition_names, self -> module . definition_name_count))
         return false;
     
-    self -> module . definition_names[self -> module . definition_name_count - 1] = MCValueRetain(p_name);
+    self -> module . definition_names[self -> module . definition_name_count - 1] = OXTValueRetain(p_name);
     
     return true;
 }
 
 // OXT-Beyond: allocate a definition of type T into the module's definition
 // slot p_index. This file used to write the slot through a reference to a
-// different pointer type, MCMemoryNew((T *&)definitions[i]), and then read
-// it back as an MCScriptDefinition *. That is undefined behaviour under
+// different pointer type, OXTMemoryNew((T *&)definitions[i]), and then read
+// it back as an OXTScriptDefinition *. That is undefined behaviour under
 // strict aliasing, and GCC on arm64 duly read the slot back as nil, so
 // lc-compile crashed on Linux arm64. Allocating into a T * and storing it is
 // well defined.
-template<typename T> static bool __new_definition(MCScriptModuleBuilderRef self, uindex_t p_index)
+template<typename T> static bool __new_definition(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     T *t_definition;
-    if (!MCMemoryNew(t_definition))
+    if (!OXTMemoryNew(t_definition))
         return false;
     self -> module . definitions[p_index] = t_definition;
     return true;
 }
 
-static void __assign_definition_name(MCScriptModuleBuilderRef self, uindex_t p_index, MCNameRef p_name)
+static void __assign_definition_name(OXTScriptModuleBuilderRef self, uindex_t p_index, OXTNameRef p_name)
 {
-    MCValueRelease(self -> module . definition_names[p_index]);
-    self -> module . definition_names[p_index] = MCValueRetain(p_name);
+    OXTValueRelease(self -> module . definition_names[p_index]);
+    self -> module . definition_names[p_index] = OXTValueRetain(p_name);
 }
 
-template<typename T> static bool __extend_array(MCScriptModuleBuilderRef self, T*& x_array, uindex_t& x_array_size, uindex_t& r_index)
+template<typename T> static bool __extend_array(OXTScriptModuleBuilderRef self, T*& x_array, uindex_t& x_array_size, uindex_t& r_index)
 {
-    if (!MCMemoryResizeArray(x_array_size + 1, x_array, x_array_size))
+    if (!OXTMemoryResizeArray(x_array_size + 1, x_array, x_array_size))
     {
         r_index = 0;
         self -> valid = false;
@@ -344,10 +344,10 @@ template<typename T> static bool __extend_array(MCScriptModuleBuilderRef self, T
     return true;
 }
 
-void MCScriptBeginModule(MCScriptModuleKind p_kind, MCNameRef p_name, MCScriptModuleBuilderRef& r_builder)
+void OXTScriptBeginModule(OXTScriptModuleKind p_kind, OXTNameRef p_name, OXTScriptModuleBuilderRef& r_builder)
 {
-    MCScriptModuleBuilder *self;
-    if (!MCMemoryNew(self))
+    OXTScriptModuleBuilder *self;
+    if (!OXTMemoryNew(self))
     {
         r_builder = nil;
         return;
@@ -355,7 +355,7 @@ void MCScriptBeginModule(MCScriptModuleKind p_kind, MCNameRef p_name, MCScriptMo
 
     self -> valid = true;
     self -> module . module_kind = p_kind;
-    self -> module . name = MCValueRetain(p_name);
+    self -> module . name = OXTValueRetain(p_name);
     self -> current_handler = UINDEX_MAX;
     
     self -> current_handler_group = nil;
@@ -376,20 +376,20 @@ void MCScriptBeginModule(MCScriptModuleKind p_kind, MCNameRef p_name, MCScriptMo
 }
 
 static bool
-MCScriptValidateModuleBytecode(MCScriptModule *self)
+OXTScriptValidateModuleBytecode(OXTScriptModule *self)
 {
     for(uindex_t i = 0; i < self -> definition_count; i++)
 	{
-        if (self -> definitions[i] -> kind == kMCScriptDefinitionKindHandler)
+        if (self -> definitions[i] -> kind == kOXTScriptDefinitionKindHandler)
         {
-			MCScriptHandlerDefinition *t_handler;
-			t_handler = static_cast<MCScriptHandlerDefinition *>(self -> definitions[i]);
+			OXTScriptHandlerDefinition *t_handler;
+			t_handler = static_cast<OXTScriptHandlerDefinition *>(self -> definitions[i]);
 			
-			MCScriptHandlerType *t_signature;
-			t_signature = static_cast<MCScriptHandlerType *>(self -> types[t_handler -> type]);
+			OXTScriptHandlerType *t_signature;
+			t_signature = static_cast<OXTScriptHandlerType *>(self -> types[t_handler -> type]);
 			
 			uindex_t t_register_count;
-			if (!MCScriptValidateHandlerBytecode(self,
+			if (!OXTScriptValidateHandlerBytecode(self,
 												 t_handler,
 												 t_signature -> parameter_count,
 												 t_register_count))
@@ -400,7 +400,7 @@ MCScriptValidateModuleBytecode(MCScriptModule *self)
     return true;
 }
 
-bool MCScriptEndModule(MCScriptModuleBuilderRef self, MCStreamRef p_stream)
+bool OXTScriptEndModule(OXTScriptModuleBuilderRef self, OXTStreamRef p_stream)
 {
     if (self == nil)
         return false;
@@ -415,7 +415,7 @@ bool MCScriptEndModule(MCScriptModuleBuilderRef self, MCStreamRef p_stream)
     
     if (self->valid)
     {
-        if (!MCScriptValidateModuleBytecode(&self->module))
+        if (!OXTScriptValidateModuleBytecode(&self->module))
         {
             self->valid = false;
         }
@@ -427,38 +427,38 @@ bool MCScriptEndModule(MCScriptModuleBuilderRef self, MCStreamRef p_stream)
         byte_t t_header[4];
         t_header[0] = 'L';
         t_header[1] = 'C';
-        t_header[2] = ((kMCScriptCurrentModuleVersion >> 0) & 0xFF);
-        t_header[3] = ((kMCScriptCurrentModuleVersion >> 8) & 0xFF);
+        t_header[2] = ((kOXTScriptCurrentModuleVersion >> 0) & 0xFF);
+        t_header[3] = ((kOXTScriptCurrentModuleVersion >> 8) & 0xFF);
         
-        t_success = MCStreamWrite(p_stream, t_header, 4) &&
-                    MCScriptWriteRawModule(p_stream, &self -> module);
+        t_success = OXTStreamWrite(p_stream, t_header, 4) &&
+                    OXTScriptWriteRawModule(p_stream, &self -> module);
     }
     else
         t_success = false;
     
-    MCScriptReleaseRawModule(&self -> module);
+    OXTScriptReleaseRawModule(&self -> module);
     
-    MCMemoryDeleteArray(self -> labels);
-    MCMemoryDeleteArray(self -> instructions);
-    MCMemoryDeleteArray(self -> operands);
+    OXTMemoryDeleteArray(self -> labels);
+    OXTMemoryDeleteArray(self -> instructions);
+    OXTMemoryDeleteArray(self -> operands);
     
-    MCValueRelease(self -> current_list_value);
-    MCValueRelease(self -> current_array_value);
+    OXTValueRelease(self -> current_list_value);
+    OXTValueRelease(self -> current_array_value);
     
-    MCMemoryDeleteArray(self -> definition_kinds);
+    OXTMemoryDeleteArray(self -> definition_kinds);
     
-    MCMemoryDelete(self);
+    OXTMemoryDelete(self);
 
     return t_success;
 }
 
-void MCScriptAddDependencyToModule(MCScriptModuleBuilderRef self, MCNameRef p_dependency, uindex_t& r_index)
+void OXTScriptAddDependencyToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_dependency, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     for(uindex_t i = 0; i < self -> module . dependency_count; i++)
-        if (MCNameIsEqualToCaseless(p_dependency, self -> module . dependencies[i] . name))
+        if (OXTNameIsEqualToCaseless(p_dependency, self -> module . dependencies[i] . name))
         {
             r_index = i;
             return;
@@ -467,11 +467,11 @@ void MCScriptAddDependencyToModule(MCScriptModuleBuilderRef self, MCNameRef p_de
     if (!__extend_array(self, self -> module . dependencies, self -> module . dependency_count, r_index))
         return;
     
-    self -> module . dependencies[r_index] . name = MCValueRetain(p_dependency);
+    self -> module . dependencies[r_index] . name = OXTValueRetain(p_dependency);
     self -> module . dependencies[r_index] . version = 0;
 }
 
-void MCScriptAddExportToModule(MCScriptModuleBuilderRef self, uindex_t p_definition)
+void OXTScriptAddExportToModule(OXTScriptModuleBuilderRef self, uindex_t p_definition)
 {
     if (self == nil || !self -> valid)
         return;
@@ -480,23 +480,23 @@ void MCScriptAddExportToModule(MCScriptModuleBuilderRef self, uindex_t p_definit
     if (!__extend_array(self, self -> module . exported_definitions, self -> module . exported_definition_count, t_index))
         return;
     
-    self -> module  . exported_definitions[t_index] . name = MCValueRetain(self -> module . definition_names[p_definition]);
+    self -> module  . exported_definitions[t_index] . name = OXTValueRetain(self -> module . definition_names[p_definition]);
     self -> module  . exported_definitions[t_index] . index = p_definition;
     
     // If the definition is a type, then make sure we make it a 'defined' type otherwise
     // it won't get bound globally.
-    if (self -> module . definitions[p_definition] -> kind == kMCScriptDefinitionKindType)
+    if (self -> module . definitions[p_definition] -> kind == kOXTScriptDefinitionKindType)
     {
         uindex_t t_type_index;
-        MCScriptAddDefinedTypeToModule(self, p_definition, t_type_index);
+        OXTScriptAddDefinedTypeToModule(self, p_definition, t_type_index);
     }
 }
 
-void MCScriptAddImportToModuleWithIndex(MCScriptModuleBuilderRef self, uindex_t p_module_index, MCNameRef p_name, MCScriptDefinitionKind p_kind, uindex_t p_type_index, uindex_t p_def_index)
+void OXTScriptAddImportToModuleWithIndex(OXTScriptModuleBuilderRef self, uindex_t p_module_index, OXTNameRef p_name, OXTScriptDefinitionKind p_kind, uindex_t p_type_index, uindex_t p_def_index)
 {
     uindex_t t_imp_index;
     if (!__extend_array(self, self -> module . imported_definitions, self -> module . imported_definition_count, t_imp_index) ||
-        !__new_definition<MCScriptExternalDefinition>(self, p_def_index))
+        !__new_definition<OXTScriptExternalDefinition>(self, p_def_index))
     {
         self -> valid = false;
         return;
@@ -504,21 +504,21 @@ void MCScriptAddImportToModuleWithIndex(MCScriptModuleBuilderRef self, uindex_t 
     
     __assign_definition_name(self, p_def_index, p_name);
     
-    MCScriptImportedDefinition *t_import;
+    OXTScriptImportedDefinition *t_import;
     t_import = &self -> module . imported_definitions[t_imp_index];
     
     t_import -> module = p_module_index;
     t_import -> kind = p_kind;
-    t_import -> name = MCValueRetain(p_name);
+    t_import -> name = OXTValueRetain(p_name);
     
-    MCScriptExternalDefinition *t_definition;
-    t_definition = static_cast<MCScriptExternalDefinition *>(self -> module . definitions[p_def_index]);
+    OXTScriptExternalDefinition *t_definition;
+    t_definition = static_cast<OXTScriptExternalDefinition *>(self -> module . definitions[p_def_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindExternal;
+    t_definition -> kind = kOXTScriptDefinitionKindExternal;
     t_definition -> index = t_imp_index;
 }
 
-void MCScriptAddImportToModule(MCScriptModuleBuilderRef self, uindex_t p_index, MCNameRef p_name, MCScriptDefinitionKind p_kind, uindex_t p_type_index, uindex_t& r_index)
+void OXTScriptAddImportToModule(OXTScriptModuleBuilderRef self, uindex_t p_index, OXTNameRef p_name, OXTScriptDefinitionKind p_kind, uindex_t p_type_index, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
     {
@@ -527,28 +527,28 @@ void MCScriptAddImportToModule(MCScriptModuleBuilderRef self, uindex_t p_index, 
     }
     
     for(uindex_t i = 0; i < self -> module . imported_definition_count; i++)
-        if (MCNameIsEqualToCaseless(p_name, self -> module . imported_definitions[i] . name) &&
+        if (OXTNameIsEqualToCaseless(p_name, self -> module . imported_definitions[i] . name) &&
             p_kind == self -> module . imported_definitions[i] . kind &&
             p_index == self -> module . imported_definitions[i] . module)
         {
             for(uindex_t j = 0; j < self -> module . definition_count; j++)
                 if (self -> module . definitions[j] != nil &&
-                    self -> module . definitions[j] -> kind == kMCScriptDefinitionKindExternal &&
-                    static_cast<MCScriptExternalDefinition *>(self -> module . definitions[j]) -> index == i)
+                    self -> module . definitions[j] -> kind == kOXTScriptDefinitionKindExternal &&
+                    static_cast<OXTScriptExternalDefinition *>(self -> module . definitions[j]) -> index == i)
                 {
                     r_index = j;
                     return;
                 }
         }
     
-    MCScriptAddDefinitionToModule(self, p_kind, r_index);
-    MCScriptAddImportToModuleWithIndex(self, p_index, p_name, p_kind, p_type_index, r_index);
+    OXTScriptAddDefinitionToModule(self, p_kind, r_index);
+    OXTScriptAddImportToModuleWithIndex(self, p_index, p_name, p_kind, p_type_index, r_index);
     
     if (!self -> valid)
         r_index = 0;
 }
 
-void MCScriptAddDefinitionToModule(MCScriptModuleBuilderRef self, MCScriptDefinitionKind p_kind, uindex_t& r_index)
+void OXTScriptAddDefinitionToModule(OXTScriptModuleBuilderRef self, OXTScriptDefinitionKind p_kind, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -556,7 +556,7 @@ void MCScriptAddDefinitionToModule(MCScriptModuleBuilderRef self, MCScriptDefini
     uindex_t t_dindex;
     if (!__extend_array(self, self -> module . definitions, self -> module . definition_count, r_index) ||
         !__extend_array(self, self -> definition_kinds, self -> definition_kind_count, t_dindex) ||
-        !__append_definition_name(self, kMCEmptyName))
+        !__append_definition_name(self, kOXTEmptyName))
     {
         r_index = 0;
         self -> valid = false;
@@ -566,7 +566,7 @@ void MCScriptAddDefinitionToModule(MCScriptModuleBuilderRef self, MCScriptDefini
     self -> definition_kinds[t_dindex] = p_kind;
 }
 
-void MCScriptAddValueToModule(MCScriptModuleBuilderRef self, MCValueRef p_value, uindex_t& r_index)
+void OXTScriptAddValueToModule(OXTScriptModuleBuilderRef self, OXTValueRef p_value, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -574,68 +574,68 @@ void MCScriptAddValueToModule(MCScriptModuleBuilderRef self, MCValueRef p_value,
     __emit_constant(self, p_value, r_index);
 }
 
-void MCScriptBeginListValueInModule(MCScriptModuleBuilderRef self)
+void OXTScriptBeginListValueInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (self -> current_list_value != nil ||
-        !MCProperListCreateMutable(self -> current_list_value))
+        !OXTProperListCreateMutable(self -> current_list_value))
     {
         self -> valid = false;
         return;
     }
 }
 
-void MCScriptContinueListValueInModule(MCScriptModuleBuilderRef self, uindex_t p_const_idx)
+void OXTScriptContinueListValueInModule(OXTScriptModuleBuilderRef self, uindex_t p_const_idx)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (self -> current_list_value == nil ||
-        !MCProperListPushElementOntoBack(self -> current_list_value, self -> module . values[p_const_idx]))
+        !OXTProperListPushElementOntoBack(self -> current_list_value, self -> module . values[p_const_idx]))
     {
         self -> valid = false;
         return;
     }
 }
 
-void MCScriptEndListValueInModule(MCScriptModuleBuilderRef self, uindex_t& r_index)
+void OXTScriptEndListValueInModule(OXTScriptModuleBuilderRef self, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
     
-    MCScriptAddValueToModule(self, self -> current_list_value, r_index);
+    OXTScriptAddValueToModule(self, self -> current_list_value, r_index);
     
-    MCValueRelease(self -> current_list_value);
+    OXTValueRelease(self -> current_list_value);
     self -> current_list_value = nil;
 }
 
-void MCScriptBeginArrayValueInModule(MCScriptModuleBuilderRef self)
+void OXTScriptBeginArrayValueInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
 
     if (self -> current_array_value != nil ||
-        !MCArrayCreateMutable(self -> current_array_value))
+        !OXTArrayCreateMutable(self -> current_array_value))
     {
         self -> valid = false;
         return;
     }
 }
 
-void MCScriptContinueArrayValueInModule(MCScriptModuleBuilderRef self,
+void OXTScriptContinueArrayValueInModule(OXTScriptModuleBuilderRef self,
                                         uindex_t p_key_idx,
                                         uindex_t p_value_idx)
 {
-	MCNewAutoNameRef t_key;
+	OXTNewAutoNameRef t_key;
 
     if (self == nil || !self -> valid)
         return;
 
     if (self -> current_array_value == nil ||
-        !MCNameCreate(reinterpret_cast<MCStringRef>(self->module.values[p_key_idx]), &t_key) ||
-        !MCArrayStoreValue(self -> current_array_value, false,
+        !OXTNameCreate(reinterpret_cast<OXTStringRef>(self->module.values[p_key_idx]), &t_key) ||
+        !OXTArrayStoreValue(self -> current_array_value, false,
                            *t_key, self -> module . values[p_value_idx]))
     {
         self -> valid = false;
@@ -643,25 +643,25 @@ void MCScriptContinueArrayValueInModule(MCScriptModuleBuilderRef self,
     }
 }
 
-void MCScriptEndArrayValueInModule(MCScriptModuleBuilderRef self, uindex_t& r_index)
+void OXTScriptEndArrayValueInModule(OXTScriptModuleBuilderRef self, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
 
-    MCScriptAddValueToModule(self, self -> current_array_value, r_index);
+    OXTScriptAddValueToModule(self, self -> current_array_value, r_index);
 
-    MCValueRelease(self -> current_array_value);
+    OXTValueRelease(self -> current_array_value);
     self -> current_array_value = nil;
 }
 
-void MCScriptAddTypeToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, uindex_t p_index)
+void OXTScriptAddTypeToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptTypeDefinition>(self, p_index))
+        !__new_definition<OXTScriptTypeDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -669,21 +669,21 @@ void MCScriptAddTypeToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, ui
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptTypeDefinition *t_definition;
-    t_definition = static_cast<MCScriptTypeDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptTypeDefinition *t_definition;
+    t_definition = static_cast<OXTScriptTypeDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindType;
+    t_definition -> kind = kOXTScriptDefinitionKindType;
     t_definition -> type = p_type;
 }
 
-void MCScriptAddConstantToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_const_idx, uindex_t p_index)
+void OXTScriptAddConstantToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_const_idx, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptConstantDefinition>(self, p_index))
+        !__new_definition<OXTScriptConstantDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -691,21 +691,21 @@ void MCScriptAddConstantToModule(MCScriptModuleBuilderRef self, MCNameRef p_name
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptConstantDefinition *t_definition;
-    t_definition = static_cast<MCScriptConstantDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptConstantDefinition *t_definition;
+    t_definition = static_cast<OXTScriptConstantDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindConstant;
+    t_definition -> kind = kOXTScriptDefinitionKindConstant;
     t_definition -> value = p_const_idx;
 }
 
-void MCScriptAddVariableToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, uindex_t p_index)
+void OXTScriptAddVariableToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptVariableDefinition>(self, p_index))
+        !__new_definition<OXTScriptVariableDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -713,21 +713,21 @@ void MCScriptAddVariableToModule(MCScriptModuleBuilderRef self, MCNameRef p_name
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptVariableDefinition *t_definition;
-    t_definition = static_cast<MCScriptVariableDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptVariableDefinition *t_definition;
+    t_definition = static_cast<OXTScriptVariableDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindVariable;
+    t_definition -> kind = kOXTScriptDefinitionKindVariable;
     t_definition -> type = p_type;
 }
 
-void MCScriptAddForeignHandlerToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_signature, MCStringRef p_binding, uindex_t p_index)
+void OXTScriptAddForeignHandlerToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_signature, OXTStringRef p_binding, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptForeignHandlerDefinition>(self, p_index))
+        !__new_definition<OXTScriptForeignHandlerDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -735,22 +735,22 @@ void MCScriptAddForeignHandlerToModule(MCScriptModuleBuilderRef self, MCNameRef 
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptForeignHandlerDefinition *t_definition;
-    t_definition = static_cast<MCScriptForeignHandlerDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptForeignHandlerDefinition *t_definition;
+    t_definition = static_cast<OXTScriptForeignHandlerDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindForeignHandler;
+    t_definition -> kind = kOXTScriptDefinitionKindForeignHandler;
     t_definition -> type = p_signature;
-    t_definition -> binding = MCValueRetain(p_binding);
+    t_definition -> binding = OXTValueRetain(p_binding);
 }
 
-void MCScriptAddPropertyToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_getter, uindex_t p_setter, uindex_t p_index)
+void OXTScriptAddPropertyToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_getter, uindex_t p_setter, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptPropertyDefinition>(self, p_index))
+        !__new_definition<OXTScriptPropertyDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -758,24 +758,24 @@ void MCScriptAddPropertyToModule(MCScriptModuleBuilderRef self, MCNameRef p_name
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptPropertyDefinition *t_definition;
-    t_definition = static_cast<MCScriptPropertyDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptPropertyDefinition *t_definition;
+    t_definition = static_cast<OXTScriptPropertyDefinition *>(self -> module . definitions[p_index]);
     
     // The property getters and setter references are stored with +1 indices, 0 meaning
     // no getter/setter.
-    t_definition -> kind = kMCScriptDefinitionKindProperty;
+    t_definition -> kind = kOXTScriptDefinitionKindProperty;
     t_definition -> getter = p_getter + 1;
     t_definition -> setter = p_setter == UINDEX_MAX ? 0 : p_setter + 1;
 }
 
-void MCScriptAddEventToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, uindex_t p_index)
+void OXTScriptAddEventToModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptEventDefinition>(self, p_index))
+        !__new_definition<OXTScriptEventDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -783,16 +783,16 @@ void MCScriptAddEventToModule(MCScriptModuleBuilderRef self, MCNameRef p_name, u
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptEventDefinition *t_definition;
-    t_definition = static_cast<MCScriptEventDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptEventDefinition *t_definition;
+    t_definition = static_cast<OXTScriptEventDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindEvent;
+    t_definition -> kind = kOXTScriptDefinitionKindEvent;
     t_definition -> type = p_type;
 }
 
 ///////////
 
-static void __add_script_type(MCScriptModuleBuilderRef self, MCScriptType *p_type, uindex_t& r_index)
+static void __add_script_type(OXTScriptModuleBuilderRef self, OXTScriptType *p_type, uindex_t& r_index)
 {
     if (!__extend_array(self, self -> module . types, self -> module . type_count, r_index))
         return;
@@ -800,121 +800,121 @@ static void __add_script_type(MCScriptModuleBuilderRef self, MCScriptType *p_typ
     self -> module . types[r_index] = p_type;
 }
 
-void MCScriptAddDefinedTypeToModule(MCScriptModuleBuilderRef self, uindex_t p_index, uindex_t& r_type)
+void OXTScriptAddDefinedTypeToModule(OXTScriptModuleBuilderRef self, uindex_t p_index, uindex_t& r_type)
 {
     for(uindex_t i = 0; i < self -> module . type_count; i++)
-        if (self -> module . types[i] -> kind == kMCScriptTypeKindDefined)
-            if (static_cast<MCScriptDefinedType *>(self -> module . types[i]) -> index == p_index)
+        if (self -> module . types[i] -> kind == kOXTScriptTypeKindDefined)
+            if (static_cast<OXTScriptDefinedType *>(self -> module . types[i]) -> index == p_index)
             {
                 r_type = i;
                 return;
             }
     
-    MCScriptDefinedType *t_type;
-    if (!MCMemoryNew(t_type))
+    OXTScriptDefinedType *t_type;
+    if (!OXTMemoryNew(t_type))
     {
         self -> valid = false;
         return;
     }
     
-    t_type -> kind = kMCScriptTypeKindDefined;
+    t_type -> kind = kOXTScriptTypeKindDefined;
     t_type -> index = p_index;
     
     __add_script_type(self, t_type, r_type);
 }
 
-void MCScriptAddForeignTypeToModule(MCScriptModuleBuilderRef self, MCStringRef p_binding, uindex_t& r_type)
+void OXTScriptAddForeignTypeToModule(OXTScriptModuleBuilderRef self, OXTStringRef p_binding, uindex_t& r_type)
 {
     for(uindex_t i = 0; i < self -> module . type_count; i++)
-        if (self -> module . types[i] -> kind == kMCScriptTypeKindForeign)
-            if (MCStringIsEqualTo(static_cast<MCScriptForeignType *>(self -> module . types[i]) -> binding, p_binding, kMCStringOptionCompareExact))
+        if (self -> module . types[i] -> kind == kOXTScriptTypeKindForeign)
+            if (OXTStringIsEqualTo(static_cast<OXTScriptForeignType *>(self -> module . types[i]) -> binding, p_binding, kOXTStringOptionCompareExact))
             {
                 r_type = i;
                 return;
             }
     
-    MCScriptForeignType *t_type;
-    if (!MCMemoryNew(t_type))
+    OXTScriptForeignType *t_type;
+    if (!OXTMemoryNew(t_type))
     {
         self -> valid = false;
         return;
     }
     
-    t_type -> kind = kMCScriptTypeKindForeign;
-    t_type -> binding = MCValueRetain(p_binding);
+    t_type -> kind = kOXTScriptTypeKindForeign;
+    t_type -> binding = OXTValueRetain(p_binding);
     
     __add_script_type(self, t_type, r_type);
 }
 
-void MCScriptAddOptionalTypeToModule(MCScriptModuleBuilderRef self, uindex_t p_type, uindex_t& r_type)
+void OXTScriptAddOptionalTypeToModule(OXTScriptModuleBuilderRef self, uindex_t p_type, uindex_t& r_type)
 {
     // (A type that is added later isn't known yet)
     if (p_type < self -> module . type_count &&
-        self -> module . types[p_type] -> kind == kMCScriptTypeKindOptional)
+        self -> module . types[p_type] -> kind == kOXTScriptTypeKindOptional)
     {
         r_type = p_type;
         return;
     }
         
     for(uindex_t i = 0; i < self -> module . type_count; i++)
-        if (self -> module . types[i] -> kind == kMCScriptTypeKindOptional)
-            if (static_cast<MCScriptOptionalType *>(self -> module . types[i]) -> type == p_type)
+        if (self -> module . types[i] -> kind == kOXTScriptTypeKindOptional)
+            if (static_cast<OXTScriptOptionalType *>(self -> module . types[i]) -> type == p_type)
             {
                 r_type = i;
                 return;
             }
     
-    MCScriptOptionalType *t_type;
-    if (!MCMemoryNew(t_type))
+    OXTScriptOptionalType *t_type;
+    if (!OXTMemoryNew(t_type))
     {
         self -> valid = false;
         return;
     }
     
-    t_type -> kind = kMCScriptTypeKindOptional;
+    t_type -> kind = kOXTScriptTypeKindOptional;
     t_type -> type = p_type;
     
     __add_script_type(self, t_type, r_type);
 }
 
-static void MCScriptBeginCommonHandlerTypeInModule(MCScriptModuleBuilderRef self, bool p_is_foreign, uindex_t p_return_type)
+static void OXTScriptBeginCommonHandlerTypeInModule(OXTScriptModuleBuilderRef self, bool p_is_foreign, uindex_t p_return_type)
 {
     if (self == nil ||
         !self -> valid)
         return;
     
-    MCScriptHandlerType *t_type;
-    if (!MCMemoryNew(t_type))
+    OXTScriptHandlerType *t_type;
+    if (!OXTMemoryNew(t_type))
     {
         self -> valid = false;
         return;
     }
     
-    t_type -> kind = p_is_foreign ? kMCScriptTypeKindForeignHandler : kMCScriptTypeKindHandler;
+    t_type -> kind = p_is_foreign ? kOXTScriptTypeKindForeignHandler : kOXTScriptTypeKindHandler;
     t_type -> return_type = p_return_type;
     
     self -> current_type = t_type;
 }
 
-void MCScriptBeginHandlerTypeInModule(MCScriptModuleBuilderRef self, uindex_t p_return_type)
+void OXTScriptBeginHandlerTypeInModule(OXTScriptModuleBuilderRef self, uindex_t p_return_type)
 {
-    MCScriptBeginCommonHandlerTypeInModule(self, false, p_return_type);
+    OXTScriptBeginCommonHandlerTypeInModule(self, false, p_return_type);
 }
 
-void MCScriptBeginForeignHandlerTypeInModule(MCScriptModuleBuilderRef self, uindex_t p_return_type)
+void OXTScriptBeginForeignHandlerTypeInModule(OXTScriptModuleBuilderRef self, uindex_t p_return_type)
 {
-    MCScriptBeginCommonHandlerTypeInModule(self, true, p_return_type);
+    OXTScriptBeginCommonHandlerTypeInModule(self, true, p_return_type);
 }
 
-void MCScriptContinueHandlerTypeInModule(MCScriptModuleBuilderRef self, MCScriptHandlerTypeParameterMode p_mode, MCNameRef p_name, uindex_t p_type)
+void OXTScriptContinueHandlerTypeInModule(OXTScriptModuleBuilderRef self, OXTScriptHandlerTypeParameterMode p_mode, OXTNameRef p_name, uindex_t p_type)
 {
     if (self == nil ||
         !self -> valid ||
         self -> current_type == nil)
         return;
     
-    MCScriptHandlerType *t_type;
-    t_type = static_cast<MCScriptHandlerType *>(self -> current_type);
+    OXTScriptHandlerType *t_type;
+    t_type = static_cast<OXTScriptHandlerType *>(self -> current_type);
     
     uindex_t t_param_index, t_name_index;
     if (!__extend_array(self, t_type -> parameters, t_type -> parameter_count, t_param_index) ||
@@ -923,26 +923,26 @@ void MCScriptContinueHandlerTypeInModule(MCScriptModuleBuilderRef self, MCScript
     
     t_type -> parameters[t_param_index] . mode = p_mode;
     t_type -> parameters[t_param_index] . type = p_type;
-    t_type -> parameter_names[t_name_index] = MCValueRetain(p_name);
+    t_type -> parameter_names[t_name_index] = OXTValueRetain(p_name);
 }
 
-void MCScriptEndHandlerTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_new_type)
+void OXTScriptEndHandlerTypeInModule(OXTScriptModuleBuilderRef self, uindex_t& r_new_type)
 {
     if (self == nil ||
         !self -> valid ||
         self -> current_type == nil)
         return;
     
-    MCScriptHandlerType *t_type;
-    t_type = static_cast<MCScriptHandlerType *>(self -> current_type);
+    OXTScriptHandlerType *t_type;
+    t_type = static_cast<OXTScriptHandlerType *>(self -> current_type);
     
     for(uindex_t i = 0; i < self -> module . type_count; i++)
     {
         if (self -> module . types[i] -> kind != t_type -> kind)
             continue;
         
-        MCScriptHandlerType *t_other_type;
-        t_other_type = static_cast<MCScriptHandlerType *>(self -> module . types[i]);
+        OXTScriptHandlerType *t_other_type;
+        t_other_type = static_cast<OXTScriptHandlerType *>(self -> module . types[i]);
         
         if (t_type -> parameter_count != t_other_type -> parameter_count)
             continue;
@@ -963,8 +963,8 @@ void MCScriptEndHandlerTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_n
         if (!t_equal)
             continue;
         
-        MCMemoryDeleteArray(t_type -> parameters);
-        MCMemoryDelete(t_type);
+        OXTMemoryDeleteArray(t_type -> parameters);
+        OXTMemoryDelete(t_type);
         
         r_new_type = i;
         return;
@@ -973,59 +973,59 @@ void MCScriptEndHandlerTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_n
     __add_script_type(self, t_type, r_new_type);
 }
 
-void MCScriptBeginRecordTypeInModule(MCScriptModuleBuilderRef self)
+void OXTScriptBeginRecordTypeInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil ||
         !self -> valid)
         return;
     
-    MCScriptRecordType *t_type;
-    if (!MCMemoryNew(t_type))
+    OXTScriptRecordType *t_type;
+    if (!OXTMemoryNew(t_type))
     {
         self -> valid = false;
         return;
     }
     
-    t_type -> kind = kMCScriptTypeKindRecord;
+    t_type -> kind = kOXTScriptTypeKindRecord;
     
     self -> current_type = t_type;
 }
 
-void MCScriptContinueRecordTypeInModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type)
+void OXTScriptContinueRecordTypeInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type)
 {
     if (self == nil ||
         !self -> valid ||
         self -> current_type == nil)
         return;
     
-    MCScriptRecordType *t_type;
-    t_type = static_cast<MCScriptRecordType *>(self -> current_type);
+    OXTScriptRecordType *t_type;
+    t_type = static_cast<OXTScriptRecordType *>(self -> current_type);
     
     uindex_t t_index;
     if (!__extend_array(self, t_type -> fields, t_type -> field_count, t_index))
         return;
     
-    t_type -> fields[t_index] . name = MCValueRetain(p_name);
+    t_type -> fields[t_index] . name = OXTValueRetain(p_name);
     t_type -> fields[t_index] . type = p_type;
 }
 
-void MCScriptEndRecordTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_new_type)
+void OXTScriptEndRecordTypeInModule(OXTScriptModuleBuilderRef self, uindex_t& r_new_type)
 {
     if (self == nil ||
         !self -> valid ||
         self -> current_type == nil)
         return;
     
-    MCScriptRecordType *t_type;
-    t_type = static_cast<MCScriptRecordType *>(self -> current_type);
+    OXTScriptRecordType *t_type;
+    t_type = static_cast<OXTScriptRecordType *>(self -> current_type);
     
     for(uindex_t i = 0; i < self -> module . type_count; i++)
     {
-        if (self -> module . types[i] -> kind != kMCScriptTypeKindRecord)
+        if (self -> module . types[i] -> kind != kOXTScriptTypeKindRecord)
             continue;
         
-        MCScriptRecordType *t_other_type;
-        t_other_type = static_cast<MCScriptRecordType *>(self -> module . types[i]);
+        OXTScriptRecordType *t_other_type;
+        t_other_type = static_cast<OXTScriptRecordType *>(self -> module . types[i]);
         
         if (t_type -> field_count != t_other_type -> field_count)
             continue;
@@ -1033,7 +1033,7 @@ void MCScriptEndRecordTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_ne
         bool t_equal;
         t_equal = true;
         for(uindex_t j = 0; j < t_type -> field_count; j++)
-            if (!MCNameIsEqualToCaseless(t_type -> fields[j] . name, t_other_type -> fields[j] . name) ||
+            if (!OXTNameIsEqualToCaseless(t_type -> fields[j] . name, t_other_type -> fields[j] . name) ||
                 t_type -> fields[j] . type != t_other_type -> fields[j] . type)
             {
                 t_equal = false;
@@ -1044,9 +1044,9 @@ void MCScriptEndRecordTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_ne
             continue;
         
         for(uindex_t j = 0; j < t_type -> field_count; j++)
-            MCValueRelease(t_type -> fields[i] . name);
-        MCMemoryDeleteArray(t_type -> fields);
-        MCMemoryDelete(t_type);
+            OXTValueRelease(t_type -> fields[i] . name);
+        OXTMemoryDeleteArray(t_type -> fields);
+        OXTMemoryDelete(t_type);
         
         r_new_type = i;
         return;
@@ -1058,14 +1058,14 @@ void MCScriptEndRecordTypeInModule(MCScriptModuleBuilderRef self, uindex_t& r_ne
 
 ///////////
 
-void MCScriptBeginSyntaxInModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_index)
+void OXTScriptBeginSyntaxInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptSyntaxDefinition>(self, p_index))
+        !__new_definition<OXTScriptSyntaxDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -1073,15 +1073,15 @@ void MCScriptBeginSyntaxInModule(MCScriptModuleBuilderRef self, MCNameRef p_name
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptSyntaxDefinition *t_definition;
-    t_definition = static_cast<MCScriptSyntaxDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptSyntaxDefinition *t_definition;
+    t_definition = static_cast<OXTScriptSyntaxDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindSyntax;
+    t_definition -> kind = kOXTScriptDefinitionKindSyntax;
     
     self -> current_syntax = p_index;
 }
 
-void MCScriptBeginSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p_handler)
+void OXTScriptBeginSyntaxMethodInModule(OXTScriptModuleBuilderRef self, uindex_t p_handler)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1092,8 +1092,8 @@ void MCScriptBeginSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p
         return;
     }
     
-    MCScriptSyntaxDefinition *t_syntax;
-    t_syntax = static_cast<MCScriptSyntaxDefinition *>(self -> module . definitions[self -> current_syntax]);
+    OXTScriptSyntaxDefinition *t_syntax;
+    t_syntax = static_cast<OXTScriptSyntaxDefinition *>(self -> module . definitions[self -> current_syntax]);
     
     uindex_t t_index;
     if (!__extend_array(self, t_syntax -> methods, t_syntax -> method_count, t_index))
@@ -1105,7 +1105,7 @@ void MCScriptBeginSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p
     t_syntax -> methods[t_index] . handler = p_handler;
 }
 
-static void MCScriptAddArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p_index)
+static void OXTScriptAddArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1116,10 +1116,10 @@ static void MCScriptAddArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef s
         return;
     }
     
-    MCScriptSyntaxDefinition *t_syntax;
-    t_syntax = static_cast<MCScriptSyntaxDefinition *>(self -> module . definitions[self -> current_syntax]);
+    OXTScriptSyntaxDefinition *t_syntax;
+    t_syntax = static_cast<OXTScriptSyntaxDefinition *>(self -> module . definitions[self -> current_syntax]);
     
-    MCScriptSyntaxMethod *t_method;
+    OXTScriptSyntaxMethod *t_method;
     t_method = &t_syntax -> methods[t_syntax -> method_count - 1];
     
     uindex_t t_arg_index;
@@ -1129,14 +1129,14 @@ static void MCScriptAddArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef s
     t_method -> arguments[t_arg_index] = p_index;
 }
 
-void MCScriptAddBuiltinArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p_index)
+void OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     // Encode builtin arguments 0, 1, 2, 3
     p_index = (p_index + 1) << 1;
-    MCScriptAddArgumentToSyntaxMethodInModule(self, p_index);
+    OXTScriptAddArgumentToSyntaxMethodInModule(self, p_index);
 }
 
-void MCScriptAddConstantArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef self, MCValueRef p_value)
+void OXTScriptAddConstantArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef self, OXTValueRef p_value)
 {
     uindex_t t_index;
     __emit_constant(self, p_value, t_index);
@@ -1145,22 +1145,22 @@ void MCScriptAddConstantArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef 
         return;
     
     // Encode constants as 4 + (index * 2)
-    MCScriptAddArgumentToSyntaxMethodInModule(self, (t_index + 2) << 1);
+    OXTScriptAddArgumentToSyntaxMethodInModule(self, (t_index + 2) << 1);
 }
 
-void MCScriptAddVariableArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p_index)
+void OXTScriptAddVariableArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     // Encode variables as 4 + (index * 2) + 1
-    MCScriptAddArgumentToSyntaxMethodInModule(self, (p_index << 2));
+    OXTScriptAddArgumentToSyntaxMethodInModule(self, (p_index << 2));
 }
 
-void MCScriptAddIndexedVariableArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef self, uindex_t p_var_index, uindex_t p_element_index)
+void OXTScriptAddIndexedVariableArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef self, uindex_t p_var_index, uindex_t p_element_index)
 {
     // Encode indexed variables as bottom bit 0, subsequent bit 1, next 2 bits index.
-    MCScriptAddArgumentToSyntaxMethodInModule(self, (1 << 1) | ((p_element_index & 0x3) << 2) | (p_var_index << 4));
+    OXTScriptAddArgumentToSyntaxMethodInModule(self, (1 << 1) | ((p_element_index & 0x3) << 2) | (p_var_index << 4));
 }
 
-void MCScriptEndSyntaxMethodInModule(MCScriptModuleBuilderRef self)
+void OXTScriptEndSyntaxMethodInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1172,7 +1172,7 @@ void MCScriptEndSyntaxMethodInModule(MCScriptModuleBuilderRef self)
     }
 }
 
-void MCScriptEndSyntaxInModule(MCScriptModuleBuilderRef self)
+void OXTScriptEndSyntaxInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1188,19 +1188,19 @@ void MCScriptEndSyntaxInModule(MCScriptModuleBuilderRef self)
 
 ///////////
 
-void MCScriptBeginDefinitionGroupInModule(MCScriptModuleBuilderRef self)
+void OXTScriptBeginDefinitionGroupInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
     
-    if (!MCMemoryResizeArray(0, self -> current_handler_group, self -> current_handler_group_size))
+    if (!OXTMemoryResizeArray(0, self -> current_handler_group, self -> current_handler_group_size))
     {
         self -> valid = false;
         return;
     }
 }
 
-void MCScriptAddHandlerToDefinitionGroupInModule(MCScriptModuleBuilderRef self, uindex_t index)
+void OXTScriptAddHandlerToDefinitionGroupInModule(OXTScriptModuleBuilderRef self, uindex_t index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1216,7 +1216,7 @@ void MCScriptAddHandlerToDefinitionGroupInModule(MCScriptModuleBuilderRef self, 
     self -> current_handler_group[t_gindex] = index;
 }
 
-void MCScriptEndDefinitionGroupInModule(MCScriptModuleBuilderRef self, uindex_t& r_index)
+void OXTScriptEndDefinitionGroupInModule(OXTScriptModuleBuilderRef self, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1226,15 +1226,15 @@ void MCScriptEndDefinitionGroupInModule(MCScriptModuleBuilderRef self, uindex_t&
         if (self -> module . definitions[i] == nil)
             continue;
         
-        if (self -> module . definitions[i] -> kind != kMCScriptDefinitionKindDefinitionGroup)
+        if (self -> module . definitions[i] -> kind != kOXTScriptDefinitionKindDefinitionGroup)
             continue;
         
-        MCScriptDefinitionGroupDefinition *t_group;
-        t_group = (MCScriptDefinitionGroupDefinition *)self -> module . definitions[i];
+        OXTScriptDefinitionGroupDefinition *t_group;
+        t_group = (OXTScriptDefinitionGroupDefinition *)self -> module . definitions[i];
         if (self -> current_handler_group_size != t_group -> handler_count)
             continue;
         
-        if (MCMemoryCompare(t_group -> handlers, self -> current_handler_group, sizeof(uindex_t) * self -> current_handler_group_size) != 0)
+        if (OXTMemoryCompare(t_group -> handlers, self -> current_handler_group, sizeof(uindex_t) * self -> current_handler_group_size) != 0)
             continue;
         
         r_index = i;
@@ -1242,20 +1242,20 @@ void MCScriptEndDefinitionGroupInModule(MCScriptModuleBuilderRef self, uindex_t&
     }
     
     uindex_t t_index;
-    MCScriptAddDefinitionToModule(self, kMCScriptDefinitionKindDefinitionGroup, t_index);
+    OXTScriptAddDefinitionToModule(self, kOXTScriptDefinitionKindDefinitionGroup, t_index);
     if (!self -> valid)
         return;
     
-    if (!__new_definition<MCScriptDefinitionGroupDefinition>(self, t_index))
+    if (!__new_definition<OXTScriptDefinitionGroupDefinition>(self, t_index))
     {
         self -> valid = false;
         return;
     }
     
-    MCScriptDefinitionGroupDefinition *t_group;
-    t_group = (MCScriptDefinitionGroupDefinition *)self -> module . definitions[t_index];
+    OXTScriptDefinitionGroupDefinition *t_group;
+    t_group = (OXTScriptDefinitionGroupDefinition *)self -> module . definitions[t_index];
     
-    t_group -> kind = kMCScriptDefinitionKindDefinitionGroup;
+    t_group -> kind = kOXTScriptDefinitionKindDefinitionGroup;
     t_group -> handler_count = self -> current_handler_group_size;
     t_group -> handlers = self -> current_handler_group;
     
@@ -1283,17 +1283,17 @@ static uindex_t __measure_uint(uindex_t p_value)
     return 5;
 }
 
-static uindex_t __measure_instruction(MCScriptModuleBuilderRef self, MCScriptBytecodeInstruction *p_instruction)
+static uindex_t __measure_instruction(OXTScriptModuleBuilderRef self, OXTScriptBytecodeInstruction *p_instruction)
 {
     uindex_t t_size;
     t_size = 1;
     
-    if (p_instruction -> arity >= kMCScriptBytecodeOpArityMax)
+    if (p_instruction -> arity >= kOXTScriptBytecodeOpArityMax)
         t_size += 1;
     
-    if (p_instruction -> operation == kMCScriptBytecodeOpJump)
+    if (p_instruction -> operation == kOXTScriptBytecodeOpJump)
         t_size += 2;
-    else if (p_instruction -> operation >= kMCScriptBytecodeOpJumpIfFalse && p_instruction -> operation <= kMCScriptBytecodeOpJumpIfTrue)
+    else if (p_instruction -> operation >= kOXTScriptBytecodeOpJumpIfFalse && p_instruction -> operation <= kOXTScriptBytecodeOpJumpIfTrue)
     {
         t_size += __measure_uint(self -> operands[p_instruction -> operands]);
         t_size += 2;
@@ -1307,7 +1307,7 @@ static uindex_t __measure_instruction(MCScriptModuleBuilderRef self, MCScriptByt
     return t_size;
 }
 
-static void __emit_bytecode_byte(MCScriptModuleBuilderRef self, uint8_t p_byte)
+static void __emit_bytecode_byte(OXTScriptModuleBuilderRef self, uint8_t p_byte)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1319,7 +1319,7 @@ static void __emit_bytecode_byte(MCScriptModuleBuilderRef self, uint8_t p_byte)
     self -> module . bytecode[t_index] = p_byte;
 }
 
-static void __emit_bytecode_uint(MCScriptModuleBuilderRef self, uindex_t p_value)
+static void __emit_bytecode_uint(OXTScriptModuleBuilderRef self, uindex_t p_value)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1335,7 +1335,7 @@ static void __emit_bytecode_uint(MCScriptModuleBuilderRef self, uindex_t p_value
         t_index = 2;
         
         if ((p_value >> 14) != 0)
-            MCAssert(false);
+            OXTAssert(false);
     }
     else
     {
@@ -1358,22 +1358,22 @@ static void __emit_bytecode_uint(MCScriptModuleBuilderRef self, uindex_t p_value
         while(p_value != 0);
     }
     
-    if (!MCMemoryResizeArray(self -> module . bytecode_count + t_index, self -> module . bytecode, self -> module . bytecode_count))
+    if (!OXTMemoryResizeArray(self -> module . bytecode_count + t_index, self -> module . bytecode, self -> module . bytecode_count))
     {
         self -> valid = false;
         return;
     }
     
-    MCMemoryCopy(self -> module . bytecode + self -> module . bytecode_count - t_index, t_bytes, t_index);
+    OXTMemoryCopy(self -> module . bytecode + self -> module . bytecode_count - t_index, t_bytes, t_index);
 }
 
-static void __emit_constant(MCScriptModuleBuilderRef self, MCValueRef p_constant, uindex_t& r_index)
+static void __emit_constant(OXTScriptModuleBuilderRef self, OXTValueRef p_constant, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     for(uindex_t i = 0; i < self -> module . value_count; i++)
-        if (MCValueIsEqualTo(p_constant, self -> module . values[i]))
+        if (OXTValueIsEqualTo(p_constant, self -> module . values[i]))
         {
             r_index = i;
             return;
@@ -1383,12 +1383,12 @@ static void __emit_constant(MCScriptModuleBuilderRef self, MCValueRef p_constant
     if (!__extend_array(self, self -> module . values, self -> module . value_count, t_vindex))
         return;
     
-    self -> module . values[t_vindex] = MCValueRetain(p_constant);
+    self -> module . values[t_vindex] = OXTValueRetain(p_constant);
     
     r_index = t_vindex;
 }
 
-static void __begin_instruction(MCScriptModuleBuilderRef self, MCScriptBytecodeOp p_operation)
+static void __begin_instruction(OXTScriptModuleBuilderRef self, OXTScriptBytecodeOp p_operation)
 {
     uindex_t t_index;
     if (!__extend_array(self, self -> instructions, self -> instruction_count, t_index))
@@ -1402,7 +1402,7 @@ static void __begin_instruction(MCScriptModuleBuilderRef self, MCScriptBytecodeO
     self -> instructions[t_index] . operands = self -> operand_count;
 }
 
-static void __continue_instruction(MCScriptModuleBuilderRef self, uindex_t p_argument)
+static void __continue_instruction(OXTScriptModuleBuilderRef self, uindex_t p_argument)
 {
     uindex_t t_op_index;
     if (!__extend_array(self, self -> operands, self -> operand_count, t_op_index))
@@ -1418,14 +1418,14 @@ static void __continue_instruction(MCScriptModuleBuilderRef self, uindex_t p_arg
     self -> operands[t_op_index] = p_argument;
 }
 
-static void __end_instruction(MCScriptModuleBuilderRef self)
+static void __end_instruction(OXTScriptModuleBuilderRef self)
 {
     // Nothing to do!
 }
 
-static void __emit_position(MCScriptModuleBuilderRef self, uindex_t p_address, uindex_t p_file, uindex_t p_line)
+static void __emit_position(OXTScriptModuleBuilderRef self, uindex_t p_address, uindex_t p_file, uindex_t p_line)
 {
-    MCScriptPosition *t_last_pos;
+    OXTScriptPosition *t_last_pos;
     if (self -> module . position_count > 0)
         t_last_pos = &self -> module . positions[self -> module . position_count - 1];
     else
@@ -1445,14 +1445,14 @@ static void __emit_position(MCScriptModuleBuilderRef self, uindex_t p_address, u
     self -> module . positions[t_pindex] . line = p_line;
 }
 
-void MCScriptBeginHandlerInModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, MCScriptHandlerAttributes p_attributes, uindex_t p_index)
+void OXTScriptBeginHandlerInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, OXTScriptHandlerAttributes p_attributes, uindex_t p_index)
 {
     if (self == nil || !self -> valid)
         return;
     
     if (p_index >= self -> module . definition_count ||
         self -> module . definitions[p_index] != nil ||
-        !__new_definition<MCScriptHandlerDefinition>(self, p_index))
+        !__new_definition<OXTScriptHandlerDefinition>(self, p_index))
     {
         self -> valid = false;
         return;
@@ -1460,10 +1460,10 @@ void MCScriptBeginHandlerInModule(MCScriptModuleBuilderRef self, MCNameRef p_nam
     
     __assign_definition_name(self, p_index, p_name);
     
-    MCScriptHandlerDefinition *t_definition;
-    t_definition = static_cast<MCScriptHandlerDefinition *>(self -> module . definitions[p_index]);
+    OXTScriptHandlerDefinition *t_definition;
+    t_definition = static_cast<OXTScriptHandlerDefinition *>(self -> module . definitions[p_index]);
     
-    t_definition -> kind = kMCScriptDefinitionKindHandler;
+    t_definition -> kind = kOXTScriptDefinitionKindHandler;
     t_definition -> type = p_type;
     t_definition -> attributes = p_attributes;
     t_definition -> start_address = self -> module . bytecode_count;
@@ -1472,7 +1472,7 @@ void MCScriptBeginHandlerInModule(MCScriptModuleBuilderRef self, MCNameRef p_nam
     self -> current_param_count = 0;
 }
 
-void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
+void OXTScriptEndHandlerInModule(OXTScriptModuleBuilderRef self)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1483,8 +1483,8 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
         return;
     }
     
-    MCScriptHandlerDefinition *t_handler;
-    t_handler = static_cast<MCScriptHandlerDefinition *>(self -> module . definitions[self -> current_handler]);
+    OXTScriptHandlerDefinition *t_handler;
+    t_handler = static_cast<OXTScriptHandlerDefinition *>(self -> module . definitions[self -> current_handler]);
 
     // Compute addresses for each instruction.
     uindex_t t_address;
@@ -1498,7 +1498,7 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
     // Compute real addresses for jumps.
     for(uindex_t i = 0; i < self -> instruction_count; i++)
     {
-        MCScriptBytecodeOp t_op;
+        OXTScriptBytecodeOp t_op;
         uindex_t *t_operands;
         
         t_address = self -> instructions[i] . address;
@@ -1506,9 +1506,9 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
         t_operands = &self -> operands[self -> instructions[i] . operands];
         
         uindex_t t_address_index;
-        if (t_op == kMCScriptBytecodeOpJump)
+        if (t_op == kOXTScriptBytecodeOpJump)
             t_address_index = 0;
-        else if (t_op == kMCScriptBytecodeOpJumpIfFalse || t_op == kMCScriptBytecodeOpJumpIfTrue)
+        else if (t_op == kOXTScriptBytecodeOpJumpIfFalse || t_op == kOXTScriptBytecodeOpJumpIfTrue)
             t_address_index = 1;
         else
             continue;
@@ -1529,7 +1529,7 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
     t_pos_address_offset = self -> module . bytecode_count;
     for(uindex_t i = 0; i < self -> instruction_count; i++)
     {
-        MCScriptBytecodeOp t_op;
+        OXTScriptBytecodeOp t_op;
         uindex_t t_arity;
         uindex_t *t_operands;
         
@@ -1540,10 +1540,10 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
         
         __emit_position(self, t_pos_address_offset + t_address, self -> instructions[i] . file, self -> instructions[i] . line);
         
-        __emit_bytecode_byte(self, (uint8_t)(t_op | (MCMin(t_arity, kMCScriptBytecodeOpArityMax) << kMCScriptBytecodeOpArityShift)));
+        __emit_bytecode_byte(self, (uint8_t)(t_op | (OXTMin(t_arity, kOXTScriptBytecodeOpArityMax) << kOXTScriptBytecodeOpArityShift)));
         
-        if (t_arity >= kMCScriptBytecodeOpArityMax)
-            __emit_bytecode_byte(self, uint8_t(t_arity - kMCScriptBytecodeOpArityMax));
+        if (t_arity >= kOXTScriptBytecodeOpArityMax)
+            __emit_bytecode_byte(self, uint8_t(t_arity - kOXTScriptBytecodeOpArityMax));
         
         for(uindex_t j = 0; j < t_arity; j++)
             __emit_bytecode_uint(self, t_operands[j]);
@@ -1557,7 +1557,7 @@ void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef self)
     self -> current_handler = UINDEX_MAX;
 }
 
-void MCScriptAddParameterToHandlerInModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, uindex_t& r_index)
+void OXTScriptAddParameterToHandlerInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1574,7 +1574,7 @@ void MCScriptAddParameterToHandlerInModule(MCScriptModuleBuilderRef self, MCName
     self -> current_param_count += 1;
 }
 
-void MCScriptAddVariableToHandlerInModule(MCScriptModuleBuilderRef self, MCNameRef p_name, uindex_t p_type, uindex_t& r_index)
+void OXTScriptAddVariableToHandlerInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_name, uindex_t p_type, uindex_t& r_index)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1586,8 +1586,8 @@ void MCScriptAddVariableToHandlerInModule(MCScriptModuleBuilderRef self, MCNameR
         return;
     }
     
-    MCScriptHandlerDefinition *t_handler;
-    t_handler = static_cast<MCScriptHandlerDefinition *>(self -> module . definitions[self -> current_handler]);
+    OXTScriptHandlerDefinition *t_handler;
+    t_handler = static_cast<OXTScriptHandlerDefinition *>(self -> module . definitions[self -> current_handler]);
     
     uindex_t t_tindex, t_nindex;
     if (!__extend_array(self, t_handler -> local_types, t_handler -> local_type_count, t_tindex) ||
@@ -1598,12 +1598,12 @@ void MCScriptAddVariableToHandlerInModule(MCScriptModuleBuilderRef self, MCNameR
     }
 
     t_handler -> local_types[t_tindex] = p_type;
-    t_handler -> local_names[t_nindex] = MCValueRetain(p_name);
+    t_handler -> local_names[t_nindex] = OXTValueRetain(p_name);
     
     r_index = self -> current_param_count + t_handler -> local_type_count - 1;
 }
 
-void MCScriptDeferLabelForBytecodeInModule(MCScriptModuleBuilderRef self, uindex_t& r_label)
+void OXTScriptDeferLabelForBytecodeInModule(OXTScriptModuleBuilderRef self, uindex_t& r_label)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1620,7 +1620,7 @@ void MCScriptDeferLabelForBytecodeInModule(MCScriptModuleBuilderRef self, uindex
     r_label = t_lindex + 1;
 }
 
-void MCScriptResolveLabelForBytecodeInModule(MCScriptModuleBuilderRef self, uindex_t p_label)
+void OXTScriptResolveLabelForBytecodeInModule(OXTScriptModuleBuilderRef self, uindex_t p_label)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1628,32 +1628,32 @@ void MCScriptResolveLabelForBytecodeInModule(MCScriptModuleBuilderRef self, uind
     self -> labels[p_label - 1] . instruction = self -> instruction_count;
 }
 
-static MCScriptDefinitionKind __kind_of_definition(MCScriptModuleBuilderRef self, uindex_t p_index)
+static OXTScriptDefinitionKind __kind_of_definition(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     if (self -> module . definitions[p_index] == nil)
         return self -> definition_kinds[p_index];
     
-    if (self -> module . definitions[p_index] -> kind == kMCScriptDefinitionKindExternal)
+    if (self -> module . definitions[p_index] -> kind == kOXTScriptDefinitionKindExternal)
     {
-        MCScriptExternalDefinition *t_ext_definition;
-        t_ext_definition = static_cast<MCScriptExternalDefinition *>(self -> module . definitions[p_index]);
+        OXTScriptExternalDefinition *t_ext_definition;
+        t_ext_definition = static_cast<OXTScriptExternalDefinition *>(self -> module . definitions[p_index]);
         return self -> module . imported_definitions[t_ext_definition -> index] . kind;
     }
     
     return self -> module . definitions[p_index] -> kind;
 }
 
-static bool __is_valid_definition(MCScriptModuleBuilderRef self, uindex_t p_index)
+static bool __is_valid_definition(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     if (p_index >= self -> module . definition_count)
         return false;
     
     switch(__kind_of_definition(self, p_index))
     {
-        case kMCScriptDefinitionKindVariable:
-        case kMCScriptDefinitionKindHandler:
-        case kMCScriptDefinitionKindForeignHandler:
-        case kMCScriptDefinitionKindConstant:
+        case kOXTScriptDefinitionKindVariable:
+        case kOXTScriptDefinitionKindHandler:
+        case kOXTScriptDefinitionKindForeignHandler:
+        case kOXTScriptDefinitionKindConstant:
             return true;
             
         default:
@@ -1663,14 +1663,14 @@ static bool __is_valid_definition(MCScriptModuleBuilderRef self, uindex_t p_inde
     return false;
 }
 
-static bool __is_valid_variable_definition(MCScriptModuleBuilderRef self, uindex_t p_index)
+static bool __is_valid_variable_definition(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     if (p_index >= self -> module . definition_count)
         return false;
     
     switch(__kind_of_definition(self, p_index))
     {
-        case kMCScriptDefinitionKindVariable:
+        case kOXTScriptDefinitionKindVariable:
             return true;
             
         default:
@@ -1680,16 +1680,16 @@ static bool __is_valid_variable_definition(MCScriptModuleBuilderRef self, uindex
     return false;
 }
 
-static bool __is_valid_handler_definition(MCScriptModuleBuilderRef self, uindex_t p_index)
+static bool __is_valid_handler_definition(OXTScriptModuleBuilderRef self, uindex_t p_index)
 {
     if (p_index >= self -> module . definition_count)
         return false;
     
     switch(__kind_of_definition(self, p_index))
     {
-        case kMCScriptDefinitionKindHandler:
-        case kMCScriptDefinitionKindForeignHandler:
-        case kMCScriptDefinitionKindDefinitionGroup:
+        case kOXTScriptDefinitionKindHandler:
+        case kOXTScriptDefinitionKindForeignHandler:
+        case kOXTScriptDefinitionKindDefinitionGroup:
             return true;
             
         default:
@@ -1699,14 +1699,14 @@ static bool __is_valid_handler_definition(MCScriptModuleBuilderRef self, uindex_
     return false;
 }
 
-void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opcode, uindex_t *p_arguments, uindex_t p_argument_count)
+void OXTScriptEmitBytecodeInModuleA(OXTScriptModuleBuilderRef self, uindex_t p_opcode, uindex_t *p_arguments, uindex_t p_argument_count)
 {
     if (self == nil || !self -> valid)
         return;
 	
-	const MCScriptBytecodeOpInfo *t_info;
-	if (!MCScriptDescribeBytecodeOp(p_opcode, t_info) ||
-		!MCScriptCheckBytecodeParameterCount(p_opcode, p_argument_count))
+	const OXTScriptBytecodeOpInfo *t_info;
+	if (!OXTScriptDescribeBytecodeOp(p_opcode, t_info) ||
+		!OXTScriptCheckBytecodeParameterCount(p_opcode, p_argument_count))
 	{
 		self -> valid = false;
 		return;
@@ -1714,16 +1714,16 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
     
     for(uindex_t i = 0; i < p_argument_count; i++)
     {
-        MCScriptBytecodeParameterType t_param_type;
-        t_param_type = MCScriptDescribeBytecodeParameter(p_opcode,
+        OXTScriptBytecodeParameterType t_param_type;
+        t_param_type = OXTScriptDescribeBytecodeParameter(p_opcode,
                                                          i);
         switch(t_param_type)
         {
-			case kMCScriptBytecodeParameterTypeUnknown:
+			case kOXTScriptBytecodeParameterTypeUnknown:
                 self -> valid = false;
                 return;
                 
-            case kMCScriptBytecodeParameterTypeLabel:
+            case kOXTScriptBytecodeParameterTypeLabel:
                 if (p_arguments[i] == 0 ||
                     p_arguments[i] > self -> label_count)
 				{
@@ -1732,11 +1732,11 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
                 }
                 break;
                 
-            case kMCScriptBytecodeParameterTypeRegister:
+            case kOXTScriptBytecodeParameterTypeRegister:
                 // Register file is open ended
                 break;
                 
-            case kMCScriptBytecodeParameterTypeConstant:
+            case kOXTScriptBytecodeParameterTypeConstant:
                 if (p_arguments[i] >= self -> module . value_count)
 				{
                     self -> valid = false;
@@ -1744,7 +1744,7 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
                 }
                 break;
                 
-            case kMCScriptBytecodeParameterTypeDefinition:
+            case kOXTScriptBytecodeParameterTypeDefinition:
                 if (!__is_valid_definition(self, p_arguments[i]))
 				{
                     self -> valid = false;
@@ -1752,7 +1752,7 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
                 }
                 break;
                 
-            case kMCScriptBytecodeParameterTypeVariable:
+            case kOXTScriptBytecodeParameterTypeVariable:
                 if (!__is_valid_variable_definition(self, p_arguments[i]))
 				{
                     self -> valid = false;
@@ -1760,7 +1760,7 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
                 }
                 break;
                 
-            case kMCScriptBytecodeParameterTypeHandler:
+            case kOXTScriptBytecodeParameterTypeHandler:
                 if (!__is_valid_handler_definition(self, p_arguments[i]))
 				{
                     self -> valid = false;
@@ -1778,9 +1778,9 @@ void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef self, uindex_t p_opc
     __end_instruction(self);
 }
 
-void MCScriptEmitBytecodeInModuleV(MCScriptModuleBuilderRef self, uindex_t p_opcode, va_list p_args)
+void OXTScriptEmitBytecodeInModuleV(OXTScriptModuleBuilderRef self, uindex_t p_opcode, va_list p_args)
 {
-    MCAutoArray<uindex_t> t_args;
+    OXTAutoArray<uindex_t> t_args;
     for(;;)
     {
         uindex_t t_arg;
@@ -1795,23 +1795,23 @@ void MCScriptEmitBytecodeInModuleV(MCScriptModuleBuilderRef self, uindex_t p_opc
         }
     }
     
-    MCScriptEmitBytecodeInModuleA(self,
+    OXTScriptEmitBytecodeInModuleA(self,
                                   p_opcode,
                                   t_args.Ptr(),
                                   t_args.Size());
 }
 
-void MCScriptEmitBytecodeInModule(MCScriptModuleBuilderRef self, uindex_t p_opcode, ...)
+void OXTScriptEmitBytecodeInModule(OXTScriptModuleBuilderRef self, uindex_t p_opcode, ...)
 {
     va_list t_args;
     va_start(t_args, p_opcode);
-    MCScriptEmitBytecodeInModuleV(self,
+    OXTScriptEmitBytecodeInModuleV(self,
                                   p_opcode,
                                   t_args);
     va_end(t_args);
 }
 
-void MCScriptEmitPositionForBytecodeInModule(MCScriptModuleBuilderRef self, MCNameRef p_file, uindex_t p_line)
+void OXTScriptEmitPositionForBytecodeInModule(OXTScriptModuleBuilderRef self, OXTNameRef p_file, uindex_t p_line)
 {
     if (self == nil || !self -> valid)
         return;
@@ -1819,7 +1819,7 @@ void MCScriptEmitPositionForBytecodeInModule(MCScriptModuleBuilderRef self, MCNa
     self -> current_line = p_line;
     
     for(uindex_t i = 0; i < self -> module . source_file_count; i++)
-        if (MCNameIsEqualToCaseless(p_file, self -> module . source_files[i]))
+        if (OXTNameIsEqualToCaseless(p_file, self -> module . source_files[i]))
         {
             self -> current_file = i;
             return;
@@ -1829,237 +1829,237 @@ void MCScriptEmitPositionForBytecodeInModule(MCScriptModuleBuilderRef self, MCNa
     if (!__extend_array(self, self -> module . source_files, self -> module . source_file_count, t_findex))
         return;
     
-    self -> module . source_files[t_findex] = MCValueRetain(p_file);
+    self -> module . source_files[t_findex] = OXTValueRetain(p_file);
     self -> current_file = t_findex;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCScriptForeignPrimitiveType
-MCScriptMapTypeToForeignPrimitiveTypeInModule(MCScriptModuleBuilderRef self, uindex_t p_type_index, bool p_is_return_type = false)
+static OXTScriptForeignPrimitiveType
+OXTScriptMapTypeToForeignPrimitiveTypeInModule(OXTScriptModuleBuilderRef self, uindex_t p_type_index, bool p_is_return_type = false)
 {
-    MCScriptType *t_type = self->module.types[p_type_index];
-    if (t_type->kind == kMCScriptTypeKindDefined)
+    OXTScriptType *t_type = self->module.types[p_type_index];
+    if (t_type->kind == kOXTScriptTypeKindDefined)
     {
-        auto t_def_type = static_cast<MCScriptDefinedType *>(t_type);
+        auto t_def_type = static_cast<OXTScriptDefinedType *>(t_type);
         
-        MCNameRef t_name = nullptr;
+        OXTNameRef t_name = nullptr;
 
-        MCScriptDefinition *t_def = self->module.definitions[t_def_type->index];
-        if (t_def->kind == kMCScriptDefinitionKindType)
+        OXTScriptDefinition *t_def = self->module.definitions[t_def_type->index];
+        if (t_def->kind == kOXTScriptDefinitionKindType)
         {
-            uindex_t t_other_type_index = static_cast<MCScriptTypeDefinition *>(t_def)->type;
-            MCScriptType *t_other_type = self->module.types[t_other_type_index];
-            if (t_other_type->kind != kMCScriptTypeKindForeign)
+            uindex_t t_other_type_index = static_cast<OXTScriptTypeDefinition *>(t_def)->type;
+            OXTScriptType *t_other_type = self->module.types[t_other_type_index];
+            if (t_other_type->kind != kOXTScriptTypeKindForeign)
             {
-                return MCScriptMapTypeToForeignPrimitiveTypeInModule(self, t_other_type_index);
+                return OXTScriptMapTypeToForeignPrimitiveTypeInModule(self, t_other_type_index);
             }
             
             t_name = self->module.definition_names[t_def_type->index];
         }
-        else if (t_def->kind == kMCScriptDefinitionKindExternal)
+        else if (t_def->kind == kOXTScriptDefinitionKindExternal)
         {
-            const MCScriptImportedDefinition& t_imp_def = self->module.imported_definitions[static_cast<MCScriptExternalDefinition *>(t_def)->index];
+            const OXTScriptImportedDefinition& t_imp_def = self->module.imported_definitions[static_cast<OXTScriptExternalDefinition *>(t_def)->index];
             t_name = t_imp_def.name;
         }
         else
         {
-            MCLog("can't handle type of kind %d", t_def->kind);
-            return kMCScriptForeignPrimitiveTypeUnknown;
+            OXTLog("can't handle type of kind %d", t_def->kind);
+            return kOXTScriptForeignPrimitiveTypeUnknown;
         }
         
         if (p_is_return_type &&
-            MCStringIsEqualToCString(MCNameGetString(t_name),
+            OXTStringIsEqualToCString(OXTNameGetString(t_name),
                                      "undefined",
-                                     kMCStringOptionCompareCaseless))
+                                     kOXTStringOptionCompareCaseless))
         {
-            return kMCScriptForeignPrimitiveTypeVoid;
+            return kOXTScriptForeignPrimitiveTypeVoid;
         }
         
         /* This list must be kept up to date with all types which we bind to
          * to in foreign handlers in the modules embedded in the engine. */
-        static struct { const char *name; MCScriptForeignPrimitiveType type; } s_ext_mappings[] =
+        static struct { const char *name; OXTScriptForeignPrimitiveType type; } s_ext_mappings[] =
         {
             /* Foundation Types */
-            { "undefined", kMCScriptForeignPrimitiveTypePointer },
-            { "any", kMCScriptForeignPrimitiveTypePointer },
-            { "bool", kMCScriptForeignPrimitiveTypeCBool },
-            { "double", kMCScriptForeignPrimitiveTypeCDouble },
-            { "sint", kMCScriptForeignPrimitiveTypeSInt },
-            { "uint", kMCScriptForeignPrimitiveTypeUInt },
+            { "undefined", kOXTScriptForeignPrimitiveTypePointer },
+            { "any", kOXTScriptForeignPrimitiveTypePointer },
+            { "bool", kOXTScriptForeignPrimitiveTypeCBool },
+            { "double", kOXTScriptForeignPrimitiveTypeCDouble },
+            { "sint", kOXTScriptForeignPrimitiveTypeSInt },
+            { "uint", kOXTScriptForeignPrimitiveTypeUInt },
             
-            { "Boolean", kMCScriptForeignPrimitiveTypePointer },
-            { "Number", kMCScriptForeignPrimitiveTypePointer },
-            { "String", kMCScriptForeignPrimitiveTypePointer },
-            { "Data", kMCScriptForeignPrimitiveTypePointer },
-            { "Array", kMCScriptForeignPrimitiveTypePointer },
-            { "List", kMCScriptForeignPrimitiveTypePointer },
+            { "Boolean", kOXTScriptForeignPrimitiveTypePointer },
+            { "Number", kOXTScriptForeignPrimitiveTypePointer },
+            { "String", kOXTScriptForeignPrimitiveTypePointer },
+            { "Data", kOXTScriptForeignPrimitiveTypePointer },
+            { "Array", kOXTScriptForeignPrimitiveTypePointer },
+            { "List", kOXTScriptForeignPrimitiveTypePointer },
             
             /* Foreign C Types */
-            { "SInt8", kMCScriptForeignPrimitiveTypeSInt8 },
-            { "UInt8", kMCScriptForeignPrimitiveTypeUInt8 },
-            { "SInt16", kMCScriptForeignPrimitiveTypeSInt16 },
-            { "UInt16", kMCScriptForeignPrimitiveTypeUInt16 },
-            { "SInt32", kMCScriptForeignPrimitiveTypeSInt32 },
-            { "UInt32", kMCScriptForeignPrimitiveTypeUInt32 },
-            { "SInt64", kMCScriptForeignPrimitiveTypeSInt64 },
-            { "UInt64", kMCScriptForeignPrimitiveTypeUInt64 },
+            { "SInt8", kOXTScriptForeignPrimitiveTypeSInt8 },
+            { "UInt8", kOXTScriptForeignPrimitiveTypeUInt8 },
+            { "SInt16", kOXTScriptForeignPrimitiveTypeSInt16 },
+            { "UInt16", kOXTScriptForeignPrimitiveTypeUInt16 },
+            { "SInt32", kOXTScriptForeignPrimitiveTypeSInt32 },
+            { "UInt32", kOXTScriptForeignPrimitiveTypeUInt32 },
+            { "SInt64", kOXTScriptForeignPrimitiveTypeSInt64 },
+            { "UInt64", kOXTScriptForeignPrimitiveTypeUInt64 },
             
-            { "SIntSize", kMCScriptForeignPrimitiveTypeSIntSize },
-            { "UIntSize", kMCScriptForeignPrimitiveTypeUIntSize },
-            { "SIntPtr", kMCScriptForeignPrimitiveTypeSIntPtr },
-            { "UIntPtr", kMCScriptForeignPrimitiveTypeUIntPtr },
+            { "SIntSize", kOXTScriptForeignPrimitiveTypeSIntSize },
+            { "UIntSize", kOXTScriptForeignPrimitiveTypeUIntSize },
+            { "SIntPtr", kOXTScriptForeignPrimitiveTypeSIntPtr },
+            { "UIntPtr", kOXTScriptForeignPrimitiveTypeUIntPtr },
             
-            { "CBool", kMCScriptForeignPrimitiveTypeCBool },
-            { "CChar", kMCScriptForeignPrimitiveTypeCChar },
-            { "CSChar", kMCScriptForeignPrimitiveTypeCSChar },
-            { "CUChar", kMCScriptForeignPrimitiveTypeCUChar },
-            { "CSShort", kMCScriptForeignPrimitiveTypeCSShort },
-            { "CShort", kMCScriptForeignPrimitiveTypeCSShort },
-            { "CUShort", kMCScriptForeignPrimitiveTypeCUShort },
-            { "CSInt", kMCScriptForeignPrimitiveTypeCSInt },
-            { "CInt", kMCScriptForeignPrimitiveTypeCSInt },
-            { "CUInt", kMCScriptForeignPrimitiveTypeCUInt },
-            { "CSLong", kMCScriptForeignPrimitiveTypeCSLong },
-            { "CLong", kMCScriptForeignPrimitiveTypeCSLong },
-            { "CULong", kMCScriptForeignPrimitiveTypeCULong },
-            { "CSLongLong", kMCScriptForeignPrimitiveTypeCSLongLong },
-            { "CLongLong", kMCScriptForeignPrimitiveTypeCSLongLong },
-            { "CULongLong", kMCScriptForeignPrimitiveTypeCULongLong },
-            { "CDouble", kMCScriptForeignPrimitiveTypeCDouble },
-            { "CFloat", kMCScriptForeignPrimitiveTypeCFloat },
-            { "LCSInt", kMCScriptForeignPrimitiveTypeSInt },
-            { "LCInt", kMCScriptForeignPrimitiveTypeSInt },
-            { "LCIndex", kMCScriptForeignPrimitiveTypeSInt },
-            { "LCUInt", kMCScriptForeignPrimitiveTypeUInt },
-            { "LCUIndex", kMCScriptForeignPrimitiveTypeUInt },
+            { "CBool", kOXTScriptForeignPrimitiveTypeCBool },
+            { "CChar", kOXTScriptForeignPrimitiveTypeCChar },
+            { "CSChar", kOXTScriptForeignPrimitiveTypeCSChar },
+            { "CUChar", kOXTScriptForeignPrimitiveTypeCUChar },
+            { "CSShort", kOXTScriptForeignPrimitiveTypeCSShort },
+            { "CShort", kOXTScriptForeignPrimitiveTypeCSShort },
+            { "CUShort", kOXTScriptForeignPrimitiveTypeCUShort },
+            { "CSInt", kOXTScriptForeignPrimitiveTypeCSInt },
+            { "CInt", kOXTScriptForeignPrimitiveTypeCSInt },
+            { "CUInt", kOXTScriptForeignPrimitiveTypeCUInt },
+            { "CSLong", kOXTScriptForeignPrimitiveTypeCSLong },
+            { "CLong", kOXTScriptForeignPrimitiveTypeCSLong },
+            { "CULong", kOXTScriptForeignPrimitiveTypeCULong },
+            { "CSLongLong", kOXTScriptForeignPrimitiveTypeCSLongLong },
+            { "CLongLong", kOXTScriptForeignPrimitiveTypeCSLongLong },
+            { "CULongLong", kOXTScriptForeignPrimitiveTypeCULongLong },
+            { "CDouble", kOXTScriptForeignPrimitiveTypeCDouble },
+            { "CFloat", kOXTScriptForeignPrimitiveTypeCFloat },
+            { "LCSInt", kOXTScriptForeignPrimitiveTypeSInt },
+            { "LCInt", kOXTScriptForeignPrimitiveTypeSInt },
+            { "LCIndex", kOXTScriptForeignPrimitiveTypeSInt },
+            { "LCUInt", kOXTScriptForeignPrimitiveTypeUInt },
+            { "LCUIndex", kOXTScriptForeignPrimitiveTypeUInt },
             
-            { "Float32", kMCScriptForeignPrimitiveTypeFloat32 },
-            { "Float64", kMCScriptForeignPrimitiveTypeFloat64 },
+            { "Float32", kOXTScriptForeignPrimitiveTypeFloat32 },
+            { "Float64", kOXTScriptForeignPrimitiveTypeFloat64 },
             
-            { "Pointer", kMCScriptForeignPrimitiveTypePointer },
+            { "Pointer", kOXTScriptForeignPrimitiveTypePointer },
             
-            { "ZStringNative", kMCScriptForeignPrimitiveTypePointer },
-            { "ZStringUTF8", kMCScriptForeignPrimitiveTypePointer },
-            { "ZStringUTF16", kMCScriptForeignPrimitiveTypePointer },
+            { "ZStringNative", kOXTScriptForeignPrimitiveTypePointer },
+            { "ZStringUTF8", kOXTScriptForeignPrimitiveTypePointer },
+            { "ZStringUTF16", kOXTScriptForeignPrimitiveTypePointer },
             
             /* Natural Types */
-            { "NaturalUInt", kMCScriptForeignPrimitiveTypeNaturalUInt },
-            { "NaturalSInt", kMCScriptForeignPrimitiveTypeNaturalSInt },
-            { "NaturalFloat", kMCScriptForeignPrimitiveTypeNaturalFloat },
+            { "NaturalUInt", kOXTScriptForeignPrimitiveTypeNaturalUInt },
+            { "NaturalSInt", kOXTScriptForeignPrimitiveTypeNaturalSInt },
+            { "NaturalFloat", kOXTScriptForeignPrimitiveTypeNaturalFloat },
             
             /* Java FFI Types */
-            { "JObject", kMCScriptForeignPrimitiveTypePointer },
+            { "JObject", kOXTScriptForeignPrimitiveTypePointer },
             
             /* ObjC FFI Types */
-            { "ObjcObject", kMCScriptForeignPrimitiveTypePointer },
-            { "ObjcId", kMCScriptForeignPrimitiveTypePointer },
-            { "ObjcRetainedId", kMCScriptForeignPrimitiveTypePointer },
-            { "ObjcAutoreleasedId", kMCScriptForeignPrimitiveTypePointer },
+            { "ObjcObject", kOXTScriptForeignPrimitiveTypePointer },
+            { "ObjcId", kOXTScriptForeignPrimitiveTypePointer },
+            { "ObjcRetainedId", kOXTScriptForeignPrimitiveTypePointer },
+            { "ObjcAutoreleasedId", kOXTScriptForeignPrimitiveTypePointer },
             
             /* JavaScript FFI Types */
-            { "JSObject", kMCScriptForeignPrimitiveTypePointer },
+            { "JSObject", kOXTScriptForeignPrimitiveTypePointer },
             
             /* Extra Foundation Types */
-            { "Stream", kMCScriptForeignPrimitiveTypePointer },
+            { "Stream", kOXTScriptForeignPrimitiveTypePointer },
             
             /* Canvas Types */
-            { "Rectangle", kMCScriptForeignPrimitiveTypePointer },
-            { "Point", kMCScriptForeignPrimitiveTypePointer },
-            { "Image", kMCScriptForeignPrimitiveTypePointer },
-            { "Color", kMCScriptForeignPrimitiveTypePointer },
-            { "Paint", kMCScriptForeignPrimitiveTypePointer },
-            { "SolidPaint", kMCScriptForeignPrimitiveTypePointer },
-            { "Pattern", kMCScriptForeignPrimitiveTypePointer },
-            { "Gradient", kMCScriptForeignPrimitiveTypePointer },
-            { "GradientStop", kMCScriptForeignPrimitiveTypePointer },
-            { "Path", kMCScriptForeignPrimitiveTypePointer },
-            { "Effect", kMCScriptForeignPrimitiveTypePointer },
-            { "Font", kMCScriptForeignPrimitiveTypePointer },
-            { "Canvas", kMCScriptForeignPrimitiveTypePointer },
-            { "Transform", kMCScriptForeignPrimitiveTypePointer },
+            { "Rectangle", kOXTScriptForeignPrimitiveTypePointer },
+            { "Point", kOXTScriptForeignPrimitiveTypePointer },
+            { "Image", kOXTScriptForeignPrimitiveTypePointer },
+            { "Color", kOXTScriptForeignPrimitiveTypePointer },
+            { "Paint", kOXTScriptForeignPrimitiveTypePointer },
+            { "SolidPaint", kOXTScriptForeignPrimitiveTypePointer },
+            { "Pattern", kOXTScriptForeignPrimitiveTypePointer },
+            { "Gradient", kOXTScriptForeignPrimitiveTypePointer },
+            { "GradientStop", kOXTScriptForeignPrimitiveTypePointer },
+            { "Path", kOXTScriptForeignPrimitiveTypePointer },
+            { "Effect", kOXTScriptForeignPrimitiveTypePointer },
+            { "Font", kOXTScriptForeignPrimitiveTypePointer },
+            { "Canvas", kOXTScriptForeignPrimitiveTypePointer },
+            { "Transform", kOXTScriptForeignPrimitiveTypePointer },
             
             /* Engine Types */
-            { "Widget", kMCScriptForeignPrimitiveTypePointer },
-            { "ScriptObject", kMCScriptForeignPrimitiveTypePointer },
+            { "Widget", kOXTScriptForeignPrimitiveTypePointer },
+            { "ScriptObject", kOXTScriptForeignPrimitiveTypePointer },
         };
         
         for(const auto t_mapping : s_ext_mappings)
         {
-            if (MCStringIsEqualToCString(MCNameGetString(t_name), t_mapping.name, kMCStringOptionCompareCaseless))
+            if (OXTStringIsEqualToCString(OXTNameGetString(t_name), t_mapping.name, kOXTStringOptionCompareCaseless))
             {
                 return t_mapping.type;
             }
         }
 
-        return kMCScriptForeignPrimitiveTypeUnknown;
+        return kOXTScriptForeignPrimitiveTypeUnknown;
     }
-    else if (t_type->kind == kMCScriptTypeKindForeign)
+    else if (t_type->kind == kOXTScriptTypeKindForeign)
     {
-        return kMCScriptForeignPrimitiveTypeUnknown;
+        return kOXTScriptForeignPrimitiveTypeUnknown;
     }
-    else if (t_type->kind == kMCScriptTypeKindOptional)
+    else if (t_type->kind == kOXTScriptTypeKindOptional)
     {
-        return kMCScriptForeignPrimitiveTypePointer;
+        return kOXTScriptForeignPrimitiveTypePointer;
     }
-    else if (t_type->kind == kMCScriptTypeKindForeignHandler ||
-             t_type->kind == kMCScriptTypeKindHandler)
+    else if (t_type->kind == kOXTScriptTypeKindForeignHandler ||
+             t_type->kind == kOXTScriptTypeKindHandler)
     {
-        return kMCScriptForeignPrimitiveTypePointer;
+        return kOXTScriptForeignPrimitiveTypePointer;
     }
     
-    return kMCScriptForeignPrimitiveTypeUnknown;
+    return kOXTScriptForeignPrimitiveTypeUnknown;
 }
 
-MCScriptForeignPrimitiveType
-MCScriptQueryForeignHandlerReturnTypeInModule(MCScriptModuleBuilderRef self, uindex_t p_type_index)
+OXTScriptForeignPrimitiveType
+OXTScriptQueryForeignHandlerReturnTypeInModule(OXTScriptModuleBuilderRef self, uindex_t p_type_index)
 {
-    if (self->module.types[p_type_index]->kind != kMCScriptTypeKindForeignHandler)
+    if (self->module.types[p_type_index]->kind != kOXTScriptTypeKindForeignHandler)
     {
-        return kMCScriptForeignPrimitiveTypeUnknown;
+        return kOXTScriptForeignPrimitiveTypeUnknown;
     }
     
-    auto t_handler_type = static_cast<MCScriptHandlerType *>(self -> module . types[p_type_index]);
+    auto t_handler_type = static_cast<OXTScriptHandlerType *>(self -> module . types[p_type_index]);
     
-    return MCScriptMapTypeToForeignPrimitiveTypeInModule(self, t_handler_type->return_type, true);
+    return OXTScriptMapTypeToForeignPrimitiveTypeInModule(self, t_handler_type->return_type, true);
 }
 
 uindex_t
-MCScriptQueryForeignHandlerParameterCountInModule(MCScriptModuleBuilderRef self, uindex_t p_type_index)
+OXTScriptQueryForeignHandlerParameterCountInModule(OXTScriptModuleBuilderRef self, uindex_t p_type_index)
 {
-    if (self->module.types[p_type_index]->kind != kMCScriptTypeKindForeignHandler)
+    if (self->module.types[p_type_index]->kind != kOXTScriptTypeKindForeignHandler)
     {
         return 0;
     }
     
-    auto t_handler_type = static_cast<MCScriptHandlerType *>(self -> module . types[p_type_index]);
+    auto t_handler_type = static_cast<OXTScriptHandlerType *>(self -> module . types[p_type_index]);
     
     return t_handler_type->parameter_count;
 
 }
 
-MCScriptForeignPrimitiveType
-MCScriptQueryForeignHandlerParameterTypeInModule(MCScriptModuleBuilderRef self, uindex_t p_type_index, uindex_t p_arg_index)
+OXTScriptForeignPrimitiveType
+OXTScriptQueryForeignHandlerParameterTypeInModule(OXTScriptModuleBuilderRef self, uindex_t p_type_index, uindex_t p_arg_index)
 {
-    if (self->module.types[p_type_index]->kind != kMCScriptTypeKindForeignHandler)
+    if (self->module.types[p_type_index]->kind != kOXTScriptTypeKindForeignHandler)
     {
-        return kMCScriptForeignPrimitiveTypeUnknown;
+        return kOXTScriptForeignPrimitiveTypeUnknown;
     }
     
-    auto t_handler_type = static_cast<MCScriptHandlerType *>(self -> module . types[p_type_index]);
+    auto t_handler_type = static_cast<OXTScriptHandlerType *>(self -> module . types[p_type_index]);
     if (p_arg_index >= t_handler_type->parameter_count)
     {
-        return kMCScriptForeignPrimitiveTypeUnknown;
+        return kOXTScriptForeignPrimitiveTypeUnknown;
     }
     
     /* Non-in modes map to a primitive pointer type from the point of view of
        FFI. */
-    if (t_handler_type->parameters[p_arg_index].mode != kMCScriptHandlerTypeParameterModeIn)
+    if (t_handler_type->parameters[p_arg_index].mode != kOXTScriptHandlerTypeParameterModeIn)
     {
-        return kMCScriptForeignPrimitiveTypePointer;
+        return kOXTScriptForeignPrimitiveTypePointer;
     }
     
-    return MCScriptMapTypeToForeignPrimitiveTypeInModule(self, t_handler_type->parameters[p_arg_index].type);
+    return OXTScriptMapTypeToForeignPrimitiveTypeInModule(self, t_handler_type->parameters[p_arg_index].type);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

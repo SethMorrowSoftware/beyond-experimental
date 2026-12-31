@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ///////////////////////////////////////////////////////////////////////////////
 // Mac OS X support function definitions
 
@@ -22,13 +26,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <sys/stat.h>
 #include "revdb.h"
 
-OSErr MCS_path2FSSpec(const char *fname, FSSpec *fspec);
+OSErr OXTS_path2FSSpec(const char *fname, FSSpec *fspec);
 
 #define VXCMD_STRING "VXCMD_macho"
 
-void MCU_path2std(char *p_path);
-void MCU_path2native(char *p_path);
-void MCU_fix_path(char *cstr);
+void OXTU_path2std(char *p_path);
+void OXTU_path2native(char *p_path);
+void OXTU_fix_path(char *cstr);
 
 extern "C" 
 {
@@ -61,10 +65,10 @@ inline char *pStrcpy(unsigned char *dest, const unsigned char *src)
     return (char*)dest;
 }
 
-char *MCS_getcurdir();
-void MCU_path2std(char *dptr);
-void MCU_path2native(char *dptr);
-void MCU_fix_path(char *cstr);
-char *MCS_FSSpec2path(FSSpec *fSpec);
+char *OXTS_getcurdir();
+void OXTU_path2std(char *dptr);
+void OXTU_path2native(char *dptr);
+void OXTU_fix_path(char *cstr);
+char *OXTS_FSSpec2path(FSSpec *fSpec);
 
 

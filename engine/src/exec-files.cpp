@@ -52,25 +52,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static Streamnode *s_open_files;
 static uindex_t s_open_file_count;
 
-void MCFilesInitialize(void)
+void OXTFilesInitialize(void)
 {
-	MCFilesInitializeSettings();
-	MCprocesses.SetHost(MCEngineGetHost());
+	OXTFilesInitializeSettings();
+	OXTprocesses.SetHost(OXTEngineGetHost());
 	s_open_files = nil;
 	s_open_file_count = 0;
 }
 
-void MCFilesFinalize(void)
+void OXTFilesFinalize(void)
 {
-	MCFilesFinalizeSettings();
+	OXTFilesFinalizeSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool find_open_file(MCNameRef p_name, uindex_t& r_index)
+static bool find_open_file(OXTNameRef p_name, uindex_t& r_index)
 {
 	for (uindex_t i = s_open_file_count; i > 0; i--)
-		if (MCNameIsEqualTo(p_name, s_open_files[i - 1] . name, kMCStringOptionCompareExact))
+		if (OXTNameIsEqualTo(p_name, s_open_files[i - 1] . name, kOXTStringOptionCompareExact))
 		{
 			r_index = i - 1;
 			return true;
@@ -79,7 +79,7 @@ static bool find_open_file(MCNameRef p_name, uindex_t& r_index)
 }
 
 // The streams are the caller's still when there is no memory left
-static bool add_open_file(MCNameRef p_name, Open_mode p_mode, Encoding_type p_encoding, IO_handle p_ihandle, IO_handle p_ohandle)
+static bool add_open_file(OXTNameRef p_name, Open_mode p_mode, Encoding_type p_encoding, IO_handle p_ihandle, IO_handle p_ohandle)
 {
 	Streamnode *t_files = new (nothrow) Streamnode[s_open_file_count + 1];
 	if (t_files == nil)
@@ -92,7 +92,7 @@ static bool add_open_file(MCNameRef p_name, Open_mode p_mode, Encoding_type p_en
 
 	Streamnode& t_file = s_open_files[s_open_file_count++];
 	t_file = Streamnode();
-	t_file . name = MCValueRetain(p_name);
+	t_file . name = OXTValueRetain(p_name);
 	t_file . mode = p_mode;
 	t_file . encoding = p_encoding;
 	t_file . ihandle = p_ihandle;
@@ -101,8 +101,8 @@ static bool add_open_file(MCNameRef p_name, Open_mode p_mode, Encoding_type p_en
 }
 
 // False when no file of that name is open. r_all_written is false when the last
-// of what was written to it could not be (MCS_endwriting)
-static bool close_open_file(MCNameRef p_name, bool *r_all_written = nil)
+// of what was written to it could not be (OXTS_endwriting)
+static bool close_open_file(OXTNameRef p_name, bool *r_all_written = nil)
 {
 	uindex_t t_index;
 	if (!find_open_file(p_name, t_index))
@@ -111,10 +111,10 @@ static bool close_open_file(MCNameRef p_name, bool *r_all_written = nil)
 	Streamnode t_file = s_open_files[t_index];
 	if (r_all_written != nil)
 		*r_all_written = t_file . ohandle == NULL ||
-			MCS_endwriting(t_file . ohandle) == IO_NORMAL;
+			OXTS_endwriting(t_file . ohandle) == IO_NORMAL;
 	// (a file that is open for both has one stream for them)
-	MCS_close(t_file . ihandle != NULL ? t_file . ihandle : t_file . ohandle);
-	MCValueRelease(t_file . name);
+	OXTS_close(t_file . ihandle != NULL ? t_file . ihandle : t_file . ohandle);
+	OXTValueRelease(t_file . name);
 
 	s_open_file_count--;
 	for (uindex_t i = t_index; i < s_open_file_count; i++)
@@ -122,7 +122,7 @@ static bool close_open_file(MCNameRef p_name, bool *r_all_written = nil)
 	return true;
 }
 
-void MCFilesCloseAll(void)
+void OXTFilesCloseAll(void)
 {
 	while (s_open_file_count > 0)
 		close_open_file(s_open_files[0] . name);
@@ -132,67 +132,67 @@ void MCFilesCloseAll(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCFilesEofEnumElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTFilesEofEnumElementInfo[] =
 {
 	{ "\004", 0, false },
 	{ "eof", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCFilesEofEnumTypeInfo =
+static OXTExecEnumTypeInfo _kOXTFilesEofEnumTypeInfo =
 {
 	"Files.EofEnum",
-	sizeof(_kMCFilesEofEnumElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCFilesEofEnumElementInfo
+	sizeof(_kOXTFilesEofEnumElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTFilesEofEnumElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCFilesEofEnumTypeInfo = &_kMCFilesEofEnumTypeInfo;
+OXTExecEnumTypeInfo *kOXTFilesEofEnumTypeInfo = &_kOXTFilesEofEnumTypeInfo;
 
 //////////
 
 void
-MCFilesEvalFileItemsOfDirectory(MCExecContext& ctxt,
-                                MCStringRef p_directory,
+OXTFilesEvalFileItemsOfDirectory(OXTExecContext& ctxt,
+                                OXTStringRef p_directory,
                                 bool p_files,
                                 bool p_detailed,
                                 bool p_utf8,
-                                MCStringRef& r_string)
+                                OXTStringRef& r_string)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
-	MCAutoListRef t_list;
-	if (MCS_getentries(p_directory, p_files, p_detailed, p_utf8, &t_list))
+	OXTAutoListRef t_list;
+	if (OXTS_getentries(p_directory, p_files, p_detailed, p_utf8, &t_list))
 	{
-		MCListCopyAsString(*t_list, r_string);
+		OXTListCopyAsString(*t_list, r_string);
 	}
 	else
 	{
-		MCStringCopy(kMCEmptyString, r_string);
+		OXTStringCopy(kOXTEmptyString, r_string);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalDiskSpace(MCExecContext& ctxt, real64_t& r_result)
+void OXTFilesEvalDiskSpace(OXTExecContext& ctxt, real64_t& r_result)
 {
-	r_result = MCS_getfreediskspace();
+	r_result = OXTS_getfreediskspace();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalDriverNames(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	if (MCS_getdevices(r_string) == True)
+	if (OXTS_getdevices(r_string) == True)
 		return;
 
 	ctxt . Throw();
@@ -200,15 +200,15 @@ void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalDrives(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalDrives(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
     
-	if (MCS_getdrives(r_string) == True)
+	if (OXTS_getdrives(r_string) == True)
 		return;
 
 	ctxt . Throw();
@@ -216,22 +216,22 @@ void MCFilesEvalDrives(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFilesOpenFilesList(MCListRef& r_list)
+bool OXTFilesOpenFilesList(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	for (uindex_t i = 0; i < s_open_file_count; i++)
-		if (!MCListAppend(*t_list, s_open_files[i] . name))
+		if (!OXTListAppend(*t_list, s_open_files[i] . name))
 			return false;
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-void MCFilesEvalOpenFiles(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalOpenFiles(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (MCFilesOpenFilesList(&t_list) && MCListCopyAsString(*t_list, r_string))
+	OXTAutoListRef t_list;
+	if (OXTFilesOpenFilesList(&t_list) && OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -239,33 +239,33 @@ void MCFilesEvalOpenFiles(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalTempName(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalTempName(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCS_tmpnam(r_string);
+	OXTS_tmpnam(r_string);
 }
 
-void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCStringRef& r_path)
+void OXTFilesEvalSpecialFolderPath(OXTExecContext& ctxt, OXTStringRef p_folder, OXTStringRef& r_path)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
     bool t_error;
-    MCNewAutoNameRef t_path;
+    OXTNewAutoNameRef t_path;
     t_error = false;
-    MCNameCreate(p_folder, &t_path);
+    OXTNameCreate(p_folder, &t_path);
     // We have a special, mode-specific resource folder
-    if (MCNameIsEqualToCaseless(*t_path, MCN_resources))
-        MCModeGetResourcesFolder(r_path);
-    else if (!MCS_getspecialfolder(*t_path, r_path))
+    if (OXTNameIsEqualToCaseless(*t_path, OXTN_resources))
+        OXTModeGetResourcesFolder(r_path);
+    else if (!OXTS_getspecialfolder(*t_path, r_path))
         t_error = true;
 
-    // MCModeGetResourcesFolder won't fail, but can return an empty path
+    // OXTModeGetResourcesFolder won't fail, but can return an empty path
     if (!t_error)
 	{
-		if (MCStringIsEmpty(r_path))
+		if (OXTStringIsEmpty(r_path))
 			ctxt.SetTheResultToCString("folder not found");
 		else
 			ctxt.SetTheResultToEmpty();
@@ -276,9 +276,9 @@ void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCS
 	ctxt.Throw();
 }
 
-void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_long_path)
+void OXTFilesEvalLongFilePath(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_long_path)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -286,18 +286,18 @@ void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRe
 
 	// No failure for this function, only a specific "can't get" result - and
 	// an empty string as a return value
-	if (!MCS_longfilepath(p_path, r_long_path))
+	if (!OXTS_longfilepath(p_path, r_long_path))
 	{
-		r_long_path = MCValueRetain(kMCEmptyString);
+		r_long_path = OXTValueRetain(kOXTEmptyString);
 		ctxt.SetTheResultToCString("can't get");
 	}
 	else
 		ctxt.SetTheResultToEmpty();
 }
 
-void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_short_path)
+void OXTFilesEvalShortFilePath(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_short_path)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -305,9 +305,9 @@ void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringR
 
     // Failure of this function isn't really an error
     r_short_path = nil;
-	if (!MCS_shortfilepath(p_path, r_short_path))
+	if (!OXTS_shortfilepath(p_path, r_short_path))
 	{
-		r_short_path = MCValueRetain(kMCEmptyString);
+		r_short_path = OXTValueRetain(kOXTEmptyString);
 		ctxt.SetTheResultToCString("can't get");
 	}
 	else
@@ -317,69 +317,69 @@ void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringR
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFilesOpenProcessesNamesList(MCListRef& r_list)
+bool OXTFilesOpenProcessesNamesList(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
     IO_cleanprocesses();
-	for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
-		if (!MCListAppend(*t_list, MCprocesses[i].name))
+	for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
+		if (!OXTListAppend(*t_list, OXTprocesses[i].name))
 			return false;
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-void MCFilesEvalOpenProcesses(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalOpenProcesses(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (MCFilesOpenProcessesNamesList(&t_list) && MCListCopyAsString(*t_list, r_string))
+	OXTAutoListRef t_list;
+	if (OXTFilesOpenProcessesNamesList(&t_list) && OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
 }
 
-bool MCFilesOpenProcessesIdsList(MCListRef& r_list)
+bool OXTFilesOpenProcessesIdsList(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
     IO_cleanprocesses();
-	for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
-		if (!MCListAppendInteger(*t_list, MCprocesses[i].pid))
+	for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
+		if (!OXTListAppendInteger(*t_list, OXTprocesses[i].pid))
 			return false;
 
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
-void MCFilesEvalOpenProcessesIds(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTFilesEvalOpenProcessesIds(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (MCFilesOpenProcessesIdsList(&t_list) && MCListCopyAsString(*t_list, r_string))
+	OXTAutoListRef t_list;
+	if (OXTFilesOpenProcessesIdsList(&t_list) && OXTListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
 }
 
-void MCFilesEvalProcessId(MCExecContext& ctxt, integer_t& r_pid)
+void OXTFilesEvalProcessId(OXTExecContext& ctxt, integer_t& r_pid)
 {
-    r_pid = MCS_getpid();
+    r_pid = OXTS_getpid();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_deleted)
+void OXTFilesEvalDeleteRegistry(OXTExecContext& ctxt, OXTStringRef p_key, bool& r_deleted)
 {
-	if (!MCSecureModeCanWriteRegistry())
+	if (!OXTSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_error;
-	if (MCS_delete_registry(p_key, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_delete_registry(p_key, &t_error))
 	{
 		r_deleted = *t_error == nil;
 		if (!r_deleted)
@@ -393,28 +393,28 @@ void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_d
 	ctxt.Throw();
 }
 
-void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_list)
+void OXTFilesEvalListRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& r_list)
 {
-	if (!MCSecureModeCanReadRegistry())
+	if (!OXTSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
 	}
 
-	MCAutoListRef t_list;
-	MCAutoStringRef t_error;
-	if (MCS_list_registry(p_key, &t_list, &t_error))
+	OXTAutoListRef t_list;
+	OXTAutoStringRef t_error;
+	if (OXTS_list_registry(p_key, &t_list, &t_error))
 	{
 		if (*t_error != nil)
 		{
 			ctxt.SetTheResultToValue(*t_error);
-			r_list = MCValueRetain(kMCEmptyString);
+			r_list = OXTValueRetain(kOXTEmptyString);
 			return;
 		}
 		else
 		{
 			ctxt.SetTheResultToEmpty();
-			if (MCListCopyAsString(*t_list, r_list))
+			if (OXTListCopyAsString(*t_list, r_list))
 				return;
 		}
 	}
@@ -422,21 +422,21 @@ void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef
 	ctxt.Throw();
 }
 
-void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef& r_string)
+void OXTFilesEvalQueryRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef& r_string)
 {
-	if (!MCSecureModeCanReadRegistry())
+	if (!OXTSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_type, t_error;
-	if (MCS_query_registry(p_key, r_string, &t_type, &t_error))
+	OXTAutoStringRef t_type, t_error;
+	if (OXTS_query_registry(p_key, r_string, &t_type, &t_error))
 	{
 		if (*t_error != nil)
 		{
 			ctxt.SetTheResultToValue(*t_error);
-			r_string = MCValueRetain(kMCEmptyString);
+			r_string = OXTValueRetain(kOXTEmptyString);
 		}
 		else
 			ctxt.SetTheResultToEmpty();
@@ -447,23 +447,23 @@ void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef
 	ctxt.Throw();
 }
 
-void MCFilesEvalQueryRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_type, MCValueRef& r_string)
+void OXTFilesEvalQueryRegistryWithType(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& r_type, OXTValueRef& r_string)
 {
-	if (!MCSecureModeCanReadRegistry())
+	if (!OXTSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_error;
-	if (MCS_query_registry(p_key, r_string, r_type, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_query_registry(p_key, r_string, r_type, &t_error))
 	{
 		if (*t_error != nil)
 		{
 			ctxt.SetTheResultToValue(*t_error);
-			r_string = MCValueRetain(kMCEmptyString);
+			r_string = OXTValueRetain(kOXTEmptyString);
             // SN-2014-11-18: [[ Bug 14052 ]] Assign the empty string to the type as well.
-            r_type = MCValueRetain(kMCEmptyString);
+            r_type = OXTValueRetain(kOXTEmptyString);
 		}
 		else
 			ctxt.SetTheResultToEmpty();
@@ -473,31 +473,31 @@ void MCFilesEvalQueryRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MC
 	ctxt.Throw();
 }
 
-void MCFilesEvalSetRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, bool& r_set)
+void OXTFilesEvalSetRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef p_value, bool& r_set)
 {
-	MCFilesEvalSetRegistryWithType(ctxt, p_key, p_value, kMCEmptyString, r_set);
+	OXTFilesEvalSetRegistryWithType(ctxt, p_key, p_value, kOXTEmptyString, r_set);
 }
 
-void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, MCStringRef p_type, bool& r_set)
+void OXTFilesEvalSetRegistryWithType(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef p_value, OXTStringRef p_type, bool& r_set)
 {
-	if (!MCSecureModeCanWriteRegistry())
+	if (!OXTSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
 	}
 
 	// Convert the type string to a registry type
-	MCSRegistryValueType t_type;
-	t_type = MCS_registry_type_from_string(p_type);
+	OXTSRegistryValueType t_type;
+	t_type = OXTS_registry_type_from_string(p_type);
 
 	// Ensure that the supplied value is of the correct type
-	MCAutoValueRef t_converted;
-	if (t_type == kMCSRegistryValueTypeSz || t_type == kMCSRegistryValueTypeMultiSz
-		|| t_type == kMCSRegistryValueTypeExpandSz || t_type == kMCSRegistryValueTypeLink)
+	OXTAutoValueRef t_converted;
+	if (t_type == kOXTSRegistryValueTypeSz || t_type == kOXTSRegistryValueTypeMultiSz
+		|| t_type == kOXTSRegistryValueTypeExpandSz || t_type == kOXTSRegistryValueTypeLink)
 	{
-		/* UNCHECKED */ ctxt.ConvertToString(p_value, (MCStringRef&)&t_converted);
+		/* UNCHECKED */ ctxt.ConvertToString(p_value, (OXTStringRef&)&t_converted);
 	}
-    else if (t_type == kMCSRegistryValueTypeNone)
+    else if (t_type == kOXTSRegistryValueTypeNone)
     {
         // Nothing needs to be converted
         // OXT-Beyond: (but whether there is one matters: an empty value deletes)
@@ -505,11 +505,11 @@ void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCVa
     }
 	else    // Includes REG_BINARY, REG_DWORD (and variants), REG_QWORD
 	{
-		/* UNCHECKED */ ctxt.ConvertToData(p_value, (MCDataRef&)&t_converted);
+		/* UNCHECKED */ ctxt.ConvertToData(p_value, (OXTDataRef&)&t_converted);
 	}
 
-	MCAutoStringRef t_error;
-	if (MCS_set_registry(p_key, *t_converted, t_type, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_set_registry(p_key, *t_converted, t_type, &t_error))
 	{
 		r_set = *t_error == nil;
 		if (!r_set)
@@ -525,69 +525,69 @@ void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCVa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalCopyResourceWithNewId(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_value)
+void OXTFilesEvalCopyResourceWithNewId(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_value)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
-	MCAutoStringRef t_error;
-	if (MCS_copyresource(p_source, p_dest, p_type, p_name, p_newid, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_copyresource(p_source, p_dest, p_type, p_name, p_newid, &t_error))
 	{
 		if (*t_error != nil)
 			ctxt.SetTheResultToValue(*t_error);
 		else
 			ctxt.SetTheResultToEmpty();
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	
 	ctxt.Throw();
 }
 
-void MCFilesEvalCopyResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
+void OXTFilesEvalCopyResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value)
 {
-	MCFilesEvalCopyResourceWithNewId(ctxt, p_source, p_dest, p_type, p_name, nil, r_value);
+	OXTFilesEvalCopyResourceWithNewId(ctxt, p_source, p_dest, p_type, p_name, nil, r_value);
 }
 
-void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
+void OXTFilesEvalDeleteResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_error;
-	if (MCS_deleteresource(p_source, p_type, p_name, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_deleteresource(p_source, p_type, p_name, &t_error))
 	{
 		if (*t_error != nil)
 			ctxt.SetTheResultToValue(*t_error);
 		else
 			ctxt.SetTheResultToEmpty();
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	
 	ctxt.Throw();
 }
 
-void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
+void OXTFilesEvalGetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	MCAutoStringRef t_error;
-	if (MCS_getresource(p_source, p_type, p_name, r_value, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_getresource(p_source, p_type, p_name, r_value, &t_error))
 	{
 		if (*t_error != nil)
 		{
-			r_value = MCValueRetain(kMCEmptyString);
+			r_value = OXTValueRetain(kOXTEmptyString);
 			ctxt.SetTheResultToValue(*t_error);
 		}
 		else
@@ -598,28 +598,28 @@ void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 	ctxt.Throw();
 }
 
-void MCFilesEvalGetResourcesWithType(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef& r_resources)
+void OXTFilesEvalGetResourcesWithType(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef& r_resources)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	MCAutoListRef t_resources;
-	MCAutoStringRef t_error;
-	if (MCS_getresources(p_source, p_type, &t_resources, &t_error))
+	OXTAutoListRef t_resources;
+	OXTAutoStringRef t_error;
+	if (OXTS_getresources(p_source, p_type, &t_resources, &t_error))
 	{
 		if (*t_error != nil)
 		{
-			r_resources = MCValueRetain(kMCEmptyString);
+			r_resources = OXTValueRetain(kOXTEmptyString);
 			ctxt.SetTheResultToValue(*t_error);
 			return;
 		}
 		else
 		{
 			ctxt.SetTheResultToEmpty();
-			if  (MCListCopyAsString(*t_resources, r_resources))
+			if  (OXTListCopyAsString(*t_resources, r_resources))
 				return;
 		}
 	}
@@ -627,27 +627,27 @@ void MCFilesEvalGetResourcesWithType(MCExecContext& ctxt, MCStringRef p_source, 
 	ctxt.Throw();
 }
 
-void MCFilesEvalGetResources(MCExecContext& ctxt, MCStringRef p_source, MCStringRef& r_resources)
+void OXTFilesEvalGetResources(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef& r_resources)
 {
-	MCFilesEvalGetResourcesWithType(ctxt, p_source, nil, r_resources);
+	OXTFilesEvalGetResourcesWithType(ctxt, p_source, nil, r_resources);
 }
 
-void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_value)
+void OXTFilesEvalSetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name, OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_value)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
-	MCAutoStringRef t_error;
-	if (MCS_setresource(p_source, p_type, p_id, p_name, p_flags, p_value, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_setresource(p_source, p_type, p_id, p_name, p_flags, p_value, &t_error))
 	{
 		if (*t_error != nil)
 			ctxt.SetTheResultToValue(*t_error);
 		else
 			ctxt.SetTheResultToEmpty();
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
@@ -655,36 +655,36 @@ void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 	ctxt.Throw();
 }
 
-void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStringRef p_file_path, MCStringRef& r_value)
+void OXTFilesEvalMacSetIcon(OXTExecContext& ctxt, OXTStringRef p_icon_path, OXTStringRef p_file_path, OXTStringRef& r_value)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
 #ifdef _MACOSX
-	MCAutoStringRef t_error;
-	if (MCS_macseticon(p_icon_path, p_file_path, &t_error))
+	OXTAutoStringRef t_error;
+	if (OXTS_macseticon(p_icon_path, p_file_path, &t_error))
 	{
 		if (*t_error != nil)
 			ctxt.SetTheResultToValue(*t_error);
 		else
 			ctxt.SetTheResultToEmpty();
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 	
-	// MCS_macseticon failed - report the error
+	// OXTS_macseticon failed - report the error
 	if (*t_error != nil)
 		ctxt.SetTheResultToValue(*t_error);
 	else
 		ctxt.SetTheResultToCString("macSetIcon failed");
 	
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 	ctxt.Throw();
 #else
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 	ctxt.SetTheResultToCString("macSetIcon is only supported on macOS");
 #endif
 #else /* OXT-TOM: Windows */
@@ -694,70 +694,70 @@ void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStrin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_reference)
+void OXTFilesEvalAliasReference(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_reference)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 	
-	if (MCS_resolvealias(p_path, r_reference))
+	if (OXTS_resolvealias(p_path, r_reference))
 	{
         ctxt.SetTheResultToEmpty();
 		return;
 	}
     
-    r_reference = MCValueRetain(kMCEmptyString);
+    r_reference = OXTValueRetain(kOXTEmptyString);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalThereIsAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
+void OXTFilesEvalThereIsAFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	r_result = MCS_exists(p_path, true);
+	r_result = OXTS_exists(p_path, true);
 }
 
-void MCFilesEvalThereIsNotAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
+void OXTFilesEvalThereIsNotAFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result)
 {
-	MCFilesEvalThereIsAFile(ctxt, p_path, r_result);
+	OXTFilesEvalThereIsAFile(ctxt, p_path, r_result);
 	r_result = !r_result;
 }
 
-void MCFilesEvalThereIsAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
+void OXTFilesEvalThereIsAFolder(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result)
 {
-	if (!MCSecureModeCanAccessDisk())
+	if (!OXTSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
 	}
 
-	r_result = MCS_exists(p_path, false);
+	r_result = OXTS_exists(p_path, false);
 }
 
-void MCFilesEvalThereIsNotAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
+void OXTFilesEvalThereIsNotAFolder(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result)
 {
-	MCFilesEvalThereIsAFolder(ctxt, p_path, r_result);
+	OXTFilesEvalThereIsAFolder(ctxt, p_path, r_result);
 	r_result = !r_result;
 }
 
-void MCFilesEvalThereIsAProcess(MCExecContext& ctxt, MCStringRef p_process, bool& r_result)
+void OXTFilesEvalThereIsAProcess(OXTExecContext& ctxt, OXTStringRef p_process, bool& r_result)
 {
-	if (!MCSecureModeCanStartProcesses())
+	if (!OXTSecureModeCanStartProcesses())
 	{
 		ctxt.LegacyThrow(EE_PROCESS_NOPERM);
 		return;
 	}
 
-	MCNewAutoNameRef t_name;
+	OXTNewAutoNameRef t_name;
 	uindex_t t_index;
-	if (MCNameCreate(p_process, &t_name))
+	if (OXTNameCreate(p_process, &t_name))
 	{
 		r_result = IO_findprocess(*t_name, t_index);
 		return;
@@ -766,33 +766,33 @@ void MCFilesEvalThereIsAProcess(MCExecContext& ctxt, MCStringRef p_process, bool
 	ctxt.Throw();
 }
 
-void MCFilesEvalThereIsNotAProcess(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
+void OXTFilesEvalThereIsNotAProcess(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result)
 {
-	MCFilesEvalThereIsAProcess(ctxt, p_path, r_result);
+	OXTFilesEvalThereIsAProcess(ctxt, p_path, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r_output)
+void OXTFilesEvalShell(OXTExecContext& ctxt, OXTStringRef p_command, OXTStringRef& r_output)
 {
-	if (!MCSecureModeCanStartProcesses())
+	if (!OXTSecureModeCanStartProcesses())
 	{
-		MCeerror->add(EE_SHELL_NOPERM, 0, 0, p_command);
+		OXTeerror->add(EE_SHELL_NOPERM, 0, 0, p_command);
 		ctxt . Throw();
 		return;
 	}
 
-	if (MCStringIsEmpty(MCFilesProcessSettings() . shell_command))
+	if (OXTStringIsEmpty(OXTFilesProcessSettings() . shell_command))
 	{
-		MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, "no shell");
+		OXTeerror->add(EE_SHELL_BADCOMMAND, 0, 0, "no shell");
 		ctxt . Throw();
 		return;
 	}
 
-	if (MCS_runcmd(p_command, r_output) != IO_NORMAL)
+	if (OXTS_runcmd(p_command, r_output) != IO_NORMAL)
 	{
-		MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
+		OXTeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
 		ctxt . Throw();
 		return;
 	}
@@ -800,7 +800,7 @@ void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecRename(MCExecContext& ctxt, MCStringRef p_from, MCStringRef p_to)
+void OXTFilesExecRename(OXTExecContext& ctxt, OXTStringRef p_from, OXTStringRef p_to)
 {
 	// OXT-Beyond: as the other commands that change what is on the disk do. It
 	// was left out here, so that a stack that had given up its right to files
@@ -808,7 +808,7 @@ void MCFilesExecRename(MCExecContext& ctxt, MCStringRef p_from, MCStringRef p_to
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (!MCS_rename(p_from, p_to))
+	if (!OXTS_rename(p_from, p_to))
 		ctxt . SetTheResultToStaticCString("can't rename file");
 	else
 		ctxt . SetTheResultToEmpty();
@@ -816,9 +816,9 @@ void MCFilesExecRename(MCExecContext& ctxt, MCStringRef p_from, MCStringRef p_to
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecLaunchUrl(MCExecContext& ctxt, MCStringRef p_url)
+void OXTFilesExecLaunchUrl(OXTExecContext& ctxt, OXTStringRef p_url)
 {
-    MCAutoStringRef t_new_url;
+    OXTAutoStringRef t_new_url;
 
     // OXT-Beyond: on Linux `launch url` also opens a bare path, because
     // xdg-open does, and scripts use it so (launch url "/home/pi/Images").
@@ -827,33 +827,33 @@ void MCFilesExecLaunchUrl(MCExecContext& ctxt, MCStringRef p_url)
     // that is there now goes as it is; any other text is escaped as before.
     bool t_existing_path = false;
 #if defined(TARGET_PLATFORM_LINUX) && !defined(_SERVER)
-    t_existing_path = MCStringBeginsWithCString(p_url, (const char_t*)"/", kMCStringOptionCompareExact) &&
-                      (MCS_exists(p_url, false) || MCS_exists(p_url, true));
+    t_existing_path = OXTStringBeginsWithCString(p_url, (const char_t*)"/", kOXTStringOptionCompareExact) &&
+                      (OXTS_exists(p_url, false) || OXTS_exists(p_url, true));
 #endif
 
     // Ensure we aren't asked for a file
     if (!t_existing_path &&
-        !MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCStringOptionCompareCaseless))
+        !OXTStringBeginsWithCString(p_url, (const char_t*)"file:", kOXTStringOptionCompareCaseless))
     {
         // MW-2008-04-02: [[ Bug 6306 ]] Make sure we escape invalid URL characters to save
         //   the user having to do so.
-        MCAutoStringRef t_mutable_string;
-        /* UNCHECKED */ MCStringCreateMutable(0, &t_mutable_string);
+        OXTAutoStringRef t_mutable_string;
+        /* UNCHECKED */ OXTStringCreateMutable(0, &t_mutable_string);
         uindex_t t_index = 0;
-        while (t_index != MCStringGetLength((p_url)))
+        while (t_index != OXTStringGetLength((p_url)))
         {
             // MW-2008-08-14: [[ Bug 6898 ]] Interpreting this as a signed char causes sprintf
             //   to produce bad results.
 
             unsigned char t_char;
-            t_char = MCStringGetNativeCharAtIndex(p_url, t_index);
+            t_char = OXTStringGetNativeCharAtIndex(p_url, t_index);
 
             // MW-2008-06-12: [[ Bug 6446 ]] We must not escape '#' because this breaks URL
             //   anchors.
             if (t_char < 128 && (isalnum(t_char) || strchr("$-_.+!*'%(),;/?:@&=#", t_char) != NULL))
-                /* UNCHECKED */ MCStringAppendNativeChar(*t_mutable_string, t_char);
+                /* UNCHECKED */ OXTStringAppendNativeChar(*t_mutable_string, t_char);
             else
-                MCStringAppendFormat(*t_mutable_string, "%%%02X", t_char);
+                OXTStringAppendFormat(*t_mutable_string, "%%%02X", t_char);
             //t_new_ep . appendstringf("%%%02X", t_char);
 
             t_index += 1;
@@ -866,28 +866,28 @@ void MCFilesExecLaunchUrl(MCExecContext& ctxt, MCStringRef p_url)
 
     if (ctxt . EnsureProcessIsAllowed())
 	{
-		// MCS_launch_url will set the result on failure, so we clear here to
+		// OXTS_launch_url will set the result on failure, so we clear here to
 		// make sure it is empty if it succeeds.
 		ctxt.SetTheResultToEmpty();
 		
-        MCS_launch_url(*t_new_url);
+        OXTS_launch_url(*t_new_url);
 	}
     else
         ctxt . LegacyThrow(EE_PROCESS_NOPERM);
 }
 
-void MCFilesExecLaunchDocument(MCExecContext& ctxt, MCStringRef p_document)
+void OXTFilesExecLaunchDocument(OXTExecContext& ctxt, OXTStringRef p_document)
 {
 	if (ctxt . EnsureProcessIsAllowed())
 	{
-		MCS_launch_document(p_document);		
+		OXTS_launch_document(p_document);		
 		return;
 	}
 
 	ctxt . LegacyThrow(EE_PROCESS_NOPERM);
 }
 
-void MCFilesExecLaunchApp(MCExecContext& ctxt, MCNameRef p_app, MCStringRef p_document)
+void OXTFilesExecLaunchApp(OXTExecContext& ctxt, OXTNameRef p_app, OXTStringRef p_document)
 {
 	if (!ctxt . EnsureProcessIsAllowed())
 	{
@@ -898,8 +898,8 @@ void MCFilesExecLaunchApp(MCExecContext& ctxt, MCNameRef p_app, MCStringRef p_do
 	uindex_t index;
 
 	if (!IO_findprocess(p_app, index))
-		MCS_startprocess(p_app, 
-							p_document == NULL ? kMCEmptyString : p_document, 
+		OXTS_startprocess(p_app, 
+							p_document == NULL ? kOXTEmptyString : p_document, 
 							OM_NEITHER, False);
 	else
 		ctxt . SetTheResultToStaticCString("process is already open");
@@ -907,18 +907,18 @@ void MCFilesExecLaunchApp(MCExecContext& ctxt, MCNameRef p_app, MCStringRef p_do
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target)
+void OXTFilesExecDeleteFile(OXTExecContext& ctxt, OXTStringRef p_target)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 	Boolean done = False;
-	if (MCS_exists(p_target, true))
+	if (OXTS_exists(p_target, true))
 	{
 		// REVIEW AND CHANGE : delete file should probably not close the file
 		//   first - this should be down to user script.
 		{
-			MCNewAutoNameRef t_target_name;
-			if (!MCNameCreate(p_target, &t_target_name))
+			OXTNewAutoNameRef t_target_name;
+			if (!OXTNameCreate(p_target, &t_target_name))
 			{
 				ctxt . Throw();
 				return;
@@ -926,10 +926,10 @@ void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target)
 			close_open_file(*t_target_name);
 		}
 
-		done = MCS_unlink(p_target);
+		done = OXTS_unlink(p_target);
 	}
-	else if (MCS_exists(p_target, false))
-		done = MCS_rmdir(p_target);
+	else if (OXTS_exists(p_target, false))
+		done = OXTS_rmdir(p_target);
 
 	if (!done)
 		ctxt . SetTheResultToStaticCString("can't delete that file");
@@ -947,13 +947,13 @@ void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target)
 // the system refused): HyperXTalk's words, so a script that checks them
 // reads the same on both. From HyperXTalk (Emily-Elizabeth Howard, commit
 // 72be0fee, #538)
-void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
+void OXTFilesExecMoveToTrash(OXTExecContext& ctxt, OXTStringRef p_target)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	bool t_is_file = MCS_exists(p_target, true);
-	if (!t_is_file && !MCS_exists(p_target, false))
+	bool t_is_file = OXTS_exists(p_target, true);
+	if (!t_is_file && !OXTS_exists(p_target, false))
 	{
 		ctxt . SetTheResultToStaticCString("can't find that file");
 		return;
@@ -962,8 +962,8 @@ void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
 	// As delete file does: an open file is closed first
 	if (t_is_file)
 	{
-		MCNewAutoNameRef t_target_name;
-		if (!MCNameCreate(p_target, &t_target_name))
+		OXTNewAutoNameRef t_target_name;
+		if (!OXTNameCreate(p_target, &t_target_name))
 		{
 			ctxt . Throw();
 			return;
@@ -971,7 +971,7 @@ void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
 		close_open_file(*t_target_name);
 	}
 
-	if (MCS_movetotrash(p_target))
+	if (OXTS_movetotrash(p_target))
 		ctxt . SetTheResultToEmpty();
 	else
 		ctxt . SetTheResultToStaticCString("can't move to trash");
@@ -984,20 +984,20 @@ void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
 // "can't show that file" otherwise. It starts the file manager, so it needs both the disk
 // and the processes the secureMode can take away. From HyperXTalk (Emily-
 // Elizabeth Howard, commit fa24a0db, #539)
-void MCFilesExecRevealFile(MCExecContext& ctxt, MCStringRef p_target)
+void OXTFilesExecRevealFile(OXTExecContext& ctxt, OXTStringRef p_target)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 	if (!ctxt . EnsureProcessIsAllowed())
 		return;
 
-	if (!MCS_exists(p_target, true) && !MCS_exists(p_target, false))
+	if (!OXTS_exists(p_target, true) && !OXTS_exists(p_target, false))
 	{
 		ctxt . SetTheResultToStaticCString("file not found");
 		return;
 	}
 
-	if (MCS_revealfile(p_target))
+	if (OXTS_revealfile(p_target))
 		ctxt . SetTheResultToEmpty();
 	else
 		ctxt . SetTheResultToStaticCString("can't show that file");
@@ -1005,7 +1005,7 @@ void MCFilesExecRevealFile(MCExecContext& ctxt, MCStringRef p_target)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, intenum_t p_encoding, bool p_is_driver)
+void OXTFilesExecPerformOpen(OXTExecContext& ctxt, OXTNameRef p_name, int p_mode, intenum_t p_encoding, bool p_is_driver)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
@@ -1020,41 +1020,41 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 	// Attempt to open the file to find out its current encoding
     // FG-2014-05-21: [[ Bugfix 12246 ]] Don't open devices for BOM read
 	Encoding_type t_encoding = (Encoding_type)p_encoding;
-    if (p_encoding == kMCFileEncodingText && !p_is_driver)
+    if (p_encoding == kOXTFileEncodingText && !p_is_driver)
     {
-        IO_handle t_BOM_stream = MCS_open(MCNameGetString(p_name), kMCOpenFileModeRead, True, p_is_driver, 0);
+        IO_handle t_BOM_stream = OXTS_open(OXTNameGetString(p_name), kOXTOpenFileModeRead, True, p_is_driver, 0);
 		if (t_BOM_stream != NULL)
 		{
             uint32_t t_bom_size;
-            t_encoding = (Encoding_type)MCS_resolve_BOM(t_BOM_stream, t_bom_size);
-			MCS_close(t_BOM_stream);
+            t_encoding = (Encoding_type)OXTS_resolve_BOM(t_BOM_stream, t_bom_size);
+			OXTS_close(t_BOM_stream);
 		}
 		else
 		{
-			t_encoding = (Encoding_type)kMCFileEncodingNative;
+			t_encoding = (Encoding_type)kOXTFileEncodingNative;
 		}
     }
     // FG-2014-09-23: [[ Bugfix 12545 ]] "text" is not valid when performing I/O
-    else if (p_encoding == kMCFileEncodingText && p_is_driver)
-        t_encoding = (Encoding_type)kMCFileEncodingNative;
+    else if (p_encoding == kOXTFileEncodingText && p_is_driver)
+        t_encoding = (Encoding_type)kOXTFileEncodingNative;
     else
         t_encoding = (Encoding_type)p_encoding;
 
 	switch (p_mode)
 	{
 	case OM_APPEND:
-        ostream = MCS_open(MCNameGetString(p_name), kMCOpenFileModeAppend, False, p_is_driver, 0);
+        ostream = OXTS_open(OXTNameGetString(p_name), kOXTOpenFileModeAppend, False, p_is_driver, 0);
 		break;
 	case OM_NEITHER:
 		break;
 	case OM_READ:
-        istream = MCS_open(MCNameGetString(p_name), kMCOpenFileModeRead, True, p_is_driver, 0);
+        istream = OXTS_open(OXTNameGetString(p_name), kOXTOpenFileModeRead, True, p_is_driver, 0);
 		break;
 	case OM_WRITE:
-        ostream = MCS_open(MCNameGetString(p_name), kMCOpenFileModeWrite, False, p_is_driver, 0);
+        ostream = OXTS_open(OXTNameGetString(p_name), kOXTOpenFileModeWrite, False, p_is_driver, 0);
 		break;
 	case OM_UPDATE:
-        istream = ostream = MCS_open(MCNameGetString(p_name), kMCOpenFileModeUpdate, False, p_is_driver, 0);
+        istream = ostream = OXTS_open(OXTNameGetString(p_name), kOXTOpenFileModeUpdate, False, p_is_driver, 0);
 		break;
 	default:
 		break;
@@ -1067,22 +1067,22 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 
 	if (!add_open_file(p_name, (Open_mode)p_mode, t_encoding, istream, ostream))
 	{
-		MCS_close(istream != NULL ? istream : ostream);
+		OXTS_close(istream != NULL ? istream : ostream);
 		ctxt . Throw();
 	}
 }
 
-void MCFilesExecOpenFile(MCExecContext& ctxt, MCNameRef p_filename, int p_mode, intenum_t p_encoding)
+void OXTFilesExecOpenFile(OXTExecContext& ctxt, OXTNameRef p_filename, int p_mode, intenum_t p_encoding)
 {
-    MCFilesExecPerformOpen(ctxt, p_filename, p_mode, p_encoding, false);
+    OXTFilesExecPerformOpen(ctxt, p_filename, p_mode, p_encoding, false);
 }
 
-void MCFilesExecOpenDriver(MCExecContext& ctxt, MCNameRef p_device, int p_mode, intenum_t p_encoding)
+void OXTFilesExecOpenDriver(OXTExecContext& ctxt, OXTNameRef p_device, int p_mode, intenum_t p_encoding)
 {
-    MCFilesExecPerformOpen(ctxt, p_device, p_mode, p_encoding, true);
+    OXTFilesExecPerformOpen(ctxt, p_device, p_mode, p_encoding, true);
 }
 
-void MCFilesExecPerformOpenProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, intenum_t p_encoding, bool p_elevated)
+void OXTFilesExecPerformOpenProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, intenum_t p_encoding, bool p_elevated)
 {
 	if (!ctxt . EnsureProcessIsAllowed())
 		return;
@@ -1093,30 +1093,30 @@ void MCFilesExecPerformOpenProcess(MCExecContext& ctxt, MCNameRef p_process, int
 		ctxt . SetTheResultToStaticCString("process is already open");
 		return;
 	}
-    MCS_startprocess(p_process, NULL, (Open_mode)p_mode, p_elevated);
+    OXTS_startprocess(p_process, NULL, (Open_mode)p_mode, p_elevated);
 	if (IO_findprocess(p_process, index))
     {
         // ENCODING what default encoding for the process?
-        if (p_encoding == kMCFileEncodingText)
-            MCprocesses[index].encoding = (Encoding_type)kMCFileEncodingNative;
+        if (p_encoding == kOXTFileEncodingText)
+            OXTprocesses[index].encoding = (Encoding_type)kOXTFileEncodingNative;
         else
-            MCprocesses[index].encoding = (Encoding_type)p_encoding;
+            OXTprocesses[index].encoding = (Encoding_type)p_encoding;
     }
 }
 
-void MCFilesExecOpenProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, intenum_t p_encoding)
+void OXTFilesExecOpenProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, intenum_t p_encoding)
 {
-    MCFilesExecPerformOpenProcess(ctxt, p_process, p_mode, p_encoding, false);
+    OXTFilesExecPerformOpenProcess(ctxt, p_process, p_mode, p_encoding, false);
 }
 
-void MCFilesExecOpenElevatedProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, intenum_t p_encoding)
+void OXTFilesExecOpenElevatedProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, intenum_t p_encoding)
 {
-    MCFilesExecPerformOpenProcess(ctxt, p_process, p_mode, p_encoding, true);
+    OXTFilesExecPerformOpenProcess(ctxt, p_process, p_mode, p_encoding, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecPerformClose(MCExecContext& ctxt, MCNameRef p_name)
+void OXTFilesExecPerformClose(OXTExecContext& ctxt, OXTNameRef p_name)
 {
 	if (close_open_file(p_name))
 		ctxt . SetTheResultToEmpty();
@@ -1124,7 +1124,7 @@ void MCFilesExecPerformClose(MCExecContext& ctxt, MCNameRef p_name)
 		ctxt . SetTheResultToStaticCString("file is not open");
 }
 
-void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename)
+void OXTFilesExecCloseFile(OXTExecContext& ctxt, OXTNameRef p_filename)
 {
 	// OXT-Beyond: the last of what was written may go to the disk only now,
 	// after the write said that it had worked
@@ -1137,23 +1137,23 @@ void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename)
 		ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesExecCloseDriver(MCExecContext& ctxt, MCNameRef p_device)
+void OXTFilesExecCloseDriver(OXTExecContext& ctxt, OXTNameRef p_device)
 {
-	MCFilesExecPerformClose(ctxt, p_device);
+	OXTFilesExecPerformClose(ctxt, p_device);
 }
 
-void MCFilesExecCloseProcess(MCExecContext& ctxt, MCNameRef p_process)
+void OXTFilesExecCloseProcess(OXTExecContext& ctxt, OXTNameRef p_process)
 {
 	uindex_t t_index;
 	if (IO_findprocess(p_process, t_index))	
-		MCS_closeprocess(t_index);	
+		OXTS_closeprocess(t_index);	
 	else	
 		ctxt . SetTheResultToStaticCString("process is not open");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int4 p_index, int p_unit_type, uint4 p_count, double p_max_wait, int p_time_units, intenum_t p_encoding, MCValueRef &r_output, IO_stat &r_stat)
+void OXTFilesExecPerformReadFixedFor(OXTExecContext& ctxt, IO_handle p_stream, int4 p_index, int p_unit_type, uint4 p_count, double p_max_wait, int p_time_units, intenum_t p_encoding, OXTValueRef &r_output, IO_stat &r_stat)
 {
 	real8 t_duration = p_max_wait;
 	switch (p_time_units)
@@ -1170,7 +1170,7 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 
 	uint4 size; 
 
-    if (p_encoding != kMCFileEncodingNative && p_encoding != kMCFileEncodingBinary)
+    if (p_encoding != kOXTFileEncodingNative && p_encoding != kOXTFileEncodingBinary)
     {
         r_stat = IO_ERROR;
         return;
@@ -1210,7 +1210,7 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
         return;
     }
 
-    MCAutoNativeCharArray t_current;
+    OXTAutoNativeCharArray t_current;
 	/* UNCHECKED */ t_current.New(size);
 
     uint4 tsize = 0;
@@ -1219,7 +1219,7 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 	{
 		uint4 rsize = size - tsize;
 		uint4 fullsize = rsize;
-        r_stat = MCS_readall(t_current.Chars() + tsize, rsize, p_stream, rsize);
+        r_stat = OXTS_readall(t_current.Chars() + tsize, rsize, p_stream, rsize);
 		tsize += rsize;
 
 		if (rsize < fullsize)
@@ -1227,10 +1227,10 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			// MW-2010-10-25: [[ Bug 4022 ]] If we are reading from a process and we didn't
 			//   get as much data as we wanted then do a sweep.
 			if (p_index != -1)
-				MCS_checkprocesses();
+				OXTS_checkprocesses();
 
 			if (((r_stat == IO_ERROR || r_stat == IO_EOF)
-			        && (p_index == -1 || MCprocesses[p_index].pid == 0)))
+			        && (p_index == -1 || OXTprocesses[p_index].pid == 0)))
 			{
 				r_stat = IO_EOF;
 				break;
@@ -1243,10 +1243,10 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			}
 			else
 			{
-				MCU_play();
+				OXTU_play();
 				// MH-2007-05-18 [[Bug 4021]]: read from process times out too soon.
 				// Originally the arguments to wait were READ_INTERVAL, False, True
-				if (MCscreen->wait(READ_INTERVAL, False, False))
+				if (OXTscreen->wait(READ_INTERVAL, False, False))
 				{
 					ctxt . LegacyThrow(EE_READ_ABORT);
 					r_stat = IO_ERROR;
@@ -1260,10 +1260,10 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
     bool t_success;
     t_success = true;
     
-	MCStringRef t_buffer;
+	OXTStringRef t_buffer;
     t_buffer = nil;
     if (t_success)
-        t_success = MCStringCreateMutable(0, t_buffer);
+        t_success = OXTStringCreateMutable(0, t_buffer);
     
     bool t_used_buffer;
     t_used_buffer = true;
@@ -1279,9 +1279,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", i1ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1293,9 +1293,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", i2ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1307,9 +1307,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", i4ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1321,9 +1321,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", i8ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1335,9 +1335,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%f", r4ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1349,9 +1349,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%lf", r8ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1363,9 +1363,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", u1ptr[i]);
 				if (i != 0)
-					t_success = MCStringAppendNativeChar(t_buffer, ',');
+					t_success = OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success = MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success = OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1377,8 +1377,8 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", u2ptr[i]);
 				if (i != 0)
-					t_success && MCStringAppendNativeChar(t_buffer, ',');
-				t_success && MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+					t_success && OXTStringAppendNativeChar(t_buffer, ',');
+				t_success && OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1390,9 +1390,9 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", u4ptr[i]);
 				if (i != 0)
-					t_success && MCStringAppendNativeChar(t_buffer, ',');
+					t_success && OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success && MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success && OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
 		break;
@@ -1404,27 +1404,27 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
 			{
 				t_num_chars = sprintf(buffer, "%d", u8ptr[i]);
 				if (i != 0)
-					t_success && MCStringAppendNativeChar(t_buffer, ',');
+					t_success && OXTStringAppendNativeChar(t_buffer, ',');
                 if (t_success)
-                    t_success && MCStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
+                    t_success && OXTStringAppendNativeChars(t_buffer, (char_t *)buffer, t_num_chars);
 			}
 		}
         break;
     default:
         // AL-2014-06-12: [[ Bug 12195 ]] If the encoding is binary, return the bytes read as data
-        if (p_encoding == kMCFileEncodingBinary)
-            t_success = MCDataCreateWithBytes((byte_t*)t_current . Chars(), tsize, (MCDataRef&)r_output);
+        if (p_encoding == kOXTFileEncodingBinary)
+            t_success = OXTDataCreateWithBytes((byte_t*)t_current . Chars(), tsize, (OXTDataRef&)r_output);
         else
-            t_success = MCStringCreateWithBytes((byte_t*)t_current . Chars(), tsize, kMCStringEncodingNative, false, (MCStringRef&)r_output);
+            t_success = OXTStringCreateWithBytes((byte_t*)t_current . Chars(), tsize, kOXTStringEncodingNative, false, (OXTStringRef&)r_output);
         
         // AL_2015-03-27: [[ Bug 15056 ]] Don't overwrite the output value with the buffer in this case.
         t_used_buffer = false;
         break;
 	}
     if (t_success && t_used_buffer)
-        t_success = MCStringCopyAndRelease(t_buffer, (MCStringRef&)r_output);
+        t_success = OXTStringCopyAndRelease(t_buffer, (OXTStringRef&)r_output);
     else
-        MCValueRelease(t_buffer);
+        OXTValueRelease(t_buffer);
 	
 	// If creating the buffer from the read data failed, then treat it as an IO error.
 	// Otherwise leave 'stat' as it is - as it could be EOF (which isn't stricly a
@@ -1433,17 +1433,17 @@ void MCFilesExecPerformReadFixedFor(MCExecContext& ctxt, IO_handle p_stream, int
         r_stat = IO_ERROR;
 }
 
-// Refactoring of the waiting block used in MCFilesExecPerformRead*
+// Refactoring of the waiting block used in OXTFilesExecPerformRead*
 // Returns false if an error occurred, true if the waiting was done properly
-void MCFilesExecPerformWait(MCExecContext &ctxt, int4 p_index, real8 &x_duration, IO_stat &r_stat)
+void OXTFilesExecPerformWait(OXTExecContext &ctxt, int4 p_index, real8 &x_duration, IO_stat &r_stat)
 {
     // MW-2010-10-25: [[ Bug 4022 ]] If we are reading from a process and we didn't
     //   get as much data as we wanted then do a sweep.
     if (p_index != -1)
-        MCS_checkprocesses();
+        OXTS_checkprocesses();
 
     if (((r_stat == IO_ERROR || r_stat == IO_EOF)
-            && (p_index == -1 || MCprocesses[p_index].pid == 0)))
+            && (p_index == -1 || OXTprocesses[p_index].pid == 0)))
     {
         r_stat = IO_EOF;
         return;
@@ -1456,10 +1456,10 @@ void MCFilesExecPerformWait(MCExecContext &ctxt, int4 p_index, real8 &x_duration
     }
     else
     {
-        MCU_play();
+        OXTU_play();
         // MH-2007-05-18 [[Bug 4021]]: read from process times out too soon.
         // Originally the arguments to wait were READ_INTERVAL, False, True
-        if (MCscreen->wait(READ_INTERVAL, False, False))
+        if (OXTscreen->wait(READ_INTERVAL, False, False))
         {
             ctxt . LegacyThrow(EE_READ_ABORT);
             r_stat = IO_ERROR;
@@ -1468,19 +1468,19 @@ void MCFilesExecPerformWait(MCExecContext &ctxt, int4 p_index, real8 &x_duration
     }
 }
 
-static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count);
+static void OXTFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count);
 
 // OXT-Beyond: the bytes that one codepoint was in the stream, for when it goes back there.
 //   (Encoded again it can have more or fewer: a damaged letter is read as a sign that has
 //   three. One of UTF-8 has up to six, and it can be in two halves.)
-struct MCFilesBytesRead
+struct OXTFilesBytesRead
 {
     byte_t bytes[12];
     uint4 count = 0;
 
     void Add(const byte_t *p_bytes, uint4 p_count)
     {
-        MCAssert(count + p_count <= sizeof(bytes));
+        OXTAssert(count + p_count <= sizeof(bytes));
         memcpy(bytes + count, p_bytes, p_count);
         count += p_count;
     }
@@ -1490,36 +1490,36 @@ struct MCFilesBytesRead
 // For a UTF-8 character, it might read more than one codepoint, the number of codeunit read is returned
 // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
 // Added p_empty_allowed, to allow a read to fail in case we read 'until empty'
-uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, real8 &x_duration, IO_handle p_stream, MCStringRef x_buffer, MCFilesBytesRead &r_bytes, IO_stat &r_stat)
+uint4 OXTFilesExecPerformReadCodeUnit(OXTExecContext& ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, real8 &x_duration, IO_handle p_stream, OXTStringRef x_buffer, OXTFilesBytesRead &r_bytes, IO_stat &r_stat)
 {
     uint4 t_codeunit_added = 0;
     r_bytes . count = 0;
 
 	do
 	{
-		MCAutoByteArray t_bytes;
+		OXTAutoByteArray t_bytes;
 		uint4 t_bytes_read = 0;
 		switch(p_encoding)
 		{
-			case kMCFileEncodingNative:
+			case kOXTFileEncodingNative:
 			t_bytes . New(1);
-			r_stat = MCS_readall(t_bytes.Bytes(), 1, p_stream, t_bytes_read);
+			r_stat = OXTS_readall(t_bytes.Bytes(), 1, p_stream, t_bytes_read);
 
 			if (t_bytes_read == 1)
 			{
-				MCStringAppendNativeChar(x_buffer, (char)t_bytes.Bytes()[0]);
+				OXTStringAppendNativeChar(x_buffer, (char)t_bytes.Bytes()[0]);
 				t_codeunit_added = 1;
 			}
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
 			else if (!p_empty_allowed)
-				MCFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
+				OXTFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
 			break;
 
-		case kMCFileEncodingUTF16:
-		case kMCFileEncodingUTF16LE:
-		case kMCFileEncodingUTF16BE:
+		case kOXTFileEncodingUTF16:
+		case kOXTFileEncodingUTF16LE:
+		case kOXTFileEncodingUTF16BE:
 			t_bytes . New(2);
-			r_stat = MCS_readall(t_bytes.Bytes(), 2, p_stream, t_bytes_read);
+			r_stat = OXTS_readall(t_bytes.Bytes(), 2, p_stream, t_bytes_read);
 
 			if (t_bytes_read == 2 ||
 					(t_bytes_read == 1 && r_stat == IO_EOF))
@@ -1527,42 +1527,42 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 				unichar_t t_codeunit;
 
 				// Reverse the bytes in case it's needed
-				if (p_encoding == kMCFileEncodingUTF16BE)
-					t_codeunit = MCSwapInt16HostToBig(((unichar_t*)t_bytes . Bytes())[0]);
+				if (p_encoding == kOXTFileEncodingUTF16BE)
+					t_codeunit = OXTSwapInt16HostToBig(((unichar_t*)t_bytes . Bytes())[0]);
 				else
 					t_codeunit = *(unichar_t*)t_bytes . Bytes();
 
-				MCStringAppendChar(x_buffer, t_codeunit);
+				OXTStringAppendChar(x_buffer, t_codeunit);
 				t_codeunit_added = 1;
             }
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
 			else if (!p_empty_allowed)
-				MCFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
+				OXTFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
             break;
                 
-        case kMCFileEncodingUTF32:
-        case kMCFileEncodingUTF32LE:
-        case kMCFileEncodingUTF32BE:
+        case kOXTFileEncodingUTF32:
+        case kOXTFileEncodingUTF32LE:
+        case kOXTFileEncodingUTF32BE:
             t_bytes . New(4);
-            r_stat = MCS_readall(t_bytes.Bytes(), 4, p_stream, t_bytes_read);
+            r_stat = OXTS_readall(t_bytes.Bytes(), 4, p_stream, t_bytes_read);
             
             if (t_bytes_read == 4 || r_stat == IO_EOF)
             {
-                MCAutoStringRef t_string;
+                OXTAutoStringRef t_string;
                 
-                /* UNCHECKED */ MCStringCreateWithBytes(t_bytes . Bytes(), t_bytes_read, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_string);
-                /* UNCHECKED */ MCStringAppend(x_buffer, *t_string);
+                /* UNCHECKED */ OXTStringCreateWithBytes(t_bytes . Bytes(), t_bytes_read, OXTS_file_to_string_encoding((OXTFileEncodingType)p_encoding), false, &t_string);
+                /* UNCHECKED */ OXTStringAppend(x_buffer, *t_string);
                 
-                t_codeunit_added = MCStringGetLength(*t_string);
+                t_codeunit_added = OXTStringGetLength(*t_string);
             }
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
             else if (!p_empty_allowed)
-                MCFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
+                OXTFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
             break;
                 
-		case kMCFileEncodingUTF8:
+		case kOXTFileEncodingUTF8:
 			t_bytes . New(1);
-			r_stat = MCS_readall(t_bytes . Bytes(), 1, p_stream, t_bytes_read);
+			r_stat = OXTS_readall(t_bytes . Bytes(), 1, p_stream, t_bytes_read);
 
 			if (t_bytes_read == 1)
 			{
@@ -1601,11 +1601,11 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 						//   the old one, so all but the first byte of a letter
 						//   were written behind the end of the buffer.
 						/* UNCHECKED */ t_bytes . Extend(i + 1);
-						r_stat = MCS_readall(t_bytes . Bytes() + i, 1, p_stream, t_rsize);
+						r_stat = OXTS_readall(t_bytes . Bytes() + i, 1, p_stream, t_rsize);
 						if (t_rsize != 1)
 						{
 							// If we couldn't read the byte, let's wait first
-							MCFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
+							OXTFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
 
 							// If there is a stream error, the sequence is incorrect
 							t_sequence_correct = r_stat == IO_NORMAL;
@@ -1623,30 +1623,30 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 
 				if (t_sequence_correct)
 				{
-					MCAutoStringRef t_codepoints;
-					MCStringCreateWithBytes(t_bytes . Bytes(), t_bytes_read, kMCStringEncodingUTF8, false, &t_codepoints);
-					t_codeunit_added = MCStringGetLength(*t_codepoints);
-					MCStringAppend(x_buffer, *t_codepoints);
+					OXTAutoStringRef t_codepoints;
+					OXTStringCreateWithBytes(t_bytes . Bytes(), t_bytes_read, kOXTStringEncodingUTF8, false, &t_codepoints);
+					t_codeunit_added = OXTStringGetLength(*t_codepoints);
+					OXTStringAppend(x_buffer, *t_codepoints);
 				}
 				else
 				{
 					// Append the <?> character ('?' in a diamond) instead of the sequence
-					MCStringAppendChar(x_buffer, 0xFFFD);
+					OXTStringAppendChar(x_buffer, 0xFFFD);
 					t_codeunit_added = 1;
 
 					// Put back the last char if there is no stream error
 					// OXT-Beyond: in a browser it was lost, as a file there
-					//   takes nothing back (MCFilesPutBack)
+					//   takes nothing back (OXTFilesPutBack)
 					if (r_stat == IO_NORMAL)
 					{
 						t_bytes_read--;
-						MCFilesPutBack(p_stream, t_bytes . Bytes() + t_bytes_read, 1);
+						OXTFilesPutBack(p_stream, t_bytes . Bytes() + t_bytes_read, 1);
 					}
 				}
             }
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
 			else if (!p_empty_allowed)
-				MCFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
+				OXTFilesExecPerformWait(ctxt, p_index, x_duration, r_stat);
 
 			break;
 		default:
@@ -1675,39 +1675,39 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
 // Added p_empty_allowed, to allow a read to fail in case we read 'until empty'
 // OXT-Beyond: x_behind are the bytes of what x_buffer has behind the boundary
-bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, intenum_t p_file_unit, uint4 p_last_boundary, real8 &x_duration, IO_handle x_stream, MCStringRef x_buffer, MCFilesBytesRead &x_behind, uint4 &r_new_boundary, IO_stat &r_stat)
+bool OXTFilesExecPerformReadChunk(OXTExecContext &ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, intenum_t p_file_unit, uint4 p_last_boundary, real8 &x_duration, IO_handle x_stream, OXTStringRef x_buffer, OXTFilesBytesRead &x_behind, uint4 &r_new_boundary, IO_stat &r_stat)
 {
     switch (p_file_unit)
     {
     case FU_CODEUNIT:
-        if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
+        if (!OXTFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
             return false;
 
-        r_new_boundary = MCStringGetLength(x_buffer);
+        r_new_boundary = OXTStringGetLength(x_buffer);
         x_behind . count = 0;
         break;
 
     case FU_CODEPOINT:
-        if (MCStringGetLength(x_buffer) == p_last_boundary
-                || MCStringIsEmpty(x_buffer))
+        if (OXTStringGetLength(x_buffer) == p_last_boundary
+                || OXTStringIsEmpty(x_buffer))
         {
             // We are at the beginning of a char
-            if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
+            if (!OXTFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
                 return false;
         }
-        if (MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(x_buffer, p_last_boundary)))
+        if (OXTUnicodeCodepointIsHighSurrogate(OXTStringGetCharAtIndex(x_buffer, p_last_boundary)))
         {
             // Having a lead surrogate in the end, we need to read the next codeunit of the codepoint
             // (UTF-8 and UTF-32 give both at once.)
-            if (MCStringGetLength(x_buffer) - p_last_boundary == 1)
-                MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat);
+            if (OXTStringGetLength(x_buffer) - p_last_boundary == 1)
+                OXTFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat);
 
             // OXT-Beyond: the two cases were the wrong way round, and there was
             //   none for a codepoint whose two codeunits came at once. Its end
             //   was then the start of the text, so reading a line that begins
             //   with an emoji crashed, and reading a word with one never ended.
-            if (MCStringGetLength(x_buffer) - p_last_boundary > 1
-                    && MCUnicodeCodepointIsLowSurrogate(MCStringGetCharAtIndex(x_buffer, p_last_boundary + 1)))
+            if (OXTStringGetLength(x_buffer) - p_last_boundary > 1
+                    && OXTUnicodeCodepointIsLowSurrogate(OXTStringGetCharAtIndex(x_buffer, p_last_boundary + 1)))
                 // We have successfully got the trail surrogate
                 r_new_boundary = p_last_boundary + 2;
             else
@@ -1716,9 +1716,9 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
         }
         else
             // No lead/trail surrogate pair loaded - but up to 2 codeunit from UTF-8
-            r_new_boundary = MCStringGetLength(x_buffer);
+            r_new_boundary = OXTStringGetLength(x_buffer);
 
-        if (r_new_boundary == MCStringGetLength(x_buffer))
+        if (r_new_boundary == OXTStringGetLength(x_buffer))
             x_behind . count = 0;
 
         break;
@@ -1728,30 +1728,30 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
         // small buffer.
         // We copy the codeunit(s) we read over the last character boundary at
         //  the previous reading, and put it into our reading buffer.
-        MCAutoStringRef t_read_buffer;
+        OXTAutoStringRef t_read_buffer;
         uindex_t t_initial_length;
         
-        if (!MCStringMutableCopySubstring(x_buffer, MCRangeMake(p_last_boundary, UINDEX_MAX), &t_read_buffer))
+        if (!OXTStringMutableCopySubstring(x_buffer, OXTRangeMake(p_last_boundary, UINDEX_MAX), &t_read_buffer))
             return false;
         
         // We keep track of the number of codeunit that we have copied for the
         //  main buffer.
-        t_initial_length = MCStringGetLength(*t_read_buffer);
+        t_initial_length = OXTStringGetLength(*t_read_buffer);
         
         while(true)
         {
-            uint4 t_codeunit_read = MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, x_behind, r_stat);
+            uint4 t_codeunit_read = OXTFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, x_behind, r_stat);
 
             if (!t_codeunit_read)
             {
                 // OXT-Beyond: the text ended with this char, which only the small
                 //   buffer has. When it was the first that was asked for, it was lost.
-                MCAutoStringRef t_last_codeunits;
-                if (!MCStringCopySubstring(*t_read_buffer, MCRangeMake(t_initial_length, UINDEX_MAX), &t_last_codeunits)
-                        || !MCStringAppend(x_buffer, *t_last_codeunits))
+                OXTAutoStringRef t_last_codeunits;
+                if (!OXTStringCopySubstring(*t_read_buffer, OXTRangeMake(t_initial_length, UINDEX_MAX), &t_last_codeunits)
+                        || !OXTStringAppend(x_buffer, *t_last_codeunits))
                     return false;
 
-                r_new_boundary = MCStringGetLength(x_buffer);
+                r_new_boundary = OXTStringGetLength(x_buffer);
 
                 // In case we came across EOF before the char is finished, we want to had the codepoints that have been read
                 if (r_new_boundary != p_last_boundary)
@@ -1769,13 +1769,13 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
             //   give it. A half was taken for the start of a new char, so an emoji
             //   and its skin colour came apart.
             if (t_codeunit_read == 1
-                    && MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(*t_read_buffer, MCStringGetLength(*t_read_buffer) - 1)))
+                    && OXTUnicodeCodepointIsHighSurrogate(OXTStringGetCharAtIndex(*t_read_buffer, OXTStringGetLength(*t_read_buffer) - 1)))
             {
-                MCFilesBytesRead t_bytes;
-                uindex_t t_length = MCStringGetLength(*t_read_buffer);
-                uint4 t_next_read = MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, t_bytes, r_stat);
+                OXTFilesBytesRead t_bytes;
+                uindex_t t_length = OXTStringGetLength(*t_read_buffer);
+                uint4 t_next_read = OXTFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, t_bytes, r_stat);
                 if (t_next_read == 1
-                        && MCUnicodeCodepointIsLowSurrogate(MCStringGetCharAtIndex(*t_read_buffer, t_length)))
+                        && OXTUnicodeCodepointIsLowSurrogate(OXTStringGetCharAtIndex(*t_read_buffer, t_length)))
                 {
                     t_codeunit_read = 2;
                     x_behind . Add(t_bytes . bytes, t_bytes . count);
@@ -1783,30 +1783,30 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
                 else if (t_next_read != 0)
                 {
                     // (a first half alone: what follows it is a codepoint of its own)
-                    if (!MCStringRemove(*t_read_buffer, MCRangeMake(t_length, t_next_read)))
+                    if (!OXTStringRemove(*t_read_buffer, OXTRangeMake(t_length, t_next_read)))
                         return false;
-                    MCFilesPutBack(x_stream, t_bytes . bytes, t_bytes . count);
+                    OXTFilesPutBack(x_stream, t_bytes . bytes, t_bytes . count);
                 }
             }
 
-            MCRange t_cu_range, t_char_range;
-            t_cu_range = MCRangeMake(0, MCStringGetLength(*t_read_buffer));
-            MCStringUnmapIndices(*t_read_buffer, kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+            OXTRange t_cu_range, t_char_range;
+            t_cu_range = OXTRangeMake(0, OXTStringGetLength(*t_read_buffer));
+            OXTStringUnmapIndices(*t_read_buffer, kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
 
             // OXT-Beyond: something has to come before it. (The codeunits of a number that
             //   is too high for a codepoint are not one char, but nothing is before them.)
             if (t_char_range . length > 1
-                    && MCStringGetLength(*t_read_buffer) > t_codeunit_read)
+                    && OXTStringGetLength(*t_read_buffer) > t_codeunit_read)
             {
                 // We append the reading buffer MINUS the initial codeunits
-                MCAutoStringRef t_new_codeunits;
-                if (!MCStringCopySubstring(*t_read_buffer, MCRangeMake(t_initial_length, UINDEX_MAX), &t_new_codeunits)
-                        || !MCStringAppend(x_buffer, *t_new_codeunits))
+                OXTAutoStringRef t_new_codeunits;
+                if (!OXTStringCopySubstring(*t_read_buffer, OXTRangeMake(t_initial_length, UINDEX_MAX), &t_new_codeunits)
+                        || !OXTStringAppend(x_buffer, *t_new_codeunits))
                     return false;
                 
                 // The last codeunit is now on part of a new character:
                 //  we can end here the loop, and appendmust end now the loop and mark the position
-                r_new_boundary = MCStringGetLength(x_buffer) - t_codeunit_read;
+                r_new_boundary = OXTStringGetLength(x_buffer) - t_codeunit_read;
 
                 // OXT-Beyond: this one can be read yet, also when the text ended in the
                 //   middle of it
@@ -1829,22 +1829,22 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
 // Gives the bytes that were read last back to the stream, so that they are read
 // again. (One at a time, the last one first: a pipe cannot go back by itself.) A
 // file that takes nothing back goes to where they are.
-static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count)
+static void OXTFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count)
 {
     uint4 t_left;
     t_left = p_count;
-    while (t_left > 0 && MCS_putback((char)p_bytes[t_left - 1], p_stream) == IO_NORMAL)
+    while (t_left > 0 && OXTS_putback((char)p_bytes[t_left - 1], p_stream) == IO_NORMAL)
         t_left--;
 
     if (t_left == p_count && p_count > 0)
-        MCS_seek_cur(p_stream, -(int64_t)p_count);
+        OXTS_seek_cur(p_stream, -(int64_t)p_count);
 }
 
 /*
  *  This function comes to read an unpredictable amount of bytes for the number of units asked,
  *  depending of the encoding in use and of the way the characters are encoded
  */
-void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, int4 p_index, int p_unit_type, uint4 p_count, double p_max_wait, int p_time_units, intenum_t p_encoding, MCStringRef &r_output, IO_stat &r_stat)
+void OXTFilesExecPerformReadUnicodeFor(OXTExecContext& ctxt, IO_handle p_stream, int4 p_index, int p_unit_type, uint4 p_count, double p_max_wait, int p_time_units, intenum_t p_encoding, OXTStringRef &r_output, IO_stat &r_stat)
 {
     real8 t_duration = p_max_wait;
     switch (p_time_units)
@@ -1866,9 +1866,9 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
         return;
     }
 
-    MCAutoStringRef t_output;
-    MCStringCreateMutable(0, &t_output);
-    MCFilesBytesRead t_behind;
+    OXTAutoStringRef t_output;
+    OXTStringCreateMutable(0, &t_output);
+    OXTFilesBytesRead t_behind;
 
     uint4 t_last_char_boundary = 0;
     uint4 t_progress = 0;
@@ -1881,7 +1881,7 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
         uint4 t_new_boundary = 0;
         // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
         // We need to allow a reading to return nothing, without being stuck in a waiting loop for data
-        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, false, p_unit_type, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_boundary, t_stat))
+        if (!OXTFilesExecPerformReadChunk(ctxt, p_index, p_encoding, false, p_unit_type, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_boundary, t_stat))
             // An error occurred during the reading
             break;
 
@@ -1892,9 +1892,9 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
 
     // OXT-Beyond: where a char ends is seen when the next one has begun. That one
     //   was dropped, so each read left out a letter of the text.
-    MCFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
+    OXTFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
 
-    if (!MCStringCopySubstring(*t_output, MCRangeMake(0, t_last_char_boundary), r_output))
+    if (!OXTStringCopySubstring(*t_output, OXTRangeMake(0, t_last_char_boundary), r_output))
         r_stat = IO_ERROR;
     else
         r_stat = t_stat;
@@ -1904,19 +1904,19 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
 // OXT-Beyond: with all of its bytes. One was read in every encoding, so after a
 //   CR LF in UTF-16 or UTF-32 all of the text that followed was read a byte off,
 //   and came out as other letters (a line at a time, a text file of Windows).
-static bool MCFilesReadLineFeed(IO_handle p_stream, intenum_t p_encoding)
+static bool OXTFilesReadLineFeed(IO_handle p_stream, intenum_t p_encoding)
 {
     uint4 t_size;
     switch (p_encoding)
     {
-    case kMCFileEncodingUTF16:
-    case kMCFileEncodingUTF16LE:
-    case kMCFileEncodingUTF16BE:
+    case kOXTFileEncodingUTF16:
+    case kOXTFileEncodingUTF16LE:
+    case kOXTFileEncodingUTF16BE:
         t_size = 2;
         break;
-    case kMCFileEncodingUTF32:
-    case kMCFileEncodingUTF32LE:
-    case kMCFileEncodingUTF32BE:
+    case kOXTFileEncodingUTF32:
+    case kOXTFileEncodingUTF32LE:
+    case kOXTFileEncodingUTF32BE:
         t_size = 4;
         break;
     default:
@@ -1926,19 +1926,19 @@ static bool MCFilesReadLineFeed(IO_handle p_stream, intenum_t p_encoding)
 
     byte_t t_bytes[4];
     uint4 t_read = 0;
-    MCS_readall(t_bytes, t_size, p_stream, t_read);
+    OXTS_readall(t_bytes, t_size, p_stream, t_read);
 
-    MCAutoStringRef t_char;
+    OXTAutoStringRef t_char;
     if (t_read == t_size
-            && MCStringCreateWithBytes(t_bytes, t_size, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_char)
-            && MCStringIsEqualToCString(*t_char, "\n", kMCStringOptionCompareExact))
+            && OXTStringCreateWithBytes(t_bytes, t_size, OXTS_file_to_string_encoding((OXTFileEncodingType)p_encoding), false, &t_char)
+            && OXTStringIsEqualToCString(*t_char, "\n", kOXTStringOptionCompareExact))
         return true;
 
-    MCFilesPutBack(p_stream, t_bytes, t_read);
+    OXTFilesPutBack(p_stream, t_bytes, t_read);
     return false;
 }
 
-void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, int4 p_index, uint4 p_count, const MCStringRef p_sentinel, Boolean words, double p_max_wait, int p_time_units, intenum_t p_encoding, MCStringRef &r_output, IO_stat &r_stat)
+void OXTFilesExecPerformReadTextUntil(OXTExecContext& ctxt, IO_handle p_stream, int4 p_index, uint4 p_count, const OXTStringRef p_sentinel, Boolean words, double p_max_wait, int p_time_units, intenum_t p_encoding, OXTStringRef &r_output, IO_stat &r_stat)
 {
 	real8 t_duration = p_max_wait;
 	switch (p_time_units)
@@ -1953,12 +1953,12 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
 		break;
 	}
 
-    MCAutoStringRef t_output;
-    /* UNCHECKED */ MCStringCreateMutable(0, &t_output);
+    OXTAutoStringRef t_output;
+    /* UNCHECKED */ OXTStringCreateMutable(0, &t_output);
 
     // We don't accept binary or badly processed files
-    if (p_encoding == kMCFileEncodingText
-            || p_encoding == kMCFileEncodingBinary)
+    if (p_encoding == kOXTFileEncodingText
+            || p_encoding == kOXTFileEncodingBinary)
     {
         r_stat = IO_ERROR;
         return;
@@ -1968,21 +1968,21 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
     Boolean doingspace = True;
     IO_stat t_stat = IO_NORMAL;
 
-    MCAutoStringRef t_norm_sent;
-    MCStringNormalizedCopyNFC(p_sentinel, &t_norm_sent);
+    OXTAutoStringRef t_norm_sent;
+    OXTStringNormalizedCopyNFC(p_sentinel, &t_norm_sent);
 
-    MCAutoArray<unichar_t> t_norm_buf;
-    MCFilesBytesRead t_behind;
+    OXTAutoArray<unichar_t> t_norm_buf;
+    OXTFilesBytesRead t_behind;
     
     // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
     // We want to shortcut the waiting loop in case we accept that the reading returns empty
     bool t_empty_allowed;
-    t_empty_allowed = MCStringIsEmpty(p_sentinel);
+    t_empty_allowed = OXTStringIsEmpty(p_sentinel);
 
     while (p_count)
     {
         uint4 t_new_char_boundary = 0;
-        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, t_empty_allowed, FU_CODEPOINT, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_char_boundary, t_stat))
+        if (!OXTFilesExecPerformReadChunk(ctxt, p_index, p_encoding, t_empty_allowed, FU_CODEPOINT, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_char_boundary, t_stat))
             // error occurred while reading a codepoint
             break;
 
@@ -1990,58 +1990,58 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
         {
             if (doingspace)
             {
-                if (!MCUnicodeIsWhitespace(MCStringGetCharAtIndex(*t_output, t_last_char_boundary)))
+                if (!OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(*t_output, t_last_char_boundary)))
                     doingspace = False;
             }
             else
-                if (MCUnicodeIsWhitespace(MCStringGetCharAtIndex(*t_output, t_last_char_boundary)))
+                if (OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(*t_output, t_last_char_boundary)))
                 {
                     --p_count;
                     doingspace = True;
                 }
         }
-        else if (!MCStringIsEmpty(*t_norm_sent))
+        else if (!OXTStringIsEmpty(*t_norm_sent))
         {
             // Normalise the character read and append it to the normalised buffer
             unichar_t *t_norm_chunk;
             uint4 t_norm_chunk_size;
 
-            MCUnicodeNormaliseNFC(MCStringGetCharPtr(*t_output) + t_last_char_boundary, t_new_char_boundary - t_last_char_boundary, t_norm_chunk, t_norm_chunk_size);
+            OXTUnicodeNormaliseNFC(OXTStringGetCharPtr(*t_output) + t_last_char_boundary, t_new_char_boundary - t_last_char_boundary, t_norm_chunk, t_norm_chunk_size);
 
             // Append the normalised chunk read to the normalised buffer
             uint4 t_previous_size = t_norm_buf . Size();
             /* UNCHECKED */ t_norm_buf . Extend(t_previous_size + t_norm_chunk_size);
             memcpy(t_norm_buf . Ptr() + t_previous_size, t_norm_chunk, t_norm_chunk_size * sizeof(unichar_t));
-            MCMemoryDelete(t_norm_chunk);
+            OXTMemoryDelete(t_norm_chunk);
 
-            uint4 i = MCStringGetLength(*t_norm_sent) - 1;
+            uint4 i = OXTStringGetLength(*t_norm_sent) - 1;
             uint4 j = t_norm_buf . Size() - 1;
 
-            while (i && j && t_norm_buf[j] == MCStringGetCharAtIndex(*t_norm_sent, i))
+            while (i && j && t_norm_buf[j] == OXTStringGetCharAtIndex(*t_norm_sent, i))
             {
                 i--;
                 j--;
             }
-            if (i == 0 && t_norm_buf[j] == MCStringGetCharAtIndex(*t_norm_sent, 0))
+            if (i == 0 && t_norm_buf[j] == OXTStringGetCharAtIndex(*t_norm_sent, 0))
                 --p_count;
-            else if (MCStringGetCharAtIndex(*t_norm_sent, 0) == '\n' && t_norm_buf[j] == '\r')
+            else if (OXTStringGetCharAtIndex(*t_norm_sent, 0) == '\n' && t_norm_buf[j] == '\r')
             {
                 // MW-2008-08-15: [[ Bug 6580 ]] This clause looks ahead for CR LF sequences
-                //   if we have just enp_countered CR. However, it was previousy using MCS_seek_cur
+                //   if we have just enp_countered CR. However, it was previousy using OXTS_seek_cur
                 //   to retreat, which *doesn't* work for process p_streams.
-                if (MCStringGetLength(*t_norm_sent) == 1)
+                if (OXTStringGetLength(*t_norm_sent) == 1)
                 {
-                    if (t_new_char_boundary != MCStringGetLength(*t_output))
+                    if (t_new_char_boundary != OXTStringGetLength(*t_output))
                     {
                         // We already have the next char loaded
                         // If it's a '\n', we remove it
-                        if (MCStringGetCharAtIndex(*t_output, t_new_char_boundary) == '\n')
-                            /* UNCHECKED */ MCStringRemove(*t_output, MCRangeMake(t_new_char_boundary, 1));
+                        if (OXTStringGetCharAtIndex(*t_output, t_new_char_boundary) == '\n')
+                            /* UNCHECKED */ OXTStringRemove(*t_output, OXTRangeMake(t_new_char_boundary, 1));
                     }
-                    else if (MCFilesReadLineFeed(p_stream, p_encoding))
+                    else if (OXTFilesReadLineFeed(p_stream, p_encoding))
                     {
                         // Reaching that point, we want to change the last char of the buffer (being a lone <CR>) to an LF
-                        /* UNCHECKED */ MCStringReplace(*t_output, MCRangeMake(t_last_char_boundary, 1), MCSTR("\n"));
+                        /* UNCHECKED */ OXTStringReplace(*t_output, OXTRangeMake(t_last_char_boundary, 1), OXTSTR("\n"));
                     }
                 }
                 --p_count;
@@ -2054,12 +2054,12 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
     // We need to discard any char read over the actual amount needed
     // OXT-Beyond: it goes back to the stream, where it was lost. (Only behind the first
     //   half of a pair is anything read too far here.)
-    MCFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
-    MCStringCopySubstring(*t_output, MCRangeMake(0, t_last_char_boundary), r_output);
+    OXTFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
+    OXTStringCopySubstring(*t_output, OXTRangeMake(0, t_last_char_boundary), r_output);
     r_stat = t_stat;
 }
 
-void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, int4 p_index, uint4 p_count, const MCStringRef p_sentinel, Boolean words, double p_max_wait, int p_time_units, MCDataRef &r_output, IO_stat &r_stat)
+void OXTFilesExecPerformReadBinaryUntil(OXTExecContext& ctxt, IO_handle stream, int4 p_index, uint4 p_count, const OXTStringRef p_sentinel, Boolean words, double p_max_wait, int p_time_units, OXTDataRef &r_output, IO_stat &r_stat)
 {
 	real8 t_duration = p_max_wait;
 	switch (p_time_units)
@@ -2076,16 +2076,16 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 
 	uint4 tsize;
 	tsize = BUFSIZ;
-	MCAutoNativeCharArray t_buffer;
+	OXTAutoNativeCharArray t_buffer;
 	/* UNCHECKED */ t_buffer.New(BUFSIZ);
 
 	uint4 fullsize;
-	if (MCStringGetLength(p_sentinel) == 0)
+	if (OXTStringGetLength(p_sentinel) == 0)
 		fullsize = BUFSIZ;
 	else
 		fullsize = 1;
 
-	uint4 endcount = MCStringGetLength(p_sentinel) - 1;
+	uint4 endcount = OXTStringGetLength(p_sentinel) - 1;
 	
 	uint4 size = 0;
     Boolean doingspace = True;
@@ -2097,18 +2097,18 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 			/* UNCHECKED */ t_buffer.Extend(tsize + BUFSIZ);
 			tsize += BUFSIZ;
 		}
-		r_stat = MCS_readall(t_buffer.Chars() + size, rsize, stream, rsize);
+		r_stat = OXTS_readall(t_buffer.Chars() + size, rsize, stream, rsize);
 		size += rsize;
 		if (rsize < fullsize)
 		{
 			// MW-2010-10-25: [[ Bug 4022 ]] If we are reading from a process and we didn't
 			//   get as much data as we wanted then do a sweep.
 			if (p_index != -1)
-				MCS_checkprocesses();
+				OXTS_checkprocesses();
 
-			if (MCStringGetLength(p_sentinel) == 0
+			if (OXTStringGetLength(p_sentinel) == 0
 			        || ((r_stat == IO_ERROR || r_stat == IO_EOF)
-			            && (p_index == -1 || MCprocesses[p_index].pid == 0)))
+			            && (p_index == -1 || OXTprocesses[p_index].pid == 0)))
 			{
 				r_stat = IO_EOF;
 				break;
@@ -2120,7 +2120,7 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 				break;
 			}
 			else
-				if (MCscreen->wait(READ_INTERVAL, False, True))
+				if (OXTscreen->wait(READ_INTERVAL, False, True))
 				{
 					ctxt . LegacyThrow(EE_READ_ABORT);
 					r_stat = IO_ERROR;
@@ -2147,16 +2147,16 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 			}
 			else
 			{
-				if (MCStringGetLength(p_sentinel) != 0)
+				if (OXTStringGetLength(p_sentinel) != 0)
 				{
 					uint4 i = endcount;
 					uint4 j = size - 1;
-                    while (i && j && t_buffer.Chars()[j] == MCStringGetNativeCharAtIndex(p_sentinel, i))
+                    while (i && j && t_buffer.Chars()[j] == OXTStringGetNativeCharAtIndex(p_sentinel, i))
 					{
 						i--;
 						j--;
 					}
-					if (i == 0 && (t_buffer.Chars()[j] == MCStringGetNativeCharAtIndex(p_sentinel, 0)))
+					if (i == 0 && (t_buffer.Chars()[j] == OXTStringGetNativeCharAtIndex(p_sentinel, 0)))
 					{
 						if (--p_count == 0)
 							break;
@@ -2167,11 +2167,11 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 	}
 	t_buffer.Shrink(size);
     // AL-2014-06-12: [[ Bug 12195 ]] If the encoding is binary, return the bytes read as data
-    if (!MCDataCreateWithBytes((byte_t*)t_buffer . Chars(), size, (MCDataRef&)r_output))
+    if (!OXTDataCreateWithBytes((byte_t*)t_buffer . Chars(), size, (OXTDataRef&)r_output))
         r_stat = IO_ERROR;
 }
 
-static void MCFilesReadComplete(MCExecContext& ctxt, MCValueRef p_output, IO_stat p_stat, Boolean t_textmode)
+static void OXTFilesReadComplete(OXTExecContext& ctxt, OXTValueRef p_output, IO_stat p_stat, Boolean t_textmode)
 {
 	switch (p_stat)
 	{
@@ -2193,11 +2193,11 @@ static void MCFilesReadComplete(MCExecContext& ctxt, MCValueRef p_output, IO_sta
     {
         if (t_textmode)
         {
-            MCAutoStringRef t_output;
-            if (!MCStringNormalizeLineEndings((MCStringRef)p_output, 
-                                              kMCStringLineEndingStyleLF, 
-                                              kMCStringLineEndingOptionNormalizePSToLineEnding |
-                                              kMCStringLineEndingOptionNormalizeLSToVT, 
+            OXTAutoStringRef t_output;
+            if (!OXTStringNormalizeLineEndings((OXTStringRef)p_output, 
+                                              kOXTStringLineEndingStyleLF, 
+                                              kOXTStringLineEndingOptionNormalizePSToLineEnding |
+                                              kOXTStringLineEndingOptionNormalizeLSToVT, 
                                               &t_output, 
                                               nullptr))
             {
@@ -2211,73 +2211,73 @@ static void MCFilesReadComplete(MCExecContext& ctxt, MCValueRef p_output, IO_sta
         }
         else
         {
-            ctxt . SetItToValue((MCDataRef)p_output);
+            ctxt . SetItToValue((OXTDataRef)p_output);
         }
     }
     else
         ctxt . SetItToEmpty();
 }
 
-void MCFilesExecReadUntil(MCExecContext& ctxt, IO_handle p_stream, index_t p_index, MCStringRef p_sentinel, double p_max_wait, int p_time_units, intenum_t p_encoding, MCValueRef &r_output, IO_stat &r_stat)
+void OXTFilesExecReadUntil(OXTExecContext& ctxt, IO_handle p_stream, index_t p_index, OXTStringRef p_sentinel, double p_max_wait, int p_time_units, intenum_t p_encoding, OXTValueRef &r_output, IO_stat &r_stat)
 {
-	MCAutoStringRef t_sentinel;
+	OXTAutoStringRef t_sentinel;
 	if (p_sentinel != nil)
-		MCStringCopy(p_sentinel, &t_sentinel);
+		OXTStringCopy(p_sentinel, &t_sentinel);
 	else
-		/* UNCHECKED */ MCStringCreateWithCString("end", &t_sentinel);
+		/* UNCHECKED */ OXTStringCreateWithCString("end", &t_sentinel);
 
 	// MW-2009-11-03: [[ Bug 8402 ]] Use a different stream array, depending on what
 	//   type of stream we are reading from.
-    if (p_encoding == kMCFileEncodingBinary)
-        MCFilesExecPerformReadBinaryUntil(ctxt, p_stream, p_index, 1, *t_sentinel, False, p_max_wait, p_time_units, (MCDataRef&)r_output, r_stat);
+    if (p_encoding == kOXTFileEncodingBinary)
+        OXTFilesExecPerformReadBinaryUntil(ctxt, p_stream, p_index, 1, *t_sentinel, False, p_max_wait, p_time_units, (OXTDataRef&)r_output, r_stat);
 	else
-        MCFilesExecPerformReadTextUntil(ctxt, p_stream, p_index, 1, *t_sentinel, False, p_max_wait, p_time_units, p_encoding, (MCStringRef &)r_output, r_stat);
+        OXTFilesExecPerformReadTextUntil(ctxt, p_stream, p_index, 1, *t_sentinel, False, p_max_wait, p_time_units, p_encoding, (OXTStringRef &)r_output, r_stat);
 }
 
-void MCFilesExecReadFor(MCExecContext& ctxt, IO_handle p_stream, index_t p_index, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, intenum_t p_encoding, MCValueRef &r_output, IO_stat &r_stat)
+void OXTFilesExecReadFor(OXTExecContext& ctxt, IO_handle p_stream, index_t p_index, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, intenum_t p_encoding, OXTValueRef &r_output, IO_stat &r_stat)
 {
-	MCAutoStringRef t_sentinel;
+	OXTAutoStringRef t_sentinel;
     Boolean t_words;
 
 	switch (p_unit_type)
 	{
 	case FU_LINE:
-		MCStringCreateWithCString("\n", &t_sentinel);
+		OXTStringCreateWithCString("\n", &t_sentinel);
         t_words = False;
 		break;
 	case FU_ITEM:
-		MCStringCreateWithCString(",", &t_sentinel);
+		OXTStringCreateWithCString(",", &t_sentinel);
         t_words = False;
 		break;
 	case FU_WORD:
-		MCStringCreateWithCString(" ", &t_sentinel);
+		OXTStringCreateWithCString(" ", &t_sentinel);
         t_words = True;
         break;
     default:
-        if (p_encoding == kMCFileEncodingNative || p_encoding == kMCFileEncodingBinary)
-            MCFilesExecPerformReadFixedFor(ctxt, p_stream, p_index, p_unit_type, p_count, p_max_wait, p_time_units, p_encoding, r_output, r_stat);
+        if (p_encoding == kOXTFileEncodingNative || p_encoding == kOXTFileEncodingBinary)
+            OXTFilesExecPerformReadFixedFor(ctxt, p_stream, p_index, p_unit_type, p_count, p_max_wait, p_time_units, p_encoding, r_output, r_stat);
         else
-            MCFilesExecPerformReadUnicodeFor(ctxt, p_stream, p_index, p_unit_type, p_count, p_max_wait, p_time_units, p_encoding, (MCStringRef&)r_output, r_stat);
+            OXTFilesExecPerformReadUnicodeFor(ctxt, p_stream, p_index, p_unit_type, p_count, p_max_wait, p_time_units, p_encoding, (OXTStringRef&)r_output, r_stat);
 
         return;
 	}
 
-    if (p_encoding == kMCFileEncodingBinary)
-        MCFilesExecPerformReadBinaryUntil(ctxt, p_stream, p_index, p_count, *t_sentinel, t_words, p_max_wait, p_time_units, (MCDataRef&)r_output, r_stat);
+    if (p_encoding == kOXTFileEncodingBinary)
+        OXTFilesExecPerformReadBinaryUntil(ctxt, p_stream, p_index, p_count, *t_sentinel, t_words, p_max_wait, p_time_units, (OXTDataRef&)r_output, r_stat);
     else
-        MCFilesExecPerformReadTextUntil(ctxt, p_stream, p_index, p_count, *t_sentinel, t_words, p_max_wait, p_time_units, p_encoding, (MCStringRef&)r_output, r_stat);
+        OXTFilesExecPerformReadTextUntil(ctxt, p_stream, p_index, p_count, *t_sentinel, t_words, p_max_wait, p_time_units, p_encoding, (OXTStringRef&)r_output, r_stat);
 }
 
-void MCFilesExecReadFromStdin(MCExecContext& ctxt, MCStringRef p_sentinel, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, uint2 p_repeat_form)
+void OXTFilesExecReadFromStdin(OXTExecContext& ctxt, OXTStringRef p_sentinel, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, uint2 p_repeat_form)
 {
 	IO_stat t_stat = IO_NORMAL;
-	MCAutoValueRef t_output;
+	OXTAutoValueRef t_output;
 
 #ifndef _SERVER
-	if (MCStartupHasUI() && MCS_isinteractiveconsole(0))
+	if (OXTStartupHasUI() && OXTS_isinteractiveconsole(0))
 	{
 		ctxt . SetTheResultToStaticCString("eof");
-		ctxt . SetItToValue(kMCEmptyString);
+		ctxt . SetItToValue(kOXTEmptyString);
 		return;
 	}
 	else
@@ -2286,28 +2286,28 @@ void MCFilesExecReadFromStdin(MCExecContext& ctxt, MCStringRef p_sentinel, uint4
 	switch (p_repeat_form)
 	{
 	case RF_FOR:
-        MCFilesExecReadFor(ctxt, IO_stdin, -1, p_count, p_unit_type, p_max_wait, p_time_units, kMCFileEncodingNative, &t_output, t_stat);
+        OXTFilesExecReadFor(ctxt, IO_stdin, -1, p_count, p_unit_type, p_max_wait, p_time_units, kOXTFileEncodingNative, &t_output, t_stat);
 		break;
 	case RF_UNTIL:
-        MCFilesExecReadUntil(ctxt, IO_stdin, -1, p_sentinel, p_max_wait, p_time_units, kMCFileEncodingNative, &t_output, t_stat);
+        OXTFilesExecReadUntil(ctxt, IO_stdin, -1, p_sentinel, p_max_wait, p_time_units, kOXTFileEncodingNative, &t_output, t_stat);
 		break;
 	default:
 		break;
 	}
-    MCFilesReadComplete(ctxt, *t_output, t_stat, True);
+    OXTFilesReadComplete(ctxt, *t_output, t_stat, True);
 }
 
-void MCFilesExecReadFromStdinFor(MCExecContext& ctxt, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromStdinFor(OXTExecContext& ctxt, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromStdin(ctxt, nil, p_count, p_unit_type, p_max_wait, p_time_units, RF_FOR);
+	OXTFilesExecReadFromStdin(ctxt, nil, p_count, p_unit_type, p_max_wait, p_time_units, RF_FOR);
 }
 
-void MCFilesExecReadFromStdinUntil(MCExecContext& ctxt, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromStdinUntil(OXTExecContext& ctxt, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromStdin(ctxt, p_sentinel, 0, 0, p_max_wait, p_time_units, RF_UNTIL);
+	OXTFilesExecReadFromStdin(ctxt, p_sentinel, 0, 0, p_max_wait, p_time_units, RF_UNTIL);
 }
 
-void MCFilesExecReadGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
+void OXTFilesExecReadGetStream(OXTExecContext& ctxt, OXTNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
 	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_APPEND
@@ -2322,21 +2322,21 @@ void MCFilesExecReadGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_e
 	if (p_has_at)
     {
 		if (p_is_end)
-			r_stat = MCS_seek_end(r_stream, p_at);
+			r_stat = OXTS_seek_end(r_stream, p_at);
 		else
-			r_stat = MCS_seek_set(r_stream, p_at);
+			r_stat = OXTS_seek_set(r_stream, p_at);
 	}
     else
-        MCS_sync(r_stream);
+        OXTS_sync(r_stream);
 }
 
-void MCFilesExecReadFromFileOrDriverFor(MCExecContext& ctxt, bool p_driver, bool p_is_end, MCNameRef p_file, int64_t p_at, bool p_has_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverFor(OXTExecContext& ctxt, bool p_driver, bool p_is_end, OXTNameRef p_file, int64_t p_at, bool p_has_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
 	IO_handle t_stream = NULL;
-    MCFileEncodingType t_encoding;
+    OXTFileEncodingType t_encoding;
 	IO_stat t_stat = IO_NORMAL;
 	
-    MCFilesExecReadGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
+    OXTFilesExecReadGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
 	
 	if (t_stream == NULL)
 		return;
@@ -2347,23 +2347,23 @@ void MCFilesExecReadFromFileOrDriverFor(MCExecContext& ctxt, bool p_driver, bool
 		return;
 	}
 
-	MCAutoValueRef t_output;
+	OXTAutoValueRef t_output;
 
-    MCFilesExecReadFor(ctxt, t_stream, -1, p_count, p_unit_type, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
-    MCFilesReadComplete(ctxt, *t_output, t_stat, t_encoding != kMCFileEncodingBinary);
+    OXTFilesExecReadFor(ctxt, t_stream, -1, p_count, p_unit_type, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
+    OXTFilesReadComplete(ctxt, *t_output, t_stat, t_encoding != kOXTFileEncodingBinary);
 
 #if !defined _WIN32 && !defined _MACOSX
-	MCS_sync(t_stream);
+	OXTS_sync(t_stream);
 #endif
 }
 
-void MCFilesExecReadFromFileOrDriverUntil(MCExecContext& ctxt, bool p_driver, bool p_is_end, MCNameRef p_file, MCStringRef p_sentinel, int64_t p_at, bool p_has_at, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverUntil(OXTExecContext& ctxt, bool p_driver, bool p_is_end, OXTNameRef p_file, OXTStringRef p_sentinel, int64_t p_at, bool p_has_at, double p_max_wait, int p_time_units)
 {
 	IO_handle t_stream = NULL;
-    MCFileEncodingType t_encoding;
+    OXTFileEncodingType t_encoding;
 	IO_stat t_stat = IO_NORMAL;
 	
-    MCFilesExecReadGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
+    OXTFilesExecReadGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
 	
 	if (t_stream == NULL)
 		return;
@@ -2374,85 +2374,85 @@ void MCFilesExecReadFromFileOrDriverUntil(MCExecContext& ctxt, bool p_driver, bo
 		return;
 	}
 	
-    MCValueRef t_output;
+    OXTValueRef t_output;
     t_output = nil;
-	if (MCStringGetLength(p_sentinel) == 1 && MCStringGetNativeCharAtIndex(p_sentinel, 0) == '\004')
+	if (OXTStringGetLength(p_sentinel) == 1 && OXTStringGetNativeCharAtIndex(p_sentinel, 0) == '\004')
 	{
-		MCAutoDataRef t_data;
+		OXTAutoDataRef t_data;
         t_stat = IO_read_to_eof(t_stream, &t_data);
 
         if (t_stat == IO_NORMAL)
         {
             t_stat = IO_EOF;
             
-            if (t_encoding != kMCFileEncodingBinary)
+            if (t_encoding != kOXTFileEncodingBinary)
             {
-                if (!MCStringCreateWithBytes(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data), MCS_file_to_string_encoding(t_encoding), false, (MCStringRef&)t_output))
+                if (!OXTStringCreateWithBytes(OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data), OXTS_file_to_string_encoding(t_encoding), false, (OXTStringRef&)t_output))
                     t_stat = IO_ERROR;
             }
             else
-                t_output = MCValueRetain(*t_data);
+                t_output = OXTValueRetain(*t_data);
         }
 	}
     else
     {
-        MCFilesExecReadUntil(ctxt, t_stream, -1, p_sentinel, p_max_wait, p_time_units, t_encoding, t_output, t_stat);
+        OXTFilesExecReadUntil(ctxt, t_stream, -1, p_sentinel, p_max_wait, p_time_units, t_encoding, t_output, t_stat);
     }
     
-    MCFilesReadComplete(ctxt, t_output, t_stat, t_encoding != kMCFileEncodingBinary);
-    MCValueRelease(t_output);
+    OXTFilesReadComplete(ctxt, t_output, t_stat, t_encoding != kOXTFileEncodingBinary);
+    OXTValueRelease(t_output);
 
 #if !defined _WIN32 && !defined _MACOSX
-	MCS_sync(t_stream);
+	OXTS_sync(t_stream);
 #endif
 }
 
-void MCFilesExecReadFromFileOrDriverFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverFor(ctxt, p_driver, false, p_file, 0, false, p_count, p_unit_type, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, false, p_file, 0, false, p_count, p_unit_type, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, false, p_file, p_sentinel, 0, false, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, false, p_file, p_sentinel, 0, false, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverFor(ctxt, p_driver, false, p_file, p_at, true, p_count, p_unit_type, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, false, p_file, p_at, true, p_count, p_unit_type, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, false, p_file, p_sentinel, p_at, true, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, false, p_file, p_sentinel, p_at, true, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtEndFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtEndFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, p_at, true, p_count, p_unit_type, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, p_at, true, p_count, p_unit_type, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtEndForLegacy(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtEndForLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, 0, true, p_count, p_unit_type, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, 0, true, p_count, p_unit_type, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtEndUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtEndUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, p_at, true, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, p_at, true, p_max_wait, p_time_units);
 }
 
-void MCFilesExecReadFromFileOrDriverAtEndUntilLegacy(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, intenum_t p_eof, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromFileOrDriverAtEndUntilLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, 0, true, p_max_wait, p_time_units);
+	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, 0, true, p_max_wait, p_time_units);
 }
 
 
-void MCFilesExecReadFromProcess(MCExecContext& ctxt, MCNameRef p_process, MCStringRef p_sentinel, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, uint2 p_repeat_form)
+void OXTFilesExecReadFromProcess(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_sentinel, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, uint2 p_repeat_form)
 {
 	uindex_t t_index;
-	if (!IO_findprocess(p_process, t_index) || MCprocesses[t_index].mode == OM_APPEND ||
-		MCprocesses[t_index].mode == OM_WRITE || MCprocesses[t_index].mode == OM_NEITHER)
+	if (!IO_findprocess(p_process, t_index) || OXTprocesses[t_index].mode == OM_APPEND ||
+		OXTprocesses[t_index].mode == OM_WRITE || OXTprocesses[t_index].mode == OM_NEITHER)
 	{
 		ctxt . SetTheResultToStaticCString("process is not open for read");
 		// MH-2007-05-18 [[Bug 4020]]: A read from an unopened process would throw an error, which is inconsistent with general behaviour through "the result".
@@ -2462,14 +2462,14 @@ void MCFilesExecReadFromProcess(MCExecContext& ctxt, MCNameRef p_process, MCStri
 	IO_handle t_stream = NULL;
     intenum_t t_encoding;
 	IO_stat t_stat = IO_NORMAL;
-	t_stream = MCprocesses[t_index].ihandle;
-    t_encoding = MCprocesses[t_index].encoding;
-	MCAutoValueRef t_output;
+	t_stream = OXTprocesses[t_index].ihandle;
+    t_encoding = OXTprocesses[t_index].encoding;
+	OXTAutoValueRef t_output;
 
 	switch (p_repeat_form)
 	{
 	case RF_FOR:
-        MCFilesExecReadFor(ctxt, t_stream, t_index, p_count, p_unit_type, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
+        OXTFilesExecReadFor(ctxt, t_stream, t_index, p_count, p_unit_type, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
 		break;
 	case RF_UNTIL:
     {
@@ -2477,14 +2477,14 @@ void MCFilesExecReadFromProcess(MCExecContext& ctxt, MCNameRef p_process, MCStri
         //   it is nil).
         // SN-2014-10-14: [[ Bug 13658 ]] In case we want to read everything (EOF, end, empty) from a binary process,
         //  the sentinel must be empty, not Ctrl-D (0x04, which might appear in a binary data output.
-        MCAutoStringRef t_sentinel;
-        if (MCprocesses[t_index] . encoding == (Encoding_type) kMCFileEncodingBinary &&
-            MCStringGetLength(p_sentinel) == 1 && MCStringGetCharAtIndex(p_sentinel, 0) == 0x4)
-            t_sentinel = kMCEmptyString;
+        OXTAutoStringRef t_sentinel;
+        if (OXTprocesses[t_index] . encoding == (Encoding_type) kOXTFileEncodingBinary &&
+            OXTStringGetLength(p_sentinel) == 1 && OXTStringGetCharAtIndex(p_sentinel, 0) == 0x4)
+            t_sentinel = kOXTEmptyString;
         else
             t_sentinel = p_sentinel;
 
-        MCFilesExecReadUntil(ctxt, t_stream, t_index, *t_sentinel, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
+        OXTFilesExecReadUntil(ctxt, t_stream, t_index, *t_sentinel, p_max_wait, p_time_units, t_encoding, &t_output, t_stat);
 		break;
 	}
 	default:  
@@ -2497,33 +2497,33 @@ void MCFilesExecReadFromProcess(MCExecContext& ctxt, MCNameRef p_process, MCStri
 	// the read waited, and moved it in the list or closed it.
 	if (t_stat == IO_EOF && t_stream != NULL)
 	{
-		for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
-			if (MCprocesses[i].ihandle == t_stream)
+		for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
+			if (OXTprocesses[i].ihandle == t_stream)
 			{
-				if (MCprocesses[i].pid == 0)
-					MCprocesses[i].read_to_end = true;
+				if (OXTprocesses[i].pid == 0)
+					OXTprocesses[i].read_to_end = true;
 				break;
 			}
 	}
 
-    MCFilesReadComplete(ctxt, *t_output, t_stat, t_encoding != kMCFileEncodingBinary);
+    OXTFilesReadComplete(ctxt, *t_output, t_stat, t_encoding != kOXTFileEncodingBinary);
 }
 
-void MCFilesExecReadFromProcessFor(MCExecContext& ctxt, MCNameRef p_process, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromProcessFor(OXTExecContext& ctxt, OXTNameRef p_process, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromProcess(ctxt, p_process, nil, p_count, p_unit_type, p_max_wait, p_time_units, RF_FOR);
+	OXTFilesExecReadFromProcess(ctxt, p_process, nil, p_count, p_unit_type, p_max_wait, p_time_units, RF_FOR);
 }
 
-void MCFilesExecReadFromProcessUntil(MCExecContext& ctxt, MCNameRef p_process, MCStringRef p_sentinel, double p_max_wait, int p_time_units)
+void OXTFilesExecReadFromProcessUntil(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
-	MCFilesExecReadFromProcess(ctxt, p_process, p_sentinel, 0, 0, p_max_wait, p_time_units, RF_UNTIL);
+	OXTFilesExecReadFromProcess(ctxt, p_process, p_sentinel, 0, 0, p_max_wait, p_time_units, RF_UNTIL);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringRef p_data, int p_unit_type, intenum_t p_encoding, IO_stat &r_stat)
+void OXTFilesExecWriteToStream(OXTExecContext& ctxt, IO_handle p_stream, OXTStringRef p_data, int p_unit_type, intenum_t p_encoding, IO_stat &r_stat)
 {
-	uint4 len = MCStringGetLength(p_data);
+	uint4 len = OXTStringGetLength(p_data);
 	uindex_t t_data_pos;
 	t_data_pos = 0;
 
@@ -2536,39 +2536,39 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
         {
             switch(p_encoding)
             {
-            // MCWrite always has FU_CHARACTER as file unit when the file is opened for 'binary write'
-            case kMCFileEncodingBinary:
-            case kMCFileEncodingNative:
+            // OXTWrite always has FU_CHARACTER as file unit when the file is opened for 'binary write'
+            case kOXTFileEncodingBinary:
+            case kOXTFileEncodingNative:
                 {
-                    MCAutoStringRefAsCString t_output;
+                    OXTAutoStringRefAsCString t_output;
                     /* UNCHECKED */ t_output . Lock(p_data);
                     // OXT-Beyond: (its own length. That of the text is more where
                     // a character of it is several units, as an emoji is, and what
                     // is behind these chars in the memory was written too)
-                    r_stat = MCS_write(*t_output, sizeof(char), t_output . Size(), p_stream);
+                    r_stat = OXTS_write(*t_output, sizeof(char), t_output . Size(), p_stream);
                     break;
                 }
-            case kMCFileEncodingUTF8:
+            case kOXTFileEncodingUTF8:
                 {
-                    MCAutoStringRefAsUTF8String t_output;
+                    OXTAutoStringRefAsUTF8String t_output;
                     /* UNCHECKED */ t_output . Lock(p_data);
-                    r_stat = MCS_write(*t_output, sizeof(char), t_output . Size(), p_stream);
+                    r_stat = OXTS_write(*t_output, sizeof(char), t_output . Size(), p_stream);
                     break;
                 }
-            case kMCFileEncodingUTF16:
+            case kOXTFileEncodingUTF16:
                 {
-                    r_stat = MCS_write(MCStringGetCharPtr(p_data), sizeof(unichar_t), len, p_stream);
+                    r_stat = OXTS_write(OXTStringGetCharPtr(p_data), sizeof(unichar_t), len, p_stream);
                     break;
                 }
-            case kMCFileEncodingUTF16LE:
-            case kMCFileEncodingUTF16BE:
-            case kMCFileEncodingUTF32:
-            case kMCFileEncodingUTF32BE:
-            case kMCFileEncodingUTF32LE:
+            case kOXTFileEncodingUTF16LE:
+            case kOXTFileEncodingUTF16BE:
+            case kOXTFileEncodingUTF32:
+            case kOXTFileEncodingUTF32BE:
+            case kOXTFileEncodingUTF32LE:
                 {
-                    MCAutoDataRef t_output;
-                    if (MCStringEncode(p_data, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_output))
-                        r_stat = MCS_write(MCDataGetBytePtr(*t_output), 1, MCDataGetLength(*t_output), p_stream);
+                    OXTAutoDataRef t_output;
+                    if (OXTStringEncode(p_data, OXTS_file_to_string_encoding((OXTFileEncodingType)p_encoding), false, &t_output))
+                        r_stat = OXTS_write(OXTDataGetBytePtr(*t_output), 1, OXTDataGetLength(*t_output), p_stream);
                     else
                         r_stat = IO_ERROR;
                     break;
@@ -2586,15 +2586,15 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
 			{
 				uindex_t t_start_pos;
 				t_start_pos = t_data_pos;
-				if (!MCStringFirstIndexOfChar(p_data, ',', 0, kMCCompareExact, len))
+				if (!OXTStringFirstIndexOfChar(p_data, ',', 0, kOXTCompareExact, len))
 				{
 					t_data_pos += len;
 					len = 0;
 				}
-				MCAutoStringRef s;
-				/* UNCHECKED */ MCStringCopySubstring(p_data, MCRangeMakeMinMax(t_start_pos, t_data_pos), &s); 
+				OXTAutoStringRef s;
+				/* UNCHECKED */ OXTStringCopySubstring(p_data, OXTRangeMakeMinMax(t_start_pos, t_data_pos), &s); 
 				real8 n;
-				if (!MCTypeConvertStringToReal(*s, n))
+				if (!OXTTypeConvertStringToReal(*s, n))
 				{
 					ctxt . LegacyThrow(EE_FUNCTION_NAN);
 					r_stat = IO_ERROR;
@@ -2652,7 +2652,7 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
 	}
 }
 
-void MCFilesExecWriteGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
+void OXTFilesExecWriteGetStream(OXTExecContext& ctxt, OXTNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
 	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_NEITHER ||
@@ -2666,28 +2666,28 @@ void MCFilesExecWriteGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_
 
 	if (p_has_at)
 		if (p_at < 0)
-			MCS_seek_end(r_stream, p_at);
+			OXTS_seek_end(r_stream, p_at);
 		else
-			MCS_seek_set(r_stream, p_at);
+			OXTS_seek_set(r_stream, p_at);
 	else if (p_is_end)
-		r_stat = MCS_seek_end(r_stream, 0);
+		r_stat = OXTS_seek_end(r_stream, 0);
 }
 
-void MCFilesExecWriteToStdout(MCExecContext& ctxt, MCStringRef p_data, int p_unit_type)
+void OXTFilesExecWriteToStdout(OXTExecContext& ctxt, OXTStringRef p_data, int p_unit_type)
 {
 	IO_stat t_stat;
     // ENCODING what encoding for STD?
-    MCFilesExecWriteToStream(ctxt, IO_stdout, p_data, p_unit_type, kMCFileEncodingNative, t_stat);
+    OXTFilesExecWriteToStream(ctxt, IO_stdout, p_data, p_unit_type, kOXTFileEncodingNative, t_stat);
 
 	if (t_stat != IO_NORMAL)
 		ctxt . SetTheResultToStaticCString("error writing file");
 	else
 		ctxt . SetTheResultToEmpty();
 }
-void MCFilesExecWriteToStderr(MCExecContext& ctxt, MCStringRef p_data, int p_unit_type)
+void OXTFilesExecWriteToStderr(OXTExecContext& ctxt, OXTStringRef p_data, int p_unit_type)
 {
 	IO_stat t_stat;
-    MCFilesExecWriteToStream(ctxt, IO_stderr, p_data, p_unit_type, kMCFileEncodingNative, t_stat);
+    OXTFilesExecWriteToStream(ctxt, IO_stderr, p_data, p_unit_type, kOXTFileEncodingNative, t_stat);
 
 	if (t_stat != IO_NORMAL)
 		ctxt . SetTheResultToStaticCString("error writing file");
@@ -2696,14 +2696,14 @@ void MCFilesExecWriteToStderr(MCExecContext& ctxt, MCStringRef p_data, int p_uni
 }
 
 
-void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, bool p_is_end, int p_unit_type, int64_t p_at, bool p_has_at)
+void OXTFilesExecWriteToFileOrDriver(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, bool p_is_end, int p_unit_type, int64_t p_at, bool p_has_at)
 {
 	
 	IO_handle t_stream = NULL;
-    MCFileEncodingType t_encoding;
+    OXTFileEncodingType t_encoding;
 	IO_stat t_stat = IO_NORMAL;
 	
-    MCFilesExecWriteGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
+    OXTFilesExecWriteGetStream(ctxt, p_file, p_is_end, p_at, p_has_at, t_stream, (intenum_t&)t_encoding, t_stat);
 	
 	if (t_stream == NULL)
 		return;
@@ -2714,21 +2714,21 @@ void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStr
 		return;
 	}
 
-    if (t_encoding != kMCFileEncodingBinary)
+    if (t_encoding != kOXTFileEncodingBinary)
     {
-        MCAutoStringRef t_text_data;
-        if (!MCStringNormalizeLineEndings(p_data, 
-                                          MCFilesTextLineEndingStyle(), 
+        OXTAutoStringRef t_text_data;
+        if (!OXTStringNormalizeLineEndings(p_data, 
+                                          OXTFilesTextLineEndingStyle(), 
                                           false, 
                                           &t_text_data, 
                                           nullptr))
         {
             return;
         }
-        MCFilesExecWriteToStream(ctxt, t_stream, *t_text_data, p_unit_type, t_encoding, t_stat);
+        OXTFilesExecWriteToStream(ctxt, t_stream, *t_text_data, p_unit_type, t_encoding, t_stat);
     }
     else
-        MCFilesExecWriteToStream(ctxt, t_stream, p_data, p_unit_type, t_encoding, t_stat);
+        OXTFilesExecWriteToStream(ctxt, t_stream, p_data, p_unit_type, t_encoding, t_stat);
 
 	if (t_stat != IO_NORMAL)
 	{
@@ -2739,7 +2739,7 @@ void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStr
 	// OXT-Beyond: a full disk is told of here, when the write goes to it. (On
 	// macOS the end of it goes when the file is closed, and that tells.)
 #if !defined _WIN32 && !defined _MACOSX
-	if (MCS_flush(t_stream) != IO_NORMAL)
+	if (OXTS_flush(t_stream) != IO_NORMAL)
 	{
 		ctxt . SetTheResultToStaticCString("error writing file");
 		return;
@@ -2749,75 +2749,75 @@ void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStr
 	ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type)
+void OXTFilesExecWriteToFileOrDriver(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type)
 {
-	MCFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, false, p_unit_type, 0, false);
+	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, false, p_unit_type, 0, false);
 }
 
-void MCFilesExecWriteToFileOrDriverAt(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type, int64_t p_at)
+void OXTFilesExecWriteToFileOrDriverAt(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, int64_t p_at)
 {
-	MCFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, false, p_unit_type, p_at, true);
+	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, false, p_unit_type, p_at, true);
 }
 
-void MCFilesExecWriteToFileOrDriverAtEnd(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type)
+void OXTFilesExecWriteToFileOrDriverAtEnd(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type)
 {
-	MCFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
+	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
 }
 
-void MCFilesExecWriteToFileOrDriverAtEndLegacy(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type, intenum_t p_eof)
+void OXTFilesExecWriteToFileOrDriverAtEndLegacy(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, intenum_t p_eof)
 {
-	MCFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
+	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
 }
 
 // The encoding "write to process" puts the text into.
 //
-// A process keeps the file encoding it was opened with (kMCFileEncoding...,
-// "text" already turned into kMCFileEncodingNative), and
-// MCFilesExecWriteToStream takes a file encoding. Until rc.6.15 the write
-// passed it through MCS_file_to_string_encoding first, so the stream was
-// handed a STRING encoding (kMCStringEncoding...) read as a file encoding:
+// A process keeps the file encoding it was opened with (kOXTFileEncoding...,
+// "text" already turned into kOXTFileEncodingNative), and
+// OXTFilesExecWriteToStream takes a file encoding. Until rc.6.15 the write
+// passed it through OXTS_file_to_string_encoding first, so the stream was
+// handed a STRING encoding (kOXTStringEncoding...) read as a file encoding:
 // different numbering, so the bytes depended on the platform's native
-// charset. On Linux (ISO-8859-1, 3 = kMCFileEncodingUTF16) text and binary
-// writes went out as UTF-16; on macOS (MacRoman, 2 = kMCFileEncodingUTF8)
+// charset. On Linux (ISO-8859-1, 3 = kOXTFileEncodingUTF16) text and binary
+// writes went out as UTF-16; on macOS (MacRoman, 2 = kOXTFileEncodingUTF8)
 // as UTF-8, binary data included; on Windows (1252, 1 =
-// kMCFileEncodingNative) text and binary were right. On every platform
+// kOXTFileEncodingNative) text and binary were right. On every platform
 // "UTF-8" went out as UTF-16LE (4) and "UTF-16" as native text (9). The
 // read side, and write to file, always used the file encoding as it is.
 //
 // The one mapping kept: on macOS, native text (and plain "text") has gone to
 // a process as UTF-8 since LiveCode 7, which is what macOS programs read, so
 // it still does, though the dictionary says MacRoman (no breaking changes).
-static intenum_t MCFilesProcessWriteEncoding(Encoding_type p_encoding)
+static intenum_t OXTFilesProcessWriteEncoding(Encoding_type p_encoding)
 {
-    MCFileEncodingType t_encoding = (MCFileEncodingType)p_encoding;
+    OXTFileEncodingType t_encoding = (OXTFileEncodingType)p_encoding;
 #if defined(__MACROMAN__)
-    if (t_encoding == kMCFileEncodingNative)
-        return kMCFileEncodingUTF8;
+    if (t_encoding == kOXTFileEncodingNative)
+        return kOXTFileEncodingUTF8;
 #endif
     return t_encoding;
 }
 
-void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStringRef p_data, int p_unit_type)
+void OXTFilesExecWriteToProcess(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_data, int p_unit_type)
 {
 	uindex_t t_index;
-	if (!IO_findprocess(p_process, t_index)  || MCprocesses[t_index].mode == OM_NEITHER || 
-		MCprocesses[t_index].mode == OM_READ)
+	if (!IO_findprocess(p_process, t_index)  || OXTprocesses[t_index].mode == OM_NEITHER || 
+		OXTprocesses[t_index].mode == OM_READ)
 	{
 		ctxt . SetTheResultToStaticCString("process is not open for write");
 		return;
 	}
 
-    IO_handle t_stream = MCprocesses[t_index].ohandle;
+    IO_handle t_stream = OXTprocesses[t_index].ohandle;
 	uint4 t_offset;
 	Boolean haseof = False;
 	IO_stat t_stat;
     t_stat = IO_NORMAL;
 
-    if (MCprocesses[t_index].encoding != EN_BINARY)
+    if (OXTprocesses[t_index].encoding != EN_BINARY)
 	{
-		MCStringRef t_text_data;
-        if (!MCStringNormalizeLineEndings(p_data, 
-                                          MCFilesTextLineEndingStyle(),
+		OXTStringRef t_text_data;
+        if (!OXTStringNormalizeLineEndings(p_data, 
+                                          OXTFilesTextLineEndingStyle(),
                                           false, 
                                           t_text_data, 
                                           nullptr))
@@ -2825,27 +2825,27 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
             return;
         }
 		// MW-2004-11-17: EOD should only happen when writing to processes in text-mode
-		if (MCStringFirstIndexOfChar(t_text_data, '\004', 0, kMCCompareExact, t_offset))
+		if (OXTStringFirstIndexOfChar(t_text_data, '\004', 0, kOXTCompareExact, t_offset))
 		{
-			MCAutoStringRef t_substring;
-			MCStringCopySubstring(t_text_data, MCRangeMake(0, t_offset), &t_substring);
-			MCValueAssign(t_text_data, *t_substring);
+			OXTAutoStringRef t_substring;
+			OXTStringCopySubstring(t_text_data, OXTRangeMake(0, t_offset), &t_substring);
+			OXTValueAssign(t_text_data, *t_substring);
 			haseof = True;
 		}
-        MCFilesExecWriteToStream(ctxt, t_stream, t_text_data, p_unit_type, MCFilesProcessWriteEncoding(MCprocesses[t_index].encoding), t_stat);
-		MCValueRelease(t_text_data);
+        OXTFilesExecWriteToStream(ctxt, t_stream, t_text_data, p_unit_type, OXTFilesProcessWriteEncoding(OXTprocesses[t_index].encoding), t_stat);
+		OXTValueRelease(t_text_data);
 	}
 	else
-        MCFilesExecWriteToStream(ctxt, t_stream, p_data, p_unit_type, MCFilesProcessWriteEncoding(MCprocesses[t_index].encoding), t_stat);
+        OXTFilesExecWriteToStream(ctxt, t_stream, p_data, p_unit_type, OXTFilesProcessWriteEncoding(OXTprocesses[t_index].encoding), t_stat);
 
     if (haseof)
 	{
-		MCS_close(MCprocesses[t_index].ohandle);
-		MCprocesses[t_index].ohandle = NULL;
-		if (MCprocesses[t_index].mode == OM_UPDATE)
-			MCprocesses[t_index].mode = OM_READ;
+		OXTS_close(OXTprocesses[t_index].ohandle);
+		OXTprocesses[t_index].ohandle = NULL;
+		if (OXTprocesses[t_index].mode == OM_UPDATE)
+			OXTprocesses[t_index].mode = OM_READ;
 		else
-			MCprocesses[t_index].mode = OM_NEITHER;
+			OXTprocesses[t_index].mode = OM_NEITHER;
 	}
 	
 	if (t_stat != IO_NORMAL)
@@ -2856,7 +2856,7 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
 
 #if !defined _WIN32 && !defined _MACOSX
 	if (!haseof)
-		MCS_flush(t_stream);
+		OXTS_flush(t_stream);
 #endif
 
 	ctxt . SetTheResultToEmpty();
@@ -2864,7 +2864,7 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecSeekInFile(MCExecContext& ctxt, MCNameRef p_file, bool is_end, bool is_by, int64_t p_at)
+void OXTFilesExecSeekInFile(OXTExecContext& ctxt, OXTNameRef p_file, bool is_end, bool is_by, int64_t p_at)
 {
 	uindex_t t_index;
 	if (!find_open_file(p_file, t_index)
@@ -2880,58 +2880,58 @@ void MCFilesExecSeekInFile(MCExecContext& ctxt, MCNameRef p_file, bool is_end, b
 	IO_stat t_stat = IO_ERROR;
 	
 	if (is_end)
-		t_stat = MCS_seek_end(t_stream, p_at);
+		t_stat = OXTS_seek_end(t_stream, p_at);
 	else if (is_by)
-		t_stat = MCS_seek_cur(t_stream, p_at);
+		t_stat = OXTS_seek_cur(t_stream, p_at);
 	else
-		t_stat = MCS_seek_set(t_stream, p_at);
+		t_stat = OXTS_seek_set(t_stream, p_at);
 
 	if (t_stat != IO_NORMAL)
 		ctxt . LegacyThrow(EE_SEEK_BADWHERE);
 }
 
-void MCFilesExecSeekToEofInFile(MCExecContext& ctxt, MCNameRef p_file)
+void OXTFilesExecSeekToEofInFile(OXTExecContext& ctxt, OXTNameRef p_file)
 {
-	MCFilesExecSeekInFile(ctxt, p_file, true, false, 0);
+	OXTFilesExecSeekInFile(ctxt, p_file, true, false, 0);
 }
 
-void MCFilesExecSeekToEofInFileLegacy(MCExecContext& ctxt, intenum_t p_eof, MCNameRef p_file)
+void OXTFilesExecSeekToEofInFileLegacy(OXTExecContext& ctxt, intenum_t p_eof, OXTNameRef p_file)
 {
-	MCFilesExecSeekInFile(ctxt, p_file, true, false, 0);
+	OXTFilesExecSeekInFile(ctxt, p_file, true, false, 0);
 }
 
-void MCFilesExecSeekAbsoluteInFile(MCExecContext& ctxt, int64_t p_to, MCNameRef p_file)
+void OXTFilesExecSeekAbsoluteInFile(OXTExecContext& ctxt, int64_t p_to, OXTNameRef p_file)
 {
 	if (p_to < 0)
-		MCFilesExecSeekInFile(ctxt, p_file, true, false, p_to);
+		OXTFilesExecSeekInFile(ctxt, p_file, true, false, p_to);
 	else
-		MCFilesExecSeekInFile(ctxt, p_file, false, false, p_to);
+		OXTFilesExecSeekInFile(ctxt, p_file, false, false, p_to);
 }
 
-void MCFilesExecSeekRelativeInFile(MCExecContext& ctxt, int64_t p_by, MCNameRef p_file)
+void OXTFilesExecSeekRelativeInFile(OXTExecContext& ctxt, int64_t p_by, OXTNameRef p_file)
 {
-	MCFilesExecSeekInFile(ctxt, p_file, false, true, p_by);
+	OXTFilesExecSeekInFile(ctxt, p_file, false, true, p_by);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesExecCreateFolder(MCExecContext& ctxt, MCStringRef p_filename)
+void OXTFilesExecCreateFolder(OXTExecContext& ctxt, OXTStringRef p_filename)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 	
-	if (!MCS_mkdir(p_filename))
+	if (!OXTS_mkdir(p_filename))
 		ctxt . SetTheResultToStaticCString("can't create that directory");
 	else
 		ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesExecCreateAlias(MCExecContext& ctxt, MCStringRef p_target_filename, MCStringRef p_alias_filename)
+void OXTFilesExecCreateAlias(OXTExecContext& ctxt, OXTStringRef p_target_filename, OXTStringRef p_alias_filename)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (!MCS_createalias(p_target_filename, p_alias_filename))
+	if (!OXTS_createalias(p_target_filename, p_alias_filename))
 		ctxt . SetTheResultToStaticCString("can't create that alias");
 	else
 		ctxt . SetTheResultToEmpty();
@@ -2962,16 +2962,16 @@ static ST signal_table[] = {
 #endif
                            };
 
-int4 MCFilesExecKillLookup(MCStringRef p_string)
+int4 OXTFilesExecKillLookup(OXTStringRef p_string)
 {
 	uint2 size = ELEMENTS(signal_table);
 	while(size--)
-		if (MCStringIsEqualToCString(p_string, signal_table[size].token, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_string, signal_table[size].token, kOXTCompareCaseless))
 			return signal_table[size].which;
 	return SIGTERM;
 }
 
-void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCStringRef p_signal)
+void OXTFilesExecKillProcess(OXTExecContext& ctxt, OXTStringRef p_process, OXTStringRef p_signal)
 {
 	if (!ctxt . EnsureProcessIsAllowed())
 		return;
@@ -2980,27 +2980,27 @@ void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCString
 	if (p_signal != nil)
 	{
 		if (ctxt . ConvertToInteger(p_signal, t_sig))
-			t_sig = MCU_abs(t_sig);
+			t_sig = OXTU_abs(t_sig);
 		else
-			t_sig = MCFilesExecKillLookup(p_signal);
+			t_sig = OXTFilesExecKillLookup(p_signal);
 	}
 
 	uindex_t t_index;
-	MCNewAutoNameRef t_process_name;
-	/* UNCHECKED */ MCNameCreate(p_process, &t_process_name);
+	OXTNewAutoNameRef t_process_name;
+	/* UNCHECKED */ OXTNameCreate(p_process, &t_process_name);
 	if (IO_findprocess(*t_process_name, t_index))
 	{
 		if (t_sig == SIGTERM || t_sig == SIGKILL)
-			MCS_closeprocess(t_index);
+			OXTS_closeprocess(t_index);
 		uint2 t_count = SHELL_COUNT;
-		MCS_kill(MCprocesses[t_index].pid, t_sig);
+		OXTS_kill(OXTprocesses[t_index].pid, t_sig);
 		if (t_sig == SIGTERM || t_sig == SIGKILL)
 		{
 			while (--t_count)
 			{
-				if (MCprocesses[t_index].pid == 0)
+				if (OXTprocesses[t_index].pid == 0)
 					break;
-				if (MCscreen->wait(SHELL_INTERVAL, False, False))
+				if (OXTscreen->wait(SHELL_INTERVAL, False, False))
 				{
 					ctxt . LegacyThrow(EE_SHELL_ABORT);
 					return;
@@ -3009,7 +3009,7 @@ void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCString
 			if (!t_count)
 			{
 				ctxt . SetTheResultToStaticCString("process didn't die");
-				MCprocesses[t_index].pid = 0;
+				OXTprocesses[t_index].pid = 0;
 			}
 			IO_cleanprocesses();
 		}
@@ -3017,50 +3017,50 @@ void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCString
 	else
 	{
 		uint4 t_pid;
-		if (MCU_stoui4(p_process, t_pid) && t_pid != 0 && t_pid != MCS_getpid())
-			MCS_kill(t_pid, t_sig);
+		if (OXTU_stoui4(p_process, t_pid) && t_pid != 0 && t_pid != OXTS_getpid())
+			OXTS_kill(t_pid, t_sig);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTFilesGetUMask(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = (uinteger_t)MCS_getumask();
+	r_value = (uinteger_t)OXTS_getumask();
 }
-void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value)
+void OXTFilesSetUMask(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCS_setumask(p_value);
+	OXTS_setumask(p_value);
 }
-void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetFileType(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCFilesFileSettings() . file_type);
+	r_value = OXTValueRetain(OXTFilesFileSettings() . file_type);
 }
-void MCFilesSetFileType(MCExecContext& ctxt, MCStringRef p_value)
+void OXTFilesSetFileType(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCFilesChangeFileType(p_value);
+	OXTFilesChangeFileType(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesGetSerialControlString(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetSerialControlString(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCFilesFileSettings() . serial_control);
+	r_value = OXTValueRetain(OXTFilesFileSettings() . serial_control);
 }
 
-void MCFilesSetSerialControlString(MCExecContext& ctxt, MCStringRef p_value)
+void OXTFilesSetSerialControlString(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCFilesChangeSerialControl(p_value);
+	OXTFilesChangeSerialControl(p_value);
 }
 
-void MCFilesGetHideConsoleWindows(MCExecContext& ctxt, bool& r_value)
+void OXTFilesGetHideConsoleWindows(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCFilesProcessSettings() . hide_console_windows;
+	r_value = OXTFilesProcessSettings() . hide_console_windows;
 }
 
-void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
+void OXTFilesSetHideConsoleWindows(OXTExecContext& ctxt, bool p_value)
 {
-	MCFilesChangeHideConsoleWindows(p_value);
+	OXTFilesChangeHideConsoleWindows(p_value);
 }
 
 // OXT-Beyond: the closeEndedProcesses, false by default. When it is true, a
@@ -3068,14 +3068,14 @@ void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
 // has taken to its end ("eof" in the result), leaves the openProcesses and
 // the openProcessIDs, as one opened for write or neither does when it ends
 // (IO_cleanprocesses).
-void MCFilesGetCloseEndedProcesses(MCExecContext& ctxt, bool& r_value)
+void OXTFilesGetCloseEndedProcesses(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCFilesProcessSettings() . close_ended_processes;
+	r_value = OXTFilesProcessSettings() . close_ended_processes;
 }
 
-void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
+void OXTFilesSetCloseEndedProcesses(OXTExecContext& ctxt, bool p_value)
 {
-	MCFilesChangeCloseEndedProcesses(p_value);
+	OXTFilesChangeCloseEndedProcesses(p_value);
 }
 
 // OXT-Beyond: the textLineEndings, "default" unless a script sets it. It
@@ -3086,7 +3086,7 @@ void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 // "cr" and "crlf" are that line ending on every platform. Reading text is
 // unchanged: it takes any of the three.
 
-static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTFilesTextLineEndingsElementInfo[] =
 {
 	{ "default", 0, false },
 	{ "lf", 1, false },
@@ -3094,134 +3094,134 @@ static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
 	{ "crlf", 3, false },
 };
 
-static MCExecEnumTypeInfo _kMCFilesTextLineEndingsTypeInfo =
+static OXTExecEnumTypeInfo _kOXTFilesTextLineEndingsTypeInfo =
 {
 	"Files.TextLineEndings",
-	sizeof(_kMCFilesTextLineEndingsElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCFilesTextLineEndingsElementInfo
+	sizeof(_kOXTFilesTextLineEndingsElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTFilesTextLineEndingsElementInfo
 };
 
-MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo = &_kMCFilesTextLineEndingsTypeInfo;
+OXTExecEnumTypeInfo *kOXTFilesTextLineEndingsTypeInfo = &_kOXTFilesTextLineEndingsTypeInfo;
 
-void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value)
+void OXTFilesGetTextLineEndings(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCFilesFileSettings() . text_line_endings;
+	r_value = OXTFilesFileSettings() . text_line_endings;
 }
 
-void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value)
+void OXTFilesSetTextLineEndings(OXTExecContext& ctxt, intenum_t p_value)
 {
-	MCFilesChangeTextLineEndings(p_value);
+	OXTFilesChangeTextLineEndings(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesGetShellCommand(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetShellCommand(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCFilesProcessSettings() . shell_command);
+	r_value = OXTValueRetain(OXTFilesProcessSettings() . shell_command);
 }
 
-void MCFilesSetShellCommand(MCExecContext& ctxt, MCStringRef p_value)
+void OXTFilesSetShellCommand(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCFilesChangeShellCommand(p_value);
+	OXTFilesChangeShellCommand(p_value);
 }
 
-void MCFilesGetCurrentFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetCurrentFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	MCS_getcurdir(r_value);
+	OXTS_getcurdir(r_value);
     
-    if (MCStringGetLength(r_value) != 0)
+    if (OXTStringGetLength(r_value) != 0)
 		return;
 
 	ctxt . Throw();
 }
 
-void MCFilesSetCurrentFolder(MCExecContext& ctxt, MCStringRef p_value)
+void OXTFilesSetCurrentFolder(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 	
-	if (!MCS_setcurdir(p_value))
+	if (!OXTS_setcurdir(p_value))
 		ctxt . SetTheResultToStaticCString("can't open directory");
 }
 
 // MW-2011-11-24: [[ Nice Folders ]] Handle fetching of the special folder types.
-void MCFilesGetEngineFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetEngineFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	/* UNCHECKED */ MCS_getspecialfolder(MCN_engine, r_value);
+	/* UNCHECKED */ OXTS_getspecialfolder(OXTN_engine, r_value);
 	ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesGetHomeFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetHomeFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	/* UNCHECKED */ MCS_getspecialfolder(MCN_home, r_value);
+	/* UNCHECKED */ OXTS_getspecialfolder(OXTN_home, r_value);
 	ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesGetDocumentsFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetDocumentsFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	/* UNCHECKED */ MCS_getspecialfolder(MCN_documents, r_value);
+	/* UNCHECKED */ OXTS_getspecialfolder(OXTN_documents, r_value);
 	ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesGetDesktopFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetDesktopFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	/* UNCHECKED */ MCS_getspecialfolder(MCN_desktop, r_value);
+	/* UNCHECKED */ OXTS_getspecialfolder(OXTN_desktop, r_value);
 	ctxt . SetTheResultToEmpty();
 }
 
-void MCFilesGetTemporaryFolder(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetTemporaryFolder(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	/* UNCHECKED */ MCS_getspecialfolder(MCN_temporary, r_value);
+	/* UNCHECKED */ OXTS_getspecialfolder(OXTN_temporary, r_value);
 	ctxt . SetTheResultToEmpty();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesGetFiles(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetFiles(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	if (ctxt . EnsureDiskAccessIsAllowed())
 	{
-		MCAutoListRef t_list;
-		if (MCS_getentries(nil, true, false, false, &t_list) && MCListCopyAsString(*t_list, r_value))
+		OXTAutoListRef t_list;
+		if (OXTS_getentries(nil, true, false, false, &t_list) && OXTListCopyAsString(*t_list, r_value))
 			return;
 
 		ctxt . Throw();
 	}
 }
 
-void MCFilesGetDetailedFiles(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetDetailedFiles(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	if (ctxt . EnsureDiskAccessIsAllowed())
 	{
-		MCAutoListRef t_list;
-		if (MCS_getentries(nil, true, true, false, &t_list) && MCListCopyAsString(*t_list, r_value))
+		OXTAutoListRef t_list;
+		if (OXTS_getentries(nil, true, true, false, &t_list) && OXTListCopyAsString(*t_list, r_value))
 			return;
 
 		ctxt . Throw();
 	}
 }
 
-void MCFilesGetFolders(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetFolders(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	if (ctxt . EnsureDiskAccessIsAllowed())
 	{
-		MCAutoListRef t_list;
-		if (MCS_getentries(nil, false, false, false, &t_list) && MCListCopyAsString(*t_list, r_value))
+		OXTAutoListRef t_list;
+		if (OXTS_getentries(nil, false, false, false, &t_list) && OXTListCopyAsString(*t_list, r_value))
 			return;
 
 		ctxt . Throw();
 	}
 }
 
-void MCFilesGetDetailedFolders(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTFilesGetDetailedFolders(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
 	if (ctxt . EnsureDiskAccessIsAllowed())
 	{
-		MCAutoListRef t_list;
-		if (MCS_getentries(nil, false, true, false, &t_list) && MCListCopyAsString(*t_list, r_value))
+		OXTAutoListRef t_list;
+		if (OXTS_getentries(nil, false, true, false, &t_list) && OXTListCopyAsString(*t_list, r_value))
 			return;
 
 		ctxt . Throw();

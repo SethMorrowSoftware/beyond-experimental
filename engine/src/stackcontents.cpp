@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What is in a stack: its cards, a new one, one that goes, and their order
 
-void MCStack::renumber(MCCard *card, uint4 newnumber)
+void OXTStack::renumber(OXTCard *card, uint4 newnumber)
 {
 	card->remove
 	(cards);
@@ -49,7 +49,7 @@ void MCStack::renumber(MCCard *card, uint4 newnumber)
 		card->insertto(cards);
 	else
 	{
-		MCCard *cptr = cards;
+		OXTCard *cptr = cards;
 		while (--newnumber)
 		{
 			cptr = cptr->next();
@@ -61,7 +61,7 @@ void MCStack::renumber(MCCard *card, uint4 newnumber)
 	dirtywindowname();
 }
 
-void MCStack::appendcard(MCCard *cptr)
+void OXTStack::appendcard(OXTCard *cptr)
 {
 	cptr->setparent(this);
 	if (cards == NULL)
@@ -69,12 +69,12 @@ void MCStack::appendcard(MCCard *cptr)
 	else
 	{
 		curcard->append(cptr);
-		MCCardGetHost()->GoTo(this, cptr);
+		OXTCardGetHost()->GoTo(this, cptr);
 	}
-	cptr->message(MCM_new_card);
+	cptr->message(OXTM_new_card);
 }
 
-void MCStack::lookatcard(MCCard *p_card)
+void OXTStack::lookatcard(OXTCard *p_card)
 {
 	if (m_own_card == nil)
 		m_own_card = curcard;
@@ -83,13 +83,13 @@ void MCStack::lookatcard(MCCard *p_card)
 		m_own_card = nil;
 }
 
-void MCStack::stoplooking(void)
+void OXTStack::stoplooking(void)
 {
 	curcard = getowncard();
 	m_own_card = nil;
 }
 
-void MCStack::removecard(MCCard *cptr)
+void OXTStack::removecard(OXTCard *cptr)
 {
 	// OXT-Beyond: (the card that the stack is at, while it looks at another one)
 	if (m_own_card == cptr)
@@ -97,7 +97,7 @@ void MCStack::removecard(MCCard *cptr)
 
 	// A handler of closeCard or deleteCard may have started to edit a group. While it is
 	// edited the cards are the saved ones
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	stopeditof(cptr);
 	if (cptr->isdeleted())
 		return;
@@ -110,14 +110,14 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(editing != NULL ? savecards : cards);
 		if (cards == NULL)
 		{
-			cards = curcard = MCTemplatesGetCard()->clone(False, False);
+			cards = curcard = OXTTemplatesGetCard()->clone(False, False);
 			cards->setparent(this);
 		}
 	}
 	else
 	{
 		if (curcard == cptr)
-			MCCardGetHost()->GoTo(this, cptr->next());
+			OXTCardGetHost()->GoTo(this, cptr->next());
 		// If there is no other, an empty one takes its place. When a handler
 		// deletes that one, too, the next comes without a message.
 		for (int i = 0; i < 2; i++)
@@ -126,15 +126,15 @@ void MCStack::removecard(MCCard *cptr)
 			stopeditof(cptr);
 			if (curcard != cptr)
 				break;
-			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
+			OXTCard *newcard = OXTTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
 			if (i == 0)
-				MCCardGetHost()->GoTo(this, newcard);
+				OXTCardGetHost()->GoTo(this, newcard);
 			else
 			{
-				MCMessagesLocked t_locked;
-				MCCardGetHost()->GoTo(this, newcard);
+				OXTMessagesLocked t_locked;
+				OXTCardGetHost()->GoTo(this, newcard);
 			}
 		}
 		// (A handler may have deleted this one before)
@@ -143,16 +143,16 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(editing != NULL ? savecards : cards);
 		dirtywindowname();
 	}
-	MCRecentCardsForgetCard(cptr);
+	OXTRecentCardsForgetCard(cptr);
 }
 
-void MCStack::updatecardsize()
+void OXTStack::updatecardsize()
 {
-	MCRectangle t_cardrect;
+	OXTRectangle t_cardrect;
 	t_cardrect = getcardrect();
 	
 	// MW-2011-08-19: [[ Layers ]] Notify of change in size of canvas.
-	//   This call also calls MCCard::resize to update the rect.
+	//   This call also calls OXTCard::resize to update the rect.
 	curcard -> layer_setviewport(0, 0, t_cardrect.width, t_cardrect.height);
 }
 
@@ -160,7 +160,7 @@ void MCStack::updatecardsize()
 
 // Its controls: a new one, one that goes, and which groups have one or are on its cards
 
-void MCStack::appendcontrol(MCControl *optr)
+void OXTStack::appendcontrol(OXTControl *optr)
 {
 	optr->appendto(controls);
 }
@@ -168,16 +168,16 @@ void MCStack::appendcontrol(MCControl *optr)
 // While a group is edited, the stack shows its controls, and the cards and what is on
 // them wait in the saved lists
 
-void MCStack::removecontrol(MCControl *optr)
+void OXTStack::removecontrol(OXTControl *optr)
 {
 	if (optr->gettype() == CT_GROUP)
 	{
 		// (A group that was ungrouped is not one of its controls any more; another
 		// card that it was on may still name it)
-		MCGroup *t_group = static_cast<MCGroup *>(optr);
+		OXTGroup *t_group = static_cast<OXTGroup *>(optr);
 		if (t_group->takefromungrouped())
 			return;
-		MCGroup *t_owner = t_group->isshared() ? getgroupwith(t_group) : nullptr;
+		OXTGroup *t_owner = t_group->isshared() ? getgroupwith(t_group) : nullptr;
 		if (t_owner != nullptr)
 		{
 			t_owner->removecontrol(t_group, True);
@@ -192,31 +192,31 @@ void MCStack::removecontrol(MCControl *optr)
 }
 
 // (It goes to the card that is open)
-void MCStack::takecontrol(MCControl *p_control)
+void OXTStack::takecontrol(OXTControl *p_control)
 {
-	MCCard *t_card = p_control->getcard();
+	OXTCard *t_card = p_control->getcard();
 	p_control->getstack()->appendcontrol(p_control);
 	t_card->newcontrol(p_control, True);
 }
 
-bool MCStack::dropcontrol(MCControl *p_control)
+bool OXTStack::dropcontrol(OXTControl *p_control)
 {
 	p_control->removereferences();
 	removecontrol(p_control);
 	return true;
 }
 
-static MCGroup *findgroupwith(MCControl *p_control, MCControl *p_list)
+static OXTGroup *findgroupwith(OXTControl *p_control, OXTControl *p_list)
 {
 	if (p_list == NULL)
 		return nullptr;
-	MCControl *t_control = p_list;
+	OXTControl *t_control = p_list;
 	do
 	{
 		if (t_control->gettype() == CT_GROUP)
 		{
-			MCGroup *t_group = static_cast<MCGroup *>(t_control);
-			MCControl *t_in = t_group->getfirstcontrol();
+			OXTGroup *t_group = static_cast<OXTGroup *>(t_control);
+			OXTControl *t_in = t_group->getfirstcontrol();
 			if (t_in != NULL)
 				do
 				{
@@ -235,34 +235,34 @@ static MCGroup *findgroupwith(MCControl *p_control, MCControl *p_list)
 	return nullptr;
 }
 
-MCGroup *MCStack::getgroupwith(MCControl *p_control)
+OXTGroup *OXTStack::getgroupwith(OXTControl *p_control)
 {
-	MCGroup *t_group = findgroupwith(p_control, controls);
+	OXTGroup *t_group = findgroupwith(p_control, controls);
 	if (t_group == nullptr && editing != NULL)
 		t_group = findgroupwith(p_control, savecontrols);
 	return t_group;
 }
 
-bool MCStack::isingroup(MCObject *p_object, MCObject *p_group)
+bool OXTStack::isingroup(OXTObject *p_object, OXTObject *p_group)
 {
-	MCObject *t_object = p_object;
+	OXTObject *t_object = p_object;
 	while (t_object != nullptr && t_object->gettype() >= CT_GROUP)
 	{
 		if (t_object == p_group)
 			return true;
-		MCGroup *t_owner = nullptr;
-		if (t_object->gettype() == CT_GROUP && static_cast<MCGroup *>(t_object)->isshared())
-			t_owner = getgroupwith(static_cast<MCGroup *>(t_object));
+		OXTGroup *t_owner = nullptr;
+		if (t_object->gettype() == CT_GROUP && static_cast<OXTGroup *>(t_object)->isshared())
+			t_owner = getgroupwith(static_cast<OXTGroup *>(t_object));
 		t_object = t_owner != nullptr ? t_owner : t_object->getparent();
 	}
 	return false;
 }
 
-static bool isoncardsof(MCCard *p_cards, MCGroup *p_group)
+static bool isoncardsof(OXTCard *p_cards, OXTGroup *p_group)
 {
 	if (p_cards == NULL)
 		return false;
-	MCCard *cptr = p_cards;
+	OXTCard *cptr = p_cards;
 	do
 	{
 		if (cptr->checkid(p_group->getid()))
@@ -273,16 +273,16 @@ static bool isoncardsof(MCCard *p_cards, MCGroup *p_group)
 	return false;
 }
 
-bool MCStack::isoncards(MCGroup *p_group)
+bool OXTStack::isoncards(OXTGroup *p_group)
 {
 	return isoncardsof(cards, p_group) || (editing != NULL && isoncardsof(savecards, p_group));
 }
 
-static void removefromcardsof(MCCard *p_cards, MCGroup *p_group, MCCard *p_except)
+static void removefromcardsof(OXTCard *p_cards, OXTGroup *p_group, OXTCard *p_except)
 {
 	if (p_cards == NULL)
 		return;
-	MCCard *cptr = p_cards;
+	OXTCard *cptr = p_cards;
 	do
 	{
 		if (cptr == p_except)
@@ -290,7 +290,7 @@ static void removefromcardsof(MCCard *p_cards, MCGroup *p_group, MCCard *p_excep
 		else if (cptr->getopened() && cptr->checkid(p_group->getid()))
 		{
 			// (It closes there. That takes the stack for its parent, and it may be in a group)
-			MCObject *t_parent = p_group->getparent();
+			OXTObject *t_parent = p_group->getparent();
 			cptr->removecontrol(p_group, False, True);
 			if (t_parent != nil && t_parent != cptr)
 				p_group->setparent(t_parent);
@@ -302,24 +302,24 @@ static void removefromcardsof(MCCard *p_cards, MCGroup *p_group, MCCard *p_excep
 	while (cptr != p_cards);
 }
 
-void MCStack::removefromcards(MCGroup *p_group, MCCard *p_except)
+void OXTStack::removefromcards(OXTGroup *p_group, OXTCard *p_except)
 {
 	removefromcardsof(cards, p_group, p_except);
 	if (editing != NULL)
 		removefromcardsof(savecards, p_group, p_except);
 }
 
-void MCStack::removecontentsfromcards(MCGroup *p_group, MCCard *p_other)
+void OXTStack::removecontentsfromcards(OXTGroup *p_group, OXTCard *p_other)
 {
-	MCControl *t_controls = p_group->getfirstcontrol();
+	OXTControl *t_controls = p_group->getfirstcontrol();
 	if (t_controls == NULL)
 		return;
-	MCControl *t_control = t_controls;
+	OXTControl *t_control = t_controls;
 	do
 	{
 		if (t_control->gettype() == CT_GROUP)
 		{
-			MCGroup *t_group = static_cast<MCGroup *>(t_control);
+			OXTGroup *t_group = static_cast<OXTGroup *>(t_control);
 			if (t_group->isshared())
 			{
 				removefromcards(t_group);
@@ -337,47 +337,47 @@ void MCStack::removecontentsfromcards(MCGroup *p_group, MCCard *p_other)
 
 // The editing of a group ends, because something that it needs goes
 
-void MCStack::leaveedit()
+void OXTStack::leaveedit()
 {
-	MCCardGetHost()->StopEditing(this);
+	OXTCardGetHost()->StopEditing(this);
 	if (editing != NULL)
 	{
-		MCMessagesLocked t_locked;
-		MCCardGetHost()->StopEditing(this);
+		OXTMessagesLocked t_locked;
+		OXTCardGetHost()->StopEditing(this);
 	}
 }
 
-bool MCStack::iscardofediting(MCObject *p_card)
+bool OXTStack::iscardofediting(OXTObject *p_card)
 {
 	return editing != NULL && p_card == curcard;
 }
 
 // Whether the editing of a group needs an object to go on, and to end
-static bool isineditof(MCGroup *p_edited, MCCard *p_shown_after, MCObject *p_object)
+static bool isineditof(OXTGroup *p_edited, OXTCard *p_shown_after, OXTObject *p_object)
 {
 	if (p_object == p_shown_after)
 		return true;
-	MCObject *t_group = p_edited;
+	OXTObject *t_group = p_edited;
 	while (t_group != p_object && t_group->getparent() != nullptr && t_group->getparent()->gettype() == CT_GROUP)
 		t_group = t_group->getparent();
 	if (t_group == p_object)
 		return true;
 	// (A group that the cards share stays when one of them goes)
-	return p_object->gettype() == CT_CARD && !static_cast<MCGroup *>(t_group)->isshared()
-			&& static_cast<MCCard *>(p_object)->checkid(t_group->getid());
+	return p_object->gettype() == CT_CARD && !static_cast<OXTGroup *>(t_group)->isshared()
+			&& static_cast<OXTCard *>(p_object)->checkid(t_group->getid());
 }
 
-void MCStack::stopeditof(MCObject *p_object)
+void OXTStack::stopeditof(OXTObject *p_object)
 {
 	if (editing == NULL || !isineditof(editing, savecard, p_object))
 		return;
-	MCCardGetHost()->StopEditing(this);
+	OXTCardGetHost()->StopEditing(this);
 
 	// (A handler of what that sends may have started it again)
 	if (editing != NULL && !p_object->isdeleted() && isineditof(editing, savecard, p_object))
 	{
-		MCMessagesLocked t_locked;
-		MCCardGetHost()->StopEditing(this);
+		OXTMessagesLocked t_locked;
+		OXTCardGetHost()->StopEditing(this);
 	}
 }
 

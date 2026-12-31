@@ -16,10 +16,14 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_LIBURL_H__
-#define __MC_EMSCRIPTEN_LIBURL_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-bool MCEmscriptenLibUrlInitialize();
-void MCEmscriptenLibUrlFinalize();
+#ifndef __OXT_EMSCRIPTEN_LIBURL_H__
+#define __OXT_EMSCRIPTEN_LIBURL_H__
 
-#endif /* !__MC_EMSCRIPTEN_LIBURL_H__ */
+bool OXTEmscriptenLibUrlInitialize();
+void OXTEmscriptenLibUrlFinalize();
+
+#endif /* !__OXT_EMSCRIPTEN_LIBURL_H__ */

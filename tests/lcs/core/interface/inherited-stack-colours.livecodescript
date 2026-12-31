@@ -27,7 +27,7 @@ The effective ...Color properties have always said so. On a Mac the
 drawing did not: OpenXTalk Lite's dark mode code stopped at the stack for
 its fill, borders, shadows and buttons' words, but not for a field's words
 nor its selected lines, so in a program with white words on blue the
-message of an answer dialog was white on white (MCObject::getforecolor,
+message of an answer dialog was white on white (OXTObject::getforecolor,
 December 2026).
 
 So a stack is drawn here beside one that has the same controls and has

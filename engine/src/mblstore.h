@@ -23,158 +23,158 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-store-property.h"
 
-enum MCPurchaseProperty
+enum OXTPurchaseProperty
 {
-	kMCPurchasePropertyProductIdentifier,
+	kOXTPurchasePropertyProductIdentifier,
 
 	// purchase request properties
 	// iOS
-	kMCPurchasePropertyQuantity,
+	kOXTPurchasePropertyQuantity,
 	// Android
-	kMCPurchasePropertyDeveloperPayload,
+	kOXTPurchasePropertyDeveloperPayload,
 
 	// product properties from app store
 	// iOS
-	kMCPurchasePropertyLocalizedTitle,
-	kMCPurchasePropertyLocalizedDescription,
-	kMCPurchasePropertyLocalizedPrice,
+	kOXTPurchasePropertyLocalizedTitle,
+	kOXTPurchasePropertyLocalizedDescription,
+	kOXTPurchasePropertyLocalizedPrice,
 
 	// response properties
-	kMCPurchasePropertyPurchaseDate,
+	kOXTPurchasePropertyPurchaseDate,
 	// iOS
-	kMCPurchasePropertyTransactionIdentifier,
-	kMCPurchasePropertyReceipt,
-	kMCPurchasePropertyOriginalTransactionIdentifier,
-	kMCPurchasePropertyOriginalPurchaseDate,
-	kMCPurchasePropertyOriginalReceipt,
+	kOXTPurchasePropertyTransactionIdentifier,
+	kOXTPurchasePropertyReceipt,
+	kOXTPurchasePropertyOriginalTransactionIdentifier,
+	kOXTPurchasePropertyOriginalPurchaseDate,
+	kOXTPurchasePropertyOriginalReceipt,
 	// Android
-	kMCPurchasePropertySignedData,
-	kMCPurchasePropertySignature,
+	kOXTPurchasePropertySignedData,
+	kOXTPurchasePropertySignature,
     
-	kMCPurchasePropertyUnknown,
+	kOXTPurchasePropertyUnknown,
 };
 
-typedef bool (*MCPurchaseListCallback)(void *context, MCPurchase *purchase);
+typedef bool (*OXTPurchaseListCallback)(void *context, OXTPurchase *purchase);
 
-struct MCPurchasePropertyTable
+struct OXTPurchasePropertyTable
 {
 	uindex_t size;
-	MCPropertyInfo *table;
+	OXTPropertyInfo *table;
 };
 
-const MCPurchasePropertyTable *getpropertytable(void);
+const OXTPurchasePropertyTable *getpropertytable(void);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
 //// No longer needed
-//Exec_stat MCPurchaseSet(MCPurchase *p_purchase, MCPurchaseProperty p_property, uint32_t p_quantity);
-//Exec_stat MCPurchaseGet(MCPurchase *p_purchase, MCPurchaseProperty p_property, MCExecPoint &ep);
+//Exec_stat OXTPurchaseSet(OXTPurchase *p_purchase, OXTPurchaseProperty p_property, uint32_t p_quantity);
+//Exec_stat OXTPurchaseGet(OXTPurchase *p_purchase, OXTPurchaseProperty p_property, OXTExecPoint &ep);
 
-void MCStoreExecGet(MCExecContext& ctxt, int p_id, MCStringRef p_prop_name, MCValueRef& r_value);
-void MCStoreExecSet(MCExecContext& ctxt, integer_t p_id, MCStringRef p_prop_name, MCValueRef r_value);
+void OXTStoreExecGet(OXTExecContext& ctxt, int p_id, OXTStringRef p_prop_name, OXTValueRef& r_value);
+void OXTStoreExecSet(OXTExecContext& ctxt, integer_t p_id, OXTStringRef p_prop_name, OXTValueRef r_value);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
 //// No longer needed
-//Exec_stat MCPurchaseGetProductIdentifier(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetProductIdentifier(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //
 //// purchase request properties
 //// iOS
-//Exec_stat MCPurchaseGetQuantity(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetQuantity(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //// Android
-//Exec_stat MCPurchaseGetDeveloperPayload(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetDeveloperPayload(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //
 //// product properties from app store
 //// iOS
-//Exec_stat MCPurchaseGetLocalizedTitle(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetLocalizedDescription(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetLocalizedPrice(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetLocalizedTitle(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetLocalizedDescription(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetLocalizedPrice(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //
 //// response properties
-//Exec_stat MCPurchaseGetPurchaseDate(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetPurchaseDate(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //// iOS
-//Exec_stat MCPurchaseGetTransactionIdentifier(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetReceipt(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetOriginalTransactionIdentifier(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetOriginalPurchaseDate(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetOriginalReceipt(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetTransactionIdentifier(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetReceipt(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetOriginalTransactionIdentifier(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetOriginalPurchaseDate(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetOriginalReceipt(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //// Android
-//Exec_stat MCPurchaseGetSignedData(MCPurchase *p_purchase, MCExecPoint &ep);
-//Exec_stat MCPurchaseGetSignature(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetSignedData(OXTPurchase *p_purchase, OXTExecPoint &ep);
+//Exec_stat OXTPurchaseGetSignature(OXTPurchase *p_purchase, OXTExecPoint &ep);
 //
-//Exec_stat MCPurchaseGetUnknown(MCPurchase *p_purchase, MCExecPoint &ep);
+//Exec_stat OXTPurchaseGetUnknown(OXTPurchase *p_purchase, OXTExecPoint &ep);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
 //// No longer needed
-//Exec_stat MCPurchaseSetProductIdentifier(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetProductIdentifier(OXTPurchase *p_purchase, uint32_t p_quantity);
 //
 //// purchase request properties
 //// iOS
-//Exec_stat MCPurchaseSetQuantity(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetQuantity(OXTPurchase *p_purchase, uint32_t p_quantity);
 //// Android
-//Exec_stat MCPurchaseSetDeveloperPayload(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetDeveloperPayload(OXTPurchase *p_purchase, uint32_t p_quantity);
 //
 //// product properties from app store
 //// iOS
-//Exec_stat MCPurchaseSetLocalizedTitle(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetLocalizedDescription(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetLocalizedPrice(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetLocalizedTitle(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetLocalizedDescription(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetLocalizedPrice(OXTPurchase *p_purchase, uint32_t p_quantity);
 //
 //// response properties
-//Exec_stat MCPurchaseSetPurchaseDate(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetPurchaseDate(OXTPurchase *p_purchase, uint32_t p_quantity);
 //// iOS
-//Exec_stat MCPurchaseSetTransactionIdentifier(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetReceipt(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetOriginalTransactionIdentifier(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetOriginalPurchaseDate(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetOriginalReceipt(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetTransactionIdentifier(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetReceipt(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetOriginalTransactionIdentifier(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetOriginalPurchaseDate(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetOriginalReceipt(OXTPurchase *p_purchase, uint32_t p_quantity);
 //// Android
-//Exec_stat MCPurchaseSetSignedData(MCPurchase *p_purchase, uint32_t p_quantity);
-//Exec_stat MCPurchaseSetSignature(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetSignedData(OXTPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetSignature(OXTPurchase *p_purchase, uint32_t p_quantity);
 //
-//Exec_stat MCPurchaseSetUnknown(MCPurchase *p_purchase, uint32_t p_quantity);
+//Exec_stat OXTPurchaseSetUnknown(OXTPurchase *p_purchase, uint32_t p_quantity);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseLookupProperty(MCStringRef p_property, Properties &r_property);
+bool OXTPurchaseLookupProperty(OXTStringRef p_property, Properties &r_property);
 
-bool MCPurchaseList(MCStringRef& r_string);
-bool MCPurchaseFindByProdId(MCStringRef p_prod_id, MCPurchase *&r_purchase);
-bool MCPurchaseFindById(uint32_t p_id, MCPurchase *&r_purchase);
+bool OXTPurchaseList(OXTStringRef& r_string);
+bool OXTPurchaseFindByProdId(OXTStringRef p_prod_id, OXTPurchase *&r_purchase);
+bool OXTPurchaseFindById(uint32_t p_id, OXTPurchase *&r_purchase);
 
-bool MCPurchaseCreate(MCStringRef p_product_id, void *p_context, MCPurchase *&r_purchase);
-void MCPurchaseDelete(MCPurchase *p_purchase);
+bool OXTPurchaseCreate(OXTStringRef p_product_id, void *p_context, OXTPurchase *&r_purchase);
+void OXTPurchaseDelete(OXTPurchase *p_purchase);
 
-void MCPurchaseRetain(MCPurchase *p_purchase);
-void MCPurchaseRelease(MCPurchase *p_purchase);
-void MCPurchaseCompleteListUpdate(MCPurchase *p_purchase);
+void OXTPurchaseRetain(OXTPurchase *p_purchase);
+void OXTPurchaseRelease(OXTPurchase *p_purchase);
+void OXTPurchaseCompleteListUpdate(OXTPurchase *p_purchase);
 
-bool MCPurchaseSendRequest(MCPurchase *p_purchase);
-bool MCPurchaseConfirmDelivery(MCPurchase *p_purchase);
+bool OXTPurchaseSendRequest(OXTPurchase *p_purchase);
+bool OXTPurchaseConfirmDelivery(OXTPurchase *p_purchase);
 
-void MCPurchaseVerify(MCPurchase *p_purchase, bool p_verified);
+void OXTPurchaseVerify(OXTPurchase *p_purchase, bool p_verified);
 
-bool MCStoreCanMakePurchase();
+bool OXTStoreCanMakePurchase();
 
-bool MCStoreEnablePurchaseUpdates();
-bool MCStoreDisablePurchaseUpdates();
+bool OXTStoreEnablePurchaseUpdates();
+bool OXTStoreDisablePurchaseUpdates();
 
-bool MCStoreRestorePurchases();
-bool MCStoreMakePurchase(MCStringRef p_product_id, MCStringRef p_quantity, MCStringRef p_payload);
+bool OXTStoreRestorePurchases();
+bool OXTStoreMakePurchase(OXTStringRef p_product_id, OXTStringRef p_quantity, OXTStringRef p_payload);
 
-bool MCStoreProductSetType(MCStringRef p_product_id, MCStringRef p_type);
+bool OXTStoreProductSetType(OXTStringRef p_product_id, OXTStringRef p_type);
 
-bool MCStoreReceiveProductDetails(MCStringRef p_product_id, MCStringRef &r_details);
-bool MCStoreConsumePurchase(MCStringRef p_product_id);
+bool OXTStoreReceiveProductDetails(OXTStringRef p_product_id, OXTStringRef &r_details);
+bool OXTStoreConsumePurchase(OXTStringRef p_product_id);
 
-MCPurchase *MCStoreGetPurchases();
+OXTPurchase *OXTStoreGetPurchases();
 
-bool MCPurchaseStateToString(MCPurchaseState p_state, const char*& r_string);
-bool MCPurchaseGetError(MCPurchase *p_purchase, MCStringRef &r_error);
+bool OXTPurchaseStateToString(OXTPurchaseState p_state, const char*& r_string);
+bool OXTPurchaseGetError(OXTPurchase *p_purchase, OXTStringRef &r_error);
 
-bool MCStoreRequestProductDetails(MCStringRef p_product_id);
+bool OXTStoreRequestProductDetails(OXTStringRef p_product_id);
 
-void MCPurchaseNotifyUpdate(MCPurchase *p_purchase);
+void OXTPurchaseNotifyUpdate(OXTPurchase *p_purchase);
 
 #endif //MBLSTORE_H

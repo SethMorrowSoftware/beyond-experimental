@@ -17,7 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // Chars (grapheme clusters) of text with emoji sequences in it: a ZWJ
 // sequence is one char, and regional indicators pair up into flags, two by
 // two, as Unicode's extended grapheme clusters have it (neville,
-// openxtalk.org p=27557). The legacyCharBreaks (MCUnicodeSetLegacyGraphemeBreaks)
+// openxtalk.org p=27557). The legacyCharBreaks (OXTUnicodeSetLegacyGraphemeBreaks)
 // gives the old counts back: a ZWJ sequence several chars, any run of
 // regional indicators one char.
 
@@ -36,7 +36,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string>
 #include <vector>
 
-static void MakeText(std::initializer_list<codepoint_t> p_codepoints, MCStringRef& r_string)
+static void MakeText(std::initializer_list<codepoint_t> p_codepoints, OXTStringRef& r_string)
 {
     std::vector<unichar_t> t_units;
     for (codepoint_t t_cp : p_codepoints)
@@ -49,13 +49,13 @@ static void MakeText(std::initializer_list<codepoint_t> p_codepoints, MCStringRe
         else
             t_units.push_back(unichar_t(t_cp));
     }
-    ASSERT_TRUE(MCStringCreateWithChars(t_units.data(), uindex_t(t_units.size()), r_string));
+    ASSERT_TRUE(OXTStringCreateWithChars(t_units.data(), uindex_t(t_units.size()), r_string));
 }
 
-static uindex_t CountChars(MCStringRef p_string)
+static uindex_t CountChars(OXTStringRef p_string)
 {
-    MCRange t_chars;
-    EXPECT_TRUE(MCStringUnmapGraphemeIndices(p_string, MCRangeMake(0, MCStringGetLength(p_string)), t_chars));
+    OXTRange t_chars;
+    EXPECT_TRUE(OXTStringUnmapGraphemeIndices(p_string, OXTRangeMake(0, OXTStringGetLength(p_string)), t_chars));
     return t_chars.length;
 }
 
@@ -63,11 +63,11 @@ static uindex_t CountChars(MCStringRef p_string)
 struct LegacyBreaks
 {
     bool m_was;
-    explicit LegacyBreaks(bool p_legacy) : m_was(MCUnicodeGetLegacyGraphemeBreaks())
+    explicit LegacyBreaks(bool p_legacy) : m_was(OXTUnicodeGetLegacyGraphemeBreaks())
     {
-        MCUnicodeSetLegacyGraphemeBreaks(p_legacy);
+        OXTUnicodeSetLegacyGraphemeBreaks(p_legacy);
     }
-    ~LegacyBreaks() { MCUnicodeSetLegacyGraphemeBreaks(m_was); }
+    ~LegacyBreaks() { OXTUnicodeSetLegacyGraphemeBreaks(m_was); }
 };
 
 #define MAN 0x1F468
@@ -83,7 +83,7 @@ TEST(graphemes, zwj_sequences_are_one_char)
 {
     LegacyBreaks t_rules(false);
 
-    MCAutoStringRef t_family, t_rainbow, t_technologist, t_around;
+    OXTAutoStringRef t_family, t_rainbow, t_technologist, t_around;
     MakeText({MAN, ZWJ, WOMAN, ZWJ, GIRL}, &t_family);
     MakeText({0x1F3F3, 0xFE0F, ZWJ, 0x1F308}, &t_rainbow);
     MakeText({WOMAN, 0x1F3FD, ZWJ, 0x1F4BB}, &t_technologist);
@@ -95,16 +95,16 @@ TEST(graphemes, zwj_sequences_are_one_char)
     EXPECT_EQ(CountChars(*t_around), 3u) << "a, the family, z";
 
     // char 2 is the whole family: code units 1 to 8
-    MCRange t_units;
-    ASSERT_TRUE(MCStringMapGraphemeIndices(*t_around, MCRangeMake(1, 1), t_units));
+    OXTRange t_units;
+    ASSERT_TRUE(OXTStringMapGraphemeIndices(*t_around, OXTRangeMake(1, 1), t_units));
     EXPECT_EQ(t_units.offset, 1u);
     EXPECT_EQ(t_units.length, 8u);
 
     // the field's cursor moves over the family whole, both ways
-    EXPECT_EQ(MCStringGraphemeBreakIteratorAdvance(*t_around, 1), 9u);
-    EXPECT_EQ(MCStringGraphemeBreakIteratorRetreat(*t_around, 9), 1u);
-    EXPECT_FALSE(MCStringIsGraphemeClusterBoundary(*t_around, 4)) << "between the joiner and the woman";
-    EXPECT_TRUE(MCStringIsGraphemeClusterBoundary(*t_around, 9)) << "before z";
+    EXPECT_EQ(OXTStringGraphemeBreakIteratorAdvance(*t_around, 1), 9u);
+    EXPECT_EQ(OXTStringGraphemeBreakIteratorRetreat(*t_around, 9), 1u);
+    EXPECT_FALSE(OXTStringIsGraphemeClusterBoundary(*t_around, 4)) << "between the joiner and the woman";
+    EXPECT_TRUE(OXTStringIsGraphemeClusterBoundary(*t_around, 9)) << "before z";
 }
 
 TEST(graphemes, joiner_without_a_pictograph_before_it)
@@ -113,7 +113,7 @@ TEST(graphemes, joiner_without_a_pictograph_before_it)
 
     // a joiner stays with what is before it (GB9), but joins the next
     // pictograph only to a pictograph (GB11): "a" + joiner, then the woman
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     MakeText({'a', ZWJ, WOMAN}, &t_text);
     EXPECT_EQ(CountChars(*t_text), 2u);
 }
@@ -122,7 +122,7 @@ TEST(graphemes, flags_pair_up)
 {
     LegacyBreaks t_rules(false);
 
-    MCAutoStringRef t_one, t_two, t_three, t_odd;
+    OXTAutoStringRef t_one, t_two, t_three, t_odd;
     MakeText({RI_G, RI_B}, &t_one);
     MakeText({RI_G, RI_B, RI_F, RI_R}, &t_two);
     MakeText({RI_G, RI_B, RI_F, RI_R, RI_G, RI_B}, &t_three);
@@ -135,13 +135,13 @@ TEST(graphemes, flags_pair_up)
 
     // the second flag is code units 4 to 7, and the cursor stops between
     // the flags going back too
-    MCRange t_units;
-    ASSERT_TRUE(MCStringMapGraphemeIndices(*t_two, MCRangeMake(1, 1), t_units));
+    OXTRange t_units;
+    ASSERT_TRUE(OXTStringMapGraphemeIndices(*t_two, OXTRangeMake(1, 1), t_units));
     EXPECT_EQ(t_units.offset, 4u);
     EXPECT_EQ(t_units.length, 4u);
-    EXPECT_EQ(MCStringGraphemeBreakIteratorRetreat(*t_two, 8), 4u);
-    EXPECT_TRUE(MCStringIsGraphemeClusterBoundary(*t_two, 4));
-    EXPECT_FALSE(MCStringIsGraphemeClusterBoundary(*t_two, 6));
+    EXPECT_EQ(OXTStringGraphemeBreakIteratorRetreat(*t_two, 8), 4u);
+    EXPECT_TRUE(OXTStringIsGraphemeClusterBoundary(*t_two, 4));
+    EXPECT_FALSE(OXTStringIsGraphemeClusterBoundary(*t_two, 6));
 }
 
 TEST(graphemes, unchanged_by_the_new_rules)
@@ -150,7 +150,7 @@ TEST(graphemes, unchanged_by_the_new_rules)
 
     // the Scotland flag (a tag sequence), a skin tone, a combining accent,
     // Hangul jamo: one char each, as before
-    MCAutoStringRef t_scotland, t_thumbs, t_accent, t_hangul, t_plain;
+    OXTAutoStringRef t_scotland, t_thumbs, t_accent, t_hangul, t_plain;
     MakeText({0x1F3F4, 0xE0067, 0xE0062, 0xE0073, 0xE0063, 0xE0074, 0xE007F}, &t_scotland);
     MakeText({0x1F44D, 0x1F3FD}, &t_thumbs);
     MakeText({'e', 0x301}, &t_accent);
@@ -168,7 +168,7 @@ TEST(graphemes, legacy_rules_give_the_old_counts)
 {
     LegacyBreaks t_rules(true);
 
-    MCAutoStringRef t_family, t_two, t_scotland, t_joiner;
+    OXTAutoStringRef t_family, t_two, t_scotland, t_joiner;
     MakeText({MAN, ZWJ, WOMAN, ZWJ, GIRL}, &t_family);
     MakeText({RI_G, RI_B, RI_F, RI_R}, &t_two);
     MakeText({0x1F3F4, 0xE0067, 0xE0062, 0xE0073, 0xE0063, 0xE0074, 0xE007F}, &t_scotland);
@@ -178,13 +178,13 @@ TEST(graphemes, legacy_rules_give_the_old_counts)
     EXPECT_EQ(CountChars(*t_two), 1u);
     EXPECT_EQ(CountChars(*t_scotland), 1u);
     EXPECT_EQ(CountChars(*t_joiner), 3u);
-    EXPECT_TRUE(MCStringIsGraphemeClusterBoundary(*t_family, 2));
+    EXPECT_TRUE(OXTStringIsGraphemeClusterBoundary(*t_family, 2));
 }
 
 TEST(graphemes, rules_can_change_after_a_string_is_made)
 {
     // what a string caches about itself holds under both rules
-    MCAutoStringRef t_joiner;
+    OXTAutoStringRef t_joiner;
     MakeText({'a', ZWJ, 'b'}, &t_joiner);
     {
         LegacyBreaks t_rules(true);
@@ -208,7 +208,7 @@ static std::vector<uindex_t> FindPlacesBetweenChars(const std::vector<unichar_t>
         size_t t_length = 1;
         if ((p_units[i] & 0xFC00) == 0xD800 && i + 1 < p_units.size() && (p_units[i + 1] & 0xFC00) == 0xDC00)
         {
-            t_codepoint = MCStringSurrogatesToCodepoint(p_units[i], p_units[i + 1]);
+            t_codepoint = OXTStringSurrogatesToCodepoint(p_units[i], p_units[i + 1]);
             t_length = 2;
         }
         t_codepoints.push_back(t_codepoint);
@@ -220,23 +220,23 @@ static std::vector<uindex_t> FindPlacesBetweenChars(const std::vector<unichar_t>
     for (size_t i = 1; i < t_codepoints.size(); i++)
     {
         codepoint_t t_left = t_codepoints[i - 1], t_right = t_codepoints[i];
-        bool t_ends = MCUnicodeIsGraphemeClusterBoundary(t_left, t_right);
-        if (!MCUnicodeGetLegacyGraphemeBreaks())
+        bool t_ends = OXTUnicodeIsGraphemeClusterBoundary(t_left, t_right);
+        if (!OXTUnicodeGetLegacyGraphemeBreaks())
         {
-            if (MCUnicodeIsRegionalIndicator(t_left) && MCUnicodeIsRegionalIndicator(t_right))
+            if (OXTUnicodeIsRegionalIndicator(t_left) && OXTUnicodeIsRegionalIndicator(t_right))
             {
                 // two by two, from the first one of the run on
                 size_t t_first = i - 1;
-                while (t_first > 0 && MCUnicodeIsRegionalIndicator(t_codepoints[t_first - 1]))
+                while (t_first > 0 && OXTUnicodeIsRegionalIndicator(t_codepoints[t_first - 1]))
                     t_first--;
                 t_ends = (i - t_first) % 2 == 0;
             }
-            else if (t_left == ZWJ && MCUnicodeIsExtendedPictographic(t_right))
+            else if (t_left == ZWJ && OXTUnicodeIsExtendedPictographic(t_right))
             {
                 size_t t_joined = i - 1;
-                while (t_joined > 0 && MCUnicodeIsGraphemeExtend(t_codepoints[t_joined - 1]))
+                while (t_joined > 0 && OXTUnicodeIsGraphemeExtend(t_codepoints[t_joined - 1]))
                     t_joined--;
-                if (t_joined > 0 && MCUnicodeIsExtendedPictographic(t_codepoints[t_joined - 1]))
+                if (t_joined > 0 && OXTUnicodeIsExtendedPictographic(t_codepoints[t_joined - 1]))
                     t_ends = false;
             }
         }
@@ -261,61 +261,61 @@ static std::string ShowUnits(const std::vector<unichar_t>& p_units)
 }
 
 // Everything that is asked about the chars of a string is what the rules say.
-static void CheckChars(MCStringRef p_string, const std::vector<unichar_t>& p_units, const char *p_how)
+static void CheckChars(OXTStringRef p_string, const std::vector<unichar_t>& p_units, const char *p_how)
 {
-    SCOPED_TRACE(ShowUnits(p_units) + p_how + (MCUnicodeGetLegacyGraphemeBreaks() ? ", old rules" : ""));
+    SCOPED_TRACE(ShowUnits(p_units) + p_how + (OXTUnicodeGetLegacyGraphemeBreaks() ? ", old rules" : ""));
     std::vector<uindex_t> t_places = FindPlacesBetweenChars(p_units);
     uindex_t t_length = uindex_t(p_units.size());
     uindex_t t_chars = uindex_t(t_places.size()) - 1;
 
-    ASSERT_EQ(MCStringGetLength(p_string), t_length);
+    ASSERT_EQ(OXTStringGetLength(p_string), t_length);
     ASSERT_EQ(CountChars(p_string), t_chars);
 
-    MCRange t_range;
+    OXTRange t_range;
     for (uindex_t i = 0; i <= t_chars; i++)
         for (uindex_t t_count = 0; t_count <= 3; t_count++)
         {
-            uindex_t t_last = MCMin(i + t_count, t_chars);
-            ASSERT_TRUE(MCStringMapGraphemeIndices(p_string, MCRangeMake(i, t_count), t_range));
+            uindex_t t_last = OXTMin(i + t_count, t_chars);
+            ASSERT_TRUE(OXTStringMapGraphemeIndices(p_string, OXTRangeMake(i, t_count), t_range));
             EXPECT_EQ(t_range.offset, t_places[i]) << "char " << i;
             EXPECT_EQ(t_range.length, t_places[t_last] - t_places[i]) << t_count << " chars from " << i;
-            ASSERT_TRUE(MCStringUnmapGraphemeIndices(p_string, MCRangeMakeMinMax(t_places[i], t_places[t_last]), t_range));
+            ASSERT_TRUE(OXTStringUnmapGraphemeIndices(p_string, OXTRangeMakeMinMax(t_places[i], t_places[t_last]), t_range));
             EXPECT_EQ(t_range.offset, i);
             EXPECT_EQ(t_range.length, t_last - i);
         }
-    ASSERT_TRUE(MCStringMapGraphemeIndices(p_string, MCRangeMake(t_chars + 2, 1), t_range));
+    ASSERT_TRUE(OXTStringMapGraphemeIndices(p_string, OXTRangeMake(t_chars + 2, 1), t_range));
     EXPECT_EQ(t_range.offset, t_length);
     EXPECT_EQ(t_range.length, 0u);
 
     for (uindex_t i = 0, t_next = 0; i <= t_length; i++)
     {
         bool t_is_place = t_next < t_places.size() && t_places[t_next] == i;
-        EXPECT_EQ(MCStringIsGraphemeClusterBoundary(p_string, i), t_is_place) << "at " << i;
+        EXPECT_EQ(OXTStringIsGraphemeClusterBoundary(p_string, i), t_is_place) << "at " << i;
         if (t_is_place)
             t_next++;
     }
 
     for (uindex_t i = 0; i < t_chars; i++)
     {
-        uindex_t t_after = MCStringGraphemeBreakIteratorAdvance(p_string, t_places[i]);
-        EXPECT_EQ(t_after, i + 1 < t_chars ? t_places[i + 1] : uindex_t(kMCLocaleBreakIteratorDone)) << "after char " << i;
+        uindex_t t_after = OXTStringGraphemeBreakIteratorAdvance(p_string, t_places[i]);
+        EXPECT_EQ(t_after, i + 1 < t_chars ? t_places[i + 1] : uindex_t(kOXTLocaleBreakIteratorDone)) << "after char " << i;
         // (At the start it says either that it is there or that there is nothing before.)
-        uindex_t t_before = MCStringGraphemeBreakIteratorRetreat(p_string, t_places[i + 1]);
-        EXPECT_EQ(i == 0 && t_before == kMCLocaleBreakIteratorDone ? 0 : t_before, t_places[i]) << "before " << t_places[i + 1];
+        uindex_t t_before = OXTStringGraphemeBreakIteratorRetreat(p_string, t_places[i + 1]);
+        EXPECT_EQ(i == 0 && t_before == kOXTLocaleBreakIteratorDone ? 0 : t_before, t_places[i]) << "before " << t_places[i + 1];
     }
 
     std::vector<unichar_t> t_reversed;
     for (uindex_t i = t_chars; i > 0; i--)
         t_reversed.insert(t_reversed.end(), p_units.begin() + t_places[i - 1], p_units.begin() + t_places[i]);
-    MCAutoStringRef t_expected, t_is;
-    ASSERT_TRUE(MCStringCreateWithChars(t_reversed.data(), uindex_t(t_reversed.size()), &t_expected));
-    ASSERT_TRUE(MCStringCopyReversed(p_string, &t_is));
-    EXPECT_TRUE(MCStringIsEqualTo(*t_is, *t_expected, kMCStringOptionCompareExact)) << "reversed";
+    OXTAutoStringRef t_expected, t_is;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_reversed.data(), uindex_t(t_reversed.size()), &t_expected));
+    ASSERT_TRUE(OXTStringCopyReversed(p_string, &t_is));
+    EXPECT_TRUE(OXTStringIsEqualTo(*t_is, *t_expected, kOXTStringOptionCompareExact)) << "reversed";
 }
 
 // Under both rules, and once more under the first: what was found out about a
 // string stays right when they change.
-static void CheckCharsUnderBothRules(MCStringRef p_string, const std::vector<unichar_t>& p_units, const char *p_how)
+static void CheckCharsUnderBothRules(OXTStringRef p_string, const std::vector<unichar_t>& p_units, const char *p_how)
 {
     for (bool t_legacy : { false, true, false })
     {
@@ -351,28 +351,28 @@ TEST(graphemes, each_way_to_ask_agrees_with_the_rules)
         for (size_t i = 0; i < t_length; i++)
         {
             unichar_t t_unit[2];
-            unsigned int t_count = MCStringCodepointToSurrogates(t_palette[t_random() % t_kinds], t_unit);
+            unsigned int t_count = OXTStringCodepointToSurrogates(t_palette[t_random() % t_kinds], t_unit);
             t_units.insert(t_units.end(), t_unit, t_unit + t_count);
         }
         uindex_t t_count = uindex_t(t_units.size());
 
-        MCAutoStringRef t_made;
-        ASSERT_TRUE(MCStringCreateWithChars(t_units.data(), t_count, &t_made));
+        OXTAutoStringRef t_made;
+        ASSERT_TRUE(OXTStringCreateWithChars(t_units.data(), t_count, &t_made));
         CheckCharsUnderBothRules(*t_made, t_units, "made at once");
 
         // A string is looked at, and changes.
         uindex_t t_half = t_count == 0 ? 0 : uindex_t(t_random() % (t_count + 1));
-        MCAutoStringRef t_grown;
-        ASSERT_TRUE(MCStringCreateMutable(0, &t_grown));
-        ASSERT_TRUE(MCStringAppendChars(*t_grown, t_units.data(), t_half));
+        OXTAutoStringRef t_grown;
+        ASSERT_TRUE(OXTStringCreateMutable(0, &t_grown));
+        ASSERT_TRUE(OXTStringAppendChars(*t_grown, t_units.data(), t_half));
         CountChars(*t_grown);
-        ASSERT_TRUE(MCStringAppendChars(*t_grown, t_units.data() + t_half, t_count - t_half));
+        ASSERT_TRUE(OXTStringAppendChars(*t_grown, t_units.data() + t_half, t_count - t_half));
         CheckCharsUnderBothRules(*t_grown, t_units, "added to");
 
         static const unichar_t s_extra[] = { 'x', 0x0301, 0x03B1 };
-        ASSERT_TRUE(MCStringInsertChars(*t_grown, t_half, s_extra, 3));
+        ASSERT_TRUE(OXTStringInsertChars(*t_grown, t_half, s_extra, 3));
         CountChars(*t_grown);
-        ASSERT_TRUE(MCStringRemove(*t_grown, MCRangeMake(t_half, 3)));
+        ASSERT_TRUE(OXTStringRemove(*t_grown, OXTRangeMake(t_half, 3)));
         CheckCharsUnderBothRules(*t_grown, t_units, "taken from");
 
         if (::testing::Test::HasFailure())
@@ -384,7 +384,7 @@ TEST(graphemes, each_way_to_ask_agrees_with_the_rules)
 // took as long to find the last char of one as to read all of it, each time.
 TEST(graphemes, what_is_known_about_a_text)
 {
-    MCAutoStringRef t_greek, t_chinese, t_korean, t_accent, t_emoji, t_half, t_was_greek;
+    OXTAutoStringRef t_greek, t_chinese, t_korean, t_accent, t_emoji, t_half, t_was_greek;
     MakeText({0x3B1, ' ', 0x3B2, '\r', '\n', 0x20AC}, &t_greek);
     MakeText({0x4E2D, 0x6587, 0x3002}, &t_chinese);
     MakeText({0xAC00, 0xAC01, 0xD55C}, &t_korean);
@@ -392,25 +392,25 @@ TEST(graphemes, what_is_known_about_a_text)
     MakeText({'a', MAN, 0x3B1}, &t_emoji);
     MakeText({'a', 0xD83D, 0x3B1}, &t_half);
 
-    EXPECT_TRUE(MCStringIsTrivial(*t_greek));
-    EXPECT_TRUE(MCStringIsBasic(*t_greek));
-    EXPECT_FALSE(MCStringCanBeNative(*t_greek));
-    EXPECT_TRUE(MCStringIsTrivial(*t_chinese));
-    EXPECT_TRUE(MCStringIsTrivial(*t_korean));
-    EXPECT_FALSE(MCStringIsTrivial(*t_accent));
-    EXPECT_TRUE(MCStringIsBasic(*t_accent));
-    EXPECT_FALSE(MCStringIsTrivial(*t_emoji));
-    EXPECT_FALSE(MCStringIsBasic(*t_emoji));
-    EXPECT_TRUE(MCStringIsBasic(*t_half));
+    EXPECT_TRUE(OXTStringIsTrivial(*t_greek));
+    EXPECT_TRUE(OXTStringIsBasic(*t_greek));
+    EXPECT_FALSE(OXTStringCanBeNative(*t_greek));
+    EXPECT_TRUE(OXTStringIsTrivial(*t_chinese));
+    EXPECT_TRUE(OXTStringIsTrivial(*t_korean));
+    EXPECT_FALSE(OXTStringIsTrivial(*t_accent));
+    EXPECT_TRUE(OXTStringIsBasic(*t_accent));
+    EXPECT_FALSE(OXTStringIsTrivial(*t_emoji));
+    EXPECT_FALSE(OXTStringIsBasic(*t_emoji));
+    EXPECT_TRUE(OXTStringIsBasic(*t_half));
 
     // It is asked again after a change.
-    ASSERT_TRUE(MCStringMutableCopy(*t_greek, &t_was_greek));
-    EXPECT_TRUE(MCStringIsTrivial(*t_was_greek));
-    ASSERT_TRUE(MCStringAppendChar(*t_was_greek, 0x301));
-    EXPECT_FALSE(MCStringIsTrivial(*t_was_greek));
-    ASSERT_TRUE(MCStringRemove(*t_was_greek, MCRangeMake(MCStringGetLength(*t_was_greek) - 1, 1)));
-    EXPECT_TRUE(MCStringIsTrivial(*t_was_greek));
-    EXPECT_FALSE(MCStringCanBeNative(*t_was_greek));
+    ASSERT_TRUE(OXTStringMutableCopy(*t_greek, &t_was_greek));
+    EXPECT_TRUE(OXTStringIsTrivial(*t_was_greek));
+    ASSERT_TRUE(OXTStringAppendChar(*t_was_greek, 0x301));
+    EXPECT_FALSE(OXTStringIsTrivial(*t_was_greek));
+    ASSERT_TRUE(OXTStringRemove(*t_was_greek, OXTRangeMake(OXTStringGetLength(*t_was_greek) - 1, 1)));
+    EXPECT_TRUE(OXTStringIsTrivial(*t_was_greek));
+    EXPECT_FALSE(OXTStringCanBeNative(*t_was_greek));
 }
 
 // Which units can join the one beside them is looked up, and the rules are only asked
@@ -426,51 +426,51 @@ TEST(graphemes, a_unit_that_joins_none)
     for (uint32_t u = 0; u < 0x10000; u++)
     {
         unichar_t t_unit = unichar_t(u);
-        uint8_t t_info = MCUnicodeGetUnitInfo(t_unit);
+        uint8_t t_info = OXTUnicodeGetUnitInfo(t_unit);
         char_t t_native;
-        ASSERT_EQ((t_info & kMCUnicodeUnitIsNative) != 0, MCUnicodeCharMapToNative(t_unit, t_native)) << u;
-        ASSERT_EQ(MCUnicodeGetUnitInfo(t_unit), t_info) << u;
-        if (MCUnicodeIsPlainBoundary(t_unit, t_unit))
+        ASSERT_EQ((t_info & kOXTUnicodeUnitIsNative) != 0, OXTUnicodeCharMapToNative(t_unit, t_native)) << u;
+        ASSERT_EQ(OXTUnicodeGetUnitInfo(t_unit), t_info) << u;
+        if (OXTUnicodeIsPlainBoundary(t_unit, t_unit))
             t_plain++;
         if (u >= 0xD800 && u < 0xE000)
         {
-            ASSERT_FALSE(MCUnicodeIsPlainBoundary(t_unit, 'a')) << u;
-            ASSERT_FALSE(MCUnicodeIsPlainBoundary('a', t_unit)) << u;
+            ASSERT_FALSE(OXTUnicodeIsPlainBoundary(t_unit, 'a')) << u;
+            ASSERT_FALSE(OXTUnicodeIsPlainBoundary('a', t_unit)) << u;
             continue;
         }
         for (unichar_t t_beside : s_beside)
             for (bool t_legacy : { false, true })
             {
                 LegacyBreaks t_rules(t_legacy);
-                ASSERT_TRUE(!MCUnicodeIsPlainBoundary(t_unit, t_beside) ||
-                            MCUnicodeIsGraphemeClusterBoundary(t_unit, t_beside)) << u << " and " << t_beside;
-                ASSERT_TRUE(!MCUnicodeIsPlainBoundary(t_beside, t_unit) ||
-                            MCUnicodeIsGraphemeClusterBoundary(t_beside, t_unit)) << t_beside << " and " << u;
+                ASSERT_TRUE(!OXTUnicodeIsPlainBoundary(t_unit, t_beside) ||
+                            OXTUnicodeIsGraphemeClusterBoundary(t_unit, t_beside)) << u << " and " << t_beside;
+                ASSERT_TRUE(!OXTUnicodeIsPlainBoundary(t_beside, t_unit) ||
+                            OXTUnicodeIsGraphemeClusterBoundary(t_beside, t_unit)) << t_beside << " and " << u;
             }
-        if ((t_info & kMCUnicodeUnitIsNative) != 0)
+        if ((t_info & kOXTUnicodeUnitIsNative) != 0)
             for (unichar_t t_beside : { unichar_t('a'), unichar_t('\n'), unichar_t(0x3B1), unichar_t(0x4E2D), unichar_t(0xAC00) })
             {
-                ASSERT_TRUE(MCUnicodeIsPlainBoundary(t_unit, t_beside)) << u;
-                ASSERT_TRUE(MCUnicodeIsPlainBoundary(t_beside, t_unit)) << u;
+                ASSERT_TRUE(OXTUnicodeIsPlainBoundary(t_unit, t_beside)) << u;
+                ASSERT_TRUE(OXTUnicodeIsPlainBoundary(t_beside, t_unit)) << u;
             }
     }
     // (nearly all but the accents and the halves of pairs)
     EXPECT_GT(t_plain, 60000u);
 
     // A flag, and an emoji that is joined to another one
-    EXPECT_FALSE(MCUnicodeIsPlainBoundary(ZWJ, 0x2764));
-    EXPECT_FALSE(MCUnicodeIsPlainBoundary(0x2764, ZWJ));
+    EXPECT_FALSE(OXTUnicodeIsPlainBoundary(ZWJ, 0x2764));
+    EXPECT_FALSE(OXTUnicodeIsPlainBoundary(0x2764, ZWJ));
     // Korean: syllables stay apart, and letters make one
-    EXPECT_TRUE(MCUnicodeIsPlainBoundary(0xAC00, 0xD55C));
-    EXPECT_FALSE(MCUnicodeIsPlainBoundary(0x1100, 0x1161));
-    EXPECT_FALSE(MCUnicodeIsPlainBoundary(0xAC00, 0x11A8));
+    EXPECT_TRUE(OXTUnicodeIsPlainBoundary(0xAC00, 0xD55C));
+    EXPECT_FALSE(OXTUnicodeIsPlainBoundary(0x1100, 0x1161));
+    EXPECT_FALSE(OXTUnicodeIsPlainBoundary(0xAC00, 0x11A8));
 }
 
 // All that a string knows of itself is true.
-static void CheckWhatItKnows(MCStringRef p_string, const std::vector<unichar_t>& p_units)
+static void CheckWhatItKnows(OXTStringRef p_string, const std::vector<unichar_t>& p_units)
 {
-    const __MCString *self = p_string;
-    if ((self->flags & kMCStringFlagIsIndirect) != 0)
+    const __OXTString *self = p_string;
+    if ((self->flags & kOXTStringFlagIsIndirect) != 0)
         self = self->string;
 
     bool t_is_native = true, t_has_pair = false, t_is_trivial = true;
@@ -478,27 +478,27 @@ static void CheckWhatItKnows(MCStringRef p_string, const std::vector<unichar_t>&
     for (size_t i = 0; i < p_units.size(); i++)
     {
         char_t t_native;
-        t_is_native = t_is_native && MCUnicodeCharMapToNative(p_units[i], t_native);
+        t_is_native = t_is_native && OXTUnicodeCharMapToNative(p_units[i], t_native);
         if (i == 0)
             continue;
         unichar_t t_left = p_units[i - 1], t_right = p_units[i];
         bool t_has_half = (t_left & 0xF800) == 0xD800 || (t_right & 0xF800) == 0xD800;
         t_has_pair = t_has_pair || ((t_left & 0xFC00) == 0xD800 && (t_right & 0xFC00) == 0xDC00);
-        t_ends.push_back(!t_has_half && MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(t_left, t_right));
+        t_ends.push_back(!t_has_half && OXTUnicodeIsGraphemeClusterBoundaryUnderAllRules(t_left, t_right));
         t_is_trivial = t_is_trivial && t_ends.back();
     }
 
     ASSERT_EQ(self->char_count, p_units.size());
-    if ((self->flags & kMCStringFlagIsNotNative) == 0)
+    if ((self->flags & kOXTStringFlagIsNotNative) == 0)
     {
         ASSERT_TRUE(t_is_native);
         return;
     }
-    EXPECT_FALSE((self->flags & kMCStringFlagCanBeNative) != 0 && !t_is_native);
-    EXPECT_FALSE((self->flags & kMCStringFlagCantBeNative) != 0 && t_is_native);
-    EXPECT_FALSE((self->flags & kMCStringFlagIsBasic) != 0 && t_has_pair);
-    EXPECT_FALSE((self->flags & kMCStringFlagIsTrivial) != 0 && !t_is_trivial);
-    if ((self->flags & (kMCStringFlagIsTrivial | kMCStringFlagHasNumber)) != 0)
+    EXPECT_FALSE((self->flags & kOXTStringFlagCanBeNative) != 0 && !t_is_native);
+    EXPECT_FALSE((self->flags & kOXTStringFlagCantBeNative) != 0 && t_is_native);
+    EXPECT_FALSE((self->flags & kOXTStringFlagIsBasic) != 0 && t_has_pair);
+    EXPECT_FALSE((self->flags & kOXTStringFlagIsTrivial) != 0 && !t_is_trivial);
+    if ((self->flags & (kOXTStringFlagIsTrivial | kOXTStringFlagHasNumber)) != 0)
         return;
 
     uindex_t t_start = self->knowledge.known_at_start, t_end = self->knowledge.known_at_end;
@@ -508,7 +508,7 @@ static void CheckWhatItKnows(MCStringRef p_string, const std::vector<unichar_t>&
         EXPECT_TRUE(t_ends[i]) << "place " << i << " of " << t_start << " at the start";
     for (uindex_t i = 0; i < t_end; i++)
         EXPECT_TRUE(t_ends[t_ends.size() - 1 - i]) << "place " << i << " of " << t_end << " at the end";
-    EXPECT_TRUE((self->flags & kMCStringFlagHasLongChar) == 0 || (t_start < t_ends.size() && !t_ends[t_start]));
+    EXPECT_TRUE((self->flags & kOXTStringFlagHasLongChar) == 0 || (t_start < t_ends.size() && !t_ends[t_start]));
 }
 
 // A string is changed in every way there is, and between the changes it is asked for
@@ -523,8 +523,8 @@ TEST(graphemes, changes_and_questions)
 
     for (int t_case = 0; t_case < 1500; t_case++)
     {
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
         std::vector<unichar_t> t_units;
         std::string t_story;
         // (some have native characters only, some none that join others, and in the
@@ -545,17 +545,17 @@ TEST(graphemes, changes_and_questions)
                 else
                     t_new[i] = s_plain[Below(t_kind == 0 ? 5 : 8)];
                 char_t t_native;
-                t_is_native = t_is_native && MCUnicodeCharMapToNative(t_new[i], t_native);
+                t_is_native = t_is_native && OXTUnicodeCharMapToNative(t_new[i], t_native);
             }
             char_t t_new_native[4];
             if (t_is_native)
                 for (uindex_t i = 0; i < t_new_count; i++)
-                    MCUnicodeCharMapToNative(t_new[i], t_new_native[i]);
+                    OXTUnicodeCharMapToNative(t_new[i], t_new_native[i]);
             t_is_native = t_is_native && Below(2) == 0;
 
             // (at either end more often than in the middle)
             uindex_t t_at = Below(3) == 0 ? 0 : Below(2) == 0 ? t_count : Below(t_count + 1);
-            uindex_t t_gone = MCMin(Below(4), t_count - t_at);
+            uindex_t t_gone = OXTMin(Below(4), t_count - t_at);
             bool t_done = true;
             unsigned int t_change = Below(8);
             switch (t_change)
@@ -564,59 +564,59 @@ TEST(graphemes, changes_and_questions)
                 case 1:
                     t_at = t_count;
                     t_gone = 0;
-                    t_done = t_is_native ? MCStringAppendNativeChars(*t_string, t_new_native, t_new_count)
-                                         : MCStringAppendChars(*t_string, t_new, t_new_count);
+                    t_done = t_is_native ? OXTStringAppendNativeChars(*t_string, t_new_native, t_new_count)
+                                         : OXTStringAppendChars(*t_string, t_new, t_new_count);
                     break;
                 case 2:
                     t_at = t_gone = 0;
-                    t_done = t_is_native ? MCStringPrependNativeChars(*t_string, t_new_native, t_new_count)
-                                         : MCStringPrependChars(*t_string, t_new, t_new_count);
+                    t_done = t_is_native ? OXTStringPrependNativeChars(*t_string, t_new_native, t_new_count)
+                                         : OXTStringPrependChars(*t_string, t_new, t_new_count);
                     break;
                 case 3:
                     t_gone = 0;
-                    t_done = t_is_native ? MCStringInsertNativeChars(*t_string, t_at, t_new_native, t_new_count)
-                                         : MCStringInsertChars(*t_string, t_at, t_new, t_new_count);
+                    t_done = t_is_native ? OXTStringInsertNativeChars(*t_string, t_at, t_new_native, t_new_count)
+                                         : OXTStringInsertChars(*t_string, t_at, t_new, t_new_count);
                     break;
                 case 4:
                 {
-                    MCAutoStringRef t_text;
-                    t_done = (t_is_native ? MCStringCreateWithNativeChars(t_new_native, t_new_count, &t_text)
-                                          : MCStringCreateWithChars(t_new, t_new_count, &t_text)) &&
-                             MCStringReplace(*t_string, MCRangeMake(t_at, t_gone), *t_text);
+                    OXTAutoStringRef t_text;
+                    t_done = (t_is_native ? OXTStringCreateWithNativeChars(t_new_native, t_new_count, &t_text)
+                                          : OXTStringCreateWithChars(t_new, t_new_count, &t_text)) &&
+                             OXTStringReplace(*t_string, OXTRangeMake(t_at, t_gone), *t_text);
                     break;
                 }
                 case 5:
                 case 6:
                     if (t_at == t_count && t_count > 0)
-                        t_at -= MCMin(t_count, 1 + Below(3)), t_gone = t_count - t_at;
+                        t_at -= OXTMin(t_count, 1 + Below(3)), t_gone = t_count - t_at;
                     t_new_count = 0;
-                    t_done = MCStringRemove(*t_string, MCRangeMake(t_at, t_gone));
+                    t_done = OXTStringRemove(*t_string, OXTRangeMake(t_at, t_gone));
                     break;
                 default:
                 {
                     // Another string takes over what it is, or a part of it, or puts two together.
                     t_new_count = 0;
-                    MCAutoStringRef t_other;
+                    OXTAutoStringRef t_other;
                     unsigned int t_way = Below(4);
                     if (t_way == 0)
                     {
                         t_gone = 0;
-                        t_done = MCStringMutableCopy(*t_string, &t_other);
+                        t_done = OXTStringMutableCopy(*t_string, &t_other);
                     }
                     else if (t_way == 1)
                     {
                         t_at = 0;
-                        t_gone = MCMin(t_gone, t_count);
-                        t_done = MCStringMutableCopySubstring(*t_string, MCRangeMake(t_gone, t_count - t_gone), &t_other);
+                        t_gone = OXTMin(t_gone, t_count);
+                        t_done = OXTStringMutableCopySubstring(*t_string, OXTRangeMake(t_gone, t_count - t_gone), &t_other);
                     }
                     else
                     {
-                        MCAutoStringRef t_first, t_second, t_both;
-                        t_done = MCStringCopySubstring(*t_string, MCRangeMake(0, t_at), &t_first) &&
-                                 MCStringCopySubstring(*t_string, MCRangeMake(t_at + t_gone, t_count - t_at - t_gone), &t_second) &&
-                                 (t_way == 2 ? MCStringCreateWithStrings(&t_both, *t_first, *t_second)
-                                             : MCStringCreateWithStringsAndSeparator(&t_both, 0x3B2, *t_first, *t_second)) &&
-                                 MCStringMutableCopy(*t_both, &t_other);
+                        OXTAutoStringRef t_first, t_second, t_both;
+                        t_done = OXTStringCopySubstring(*t_string, OXTRangeMake(0, t_at), &t_first) &&
+                                 OXTStringCopySubstring(*t_string, OXTRangeMake(t_at + t_gone, t_count - t_at - t_gone), &t_second) &&
+                                 (t_way == 2 ? OXTStringCreateWithStrings(&t_both, *t_first, *t_second)
+                                             : OXTStringCreateWithStringsAndSeparator(&t_both, 0x3B2, *t_first, *t_second)) &&
+                                 OXTStringMutableCopy(*t_both, &t_other);
                         if (t_way == 3)
                         {
                             t_new[0] = 0x3B2;
@@ -649,34 +649,34 @@ TEST(graphemes, changes_and_questions)
                 snprintf(t_part, sizeof(t_part), "question %u about char %u to %u; ", t_question, t_char, t_to);
                 t_story += t_part;
                 SCOPED_TRACE(t_part);
-                MCRange t_range;
+                OXTRange t_range;
                 switch (t_question)
                 {
                     case 0:
                     case 1:
-                        ASSERT_TRUE(MCStringMapGraphemeIndices(*t_string, MCRangeMakeMinMax(t_char, t_to), t_range));
+                        ASSERT_TRUE(OXTStringMapGraphemeIndices(*t_string, OXTRangeMakeMinMax(t_char, t_to), t_range));
                         EXPECT_EQ(t_range.offset, t_places[t_char]);
                         EXPECT_EQ(t_range.length, t_places[t_to] - t_places[t_char]);
                         break;
                     case 2:
                     case 3:
-                        ASSERT_TRUE(MCStringUnmapGraphemeIndices(*t_string, MCRangeMakeMinMax(t_places[t_char], t_places[t_to]), t_range));
+                        ASSERT_TRUE(OXTStringUnmapGraphemeIndices(*t_string, OXTRangeMakeMinMax(t_places[t_char], t_places[t_to]), t_range));
                         EXPECT_EQ(t_range.offset, t_char);
                         EXPECT_EQ(t_range.length, t_to - t_char);
                         break;
                     case 4:
-                        EXPECT_EQ(MCStringCountChars(*t_string, kMCCharChunkTypeGrapheme, MCRangeMakeMinMax(t_places[t_char], t_places[t_to])), t_to - t_char);
+                        EXPECT_EQ(OXTStringCountChars(*t_string, kOXTCharChunkTypeGrapheme, OXTRangeMakeMinMax(t_places[t_char], t_places[t_to])), t_to - t_char);
                         break;
                     case 5:
                         if (t_char == t_chars)
                             break;
-                        EXPECT_EQ(MCStringGraphemeBreakIteratorAdvance(*t_string, t_places[t_char]),
-                                  t_char + 1 < t_chars ? t_places[t_char + 1] : uindex_t(kMCLocaleBreakIteratorDone));
+                        EXPECT_EQ(OXTStringGraphemeBreakIteratorAdvance(*t_string, t_places[t_char]),
+                                  t_char + 1 < t_chars ? t_places[t_char + 1] : uindex_t(kOXTLocaleBreakIteratorDone));
                         break;
                     case 6:
                         if (t_char < 2)
                             break;
-                        EXPECT_EQ(MCStringGraphemeBreakIteratorRetreat(*t_string, t_places[t_char]), t_places[t_char - 1]);
+                        EXPECT_EQ(OXTStringGraphemeBreakIteratorRetreat(*t_string, t_places[t_char]), t_places[t_char - 1]);
                         break;
                     case 7:
                     {
@@ -684,7 +684,7 @@ TEST(graphemes, changes_and_questions)
                         bool t_is_place = false;
                         for (uindex_t t_it : t_places)
                             t_is_place = t_is_place || t_it == t_place;
-                        EXPECT_EQ(MCStringIsGraphemeClusterBoundary(*t_string, t_place), t_is_place) << "at " << t_place;
+                        EXPECT_EQ(OXTStringIsGraphemeClusterBoundary(*t_string, t_place), t_is_place) << "at " << t_place;
                         break;
                     }
                     case 8:
@@ -699,18 +699,18 @@ TEST(graphemes, changes_and_questions)
                         uindex_t t_from = Below(t_codepoints + 1), t_end = t_from + Below(t_codepoints - t_from + 1);
                         if (Below(2) == 0)
                         {
-                            EXPECT_EQ(MCStringCountChars(*t_string, kMCCharChunkTypeCodepoint, MCRangeMakeMinMax(t_starts[t_from], t_starts[t_end])), t_end - t_from);
-                            ASSERT_TRUE(MCStringUnmapCodepointIndices(*t_string, MCRangeMakeMinMax(t_starts[t_from], t_starts[t_end]), t_range));
+                            EXPECT_EQ(OXTStringCountChars(*t_string, kOXTCharChunkTypeCodepoint, OXTRangeMakeMinMax(t_starts[t_from], t_starts[t_end])), t_end - t_from);
+                            ASSERT_TRUE(OXTStringUnmapCodepointIndices(*t_string, OXTRangeMakeMinMax(t_starts[t_from], t_starts[t_end]), t_range));
                             EXPECT_EQ(t_range.offset, t_from);
                             EXPECT_EQ(t_range.length, t_end - t_from);
                         }
                         else
                         {
-                            ASSERT_TRUE(MCStringMapCodepointIndices(*t_string, MCRangeMakeMinMax(t_from, t_end), t_range));
+                            ASSERT_TRUE(OXTStringMapCodepointIndices(*t_string, OXTRangeMakeMinMax(t_from, t_end), t_range));
                             EXPECT_EQ(t_range.offset, t_starts[t_from]);
                             EXPECT_EQ(t_range.length, t_starts[t_end] - t_starts[t_from]);
                         }
-                        EXPECT_TRUE(Below(4) != 0 || MCStringIsBasic(*t_string) == (t_codepoints == t_count));
+                        EXPECT_TRUE(Below(4) != 0 || OXTStringIsBasic(*t_string) == (t_codepoints == t_count));
                         break;
                     }
                     case 9:
@@ -719,14 +719,14 @@ TEST(graphemes, changes_and_questions)
                         for (unichar_t t_unit : t_units)
                         {
                             char_t t_as_native;
-                            t_native = t_native && MCUnicodeCharMapToNative(t_unit, t_as_native);
+                            t_native = t_native && OXTUnicodeCharMapToNative(t_unit, t_as_native);
                         }
-                        EXPECT_EQ(MCStringCanBeNative(*t_string), t_native);
+                        EXPECT_EQ(OXTStringCanBeNative(*t_string), t_native);
                         break;
                     }
                     default:
                         // (it is only said of a string that is trivial under both rules)
-                        EXPECT_TRUE(!MCStringIsTrivial(*t_string) || t_chars == t_count);
+                        EXPECT_TRUE(!OXTStringIsTrivial(*t_string) || t_chars == t_count);
                         break;
                 }
                 CheckWhatItKnows(*t_string, t_units);

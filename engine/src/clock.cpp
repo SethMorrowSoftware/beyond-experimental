@@ -24,26 +24,26 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-double MCSystemClock::Now(void)
+double OXTSystemClock::Now(void)
 {
-	return MCS_time();
+	return OXTS_time();
 }
 
-bool MCSystemClock::Wait(double p_duration, int p_descriptor)
+bool OXTSystemClock::Wait(double p_duration, int p_descriptor)
 {
-	return MCS_poll(p_duration, p_descriptor);
+	return OXTS_poll(p_duration, p_descriptor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool s_low_resolution_timers = false;
 
-bool MCClockUsesLowResolutionTimers(void)
+bool OXTClockUsesLowResolutionTimers(void)
 {
 	return s_low_resolution_timers;
 }
 
-void MCClockSetUsesLowResolutionTimers(bool p_value)
+void OXTClockSetUsesLowResolutionTimers(bool p_value)
 {
 	s_low_resolution_timers = p_value;
 }

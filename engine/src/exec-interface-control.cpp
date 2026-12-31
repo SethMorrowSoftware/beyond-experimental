@@ -52,29 +52,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCControl::kProperties[] =
+OXTPropertyInfo OXTControl::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_LEFT_MARGIN, Int16, MCControl, LeftMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_RIGHT_MARGIN, Int16, MCControl, RightMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_TOP_MARGIN, Int16, MCControl, TopMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_BOTTOM_MARGIN, Int16, MCControl, BottomMargin)
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_MARGINS, InterfaceMargins, MCControl, Margins)
-	DEFINE_RW_OBJ_PROPERTY(P_TOOL_TIP, String, MCControl, ToolTip)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TOOL_TIP, BinaryString, MCControl, UnicodeToolTip)
-    DEFINE_RW_OBJ_PROPERTY(P_LAYER_CLIP_RECT, OptionalRectangle, MCControl, LayerClipRect)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
-	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
+	DEFINE_RW_OBJ_PROPERTY(P_LEFT_MARGIN, Int16, OXTControl, LeftMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_RIGHT_MARGIN, Int16, OXTControl, RightMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_TOP_MARGIN, Int16, OXTControl, TopMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_BOTTOM_MARGIN, Int16, OXTControl, BottomMargin)
+    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_MARGINS, InterfaceMargins, OXTControl, Margins)
+	DEFINE_RW_OBJ_PROPERTY(P_TOOL_TIP, String, OXTControl, ToolTip)
+	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TOOL_TIP, BinaryString, OXTControl, UnicodeToolTip)
+    DEFINE_RW_OBJ_PROPERTY(P_LAYER_CLIP_RECT, OptionalRectangle, OXTControl, LayerClipRect)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, OXTControl, LayerMode)
+	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, OXTControl, LayerMode)
     
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_DROP_SHADOW, MCControl, DropShadow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_OUTER_GLOW, MCControl, OuterGlow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_GLOW, MCControl, InnerGlow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_COLOR_OVERLAY, MCControl, ColorOverlay)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_SHADOW, MCControl, InnerShadow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_DROP_SHADOW, OXTControl, DropShadow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_OUTER_GLOW, OXTControl, OuterGlow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_GLOW, OXTControl, InnerGlow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_COLOR_OVERLAY, OXTControl, ColorOverlay)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_SHADOW, OXTControl, InnerShadow)
 };
 
-MCObjectPropertyTable MCControl::kPropertyTable =
+OXTObjectPropertyTable OXTControl::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -82,31 +82,31 @@ MCObjectPropertyTable MCControl::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCInterfaceMarginsParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceMargins& r_output)
+static void OXTInterfaceMarginsParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceMargins& r_output)
 {
-    if (MCU_stoi2(p_input, r_output . margin))
+    if (OXTU_stoi2(p_input, r_output . margin))
     {
-        r_output . type = kMCInterfaceMarginsTypeSingle;
+        r_output . type = kOXTInterfaceMarginsTypeSingle;
         return;
     }
 
-    if (MCU_stoi2x4(p_input, r_output . margins[0], r_output . margins[1], r_output . margins[2], r_output . margins[3]))
+    if (OXTU_stoi2x4(p_input, r_output . margins[0], r_output . margins[1], r_output . margins[2], r_output . margins[3]))
     {
-        r_output . type = kMCInterfaceMarginsTypeQuadruple;
+        r_output . type = kOXTInterfaceMarginsTypeQuadruple;
         return;
     }
     
     ctxt . LegacyThrow(EE_OBJECT_MARGINNAN);
 }
 
-static void MCInterfaceMarginsFormat(MCExecContext& ctxt, const MCInterfaceMargins& p_input, MCStringRef& r_output)
+static void OXTInterfaceMarginsFormat(OXTExecContext& ctxt, const OXTInterfaceMargins& p_input, OXTStringRef& r_output)
 {
     bool t_success;
     
-    if (p_input . type == kMCInterfaceMarginsTypeSingle)
-        t_success = MCStringFormat(r_output, "%d", p_input . margin);
+    if (p_input . type == kOXTInterfaceMarginsTypeSingle)
+        t_success = OXTStringFormat(r_output, "%d", p_input . margin);
     else
-        t_success = MCStringFormat(r_output, "%d,%d,%d,%d", p_input . margins[0], p_input . margins[1], p_input . margins[2], p_input . margins[3]);
+        t_success = OXTStringFormat(r_output, "%d,%d,%d,%d", p_input . margins[0], p_input . margins[1], p_input . margins[2], p_input . margins[3]);
 
     if (t_success)
         return;
@@ -114,44 +114,44 @@ static void MCInterfaceMarginsFormat(MCExecContext& ctxt, const MCInterfaceMargi
     ctxt . Throw();
 }
 
-static void MCInterfaceMarginsFree(MCExecContext& ctxt, MCInterfaceMargins& p_input)
+static void OXTInterfaceMarginsFree(OXTExecContext& ctxt, OXTInterfaceMargins& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceMarginsTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceMarginsTypeInfo =
 {
 	"Interface.Margins",
-	sizeof(MCInterfaceMargins),
-	(void *)MCInterfaceMarginsParse,
-	(void *)MCInterfaceMarginsFormat,
-	(void *)MCInterfaceMarginsFree
+	sizeof(OXTInterfaceMargins),
+	(void *)OXTInterfaceMarginsParse,
+	(void *)OXTInterfaceMarginsFormat,
+	(void *)OXTInterfaceMarginsFree
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceLayerModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceLayerModeElementInfo[] =
 {
-	{ "static", kMCLayerModeHintStatic, false },
-	{ "dynamic", kMCLayerModeHintDynamic, false },
-	{ "scrolling", kMCLayerModeHintScrolling, false },
-	{ "container", kMCLayerModeHintContainer, false },
+	{ "static", kOXTLayerModeHintStatic, false },
+	{ "dynamic", kOXTLayerModeHintDynamic, false },
+	{ "scrolling", kOXTLayerModeHintScrolling, false },
+	{ "container", kOXTLayerModeHintContainer, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceLayerModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceLayerModeTypeInfo =
 {
 	"Interface.LayerMode",
-	sizeof(_kMCInterfaceLayerModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceLayerModeElementInfo
+	sizeof(_kOXTInterfaceLayerModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceLayerModeElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecCustomTypeInfo *kMCInterfaceMarginsTypeInfo = &_kMCInterfaceMarginsTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceLayerModeTypeInfo = &_kMCInterfaceLayerModeTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceMarginsTypeInfo = &_kOXTInterfaceMarginsTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceLayerModeTypeInfo = &_kOXTInterfaceLayerModeTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCControl::Redraw(void)
+void OXTControl::Redraw(void)
 {
 	if (!opened)
 		return;
@@ -160,7 +160,7 @@ void MCControl::Redraw(void)
 	layer_redrawall();
 }
 
-void MCControl::DoSetHScroll(MCExecContext& ctxt, int4 tx, integer_t scroll)
+void OXTControl::DoSetHScroll(OXTExecContext& ctxt, int4 tx, integer_t scroll)
 {
 	if (opened)
 	{
@@ -170,7 +170,7 @@ void MCControl::DoSetHScroll(MCExecContext& ctxt, int4 tx, integer_t scroll)
 	}
 }
 
-void MCControl::DoSetVScroll(MCExecContext& ctxt, int4 ty, integer_t scroll)
+void OXTControl::DoSetVScroll(OXTExecContext& ctxt, int4 ty, integer_t scroll)
 {
 	if (opened)
 	{
@@ -180,13 +180,13 @@ void MCControl::DoSetVScroll(MCExecContext& ctxt, int4 ty, integer_t scroll)
 	}	
 }
 
-void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& sbw)
+void OXTControl::DoSetHScrollbar(OXTExecContext& ctxt, OXTScrollbar*& hsb, uint2& sbw)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_HSCROLLBAR)
 	{
-		hsb = MCControlGetHost()->CreateScrollbar();
+		hsb = OXTControlGetHost()->CreateScrollbar();
 		hsb->setparent(this);
 		hsb->setflag(False, F_TRAVERSAL_ON);
 		hsb->setflag(flags & F_3D, F_3D);
@@ -198,7 +198,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 			hscroll(0, True);
 			
 			hsb->open();
-			MCRectangle trect = hsb->getrect();
+			OXTRectangle trect = hsb->getrect();
 			sbw = trect . height;
 			trect.width = trect . height + 1; // make sure SB is horizontal
 			hsb->setrect(trect);
@@ -217,13 +217,13 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 	//   object's adorned status.
 	m_layer_attr_changed = true;
 }
-void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& sbw)
+void OXTControl::DoSetVScrollbar(OXTExecContext& ctxt, OXTScrollbar*& vsb, uint2& sbw)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_VSCROLLBAR)
 	{
-		vsb = MCControlGetHost()->CreateScrollbar();
+		vsb = OXTControlGetHost()->CreateScrollbar();
 		vsb->setparent(this);
 		vsb->setflag(False, F_TRAVERSAL_ON);
 		vsb->setflag(flags & F_3D, F_3D);
@@ -252,9 +252,9 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 	m_layer_attr_changed = true;
 }
 
-void MCControl::DoSetScrollbarWidth(MCExecContext& ctxt, uint2& sbw, uinteger_t p_width)
+void OXTControl::DoSetScrollbarWidth(OXTExecContext& ctxt, uint2& sbw, uinteger_t p_width)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	sbw = p_width;
 	setsbrects();
@@ -262,71 +262,71 @@ void MCControl::DoSetScrollbarWidth(MCExecContext& ctxt, uint2& sbw, uinteger_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCControl::GetLeftMargin(MCExecContext& ctxt, integer_t& r_margin)
+void OXTControl::GetLeftMargin(OXTExecContext& ctxt, integer_t& r_margin)
 {
 	r_margin = leftmargin;
 }
 
-void MCControl::SetLeftMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTControl::SetLeftMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
 	leftmargin = p_margin;
 	Redraw();
 }
 
-void MCControl::GetRightMargin(MCExecContext& ctxt, integer_t& r_margin)
+void OXTControl::GetRightMargin(OXTExecContext& ctxt, integer_t& r_margin)
 {
 	r_margin = rightmargin;
 }
 
-void MCControl::SetRightMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTControl::SetRightMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
 	rightmargin = p_margin;
 	Redraw();
 }
 
-void MCControl::GetTopMargin(MCExecContext& ctxt, integer_t& r_margin)
+void OXTControl::GetTopMargin(OXTExecContext& ctxt, integer_t& r_margin)
 {
 	r_margin = topmargin;
 }
 
-void MCControl::SetTopMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTControl::SetTopMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
 	topmargin = p_margin;
 	Redraw();
 }
 
-void MCControl::GetBottomMargin(MCExecContext& ctxt, integer_t& r_margin)
+void OXTControl::GetBottomMargin(OXTExecContext& ctxt, integer_t& r_margin)
 {
 	r_margin = bottommargin;
 }
 
-void MCControl::SetBottomMargin(MCExecContext& ctxt, integer_t p_margin)
+void OXTControl::SetBottomMargin(OXTExecContext& ctxt, integer_t p_margin)
 {
 	bottommargin = p_margin;
 	Redraw();
 }
 
-void MCControl::SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip)
+void OXTControl::SetToolTip(OXTExecContext& ctxt, OXTStringRef p_tooltip)
 {
-	if (MCStringIsEqualTo(tooltip, p_tooltip, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(tooltip, p_tooltip, kOXTStringOptionCompareExact))
 		return;
 	
-	MCValueAssign(tooltip, p_tooltip);
+	OXTValueAssign(tooltip, p_tooltip);
 	
 	if (focused.IsBoundTo(this))
-		MCControlGetHost()->SetToolTip(tooltip);
+		OXTControlGetHost()->SetToolTip(tooltip);
 }
 
-void MCControl::GetToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip)
+void OXTControl::GetToolTip(OXTExecContext& ctxt, OXTStringRef& r_tooltip)
 {
-	r_tooltip = MCValueRetain(tooltip);
+	r_tooltip = OXTValueRetain(tooltip);
 }
 
-void MCControl::GetUnicodeToolTip(MCExecContext& ctxt, MCDataRef& r_tooltip)
+void OXTControl::GetUnicodeToolTip(OXTExecContext& ctxt, OXTDataRef& r_tooltip)
 {
 	// Convert the tooltip string into UTF-16 data
-	MCDataRef t_tooltip = nil;
-	if (MCStringEncode(tooltip, kMCStringEncodingUTF16, false, t_tooltip))
+	OXTDataRef t_tooltip = nil;
+	if (OXTStringEncode(tooltip, kOXTStringEncodingUTF16, false, t_tooltip))
 	{
 		r_tooltip = t_tooltip;
 		return;
@@ -335,30 +335,30 @@ void MCControl::GetUnicodeToolTip(MCExecContext& ctxt, MCDataRef& r_tooltip)
 	ctxt.Throw();
 }
 
-void MCControl::SetUnicodeToolTip(MCExecContext& ctxt, MCDataRef p_tooltip)
+void OXTControl::SetUnicodeToolTip(OXTExecContext& ctxt, OXTDataRef p_tooltip)
 {
 	// Convert the supplied UTF-16 data into a string
-	MCStringRef t_tooltip = nil;
-	if (MCStringDecode(p_tooltip, kMCStringEncodingUTF16, false, t_tooltip))
+	OXTStringRef t_tooltip = nil;
+	if (OXTStringDecode(p_tooltip, kOXTStringEncodingUTF16, false, t_tooltip))
 	{
-		MCValueAssign(tooltip, t_tooltip);
+		OXTValueAssign(tooltip, t_tooltip);
 		return;
 	}
 	
 	ctxt.Throw();
 }
 
-void MCControl::GetLayerMode(MCExecContext& ctxt, intenum_t& r_mode)
+void OXTControl::GetLayerMode(OXTExecContext& ctxt, intenum_t& r_mode)
 {
 	r_mode = (intenum_t)m_layer_mode_hint;
 }
 
-void MCControl::SetLayerMode(MCExecContext& ctxt, intenum_t p_mode)
+void OXTControl::SetLayerMode(OXTExecContext& ctxt, intenum_t p_mode)
 {
 	// MW-2011-08-25: [[ TileCache ]] Handle layerMode property store.
 	// MW-2011-09-21: [[ Layers ]] Updated to use new layermode hint system.
 
-	MCLayerModeHint t_mode = (MCLayerModeHint)p_mode;
+	OXTLayerModeHint t_mode = (OXTLayerModeHint)p_mode;
 
 	// If the layer mode hint has changed, update and mark the attrs
 	// for recompute. If the hint hasn't changed, then there's no need
@@ -371,12 +371,12 @@ void MCControl::SetLayerMode(MCExecContext& ctxt, intenum_t p_mode)
 	}
 }
 
-void MCControl::GetEffectiveLayerMode(MCExecContext& ctxt, intenum_t& r_mode)
+void OXTControl::GetEffectiveLayerMode(OXTExecContext& ctxt, intenum_t& r_mode)
 {
 	r_mode = (intenum_t)layer_geteffectivemode();
 }
 
-void MCControl::GetLayerClipRect(MCExecContext& ctxt, MCRectangle*& r_layer_clip_rect)
+void OXTControl::GetLayerClipRect(OXTExecContext& ctxt, OXTRectangle*& r_layer_clip_rect)
 {
     if (m_layer_has_clip_rect)
     {
@@ -388,10 +388,10 @@ void MCControl::GetLayerClipRect(MCExecContext& ctxt, MCRectangle*& r_layer_clip
     }
 }
 
-void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_rect)
+void OXTControl::SetLayerClipRect(OXTExecContext& ctxt, OXTRectangle* p_layer_clip_rect)
 {
     bool t_old_has_layer_clip_rect = m_layer_has_clip_rect;
-    MCRectangle t_old_layer_clip_rect = m_layer_clip_rect;
+    OXTRectangle t_old_layer_clip_rect = m_layer_clip_rect;
     
     bool t_redraw = false;
     if (p_layer_clip_rect != nullptr)
@@ -400,7 +400,7 @@ void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_
         m_layer_has_clip_rect = true;
         
         if (!t_old_has_layer_clip_rect ||
-                !MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
+                !OXTU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
         {
             t_redraw = true;
         }
@@ -420,9 +420,9 @@ void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_
     }
 }
 
-void MCControl::SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins)
+void OXTControl::SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins)
 {
-    if (p_margins . type == kMCInterfaceMarginsTypeSingle)
+    if (p_margins . type == kOXTInterfaceMarginsTypeSingle)
         leftmargin = rightmargin = topmargin = bottommargin = p_margins . margin;
     else
     {
@@ -434,16 +434,16 @@ void MCControl::SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_marg
     Redraw();
 }
 
-void MCControl::GetMargins(MCExecContext& ctxt, MCInterfaceMargins& r_margins)
+void OXTControl::GetMargins(OXTExecContext& ctxt, OXTInterfaceMargins& r_margins)
 {
     if (leftmargin == rightmargin && leftmargin == topmargin && leftmargin == bottommargin)
     {
-        r_margins . type = kMCInterfaceMarginsTypeSingle;
+        r_margins . type = kOXTInterfaceMarginsTypeSingle;
         r_margins . margin = leftmargin;
     }
     else
     {
-        r_margins . type = kMCInterfaceMarginsTypeQuadruple;
+        r_margins . type = kOXTInterfaceMarginsTypeQuadruple;
         r_margins . margins[0] = leftmargin;
         r_margins . margins[1] = topmargin;
         r_margins . margins[2] = rightmargin;
@@ -451,39 +451,39 @@ void MCControl::GetMargins(MCExecContext& ctxt, MCInterfaceMargins& r_margins)
     }
 }
 
-void MCControl::SetInk(MCExecContext& ctxt, intenum_t ink)
+void OXTControl::SetInk(OXTExecContext& ctxt, intenum_t ink)
 {
-    MCObject::SetInk(ctxt, ink);
+    OXTObject::SetInk(ctxt, ink);
     m_layer_attr_changed = true;
 }
 
-void MCControl::SetShowBorder(MCExecContext& ctxt, bool setting)
+void OXTControl::SetShowBorder(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::SetShowBorder(ctxt, setting);
+    OXTObject::SetShowBorder(ctxt, setting);
     m_layer_attr_changed = true;
 }
 
-void MCControl::SetShowFocusBorder(MCExecContext& ctxt, bool setting)
+void OXTControl::SetShowFocusBorder(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::SetShowFocusBorder(ctxt, setting);
+    OXTObject::SetShowFocusBorder(ctxt, setting);
     m_layer_attr_changed = true;
 }
 
-void MCControl::SetOpaque(MCExecContext& ctxt, bool setting)
+void OXTControl::SetOpaque(OXTExecContext& ctxt, bool setting)
 {
-    MCObject::SetOpaque(ctxt, setting);
+    OXTObject::SetOpaque(ctxt, setting);
     m_layer_attr_changed = true;
 }
 
-void MCControl::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
+void OXTControl::SetShadow(OXTExecContext& ctxt, const OXTInterfaceShadow& p_shadow)
 {
-    MCObject::SetShadow(ctxt, p_shadow);
+    OXTObject::SetShadow(ctxt, p_shadow);
     m_layer_attr_changed = true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCControl::EffectRedraw(MCRectangle p_old_rect)
+void OXTControl::EffectRedraw(OXTRectangle p_old_rect)
 {
     // MW-2011-09-21: [[ Layers ]] Mark the attrs as needing redrawn.
     m_layer_attr_changed = true;
@@ -493,20 +493,20 @@ void MCControl::EffectRedraw(MCRectangle p_old_rect)
     layer_effectschanged(p_old_rect);
 }
 
-void MCControl::GetDropShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value)
+void OXTControl::GetDropShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value)
 {
-    if (MCBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_DROP_SHADOW, r_value))
+    if (OXTBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_DROP_SHADOW, r_value))
        return;
     
     ctxt . Throw();
 }
 
-void MCControl::SetDropShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value)
+void OXTControl::SetDropShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value)
 {
     bool t_dirty = false;
-    MCRectangle t_old_effective_rect = geteffectiverect();
+    OXTRectangle t_old_effective_rect = geteffectiverect();
     
-    if (MCBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_DROP_SHADOW, p_value, t_dirty))
+    if (OXTBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_DROP_SHADOW, p_value, t_dirty))
     {
         if (t_dirty)
             EffectRedraw(t_old_effective_rect);
@@ -516,20 +516,20 @@ void MCControl::SetDropShadowProperty(MCExecContext& ctxt, MCNameRef index, MCEx
     ctxt . Throw();
 }
 
-void MCControl::GetInnerShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value)
+void OXTControl::GetInnerShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value)
 {
-    if (MCBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_SHADOW, r_value))
+    if (OXTBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_SHADOW, r_value))
         return;
     
     ctxt . Throw();
 }
 
-void MCControl::SetInnerShadowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value)
+void OXTControl::SetInnerShadowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value)
 {
     bool t_dirty = false;
-    MCRectangle t_old_effective_rect = geteffectiverect();
+    OXTRectangle t_old_effective_rect = geteffectiverect();
     
-    if (MCBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_SHADOW, p_value, t_dirty))
+    if (OXTBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_SHADOW, p_value, t_dirty))
     {
         if (t_dirty)
             EffectRedraw(t_old_effective_rect);
@@ -539,20 +539,20 @@ void MCControl::SetInnerShadowProperty(MCExecContext& ctxt, MCNameRef index, MCE
     ctxt . Throw();
 }
 
-void MCControl::GetInnerGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value)
+void OXTControl::GetInnerGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value)
 {
-    if (MCBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_GLOW, r_value))
+    if (OXTBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_GLOW, r_value))
         return;
     
     ctxt . Throw();
 }
 
-void MCControl::SetInnerGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value)
+void OXTControl::SetInnerGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value)
 {
     bool t_dirty = false;
-    MCRectangle t_old_effective_rect = geteffectiverect();
+    OXTRectangle t_old_effective_rect = geteffectiverect();
     
-    if (MCBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_GLOW, p_value, t_dirty))
+    if (OXTBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_INNER_GLOW, p_value, t_dirty))
     {
         if (t_dirty)
             EffectRedraw(t_old_effective_rect);
@@ -562,20 +562,20 @@ void MCControl::SetInnerGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExe
     ctxt . Throw();
 }
 
-void MCControl::GetOuterGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value)
+void OXTControl::GetOuterGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value)
 {
-    if (MCBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_OUTER_GLOW, r_value))
+    if (OXTBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_OUTER_GLOW, r_value))
         return;
     
     ctxt . Throw();
 }
 
-void MCControl::SetOuterGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value)
+void OXTControl::SetOuterGlowProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value)
 {
     bool t_dirty = false;
-    MCRectangle t_old_effective_rect = geteffectiverect();
+    OXTRectangle t_old_effective_rect = geteffectiverect();
     
-    if (MCBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_OUTER_GLOW, p_value, t_dirty))
+    if (OXTBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_OUTER_GLOW, p_value, t_dirty))
     {
         if (t_dirty)
             EffectRedraw(t_old_effective_rect);
@@ -585,20 +585,20 @@ void MCControl::SetOuterGlowProperty(MCExecContext& ctxt, MCNameRef index, MCExe
     ctxt . Throw();
 }
 
-void MCControl::GetColorOverlayProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue& r_value)
+void OXTControl::GetColorOverlayProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue& r_value)
 {
-    if (MCBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_COLOR_OVERLAY, r_value))
+    if (OXTBitmapEffectsGetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_COLOR_OVERLAY, r_value))
         return;
     
     ctxt . Throw();
 }
 
-void MCControl::SetColorOverlayProperty(MCExecContext& ctxt, MCNameRef index, MCExecValue p_value)
+void OXTControl::SetColorOverlayProperty(OXTExecContext& ctxt, OXTNameRef index, OXTExecValue p_value)
 {
     bool t_dirty = false;
-    MCRectangle t_old_effective_rect = geteffectiverect();
+    OXTRectangle t_old_effective_rect = geteffectiverect();
     
-    if (MCBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_COLOR_OVERLAY, p_value, t_dirty))
+    if (OXTBitmapEffectsSetProperty(ctxt, m_bitmap_effects, index, P_BITMAP_EFFECT_COLOR_OVERLAY, p_value, t_dirty))
     {
         if (t_dirty)
             EffectRedraw(t_old_effective_rect);

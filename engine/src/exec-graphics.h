@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_GRAPHICS__
-#define __MC_EXEC_GRAPHICS__
+#ifndef __OXT_EXEC_GRAPHICS__
+#define __OXT_EXEC_GRAPHICS__
 
 // Colours, and drawing into an image.
 
@@ -29,23 +29,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsExecFlipSelection(MCExecContext& ctxt, bool horizontal);
-void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *image, bool horizontal);
+void OXTGraphicsExecFlipSelection(OXTExecContext& ctxt, bool horizontal);
+void OXTGraphicsExecFlipImage(OXTExecContext& ctxt, OXTImage *image, bool horizontal);
 
-void MCGraphicsExecResetPaint(MCExecContext& ctxt);
+void OXTGraphicsExecResetPaint(OXTExecContext& ctxt);
 
-void MCGraphicsExecCropImage(MCExecContext& ctxt, MCImage *image, MCRectangle bounds);
+void OXTGraphicsExecCropImage(OXTExecContext& ctxt, OXTImage *image, OXTRectangle bounds);
 
-void MCGraphicsExecRotateSelection(MCExecContext& ctxt, integer_t angle);
-void MCGraphicsExecRotateImage(MCExecContext& ctxt, MCImage *image, integer_t angle);
+void OXTGraphicsExecRotateSelection(OXTExecContext& ctxt, integer_t angle);
+void OXTGraphicsExecRotateImage(OXTExecContext& ctxt, OXTImage *image, integer_t angle);
 
-void MCGraphicsExecPrepareImage(MCExecContext& ctxt, MCImage *image);
-void MCGraphicsExecPrepareImageFile(MCExecContext& ctxt, MCStringRef filename);
+void OXTGraphicsExecPrepareImage(OXTExecContext& ctxt, OXTImage *image);
+void OXTGraphicsExecPrepareImageFile(OXTExecContext& ctxt, OXTStringRef filename);
 
-void MCGraphicsGetImageCacheLimit(MCExecContext &ctxt, uinteger_t &r_value);
-void MCGraphicsSetImageCacheLimit(MCExecContext &ctxt, uinteger_t p_value);
-void MCGraphicsGetImageCacheUsage(MCExecContext &ctxt, uinteger_t &r_value);
+void OXTGraphicsGetImageCacheLimit(OXTExecContext &ctxt, uinteger_t &r_value);
+void OXTGraphicsSetImageCacheLimit(OXTExecContext &ctxt, uinteger_t p_value);
+void OXTGraphicsGetImageCacheUsage(OXTExecContext &ctxt, uinteger_t &r_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_GRAPHICS__
+#endif // __OXT_EXEC_GRAPHICS__

@@ -23,115 +23,115 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCPattern;
-// IM-2014-05-13: [[ HiResPatterns ]] Make MCPattern struct opaque:
+struct OXTPattern;
+// IM-2014-05-13: [[ HiResPatterns ]] Make OXTPattern struct opaque:
 // access to image and transform now through accessor functions
-typedef MCPattern *MCPatternRef;
+typedef OXTPattern *OXTPatternRef;
 
-class MCImage;
-class MCImageRep;
+class OXTImage;
+class OXTImageRep;
 
 ////////// (pattern.cpp)
 
 // IM-2014-05-13: [[ HiResPatterns ]] Create pattern from bitmap image at given scale
 // IM-2014-05-21: [[ HiResPatterns ]] Add filter param to pattern creation functions
-extern bool MCPatternCreate(const MCGRaster &p_raster, MCGFloat p_scale, MCGImageFilter p_filter, MCPatternRef &r_pattern);
+extern bool OXTPatternCreate(const OXTGRaster &p_raster, OXTGFloat p_scale, OXTGImageFilter p_filter, OXTPatternRef &r_pattern);
 
 // IM-2014-05-13: [[ HiResPatterns ]] Create pattern from source rep and transform
 // IM-2014-05-21: [[ HiResPatterns ]] Add filter param to pattern creation functions
-extern bool MCPatternCreate(MCImageRep *p_source, MCGAffineTransform p_transform, MCGImageFilter p_filter, MCPatternRef &r_pattern);
+extern bool OXTPatternCreate(OXTImageRep *p_source, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTPatternRef &r_pattern);
 
-extern MCPatternRef MCPatternRetain(MCPatternRef p_pattern);
-extern void MCPatternRelease(MCPatternRef p_pattern);
+extern OXTPatternRef OXTPatternRetain(OXTPatternRef p_pattern);
+extern void OXTPatternRelease(OXTPatternRef p_pattern);
 
-extern bool MCPatternIsOpaque(MCPatternRef p_pattern);
+extern bool OXTPatternIsOpaque(OXTPatternRef p_pattern);
 
-extern MCImageRep *MCPatternGetSource(MCPatternRef p_pattern);
+extern OXTImageRep *OXTPatternGetSource(OXTPatternRef p_pattern);
 
-extern MCGAffineTransform MCPatternGetTransform(MCPatternRef p_pattern);
+extern OXTGAffineTransform OXTPatternGetTransform(OXTPatternRef p_pattern);
 
 // IM-2014-05-13: [[ HiResPatterns ]] Return the logical width + height of the pattern (after transform is applied)
-extern bool MCPatternGetGeometry(MCPatternRef p_pattern, uint32_t &r_width, uint32_t &r_height);
+extern bool OXTPatternGetGeometry(OXTPatternRef p_pattern, uint32_t &r_width, uint32_t &r_height);
 
 // IM-2014-05-21: [[ HiResPatterns ]] Get the image filter to use with this pattern
-extern bool MCPatternGetFilter(MCPatternRef p_pattern, MCGImageFilter &r_filter);
+extern bool OXTPatternGetFilter(OXTPatternRef p_pattern, OXTGImageFilter &r_filter);
 
 // IM-2014-05-13: [[ HiResPatterns ]] Obtain an image & transform most suitable for the current transform of the target context
-extern bool MCPatternLockForContextTransform(MCPatternRef p_pattern, const MCGAffineTransform &p_transform, MCGImageRef &r_image, MCGAffineTransform &r_pattern_transform);
-// IM-2014-05-13: [[ HiResPatterns ]] Release the image returned by MCPatternLock...
-extern void MCPatternUnlock(MCPatternRef p_pattern, MCGImageRef p_locked_image);
+extern bool OXTPatternLockForContextTransform(OXTPatternRef p_pattern, const OXTGAffineTransform &p_transform, OXTGImageRef &r_image, OXTGAffineTransform &r_pattern_transform);
+// IM-2014-05-13: [[ HiResPatterns ]] Release the image returned by OXTPatternLock...
+extern void OXTPatternUnlock(OXTPatternRef p_pattern, OXTGImageRef p_locked_image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCImageListNode : public MCDLlist
+class OXTImageListNode : public OXTDLlist
 {
-	MCImage *source;
-	MCPatternRef image;
+	OXTImage *source;
+	OXTPatternRef image;
 	uint32_t refcount;
 
 public:
-	MCImageListNode(MCImage *isource);
-	~MCImageListNode();
+	OXTImageListNode(OXTImage *isource);
+	~OXTImageListNode();
 	
 	// MW-2009-02-02: [[ Improved image search ]]
-	// Previously, the MCPixmapnodes were keyed on image id, however they are now
-	// keyed on MCImage*'s since ids are not necessarily unique.
-	bool allocimage(MCImage* source, MCPatternRef &r_image);
-	bool freeimage(MCPatternRef image);
+	// Previously, the OXTPixmapnodes were keyed on image id, however they are now
+	// keyed on OXTImage*'s since ids are not necessarily unique.
+	bool allocimage(OXTImage* source, OXTPatternRef &r_image);
+	bool freeimage(OXTPatternRef image);
 	bool unreferenced();
 	
-	MCImageListNode *next()
+	OXTImageListNode *next()
 	{
-		return (MCImageListNode *)MCDLlist::next();
+		return (OXTImageListNode *)OXTDLlist::next();
 	}
-	MCImageListNode *prev()
+	OXTImageListNode *prev()
 	{
-		return (MCImageListNode *)MCDLlist::prev();
+		return (OXTImageListNode *)OXTDLlist::prev();
 	}
-	void totop(MCImageListNode *&list)
+	void totop(OXTImageListNode *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCImageListNode *&list)
+	void insertto(OXTImageListNode *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCImageListNode *&list)
+	void appendto(OXTImageListNode *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCImageListNode *node)
+	void append(OXTImageListNode *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCImageListNode *node)
+	void splitat(OXTImageListNode *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCImageListNode *remove(MCImageListNode *&list)
+	OXTImageListNode *remove(OXTImageListNode *&list)
 	{
-		return (MCImageListNode *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTImageListNode *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 };
 
-class MCImageList
+class OXTImageList
 {
-	MCImageListNode *images;
+	OXTImageListNode *images;
 public:
-	MCImageList();
-	~MCImageList();
-	MCPatternRef allocpat(uint4 id, MCObject *optr);
-	void freepat(MCPatternRef &pat);
+	OXTImageList();
+	~OXTImageList();
+	OXTPatternRef allocpat(uint4 id, OXTObject *optr);
+	void freepat(OXTPatternRef &pat);
 };
 
 // What the images that are used for patterns look like, in one list for all of the engine,
-// so that each image is there once. MCPatternAllocate finds the image from an object, and
-// is nil when there is none; MCPatternFree clears what it is given
-MCPatternRef MCPatternAllocate(uint4 p_image_id, MCObject *p_object);
-void MCPatternFree(MCPatternRef& x_pattern);
+// so that each image is there once. OXTPatternAllocate finds the image from an object, and
+// is nil when there is none; OXTPatternFree clears what it is given
+OXTPatternRef OXTPatternAllocate(uint4 p_image_id, OXTObject *p_object);
+void OXTPatternFree(OXTPatternRef& x_pattern);
 
 // As the engine starts and ends
-void MCPatternsClear(void);
-void MCPatternsInitialize(void);
-void MCPatternsFinalize(void);
+void OXTPatternsClear(void);
+void OXTPatternsInitialize(void);
+void OXTPatternsFinalize(void);
 #endif

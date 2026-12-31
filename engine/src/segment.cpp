@@ -27,7 +27,7 @@
 #include "objdefs.h"
 
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "line.h"
 
 #include "uidc.h"
@@ -36,7 +36,7 @@
 #include "segment.h"
 
 
-MCSegment::MCSegment(MCLine *p_parent)
+OXTSegment::OXTSegment(OXTLine *p_parent)
     : m_FirstVisualBlock(),
       m_LastVisualBlock(),
       m_HAlign(),
@@ -55,7 +55,7 @@ MCSegment::MCSegment(MCLine *p_parent)
 }
 
 
-MCSegment::MCSegment(const MCSegment *sg)
+OXTSegment::OXTSegment(const OXTSegment *sg)
     : m_FirstVisualBlock(),
       m_LastVisualBlock()
 {
@@ -72,17 +72,17 @@ MCSegment::MCSegment(const MCSegment *sg)
 }
 
 
-MCSegment::~MCSegment()
+OXTSegment::~OXTSegment()
 {
     
 }
 
-void MCSegment::AddBlockRange(MCBlock *first, MCBlock *last)
+void OXTSegment::AddBlockRange(OXTBlock *first, OXTBlock *last)
 {
     m_FirstBlock = first;
     m_LastBlock = last;
     
-    MCBlock *bptr = m_FirstBlock;
+    OXTBlock *bptr = m_FirstBlock;
     do
     {
         bptr -> SetSegment(this);
@@ -91,12 +91,12 @@ void MCSegment::AddBlockRange(MCBlock *first, MCBlock *last)
     while (bptr->prev() != m_LastBlock);
 }
 
-coord_t MCSegment::GetContentLength()
+coord_t OXTSegment::GetContentLength()
 {
     if (m_ContentWidth != 0)
         return m_ContentWidth;
     
-    MCBlock *bptr = m_FirstBlock;
+    OXTBlock *bptr = m_FirstBlock;
     do
     {
         m_ContentWidth += bptr->getwidth();
@@ -107,21 +107,21 @@ coord_t MCSegment::GetContentLength()
     return m_ContentWidth;
 }
 
-int16_t MCSegment::GetContentHeight() const
+int16_t OXTSegment::GetContentHeight() const
 {
     // TODO: implement
     return 0;
 }
 
-MCLine *MCSegment::Fit(coord_t p_max_width)
+OXTLine *OXTSegment::Fit(coord_t p_max_width)
 {
-    MCBlock *t_block;
+    OXTBlock *t_block;
     t_block = m_FirstBlock;
     
     coord_t t_frontier_width;
     t_frontier_width = 0;
     
-    MCBlock *t_break_block;
+    OXTBlock *t_break_block;
     t_break_block = NULL;
     
     findex_t t_break_index;
@@ -221,14 +221,14 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
 		// Consume all spaces after the break index.
         // AL-2014-03-21: [[ Bug 11958 ]] Break index is paragraph index, not block index.
 		while(t_break_index < (t_break_block -> GetOffset() + t_break_block -> GetLength()) &&
-			  MCParagraph::TextIsWordBreak(m_Parent->getparent() -> GetCodepointAtIndex(t_break_index)))
+			  OXTParagraph::TextIsWordBreak(m_Parent->getparent() -> GetCodepointAtIndex(t_break_index)))
 			t_break_index++;
 		
 		if (t_break_index < (t_break_block -> GetOffset() + t_break_block -> GetLength()))
 			break;
         
         // Get the next non empty block.
-        MCBlock *t_next_block;
+        OXTBlock *t_next_block;
         t_next_block = t_break_block -> next();
         while(t_next_block -> GetLength() == 0 && t_next_block->prev() != m_LastBlock)
             t_next_block = t_next_block -> next();
@@ -240,7 +240,7 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
 		// If the first char of the next block is not a space, then there is nothing more
 		// to do.
         // AL-2014-03-21: [[ Bug 11958 ]] Break index is paragraph index, not block index.
-		if (!MCParagraph::TextIsWordBreak(m_Parent->getparent() -> GetCodepointAtIndex(t_break_index)))
+		if (!OXTParagraph::TextIsWordBreak(m_Parent->getparent() -> GetCodepointAtIndex(t_break_index)))
 			break;
 		
 		// The next block starts with a space, so advance the break block.
@@ -301,11 +301,11 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
     
     // Was breaking required?
     // FG-2014-10-21: [[ Bugfix 13727 ]] Breaking a block implies breaking a segment
-    MCLine *t_newline = NULL;
+    OXTLine *t_newline = NULL;
     if (t_need_break_line || t_need_break_segment || t_need_break_block)
     {
         // A block was broken and therefore the segment possibly needs to be split
-        MCSegment *t_split_segment;
+        OXTSegment *t_split_segment;
         if (t_need_break_line)
         {
             t_split_segment = this;
@@ -314,7 +314,7 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
         else if (t_break_block != m_LastBlock)
         {
             // Split this segment
-            t_split_segment = new (nothrow) MCSegment(this);
+            t_split_segment = new (nothrow) OXTSegment(this);
             append(t_split_segment);
             t_split_segment->AddBlockRange(t_break_block->next(), m_LastBlock);
             
@@ -328,8 +328,8 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
             t_split_segment = next();
         }
         
-        MCLine* t_parent_line;
-        MCSegment* t_prev_segment;
+        OXTLine* t_parent_line;
+        OXTSegment* t_prev_segment;
         t_parent_line = m_Parent;
         t_prev_segment = t_split_segment->prev();
         
@@ -338,7 +338,7 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
             m_LastBlock = t_break_block;
         
         // Create a new line containing the segments and blocks that don't fit
-        t_newline = new (nothrow) MCLine(*m_Parent);
+        t_newline = new (nothrow) OXTLine(*m_Parent);
         t_newline->appendsegments(t_split_segment, t_parent_line->lastsegment);
         
         // Update the parent line's block and segment pointers
@@ -350,12 +350,12 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
     return t_newline;
 }
 
-void MCSegment::ResolveDisplayOrder()
+void OXTSegment::ResolveDisplayOrder()
 {
     // Count the number of blocks in the line
     uindex_t t_block_count;
     t_block_count = 1;
-    MCBlock *bptr;
+    OXTBlock *bptr;
     bptr = m_FirstBlock;
     while (bptr != m_LastBlock)
     {
@@ -364,7 +364,7 @@ void MCSegment::ResolveDisplayOrder()
     }
     
     // Create an array to store the blocks in visual order
-    MCAutoArray<MCBlock *> t_visual_order;
+    OXTAutoArray<OXTBlock *> t_visual_order;
     /* UNCHECKED */ t_visual_order.New(t_block_count);
     
     // Initialise the visual order to be the logical order. Also take this
@@ -430,7 +430,7 @@ void MCSegment::ResolveDisplayOrder()
                 
                 // TODO: toggle the "reversed" flag on the block or is the encoding enough?
                 
-                MCBlock *temp = t_visual_order[t_low];
+                OXTBlock *temp = t_visual_order[t_low];
                 t_visual_order[t_low] = t_visual_order[t_high];
                 t_visual_order[t_high] = temp;
                 

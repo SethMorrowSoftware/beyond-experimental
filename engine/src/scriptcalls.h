@@ -20,13 +20,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SCRIPT_CALLS__
-#define __MC_SCRIPT_CALLS__
+#ifndef __OXT_SCRIPT_CALLS__
+#define __OXT_SCRIPT_CALLS__
 
 #include "exec-context.h"
 
-class MCHandler;
-class MCParameter;
+class OXTHandler;
+class OXTParameter;
 
 // What the script language asks when a script calls a handler: to run what the name stands for.
 //
@@ -38,16 +38,16 @@ class MCParameter;
 
 // The private handler of this name in the script that runs, or nil if it has none. Each place
 // that calls asks once, and keeps it
-void MCKeywordsExecResolveCommandOrFunction(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler);
+void OXTKeywordsExecResolveCommandOrFunction(OXTExecContext& ctxt, OXTNameRef p_name, bool is_function, OXTHandler*& r_handler);
 
 // The call. handler is the private one, or nil: then the name finds what it can.
-// global_handler: the engine may have a handler of that name itself (MCIsGlobalHandler), which
+// global_handler: the engine may have a handler of that name itself (OXTIsGlobalHandler), which
 // runs if no script has one
-void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
+void OXTKeywordsExecCommandOrFunction(OXTExecContext& ctxt, OXTHandler *handler, OXTParameter *params, OXTNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
 
 // Whether the engine has a handler of this name itself: those of the mobile systems, and of
 // the libraries that come with it (hooks.h)
-bool MCIsGlobalHandler(MCNameRef name);
+bool OXTIsGlobalHandler(OXTNameRef name);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -57,14 +57,14 @@ bool MCIsGlobalHandler(MCNameRef name);
 // (These are no functions of a class, as the other things are that the language asks for. A
 // call waits on the stack while the handler runs, and "the recursionLimit" counts what it
 // takes there. With the same parameters it is a jump, which takes nothing.)
-struct MCScriptCallHost
+struct OXTScriptCallHost
 {
-	void (*resolve)(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler);
-	void (*call)(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
+	void (*resolve)(OXTExecContext& ctxt, OXTNameRef p_name, bool is_function, OXTHandler*& r_handler);
+	void (*call)(OXTExecContext& ctxt, OXTHandler *handler, OXTParameter *params, OXTNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
 };
 
 // As long as there is none, a name finds nothing: a call is an error
-void MCScriptCallSetHost(const MCScriptCallHost *p_host);
+void OXTScriptCallSetHost(const OXTScriptCallHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

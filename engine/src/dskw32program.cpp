@@ -20,13 +20,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCWindowsHandle::Set(HANDLE p_handle)
+void OXTWindowsHandle::Set(HANDLE p_handle)
 {
 	Close();
 	m_handle = p_handle;
 }
 
-void MCWindowsHandle::Close(void)
+void OXTWindowsHandle::Close(void)
 {
 	if (m_handle == NULL)
 		return;
@@ -37,7 +37,7 @@ void MCWindowsHandle::Close(void)
 	m_handle = NULL;
 }
 
-HANDLE MCWindowsHandle::Take(void)
+HANDLE OXTWindowsHandle::Take(void)
 {
 	HANDLE t_handle = m_handle;
 	m_handle = NULL;
@@ -48,7 +48,7 @@ HANDLE MCWindowsHandle::Take(void)
 
 // Makes a pipe between the engine and a program, which gets its end when it is
 // started
-static bool __OpenPipe(MCWindowsHandle& r_read, MCWindowsHandle& r_write, const MCWindowsHandle& p_ours, DWORD p_size)
+static bool __OpenPipe(OXTWindowsHandle& r_read, OXTWindowsHandle& r_write, const OXTWindowsHandle& p_ours, DWORD p_size)
 {
 	SECURITY_ATTRIBUTES t_inherited;
 	t_inherited.nLength = sizeof(t_inherited);
@@ -66,12 +66,12 @@ static bool __OpenPipe(MCWindowsHandle& r_read, MCWindowsHandle& r_write, const 
 	return SetHandleInformation(p_ours.Get(), HANDLE_FLAG_INHERIT, 0) != FALSE;
 }
 
-bool MCWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, MCWindowsProgram& r_program)
+bool OXTWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, OXTWindowsProgram& r_program)
 {
 	// The program's ends. With the size that Windows gives a pipe when none is
 	// asked for, 4096 bytes, a program that writes a lot waits all the time for
 	// the engine to read.
-	MCWindowsHandle t_input, t_output, t_errors;
+	OXTWindowsHandle t_input, t_output, t_errors;
 	if (!__OpenPipe(t_input, r_program.input, r_program.input, 0) ||
 		!__OpenPipe(r_program.output, t_output, r_program.output, 65536))
 		return false;
@@ -103,17 +103,17 @@ bool MCWindowsStartProgram(wchar_t *x_command_line, bool p_hidden, MCWindowsProg
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWindowsOutputReader::MCWindowsOutputReader(void)
+OXTWindowsOutputReader::OXTWindowsOutputReader(void)
 	: m_process(NULL), m_pipe(NULL), m_when_done(nullptr), m_stop(false), m_done(false)
 {
 }
 
-MCWindowsOutputReader::~MCWindowsOutputReader(void)
+OXTWindowsOutputReader::~OXTWindowsOutputReader(void)
 {
 	Stop();
 }
 
-bool MCWindowsOutputReader::Start(const MCWindowsProgram& p_program, void (*p_when_done)(void))
+bool OXTWindowsOutputReader::Start(const OXTWindowsProgram& p_program, void (*p_when_done)(void))
 {
 	m_process = p_program.process.Get();
 	m_pipe = p_program.output.Get();
@@ -127,7 +127,7 @@ bool MCWindowsOutputReader::Start(const MCWindowsProgram& p_program, void (*p_wh
 	return true;
 }
 
-void MCWindowsOutputReader::Stop(void)
+void OXTWindowsOutputReader::Stop(void)
 {
 	if (m_thread.Get() == NULL)
 		return;
@@ -136,9 +136,9 @@ void MCWindowsOutputReader::Stop(void)
 	m_thread.Close();
 }
 
-DWORD WINAPI MCWindowsOutputReader::Run(void *p_reader)
+DWORD WINAPI OXTWindowsOutputReader::Run(void *p_reader)
 {
-	MCWindowsOutputReader *t_reader = static_cast<MCWindowsOutputReader *>(p_reader);
+	OXTWindowsOutputReader *t_reader = static_cast<OXTWindowsOutputReader *>(p_reader);
 	t_reader->ReadAll();
 	t_reader->m_done = true;
 	if (t_reader->m_when_done != nullptr)
@@ -146,7 +146,7 @@ DWORD WINAPI MCWindowsOutputReader::Run(void *p_reader)
 	return 0;
 }
 
-void MCWindowsOutputReader::ReadAll(void)
+void OXTWindowsOutputReader::ReadAll(void)
 {
 	// A read waits for as long as anything has the other end of the pipe open,
 	// so this only reads what it sees there. Between two looks it waits longer

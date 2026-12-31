@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_MENU_KEYS__
-#define __MC_MENU_KEYS__
+#ifndef __OXT_MENU_KEYS__
+#define __OXT_MENU_KEYS__
 
 // What the keyboard can choose in menus and press: the shortcuts (the accelKey of a button,
 // and those of the items of a menu) and the letters that are underlined in the names of
@@ -29,36 +29,36 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMenuKeysInitialize(void);
-void MCMenuKeysFinalize(void);
+void OXTMenuKeysInitialize(void);
+void OXTMenuKeysFinalize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // A shortcut, for as long as this stack is open. Each item of a menu that has one adds it
 // for the button of the menu, so a button can have several. The first that was added is the
 // one that counts when two are the same.
-void MCMenuKeysAdd(MCButton *p_button, MCStack *p_stack, KeySym p_key, uint1 p_modifiers);
+void OXTMenuKeysAdd(OXTButton *p_button, OXTStack *p_stack, KeySym p_key, uint1 p_modifiers);
 
 // The first shortcut of the button is this one from now on. (When it has none, this is one
 // for the stack that the button is in)
-void MCMenuKeysChange(MCButton *p_button, KeySym p_key, uint1 p_modifiers);
+void OXTMenuKeysChange(OXTButton *p_button, KeySym p_key, uint1 p_modifiers);
 
 // Takes out the first shortcut that the button has in this stack, or all that it has
-void MCMenuKeysRemove(MCButton *p_button, MCStack *p_stack);
-void MCMenuKeysRemoveAll(MCButton *p_button);
+void OXTMenuKeysRemove(OXTButton *p_button, OXTStack *p_stack);
+void OXTMenuKeysRemoveAll(OXTButton *p_button);
 
 // Chooses the item or presses the button whose shortcut this is, with the modifier keys that
 // are down. False if there is none.
-bool MCMenuKeysDo(KeySym p_key);
+bool OXTMenuKeysDo(KeySym p_key);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The letter of a menu
-void MCMenuLettersAdd(MCButton *p_button, KeySym p_letter);
-void MCMenuLettersRemove(MCButton *p_button);
+void OXTMenuLettersAdd(OXTButton *p_button, KeySym p_letter);
+void OXTMenuLettersRemove(OXTButton *p_button);
 
 // The menu that has this letter, in the stack that is the furthest in front, or nil
-MCButton *MCMenuLettersFind(KeySym p_letter);
+OXTButton *OXTMenuLettersFind(KeySym p_letter);
 
 ////////////////////////////////////////////////////////////////////////////////
 

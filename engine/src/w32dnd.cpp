@@ -39,14 +39,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-static inline MCPoint MCPointFromWin32POINT(const POINT &p_point)
+static inline OXTPoint OXTPointFromWin32POINT(const POINT &p_point)
 {
-	return MCPointMake(p_point.x, p_point.y);
+	return OXTPointMake(p_point.x, p_point.y);
 }
 
-static inline MCPoint MCPointFromWin32POINT(const POINTL &p_point)
+static inline OXTPoint OXTPointFromWin32POINT(const POINTL &p_point)
 {
-	return MCPointMake(p_point.x, p_point.y);
+	return OXTPointMake(p_point.x, p_point.y);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -57,7 +57,7 @@ static inline MCPoint MCPointFromWin32POINT(const POINTL &p_point)
 // OXT-Beyond: the effect was compared with the engine's own numbers. COPY is 1
 // there and MOVE is 2, here it is the other way round, so that "the dragAction" was
 // "move" in dragEnd when the other program had copied, and "copy" when it had moved.
-MCDragAction MCWin32DragActionFromEffect(DWORD p_effect)
+OXTDragAction OXTWin32DragActionFromEffect(DWORD p_effect)
 {
 	if ((p_effect & DROPEFFECT_COPY) != 0)
 		return DRAG_ACTION_COPY;
@@ -68,7 +68,7 @@ MCDragAction MCWin32DragActionFromEffect(DWORD p_effect)
 	return DRAG_ACTION_NONE;
 }
 
-DWORD MCWin32DragEffectFromAction(MCDragAction p_action, DWORD p_allowed_effects)
+DWORD OXTWin32DragEffectFromAction(OXTDragAction p_action, DWORD p_allowed_effects)
 {
 	switch (p_action)
 	{
@@ -139,7 +139,7 @@ HRESULT DropSource::GiveFeedback(DWORD p_effect)
 }
 
 // SN-2014-07-11: [[ Bug 12769 ]] Update the signature - the non-implemented UIDC dodragdrop was called otherwise
-MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset)
+OXTDragAction OXTScreenDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint* p_image_offset)
 {
 	bool t_success;
 	t_success = true;
@@ -163,8 +163,8 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 	// the script there may change what is on the dragboard.
 	IDataObject* t_transfer_data = NULL;
 	{
-		MCAutoRefcounted<MCWin32RawClipboardItem> t_item =
-			static_cast<MCWin32RawClipboardItem*>(MCClipboard::GetSystemDragboard()->GetRawClipboard()->GetItemAtIndex(0));
+		OXTAutoRefcounted<OXTWin32RawClipboardItem> t_item =
+			static_cast<OXTWin32RawClipboardItem*>(OXTClipboard::GetSystemDragboard()->GetRawClipboard()->GetItemAtIndex(0));
 		if (t_item != NULL)
 			t_transfer_data = t_item->GetDataObject();
 		if (t_transfer_data != NULL)
@@ -181,20 +181,20 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 
 		if (CoCreateInstance(CLSID_DragDropHelper, NULL, CLSCTX_INPROC_SERVER, __uuidof(IDragSourceHelper), (void **)&t_source_helper) == S_OK)
 		{
-			MCAutoDataRef t_dib;
+			OXTAutoDataRef t_dib;
 			p_image -> converttodragimage(&t_dib);
 			if (*t_dib != nil)
 			{
 				const void *t_data;
-				t_data = (const void *)MCDataGetBytePtr(*t_dib);
+				t_data = (const void *)OXTDataGetBytePtr(*t_dib);
 				
 				HDC t_dc;
-				t_dc = GetDC(static_cast<MCScreenDC *>(MCscreen) -> getinvisiblewindow());
+				t_dc = GetDC(static_cast<OXTScreenDC *>(OXTscreen) -> getinvisiblewindow());
 
 				HBITMAP t_drag_bitmap;
 				t_drag_bitmap = CreateDIBitmap(t_dc, (BITMAPINFOHEADER *)t_data, CBM_INIT, ((char *)t_data) + ((BITMAPINFOHEADER *)t_data) -> biSize, (BITMAPINFO *)t_data, DIB_RGB_COLORS);
 
-				ReleaseDC(static_cast<MCScreenDC *>(MCscreen) -> getinvisiblewindow(), t_dc);
+				ReleaseDC(static_cast<OXTScreenDC *>(OXTscreen) -> getinvisiblewindow(), t_dc);
 
 				if (t_drag_bitmap != NULL)
 				{
@@ -216,7 +216,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 		p_image -> closeimage();
 	}
 
-	MCDragAction t_action;
+	OXTDragAction t_action;
 	t_action = DRAG_ACTION_NONE;
 	if (t_success)
 	{
@@ -231,7 +231,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 
 		DWORD t_effect = DROPEFFECT_NONE;
 		if (DoDragDrop(t_transfer_data, t_drop_source, t_allowed_effects, &t_effect) == DRAGDROP_S_DROP)
-			t_action = MCWin32DragActionFromEffect(t_effect);
+			t_action = OXTWin32DragActionFromEffect(t_effect);
 	}
 
 	if (t_source_helper != NULL)
@@ -261,7 +261,7 @@ CDropTarget::CDropTarget()
 	m_helper_references += 1;
 }
 
-void CDropTarget::setstack(MCStack *whichstack)
+void CDropTarget::setstack(OXTStack *whichstack)
 {
 	dropstack = whichstack;
 }
@@ -349,18 +349,18 @@ STDMETHODIMP CDropTarget::DragEnter(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 		m_helper -> DragEnter((HWND)getwindow() -> handle . window, pDataObj, (POINT *)&pt, *pdwEffect);
 
 	// Place the data object onto the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
+	OXTWin32RawClipboardCommon* t_raw_clipboard = static_cast<OXTWin32RawClipboardCommon*>(OXTClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(pDataObj);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCInputGetModifiers();
+	t_old_modifierstate = OXTInputGetModifiers();
 
-	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
+	OXTInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
-	MCdispatcher -> wmdragenter(getwindow());
+	OXTdispatcher -> wmdragenter(getwindow());
 	*pdwEffect = DROPEFFECT_NONE;
 
-	MCInputSetModifiers(t_old_modifierstate);
+	OXTInputSetModifiers(t_old_modifierstate);
 
 	return S_OK;
 }
@@ -371,10 +371,10 @@ STDMETHODIMP CDropTarget::DragOver(DWORD grfKeyState, POINTL pt,
 	if (m_helper != NULL)
 		m_helper -> DragOver((POINT *)&pt, *pdwEffect);
 
-	MCDragAction t_action;
+	OXTDragAction t_action;
 	t_action = dragmove(grfKeyState, pt);
 
-	*pdwEffect = MCWin32DragEffectFromAction(t_action, *pdwEffect);
+	*pdwEffect = OXTWin32DragEffectFromAction(t_action, *pdwEffect);
 
 	return S_OK;
 }
@@ -406,22 +406,22 @@ STDMETHODIMP CDropTarget::Drop(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 	}
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCInputGetModifiers();
+	t_old_modifierstate = OXTInputGetModifiers();
 
-	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
+	OXTInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
-	MCDragAction t_action;
-	t_action = MCdispatcher -> wmdragdrop(getwindow());
+	OXTDragAction t_action;
+	t_action = OXTdispatcher -> wmdragdrop(getwindow());
 
-	MCInputSetModifiers(t_old_modifierstate);
+	OXTInputSetModifiers(t_old_modifierstate);
 
-	*pdwEffect = MCWin32DragEffectFromAction(t_action, *pdwEffect);
+	*pdwEffect = OXTWin32DragEffectFromAction(t_action, *pdwEffect);
 
 	return S_OK;
 }
 
 // What is dragged is here now
-MCDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
+OXTDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
 {
 	if (getwindow() == NULL)
 		return DRAG_ACTION_NONE;
@@ -429,18 +429,18 @@ MCDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
 	ScreenToClient((HWND)getwindow() -> handle . window, (POINT *)&p_point);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCInputGetModifiers();
+	t_old_modifierstate = OXTInputGetModifiers();
 
-	MCInputSetModifiers(keystate_to_modifierstate(p_key_state));
+	OXTInputSetModifiers(keystate_to_modifierstate(p_key_state));
 
 	// IM-2014-05-06: [[ Bug 12319 ]] Convert screen to logical coords
-	MCPoint t_mouseloc;
-	t_mouseloc = MCscreen->screentologicalpoint(MCPointFromWin32POINT(p_point));
+	OXTPoint t_mouseloc;
+	t_mouseloc = OXTscreen->screentologicalpoint(OXTPointFromWin32POINT(p_point));
 
-	MCDragAction t_action;
-	t_action = MCdispatcher -> wmdragmove(getwindow(), t_mouseloc . x, t_mouseloc . y);
+	OXTDragAction t_action;
+	t_action = OXTdispatcher -> wmdragmove(getwindow(), t_mouseloc . x, t_mouseloc . y);
 
-	MCInputSetModifiers(t_old_modifierstate);
+	OXTInputSetModifiers(t_old_modifierstate);
 
 	return t_action;
 }
@@ -448,9 +448,9 @@ MCDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
 // It is here no longer
 void CDropTarget::dragleave(void)
 {
-	MCdispatcher -> wmdragleave(getwindow());
+	OXTdispatcher -> wmdragleave(getwindow());
 
 	// Remove the data object from the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
+	OXTWin32RawClipboardCommon* t_raw_clipboard = static_cast<OXTWin32RawClipboardCommon*>(OXTClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(NULL);
 }

@@ -18,21 +18,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_MOBILE_DC__
-#define __MC_MOBILE_DC__
+#ifndef __OXT_MOBILE_DC__
+#define __OXT_MOBILE_DC__
 
-#ifndef __MC_UIDC__
+#ifndef __OXT_UIDC__
 #include "uidc.h"
 #endif
 
-#ifndef __MC_MOBILE_FONTLIST__
+#ifndef __OXT_MOBILE_FONTLIST__
 #endif
 
-#ifndef __MC_EVENT_QUEUE__
+#ifndef __OXT_EVENT_QUEUE__
 #include "eventqueue.h"
 #endif
 
-struct MCMobileBitmap
+struct OXTMobileBitmap
 {
 	uint32_t width;
 	uint32_t height;
@@ -45,23 +45,23 @@ struct MCMobileBitmap
 	void *data;
 };
 
-MCMobileBitmap *MCMobileBitmapCreate(uint32_t width, uint32_t height, bool mono);
+OXTMobileBitmap *OXTMobileBitmapCreate(uint32_t width, uint32_t height, bool mono);
 
-class MCWindowStack;
-class MCActiveTouch;
+class OXTWindowStack;
+class OXTActiveTouch;
 
-class MCScreenDC: public MCUIDC
+class OXTScreenDC: public OXTUIDC
 {
 public:
-	MCScreenDC(void);
-	virtual ~MCScreenDC(void);
+	OXTScreenDC(void);
+	virtual ~OXTScreenDC(void);
 
 	Boolean open(void);
 	Boolean close(Boolean force);
 
-	bool hasfeature(MCPlatformFeature feature);
-	MCNameRef getdisplayname(void);
-	MCNameRef getvendorname(void);
+	bool hasfeature(OXTPlatformFeature feature);
+	OXTNameRef getdisplayname(void);
+	OXTNameRef getvendorname(void);
 	uint2 getwidth();
 	uint2 getheight();
 	uint2 getwidthmm();
@@ -76,10 +76,10 @@ public:
 	
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
 	virtual bool platform_displayinfocacheable(void);
-	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
-	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
+	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
+	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
 	
@@ -87,23 +87,23 @@ public:
 	
 	// IM-2014-01-28: [[ HiDPI ]] Convenience methods to convert logical to screen coords and back
 	
-    static MCGFloat logicaltoscreenscale(void);
-    MCPoint logicaltoscreenpoint(const MCPoint &p_point);
-    MCPoint screentologicalpoint(const MCPoint &p_point);
-    MCRectangle logicaltoscreenrect(const MCRectangle &p_rect);
-    MCRectangle screentologicalrect(const MCRectangle &p_rect);
+    static OXTGFloat logicaltoscreenscale(void);
+    OXTPoint logicaltoscreenpoint(const OXTPoint &p_point);
+    OXTPoint screentologicalpoint(const OXTPoint &p_point);
+    OXTRectangle logicaltoscreenrect(const OXTRectangle &p_rect);
+    OXTRectangle screentologicalrect(const OXTRectangle &p_rect);
 	
 	uint16_t device_getwidth();
 	uint16_t device_getheight();
-	bool device_getwindowgeometry(Window w, MCRectangle &drect);
-	void device_boundrect(MCRectangle &rect, Boolean title, Window_mode m);
+	bool device_getwindowgeometry(Window w, OXTRectangle &drect);
+	void device_boundrect(OXTRectangle &rect, Boolean title, Window_mode m);
 	void device_setmouse(int16_t p_x, int16_t p_y);
 
 	bool fullscreenwindows(void);
-	MCRectangle fullscreenrect(const MCDisplay& p_display);
+	OXTRectangle fullscreenrect(const OXTDisplay& p_display);
 	
 	void resetcursors(void);
-	void setcursor(Window w, MCCursorRef c);
+	void setcursor(Window w, OXTCursorRef c);
 
 	void grabpointer(Window w);
 	void ungrabpointer(void);
@@ -113,27 +113,27 @@ public:
 	void raisewindow(Window window);
 	void iconifywindow(Window window);
 	void uniconifywindow(Window window);
-	void setname(Window window, MCStringRef newname);
+	void setname(Window window, OXTStringRef newname);
 	void sync(Window w);
 	void setinputfocus(Window window);
 
-	MCCursorRef createcursor(MCImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y);
-	void freecursor(MCCursorRef c);
+	OXTCursorRef createcursor(OXTImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y);
+	void freecursor(OXTCursorRef c);
 
 	uintptr_t dtouint(Drawable d);
 	Boolean uinttowindow(uintptr_t, Window &w);
 
 	void beep();
-	bool setbeepsound(MCStringRef p_beep_sound);
-	bool getbeepsound(MCStringRef& r_beep_sound);
+	bool setbeepsound(OXTStringRef p_beep_sound);
+	bool getbeepsound(OXTStringRef& r_beep_sound);
 	void getbeep(uint4 property, int4& r_value);
 	void setbeep(uint4 property, int4 beep);
 
-	MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+	OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
 
 	void enablebackdrop(void);
 	void disablebackdrop(void);
-	void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
+	void configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern);
 	void assignbackdrop(Window_mode p_mode, Window p_window);
 
 	void hidemenu();
@@ -141,7 +141,7 @@ public:
 	void showmenu();
 	void showtaskbar();
 
-	MCColor *getaccentcolors();
+	OXTColor *getaccentcolors();
 
 	void expose();
 	Boolean abortkey();
@@ -157,9 +157,9 @@ public:
 	void flushevents(uint2 e);
 	void updatemenubar(Boolean force);
 	Boolean istripleclick();
-	bool getkeysdown(MCListRef& r_list);
+	bool getkeysdown(OXTListRef& r_list);
 	
-	uint1 fontnametocharset(MCStringRef p_fontname);
+	uint1 fontnametocharset(OXTStringRef p_fontname);
 //	char *charsettofontname(uint1 charset, const char *oldfontname);
 	
 	void clearIME(Window w);
@@ -170,25 +170,25 @@ public:
 	
 	//
 
-	MCPrinter *createprinter(void);
+	OXTPrinter *createprinter(void);
 	//
 
 	bool ownsselection(void);
-	bool setselection(MCPasteboard *p_pasteboard);
-	MCPasteboard *getselection(void);
+	bool setselection(OXTPasteboard *p_pasteboard);
+	OXTPasteboard *getselection(void);
 	void flushclipboard(void);
 	bool ownsclipboard(void);
-	bool setclipboard(MCPasteboard *p_pasteboard);
-	MCPasteboard *getclipboard(void);
+	bool setclipboard(OXTPasteboard *p_pasteboard);
+	OXTPasteboard *getclipboard(void);
 
 	//
 
-	MCScriptEnvironment *createscriptenvironment(MCStringRef p_language);
+	OXTScriptEnvironment *createscriptenvironment(OXTStringRef p_language);
 
 	//
 	
-    int32_t popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, MCStringRef p_title, MCStringRef p_message, bool p_blocking);
-	bool popupaskdialog(uint32_t p_type, MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, bool p_hint, MCStringRef& r_result);
+    int32_t popupanswerdialog(OXTStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, bool p_blocking);
+	bool popupaskdialog(uint32_t p_type, OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, bool p_hint, OXTStringRef& r_result);
 	
 	////////// COMMON IMPLEMENTATION METHODS
 	
@@ -199,13 +199,13 @@ public:
 	void compact_memory(void);
 	
 	// Common event handling methods.
-	void handle_mouse_press(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y, int32_t p_button, MCMousePressState p_state);
+	void handle_mouse_press(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y, int32_t p_button, OXTMousePressState p_state);
 	void handle_mouse_move(uint32_t p_time, uint32_t p_modifiers, int32_t x, int32_t y);
 	void handle_key_press(uint32_t p_modifiers, uint32_t p_char_code, uint32_t p_key_code);
 	void handle_key_focus(bool focused);
-	void handle_redraw(const MCRectangle& p_dirty);
-	void handle_motion(MCEventMotionType type, double timestamp);
-	void handle_touch(MCEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_device_x, int32_t p_device_y);
+	void handle_redraw(const OXTRectangle& p_dirty);
+	void handle_motion(OXTEventMotionType type, double timestamp);
+	void handle_touch(OXTEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_device_x, int32_t p_device_y);
 	
 	// Common window handling methods.
 	void open_window(Window p_window);
@@ -219,7 +219,7 @@ public:
 	void unfocus_current_window(void);
 	
 	// Do the leg work of processing a touch, including active touch tracking.
-	void process_touch(MCEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_x, int32_t p_y);
+	void process_touch(OXTEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_x, int32_t p_y);
 	// Cancel all active touches (causes 'cancel' events to be sent).
 	void cancel_touches(void);
 	// Clear all active touches (causes no events to be sent).
@@ -232,14 +232,14 @@ public:
 	
 	// MW-2012-03-05: [[ ViewStack ]] Platform specific method for changing the visible
 	//   stack in the app's view.
-	void do_show_stack_in_window(MCStack *stack);
+	void do_show_stack_in_window(OXTStack *stack);
 	
 	// MW-2012-11-14: [[ Bug 10514 ]] Returns the current window on display.
 	Window get_current_window(void);
 	
     void refresh_current_window(void);
 	
-	void getsystemappearance(MCSystemAppearance &r_appearance);
+	void getsystemappearance(OXTSystemAppearance &r_appearance);
 private:
 	// The top-left of the mobile 'window' in screen co-ordinates.
 	int32_t m_window_left;
@@ -253,7 +253,7 @@ private:
 	uint32_t m_message_time;
 	
 	// The list of main windows currently open.
-	MCWindowStack *m_main_windows;
+	OXTWindowStack *m_main_windows;
 	// The current window that is visible.
 	Window m_current_window;
 	
@@ -263,7 +263,7 @@ private:
 	// The touch that corresponds to the synthesized mouse (if any)
 	void *m_mouse_touch;
 	// The list of touches that are currently active
-	MCActiveTouch *m_active_touches;
+	OXTActiveTouch *m_active_touches;
 	// The last id to be assigned to a touch
 	uint32_t m_last_touch_id;
 };

@@ -22,7 +22,7 @@ UndefinedBehaviorSanitizer, on Linux.
 Why: libFoundation is the layer under every string, name, array and number
 of the engine; built with the sanitizers, its tests found two signed
 overflows in it on 5 December 2026 (the smallest integer negated, in
-MCHashInt and in __MCNameIndexToNativeChars), which a plain run of the same
+OXTHashInt and in __OXTNameIndexToNativeChars), which a plain run of the same
 tests passes. The builds make that plain run (the "check" target, their
 "C++ unit tests" steps).
 

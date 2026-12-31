@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 
 /* Add some definitions normally provided by librhash headers */
@@ -25,10 +29,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define I64(x) x##LL
 #endif
 
-#define be2me_32 MCSwapInt32BigToHost
-#define be2me_64 MCSwapInt64BigToHost
-#define le2me_32 MCSwapInt32LittleToHost
-#define le2me_64 MCSwapInt64LittleToHost
+#define be2me_32 OXTSwapInt32BigToHost
+#define be2me_64 OXTSwapInt64BigToHost
+#define le2me_32 OXTSwapInt32LittleToHost
+#define le2me_64 OXTSwapInt64LittleToHost
 
 template <typename T>
 static inline void
@@ -42,7 +46,7 @@ be_copy(unsigned char* to,
     auto dst = to + index;
     for ( ; dst < dst_end; src += 1, dst += sizeof(*src))
     {
-        auto v = MCSwapIntBigToHost(*src);
+        auto v = OXTSwapIntBigToHost(*src);
         memcpy(dst, &v, sizeof(v));
     }
 }
@@ -59,7 +63,7 @@ me64_to_le_str(unsigned char *to,
 	auto dst = to;
 	for ( ; dst < dst_end; src += 1, dst += sizeof(*src))
 	{
-		auto v = MCSwapIntHostToLittle(*src);
+		auto v = OXTSwapIntHostToLittle(*src);
 		memcpy(dst, &v, sizeof(v));
 	}
 }

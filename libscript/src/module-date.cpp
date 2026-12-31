@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(__WINDOWS__)
 static bool
-MCDateGetTimeInfo(bool t_is_local,
+OXTDateGetTimeInfo(bool t_is_local,
                   struct tm & r_timeinfo,
                   long & r_timezone)
 {
@@ -72,7 +72,7 @@ MCDateGetTimeInfo(bool t_is_local,
 
 #elif defined(__MAC__)
 static bool
-MCDateGetTimeInfo(bool t_is_local,
+OXTDateGetTimeInfo(bool t_is_local,
                   struct tm & r_timeinfo,
                   long & r_timezone)
 {
@@ -93,7 +93,7 @@ MCDateGetTimeInfo(bool t_is_local,
 
 #elif defined(__LINUX__) || defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 static bool
-MCDateGetTimeInfo(bool t_is_local,
+OXTDateGetTimeInfo(bool t_is_local,
                   struct tm & r_timeinfo,
                   long & r_timezone)
 {
@@ -115,17 +115,17 @@ MCDateGetTimeInfo(bool t_is_local,
 }
 
 #else
-#	error "MCDateGetTimeInfo() not implemented for this platform"
+#	error "OXTDateGetTimeInfo() not implemented for this platform"
 #endif
 
 static void
-MCDateExecGetDate(bool t_is_local,
-                  MCProperListRef & r_datetime)
+OXTDateExecGetDate(bool t_is_local,
+                  OXTProperListRef & r_datetime)
 {
 	struct tm t_timeinfo;
 	long t_timezone;
 
-	if (!MCDateGetTimeInfo(t_is_local, t_timeinfo, t_timezone))
+	if (!OXTDateGetTimeInfo(t_is_local, t_timeinfo, t_timezone))
 	{
 		return;
 	}
@@ -136,39 +136,39 @@ MCDateExecGetDate(bool t_is_local,
     // tm_year is number of years since 1900
     t_timeinfo . tm_year += 1900;
     
-	MCAutoNumberRef t_year, t_month, t_day, t_hour, t_minute, t_second,
+	OXTAutoNumberRef t_year, t_month, t_day, t_hour, t_minute, t_second,
 		t_gmtoff;
-	if (!(MCNumberCreateWithInteger (t_timeinfo.tm_year, &t_year) &&
-	      MCNumberCreateWithInteger (t_timeinfo.tm_mon, &t_month) &&
-	      MCNumberCreateWithInteger (t_timeinfo.tm_mday, &t_day) &&
-	      MCNumberCreateWithInteger (t_timeinfo.tm_hour, &t_hour) &&
-	      MCNumberCreateWithInteger (t_timeinfo.tm_min, &t_minute) &&
-	      MCNumberCreateWithInteger (t_timeinfo.tm_sec, &t_second) &&
-	      MCNumberCreateWithInteger (t_timezone, &t_gmtoff)))
+	if (!(OXTNumberCreateWithInteger (t_timeinfo.tm_year, &t_year) &&
+	      OXTNumberCreateWithInteger (t_timeinfo.tm_mon, &t_month) &&
+	      OXTNumberCreateWithInteger (t_timeinfo.tm_mday, &t_day) &&
+	      OXTNumberCreateWithInteger (t_timeinfo.tm_hour, &t_hour) &&
+	      OXTNumberCreateWithInteger (t_timeinfo.tm_min, &t_minute) &&
+	      OXTNumberCreateWithInteger (t_timeinfo.tm_sec, &t_second) &&
+	      OXTNumberCreateWithInteger (t_timezone, &t_gmtoff)))
 		return;
 
-	const MCValueRef t_elements[] = {*t_year, *t_month, *t_day,
+	const OXTValueRef t_elements[] = {*t_year, *t_month, *t_day,
 	                                 *t_hour, *t_minute, *t_second,
 	                                 *t_gmtoff};
 
-	if (!MCProperListCreate (t_elements, 7, r_datetime))
+	if (!OXTProperListCreate (t_elements, 7, r_datetime))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCDateExecGetLocalDate (MCProperListRef & r_datetime)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTDateExecGetLocalDate (OXTProperListRef & r_datetime)
 {
-	MCDateExecGetDate(true, r_datetime);
+	OXTDateExecGetDate(true, r_datetime);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCDateExecGetUniversalDate(MCProperListRef & r_datetime)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTDateExecGetUniversalDate(OXTProperListRef & r_datetime)
 {
-	MCDateExecGetDate(false, r_datetime);
+	OXTDateExecGetDate(false, r_datetime);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCDateExecGetUniversalTime (double& r_time)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTDateExecGetUniversalTime (double& r_time)
 {
 #ifndef _WINDOWS
     struct timeval tv;

@@ -29,50 +29,50 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 
-bool custom_printer_blend_to_cairo_operator(MCCustomPrinterBlendMode p_blend, cairo_operator_t &r_operator);
-bool custom_printer_glyphs_to_cairo_glyphs(const MCCustomPrinterGlyph *p_cp_glyphs, uint32_t p_glyph_count,  cairo_glyph_t* &r_cairo_glyphs);
+bool custom_printer_blend_to_cairo_operator(OXTCustomPrinterBlendMode p_blend, cairo_operator_t &r_operator);
+bool custom_printer_glyphs_to_cairo_glyphs(const OXTCustomPrinterGlyph *p_cp_glyphs, uint32_t p_glyph_count,  cairo_glyph_t* &r_cairo_glyphs);
 bool custom_printer_clusters_to_cairo_clusters(const uint32_t *p_cp_clusters, uint32_t p_count, uint32_t p_glyph_count, cairo_text_cluster_t*& r_clusters, uint32_t& r_cluster_count, bool& r_reverse_clusters);
-void init_matrix(cairo_matrix_t &r_matrix, const MCCustomPrinterTransform &p_transform);
+void init_matrix(cairo_matrix_t &r_matrix, const OXTCustomPrinterTransform &p_transform);
 
 typedef struct
 {
-	const MCCustomPrinterImage *m_image;
+	const OXTCustomPrinterImage *m_image;
 	uint32_t m_offset;
 } image_stream_data;
 
 typedef struct
 {
-	MCCustomPrinterBlendMode blend;
+	OXTCustomPrinterBlendMode blend;
 	cairo_operator_t op;
 } blend_to_op;
 
 static blend_to_op blend_to_op_lt[] =
 {
-	{kMCCustomPrinterBlendSrc,			CAIRO_OPERATOR_SOURCE},
-	{kMCCustomPrinterBlendDst,			CAIRO_OPERATOR_DEST},
-	{kMCCustomPrinterBlendSrcOver,		CAIRO_OPERATOR_OVER},
-	{kMCCustomPrinterBlendDstOver,		CAIRO_OPERATOR_DEST_OVER},
-	{kMCCustomPrinterBlendSrcIn,		CAIRO_OPERATOR_IN},
-	{kMCCustomPrinterBlendDstIn,		CAIRO_OPERATOR_DEST_IN},
-	{kMCCustomPrinterBlendSrcOut,		CAIRO_OPERATOR_OUT},
+	{kOXTCustomPrinterBlendSrc,			CAIRO_OPERATOR_SOURCE},
+	{kOXTCustomPrinterBlendDst,			CAIRO_OPERATOR_DEST},
+	{kOXTCustomPrinterBlendSrcOver,		CAIRO_OPERATOR_OVER},
+	{kOXTCustomPrinterBlendDstOver,		CAIRO_OPERATOR_DEST_OVER},
+	{kOXTCustomPrinterBlendSrcIn,		CAIRO_OPERATOR_IN},
+	{kOXTCustomPrinterBlendDstIn,		CAIRO_OPERATOR_DEST_IN},
+	{kOXTCustomPrinterBlendSrcOut,		CAIRO_OPERATOR_OUT},
 	// (as every LiveCode has printed it. CAIRO_OPERATOR_DEST_OUT would make a picture of the page's
 	// text, and for a graphic that nothing shows through not print what the screen has there either)
-	{kMCCustomPrinterBlendDstOut,		CAIRO_OPERATOR_COLOR_DODGE},
-	{kMCCustomPrinterBlendSrcAtop,		CAIRO_OPERATOR_ATOP},
-	{kMCCustomPrinterBlendDstAtop,		CAIRO_OPERATOR_DEST_ATOP},
-	{kMCCustomPrinterBlendXor,			CAIRO_OPERATOR_XOR},
-	{kMCCustomPrinterBlendPlus,			CAIRO_OPERATOR_ADD},
-	{kMCCustomPrinterBlendMultiply,		CAIRO_OPERATOR_MULTIPLY},
-	{kMCCustomPrinterBlendScreen,		CAIRO_OPERATOR_SCREEN},
-	{kMCCustomPrinterBlendOverlay,		CAIRO_OPERATOR_OVERLAY},
-	{kMCCustomPrinterBlendDarken,		CAIRO_OPERATOR_DARKEN},
-	{kMCCustomPrinterBlendLighten,		CAIRO_OPERATOR_LIGHTEN},
-	{kMCCustomPrinterBlendDodge,		CAIRO_OPERATOR_COLOR_DODGE},
-	{kMCCustomPrinterBlendBurn,			CAIRO_OPERATOR_COLOR_BURN},
-	{kMCCustomPrinterBlendHardLight,	CAIRO_OPERATOR_HARD_LIGHT},
-	{kMCCustomPrinterBlendSoftLight,	CAIRO_OPERATOR_SOFT_LIGHT},
-	{kMCCustomPrinterBlendDifference,	CAIRO_OPERATOR_DIFFERENCE},
-	{kMCCustomPrinterBlendExclusion,	CAIRO_OPERATOR_EXCLUSION},
+	{kOXTCustomPrinterBlendDstOut,		CAIRO_OPERATOR_COLOR_DODGE},
+	{kOXTCustomPrinterBlendSrcAtop,		CAIRO_OPERATOR_ATOP},
+	{kOXTCustomPrinterBlendDstAtop,		CAIRO_OPERATOR_DEST_ATOP},
+	{kOXTCustomPrinterBlendXor,			CAIRO_OPERATOR_XOR},
+	{kOXTCustomPrinterBlendPlus,			CAIRO_OPERATOR_ADD},
+	{kOXTCustomPrinterBlendMultiply,		CAIRO_OPERATOR_MULTIPLY},
+	{kOXTCustomPrinterBlendScreen,		CAIRO_OPERATOR_SCREEN},
+	{kOXTCustomPrinterBlendOverlay,		CAIRO_OPERATOR_OVERLAY},
+	{kOXTCustomPrinterBlendDarken,		CAIRO_OPERATOR_DARKEN},
+	{kOXTCustomPrinterBlendLighten,		CAIRO_OPERATOR_LIGHTEN},
+	{kOXTCustomPrinterBlendDodge,		CAIRO_OPERATOR_COLOR_DODGE},
+	{kOXTCustomPrinterBlendBurn,			CAIRO_OPERATOR_COLOR_BURN},
+	{kOXTCustomPrinterBlendHardLight,	CAIRO_OPERATOR_HARD_LIGHT},
+	{kOXTCustomPrinterBlendSoftLight,	CAIRO_OPERATOR_SOFT_LIGHT},
+	{kOXTCustomPrinterBlendDifference,	CAIRO_OPERATOR_DIFFERENCE},
+	{kOXTCustomPrinterBlendExclusion,	CAIRO_OPERATOR_EXCLUSION},
 };
 
 // The entries of the document's information that cairo has a name for
@@ -138,10 +138,10 @@ static bool copy_as_utf8(const char *p_text, char *&r_utf8)
 		t_char += t_length;
 
 	if (*t_char == '\0')
-		return MCCStringClone(p_text, r_utf8);
+		return OXTCStringClone(p_text, r_utf8);
 
 	char *t_utf8;
-	if (!MCMemoryNewArray(MCCStringLength(p_text) * 2 + 1, t_utf8))
+	if (!OXTMemoryNewArray(OXTCStringLength(p_text) * 2 + 1, t_utf8))
 		return false;
 
 	char *t_out;
@@ -162,10 +162,10 @@ static bool copy_as_utf8(const char *p_text, char *&r_utf8)
 }
 
 // What an anchor or a link says about itself, as the text that cairo_tag_begin takes
-class MCPDFTagAttributes
+class OXTPDFTagAttributes
 {
 public:
-	MCPDFTagAttributes(void)
+	OXTPDFTagAttributes(void)
 	{
 		m_text = nil;
 		m_length = 0;
@@ -173,9 +173,9 @@ public:
 		m_failed = false;
 	}
 
-	~MCPDFTagAttributes(void)
+	~OXTPDFTagAttributes(void)
 	{
-		MCMemoryDeleteArray(m_text);
+		OXTMemoryDeleteArray(m_text);
 	}
 
 	void Append(const char *p_text)
@@ -247,7 +247,7 @@ private:
 	{
 		// (new memory is zeros, so the text always ends with one)
 		if (!m_failed && m_length + 2 > m_capacity)
-			m_failed = !MCMemoryResizeArray(m_capacity * 2 + 64, m_text, m_capacity);
+			m_failed = !OXTMemoryResizeArray(m_capacity * 2 + 64, m_text, m_capacity);
 		if (!m_failed)
 			m_text[m_length++] = p_char;
 	}
@@ -260,7 +260,7 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPDFPrintingDevice::MCPDFPrintingDevice()
+OXTPDFPrintingDevice::OXTPDFPrintingDevice()
 {
 	m_surface = nil;
 	m_context = nil;
@@ -283,15 +283,15 @@ MCPDFPrintingDevice::MCPDFPrintingDevice()
 
 //////////
 
-void MCPDFPrintingDevice::Destroy(void)
+void OXTPDFPrintingDevice::Destroy(void)
 {
 	// MW-2009-12-23: Free the font cache list
 	while(m_fonts != nil)
 	{
 		FontCache *t_font;
-		t_font = MCListPopFront(m_fonts);
+		t_font = OXTListPopFront(m_fonts);
 		cairo_font_face_destroy(t_font -> cairo_font);
-		MCMemoryDelete(t_font);
+		OXTMemoryDelete(t_font);
 	}
 
 	if (m_context != nil)
@@ -307,30 +307,30 @@ void MCPDFPrintingDevice::Destroy(void)
 		cairo_surface_destroy(m_surface);
 		m_surface = nil;
 		if (m_file_created && m_filename != nil)
-			MCPDFPrinterDeleteFile(m_filename);
+			OXTPDFPrinterDeleteFile(m_filename);
 	}
 	m_file_created = false;
 
 	while (m_groups != nil)
 	{
 		GroupState *t_group;
-		t_group = MCListPopFront(m_groups);
-		MCMemoryDelete(t_group);
+		t_group = OXTListPopFront(m_groups);
+		OXTMemoryDelete(t_group);
 	}
 
-	MCMemoryDeleteArray(m_bookmark_ids);
+	OXTMemoryDeleteArray(m_bookmark_ids);
 
 	while (m_destinations != nil)
 	{
 		DestCache *t_dest;
-		t_dest = MCListPopFront(m_destinations);
-		MCCStringFree(t_dest->name);
-		MCMemoryDelete(t_dest);
+		t_dest = OXTListPopFront(m_destinations);
+		OXTCStringFree(t_dest->name);
+		OXTMemoryDelete(t_dest);
 	}
 
 	if (m_filename != nil)
 	{
-		MCCStringFree(m_filename);
+		OXTCStringFree(m_filename);
 		m_filename = nil;
 	}
 
@@ -344,7 +344,7 @@ void MCPDFPrintingDevice::Destroy(void)
 
 //////////
 
-const char *MCPDFPrintingDevice::GetError(void)
+const char *OXTPDFPrintingDevice::GetError(void)
 {
 	if (m_status == CAIRO_STATUS_SUCCESS)
 		return nil;
@@ -354,35 +354,35 @@ const char *MCPDFPrintingDevice::GetError(void)
 
 //////////
 
-bool MCPDFPrintingDevice::CanRenderPaint(const MCCustomPrinterPaint& p_paint)
+bool OXTPDFPrintingDevice::CanRenderPaint(const OXTCustomPrinterPaint& p_paint)
 {
 	switch (p_paint.type)
 	{
-	case kMCCustomPrinterPaintSolid:
+	case kOXTCustomPrinterPaintSolid:
 		return true;
 		break;
-	case kMCCustomPrinterPaintPattern:
+	case kOXTCustomPrinterPaintPattern:
 		return CanRenderImage(p_paint.pattern.image);
 		break;
-	case kMCCustomPrinterPaintGradient:
-		return p_paint.gradient.type == kMCCustomPrinterGradientLinear ||
-			p_paint.gradient.type == kMCCustomPrinterGradientRadial;
+	case kOXTCustomPrinterPaintGradient:
+		return p_paint.gradient.type == kOXTCustomPrinterGradientLinear ||
+			p_paint.gradient.type == kOXTCustomPrinterGradientRadial;
 		break;
-	case kMCCustomPrinterPaintNone:
+	case kOXTCustomPrinterPaintNone:
 	default:
 		return false;
 	}
 }
 
-bool MCPDFPrintingDevice::CanRenderImage(const MCCustomPrinterImage& p_image)
+bool OXTPDFPrintingDevice::CanRenderImage(const OXTCustomPrinterImage& p_image)
 {
-	return p_image.type == kMCCustomPrinterImageJPEG ||
-		p_image.type == kMCCustomPrinterImageRawARGB ||
-		p_image.type == kMCCustomPrinterImageRawMRGB ||
-		p_image.type == kMCCustomPrinterImageRawXRGB;
+	return p_image.type == kOXTCustomPrinterImageJPEG ||
+		p_image.type == kOXTCustomPrinterImageRawARGB ||
+		p_image.type == kOXTCustomPrinterImageRawMRGB ||
+		p_image.type == kOXTCustomPrinterImageRawXRGB;
 }
 
-bool MCPDFPrintingDevice::CanRenderGroup(const MCCustomPrinterGroup& p_group)
+bool OXTPDFPrintingDevice::CanRenderGroup(const OXTCustomPrinterGroup& p_group)
 {
 	return true;
 }
@@ -391,10 +391,10 @@ bool MCPDFPrintingDevice::CanRenderGroup(const MCCustomPrinterGroup& p_group)
 
 // Puts what a script says about the document into it. Any key is taken, and those that PDF readers
 // know in any case (MW-2011-01-28: [[ Bug 9311 ]]).
-bool MCPDFPrintingDevice::set_document_info(const char *p_key, const char *p_value)
+bool OXTPDFPrintingDevice::set_document_info(const char *p_key, const char *p_value)
 {
 	// When the document was made is for cairo to say, and an entry must have a name.
-	if (*p_key == '\0' || MCCStringEqual(p_key, "CreationDate"))
+	if (*p_key == '\0' || OXTCStringEqual(p_key, "CreationDate"))
 		return true;
 
 	char *t_key, *t_value;
@@ -408,30 +408,30 @@ bool MCPDFPrintingDevice::set_document_info(const char *p_key, const char *p_val
 		bool t_known;
 		t_known = false;
 		for (uint32_t i = 0; i < sizeof(s_document_info) / sizeof(s_document_info[0]) && !t_known; i++)
-			if (MCCStringEqualCaseless(t_key, s_document_info[i] . key))
+			if (OXTCStringEqualCaseless(t_key, s_document_info[i] . key))
 			{
 				cairo_pdf_surface_set_metadata(m_surface, s_document_info[i] . metadata, t_value);
 				t_known = true;
 			}
 
 		if (!t_known)
-			cairo_pdf_surface_set_custom_metadata(m_surface, MCCStringEqualCaseless(t_key, "Producer") ? "Producer" : t_key, t_value);
+			cairo_pdf_surface_set_custom_metadata(m_surface, OXTCStringEqualCaseless(t_key, "Producer") ? "Producer" : t_key, t_value);
 
 		t_success = (m_status = cairo_surface_status(m_surface)) == CAIRO_STATUS_SUCCESS;
 	}
 
-	MCCStringFree(t_key);
-	MCCStringFree(t_value);
+	OXTCStringFree(t_key);
+	OXTCStringFree(t_value);
 
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::BeginDocument(const MCCustomPrinterDocument& p_document)
+bool OXTPDFPrintingDevice::BeginDocument(const OXTCustomPrinterDocument& p_document)
 {
 	bool t_success = true;
 
     // SN-2014-12-22: [[ Bug 14278 ]] p_document.filename is now a UTF-8 string.
-	t_success = MCCStringClone(p_document.filename, m_filename);
+	t_success = OXTCStringClone(p_document.filename, m_filename);
 
 	if (t_success)
 	{
@@ -470,12 +470,12 @@ bool MCPDFPrintingDevice::BeginDocument(const MCCustomPrinterDocument& p_documen
 	return t_success;
 }
 
-void MCPDFPrintingDevice::AbortDocument(void)
+void OXTPDFPrintingDevice::AbortDocument(void)
 {
 	// Do nothing on abort since the next thing called will just be 'Destroy'.
 }
 
-bool MCPDFPrintingDevice::EndDocument(void)
+bool OXTPDFPrintingDevice::EndDocument(void)
 {
 	bool t_success = true;
 	// Destroy the graphics context associated with the PDF surface
@@ -498,7 +498,7 @@ bool MCPDFPrintingDevice::EndDocument(void)
 
 /////////
 
-bool MCPDFPrintingDevice::BeginPage(const MCCustomPrinterPage& p_page)
+bool OXTPDFPrintingDevice::BeginPage(const OXTCustomPrinterPage& p_page)
 {
 	bool t_success = true;
 	m_page_number += 1;
@@ -508,7 +508,7 @@ bool MCPDFPrintingDevice::BeginPage(const MCCustomPrinterPage& p_page)
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::EndPage(void)
+bool OXTPDFPrintingDevice::EndPage(void)
 {
 	bool t_success = true;
 	cairo_surface_show_page(m_surface);
@@ -519,26 +519,26 @@ bool MCPDFPrintingDevice::EndPage(void)
 
 //////////
 
-void MCPDFPrintingDevice::clip_to(const MCCustomPrinterRectangle& p_clip)
+void OXTPDFPrintingDevice::clip_to(const OXTCustomPrinterRectangle& p_clip)
 {
 	cairo_rectangle(m_context, p_clip.left, p_clip.top, p_clip.right - p_clip.left, p_clip.bottom - p_clip.top);
 	cairo_clip(m_context);
 }
 
-bool MCPDFPrintingDevice::BeginGroup(const MCCustomPrinterGroup& p_group)
+bool OXTPDFPrintingDevice::BeginGroup(const OXTCustomPrinterGroup& p_group)
 {
 	bool t_success = true;
 
 	// we need to save the blend mode & opacity, then when the group ends, use
 	// those values to paint the created pattern object
 	GroupState *t_group;
-	if (!MCMemoryNew(t_group))
+	if (!OXTMemoryNew(t_group))
 		return false;
 
 	custom_printer_blend_to_cairo_operator(p_group.blend_mode, t_group -> operation);
 	t_group -> opacity = p_group.opacity;
 	t_group -> region = p_group.region;
-	MCListPushFront(m_groups, t_group);
+	OXTListPushFront(m_groups, t_group);
 
 	cairo_push_group(m_context);
 	clip_to(p_group.region);
@@ -548,13 +548,13 @@ bool MCPDFPrintingDevice::BeginGroup(const MCCustomPrinterGroup& p_group)
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::EndGroup(void)
+bool OXTPDFPrintingDevice::EndGroup(void)
 {
 	if (m_groups == nil)
 		return false;
 
 	GroupState *t_group;
-	t_group = MCListPopFront(m_groups);
+	t_group = OXTListPopFront(m_groups);
 
 	cairo_pop_group_to_source(m_context);
 
@@ -574,18 +574,18 @@ bool MCPDFPrintingDevice::EndGroup(void)
 	cairo_paint_with_alpha(m_context, t_group -> opacity);
 	cairo_restore(m_context);
 
-	MCMemoryDelete(t_group);
+	OXTMemoryDelete(t_group);
 
 	return (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 }
 
 /////////
 
-bool MCPDFPrintingDevice::FillPath(const MCCustomPrinterPath& path, MCCustomPrinterFillRule rule, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip)
+bool OXTPDFPrintingDevice::FillPath(const OXTCustomPrinterPath& path, OXTCustomPrinterFillRule rule, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip)
 {
 	bool t_success = true;
 	cairo_save(m_context);
-	cairo_set_fill_rule(m_context, rule == kMCCustomPrinterFillNonZero ? CAIRO_FILL_RULE_WINDING : CAIRO_FILL_RULE_EVEN_ODD);
+	cairo_set_fill_rule(m_context, rule == kOXTCustomPrinterFillNonZero ? CAIRO_FILL_RULE_WINDING : CAIRO_FILL_RULE_EVEN_ODD);
 
 	cairo_matrix_t t_transform;
 	init_matrix(t_transform, transform);
@@ -610,7 +610,7 @@ bool MCPDFPrintingDevice::FillPath(const MCCustomPrinterPath& path, MCCustomPrin
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::StrokePath(const MCCustomPrinterPath& path, const MCCustomPrinterStroke& stroke, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip)
+bool OXTPDFPrintingDevice::StrokePath(const OXTCustomPrinterPath& path, const OXTCustomPrinterStroke& stroke, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip)
 {
 	bool t_success = true;
 	cairo_save(m_context);
@@ -639,7 +639,7 @@ bool MCPDFPrintingDevice::StrokePath(const MCCustomPrinterPath& path, const MCCu
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::DrawImage(const MCCustomPrinterImage& image, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip)
+bool OXTPDFPrintingDevice::DrawImage(const OXTCustomPrinterImage& image, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip)
 {
 	bool t_success;
 
@@ -672,7 +672,7 @@ bool MCPDFPrintingDevice::DrawImage(const MCCustomPrinterImage& image, const MCC
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const MCCustomPrinterFont& font, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip)
+bool OXTPDFPrintingDevice::DrawText(const OXTCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const OXTCustomPrinterFont& font, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip)
 {
 	bool t_success = true;
 	cairo_save(m_context);
@@ -699,7 +699,7 @@ bool MCPDFPrintingDevice::DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t 
 		if (t_font == nil)
 		{
 			FontCache *t_cached_font = nil;
-			t_success = MCMemoryNew(t_cached_font);
+			t_success = OXTMemoryNew(t_cached_font);
 			
 			if (t_success)
 				t_success = create_cairo_font_from_custom_printer_font(font, t_font);
@@ -709,10 +709,10 @@ bool MCPDFPrintingDevice::DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t 
 				t_cached_font -> handle = font . handle;
 				t_cached_font -> cairo_font = t_font;
 				
-				MCListPushFront(m_fonts, t_cached_font);
+				OXTListPushFront(m_fonts, t_cached_font);
 			}
 			else
-				MCMemoryDelete(t_cached_font);
+				OXTMemoryDelete(t_cached_font);
 		}
 	}
 
@@ -739,8 +739,8 @@ bool MCPDFPrintingDevice::DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t 
 		t_success = (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 	}
 
-	MCMemoryDeleteArray(t_clusters);
-	MCMemoryDeleteArray(t_glyphs);
+	OXTMemoryDeleteArray(t_clusters);
+	OXTMemoryDeleteArray(t_glyphs);
 
 	return t_success;
 }
@@ -766,29 +766,29 @@ static bool dest_is_url(const char *p_dest)
 
 // The document's name for an anchor: the first of those given that differ only in case, since PDF
 // readers tell them apart and scripts don't
-bool MCPDFPrintingDevice::get_destination_name(const char *p_name, const char *&r_name)
+bool OXTPDFPrintingDevice::get_destination_name(const char *p_name, const char *&r_name)
 {
 	char *t_name;
 	if (!copy_as_utf8(p_name, t_name))
 		return false;
 
 	for (DestCache *t_dest = m_destinations; t_dest != nil; t_dest = t_dest -> next)
-		if (MCCStringEqualCaseless(t_dest -> name, t_name))
+		if (OXTCStringEqualCaseless(t_dest -> name, t_name))
 		{
-			MCCStringFree(t_name);
+			OXTCStringFree(t_name);
 			r_name = t_dest -> name;
 			return true;
 		}
 
 	DestCache *t_dest;
-	if (!MCMemoryNew(t_dest))
+	if (!OXTMemoryNew(t_dest))
 	{
-		MCCStringFree(t_name);
+		OXTCStringFree(t_name);
 		return false;
 	}
 
 	t_dest -> name = t_name;
-	MCListPushFront(m_destinations, t_dest);
+	OXTListPushFront(m_destinations, t_dest);
 
 	r_name = t_name;
 	return true;
@@ -797,7 +797,7 @@ bool MCPDFPrintingDevice::get_destination_name(const char *p_name, const char *&
 // An anchor or a link is to cairo a tag around a part of what is drawn. These are around nothing and
 // say themselves where they are. They go straight onto the page, through a context of their own: the
 // document's may be in the middle of a group, which is drawn apart from the page.
-bool MCPDFPrintingDevice::add_tag(const char *p_tag, const MCPDFTagAttributes &p_attributes)
+bool OXTPDFPrintingDevice::add_tag(const char *p_tag, const OXTPDFTagAttributes &p_attributes)
 {
 	if (p_attributes . GetText() == nil)
 		return false;
@@ -815,13 +815,13 @@ bool MCPDFPrintingDevice::add_tag(const char *p_tag, const MCPDFTagAttributes &p
 	return m_status == CAIRO_STATUS_SUCCESS;
 }
 
-bool MCPDFPrintingDevice::MakeAnchor(const MCCustomPrinterPoint& position, const char *name)
+bool OXTPDFPrintingDevice::MakeAnchor(const OXTCustomPrinterPoint& position, const char *name)
 {
 	const char *t_name;
 	if (!get_destination_name(name, t_name))
 		return false;
 
-	MCPDFTagAttributes t_attributes;
+	OXTPDFTagAttributes t_attributes;
 	t_attributes . Append("name=");
 	t_attributes . AppendQuoted(t_name);
 	t_attributes . Append(" x=");
@@ -832,9 +832,9 @@ bool MCPDFPrintingDevice::MakeAnchor(const MCCustomPrinterPoint& position, const
 	return add_tag(CAIRO_TAG_DEST, t_attributes);
 }
 
-bool MCPDFPrintingDevice::MakeLink(const MCCustomPrinterRectangle& area, const char *link, MCCustomPrinterLinkType p_type)
+bool OXTPDFPrintingDevice::MakeLink(const OXTCustomPrinterRectangle& area, const char *link, OXTCustomPrinterLinkType p_type)
 {
-	MCPDFTagAttributes t_attributes;
+	OXTPDFTagAttributes t_attributes;
 	t_attributes . Append("rect=[");
 	t_attributes . AppendNumber(area . left);
 	t_attributes . Append(" ");
@@ -845,10 +845,10 @@ bool MCPDFPrintingDevice::MakeLink(const MCCustomPrinterRectangle& area, const c
 	t_attributes . AppendNumber(area . bottom - area . top);
 	t_attributes . Append("] ");
 
-	if (p_type == kMCCustomPrinterLinkUnspecified)
-		p_type = dest_is_url(link) ? kMCCustomPrinterLinkURI : kMCCustomPrinterLinkAnchor;
+	if (p_type == kOXTCustomPrinterLinkUnspecified)
+		p_type = dest_is_url(link) ? kOXTCustomPrinterLinkURI : kOXTCustomPrinterLinkAnchor;
 
-	if (p_type == kMCCustomPrinterLinkURI)
+	if (p_type == kOXTCustomPrinterLinkURI)
 	{
 		char *t_uri;
 		if (!copy_as_utf8(link, t_uri))
@@ -856,7 +856,7 @@ bool MCPDFPrintingDevice::MakeLink(const MCCustomPrinterRectangle& area, const c
 
 		t_attributes . Append("uri=");
 		t_attributes . AppendQuotedURI(t_uri);
-		MCCStringFree(t_uri);
+		OXTCStringFree(t_uri);
 	}
 	else
 	{
@@ -871,17 +871,17 @@ bool MCPDFPrintingDevice::MakeLink(const MCCustomPrinterRectangle& area, const c
 	return add_tag(CAIRO_TAG_LINK, t_attributes);
 }
 
-bool MCPDFPrintingDevice::MakeBookmark(const MCCustomPrinterPoint &position, const char *title, uint32_t depth, bool closed)
+bool OXTPDFPrintingDevice::MakeBookmark(const OXTCustomPrinterPoint &position, const char *title, uint32_t depth, bool closed)
 {
 	// A bookmark with no level (0) is at the level of the one before it, and none can be more than one
 	// level deeper than that: one that asks for more is one deeper.
 	if ((int32_t)depth <= 0)
-		depth = MCMax(m_bookmark_depth, 1u);
+		depth = OXTMax(m_bookmark_depth, 1u);
 	else
-		depth = MCMin(depth, m_bookmark_depth + 1);
+		depth = OXTMin(depth, m_bookmark_depth + 1);
 
 	if (depth > m_bookmark_id_count &&
-		!MCMemoryResizeArray(depth, m_bookmark_ids, m_bookmark_id_count))
+		!OXTMemoryResizeArray(depth, m_bookmark_ids, m_bookmark_id_count))
 		return false;
 
 	char *t_title;
@@ -891,7 +891,7 @@ bool MCPDFPrintingDevice::MakeBookmark(const MCCustomPrinterPoint &position, con
 	char t_page[32];
 	sprintf(t_page, "page=%u pos=[", m_page_number);
 
-	MCPDFTagAttributes t_attributes;
+	OXTPDFTagAttributes t_attributes;
 	t_attributes . Append(t_page);
 	t_attributes . AppendNumber(position . x);
 	t_attributes . Append(" ");
@@ -911,7 +911,7 @@ bool MCPDFPrintingDevice::MakeBookmark(const MCCustomPrinterPoint &position, con
 		t_success = (m_status = cairo_surface_status(m_surface)) == CAIRO_STATUS_SUCCESS;
 	}
 
-	MCCStringFree(t_title);
+	OXTCStringFree(t_title);
 
 	return t_success;
 }
@@ -922,17 +922,17 @@ bool MCPDFPrintingDevice::MakeBookmark(const MCCustomPrinterPoint &position, con
 #define _EXPORT __declspec(dllexport)
 #else
 #define _EXPORT
-extern "C" MCCustomPrintingDevice *MCCustomPrinterCreate(void) __attribute__((visibility("default")));
+extern "C" OXTCustomPrintingDevice *MCCustomPrinterCreate(void) __attribute__((visibility("default")));
 #endif
 
-extern "C" MCCustomPrintingDevice _EXPORT *MCCustomPrinterCreate(void)
+extern "C" OXTCustomPrintingDevice _EXPORT *MCCustomPrinterCreate(void)
 {
-	return new MCPDFPrintingDevice;
+	return new OXTPDFPrintingDevice;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void transform_point(double &x, double &y, const MCCustomPrinterTransform &p_transform)
+void transform_point(double &x, double &y, const OXTCustomPrinterTransform &p_transform)
 {
 	double t_x;
 	t_x = p_transform.scale_x * x + p_transform.skew_x * y + p_transform.translate_x;
@@ -944,12 +944,12 @@ void transform_point(double &x, double &y, const MCCustomPrinterTransform &p_tra
 //   as it ends up treating it is as a degenerate point. Therefore we clean up this
 //   case - if there is a lineTo which returns to the original moveTo then a close
 //   it ignores the final lineTo.
-bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
+bool OXTPDFPrintingDevice::draw_path(const OXTCustomPrinterPath &p_path)
 {
 	bool t_success = true;
 	
-	MCCustomPrinterPathCommand *t_commands = p_path.commands;
-	MCCustomPrinterPoint *t_points = p_path.coords;
+	OXTCustomPrinterPathCommand *t_commands = p_path.commands;
+	OXTCustomPrinterPoint *t_points = p_path.coords;
 
     double t_first_x, t_first_y;
     t_first_x = t_first_y = DBL_MAX;
@@ -957,11 +957,11 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
     double t_last_x, t_last_y;
     t_last_x = t_last_y = DBL_MAX;
     
-	while (t_success && *t_commands != kMCCustomPrinterPathEnd)
+	while (t_success && *t_commands != kOXTCustomPrinterPathEnd)
 	{
 		switch (*t_commands++)
 		{
-		case kMCCustomPrinterPathMoveTo:
+		case kOXTCustomPrinterPathMoveTo:
 			{
 				cairo_move_to(m_context, t_points->x, t_points->y);
                 t_first_x = t_points -> x;
@@ -969,11 +969,11 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
 				t_points++;
 			}
 			break;
-		case kMCCustomPrinterPathLineTo:
+		case kOXTCustomPrinterPathLineTo:
 			{
                 if (t_last_x != t_points -> x || t_last_y != t_points -> y)
                 {
-                    if (*t_commands != kMCCustomPrinterPathClose ||
+                    if (*t_commands != kOXTCustomPrinterPathClose ||
                         (t_first_x != t_points -> x || t_first_y != t_points -> y))
                     {
                         cairo_line_to(m_context, t_points->x, t_points->y);
@@ -984,10 +984,10 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
 				t_points++;
 			}
 			break;
-		case kMCCustomPrinterPathClose:
+		case kOXTCustomPrinterPathClose:
 			cairo_close_path(m_context);
 			break;
-		case kMCCustomPrinterPathQuadraticTo:
+		case kOXTCustomPrinterPathQuadraticTo:
 			{
 				// Cairo has no quadratic curves, so draw the cubic curve that
 				// is the same shape: its control points lie two thirds of the
@@ -1009,7 +1009,7 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
 				t_points += 2;
 			}
 			break;
-		case kMCCustomPrinterPathCubicTo:
+		case kOXTCustomPrinterPathCubicTo:
 			{
 				cairo_curve_to(m_context,
 					t_points[0].x, t_points[0].y,
@@ -1018,7 +1018,7 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
 				t_points += 3;
 			}
 			break;
-		case kMCCustomPrinterPathEnd:
+		case kOXTCustomPrinterPathEnd:
 			/* Shouldn't ever be reached */
 			abort();
 		}
@@ -1028,7 +1028,7 @@ bool MCPDFPrintingDevice::draw_path(const MCCustomPrinterPath &p_path)
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
+bool OXTPDFPrintingDevice::apply_paint(const OXTCustomPrinterPaint &p_paint)
 {
 	cairo_pattern_t *t_paint_pattern = nil;
 	cairo_matrix_t t_transform;
@@ -1037,11 +1037,11 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 
 	switch (p_paint.type)
 	{
-	case kMCCustomPrinterPaintSolid:
+	case kOXTCustomPrinterPaintSolid:
 		cairo_set_source_rgb(m_context, p_paint.solid.red, p_paint.solid.green, p_paint.solid.blue);
 		t_success = (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 		break;
-	case kMCCustomPrinterPaintPattern:
+	case kOXTCustomPrinterPaintPattern:
 		{
 			cairo_surface_t *t_surface;
 			t_success = create_surface_from_image(p_paint.pattern.image, t_surface);
@@ -1057,7 +1057,7 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 			t_extend_mode = CAIRO_EXTEND_REPEAT;
 		}
 		break;
-	case kMCCustomPrinterPaintGradient:
+	case kOXTCustomPrinterPaintGradient:
 		{
 			double t_extent = 1.0;
 
@@ -1073,10 +1073,10 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 
 			switch (p_paint.gradient.type)
 			{
-			case kMCCustomPrinterGradientLinear:
+			case kOXTCustomPrinterGradientLinear:
 				t_paint_pattern = cairo_pattern_create_linear(0, 0, t_extent, 0);
 				break;
-			case kMCCustomPrinterGradientRadial:
+			case kOXTCustomPrinterGradientRadial:
 				t_paint_pattern = cairo_pattern_create_radial(0, 0, 0, 0, 0, t_extent);
 				break;
 			default:
@@ -1172,7 +1172,7 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 			init_matrix(t_transform, p_paint.gradient.transform);
 		}
 		break;
-	case kMCCustomPrinterPaintNone:
+	case kOXTCustomPrinterPaintNone:
 		break;
 	}
 	if (t_paint_pattern != nil && t_success)
@@ -1196,31 +1196,31 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 	return t_success;
 }
 
-bool MCPDFPrintingDevice::apply_stroke(const MCCustomPrinterStroke &p_stroke)
+bool OXTPDFPrintingDevice::apply_stroke(const OXTCustomPrinterStroke &p_stroke)
 {
 	cairo_set_line_width(m_context, p_stroke.thickness);
 	switch (p_stroke.cap_style)
 	{
-	case kMCCustomPrinterCapButt:
+	case kOXTCustomPrinterCapButt:
 		cairo_set_line_cap(m_context, CAIRO_LINE_CAP_BUTT);
 		break;
-	case kMCCustomPrinterCapRound:
+	case kOXTCustomPrinterCapRound:
 		cairo_set_line_cap(m_context, CAIRO_LINE_CAP_ROUND);
 		break;
-	case kMCCustomPrinterCapSquare:
+	case kOXTCustomPrinterCapSquare:
 		cairo_set_line_cap(m_context, CAIRO_LINE_CAP_SQUARE);
 		break;
 	}
 
 	switch (p_stroke.join_style)
 	{
-	case kMCCustomPrinterJoinBevel:
+	case kOXTCustomPrinterJoinBevel:
 		cairo_set_line_join(m_context, CAIRO_LINE_JOIN_BEVEL);
 		break;
-	case kMCCustomPrinterJoinRound:
+	case kOXTCustomPrinterJoinRound:
 		cairo_set_line_join(m_context, CAIRO_LINE_JOIN_ROUND);
 		break;
-	case kMCCustomPrinterJoinMiter:
+	case kOXTCustomPrinterJoinMiter:
 		cairo_set_line_join(m_context, CAIRO_LINE_JOIN_MITER);
 		break;
 	}
@@ -1231,7 +1231,7 @@ bool MCPDFPrintingDevice::apply_stroke(const MCCustomPrinterStroke &p_stroke)
 	return (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 }
 
-bool custom_printer_blend_to_cairo_operator(MCCustomPrinterBlendMode p_blend, cairo_operator_t &r_ref)
+bool custom_printer_blend_to_cairo_operator(OXTCustomPrinterBlendMode p_blend, cairo_operator_t &r_ref)
 {
 	for (uint32_t i=0; i<(sizeof(blend_to_op_lt) / sizeof(blend_to_op)); i++)
 	{
@@ -1250,53 +1250,53 @@ cairo_status_t image_buffer_stream_read(void *p_image, unsigned char *p_data, un
 	if (t_image_data->m_offset + p_length > t_image_data->m_image->data_size)
 		return CAIRO_STATUS_READ_ERROR;
 
-	MCMemoryCopy(p_data, (uint8_t*)t_image_data->m_image->data + t_image_data->m_offset, p_length);
+	OXTMemoryCopy(p_data, (uint8_t*)t_image_data->m_image->data + t_image_data->m_offset, p_length);
 	t_image_data->m_offset += p_length;
 	return CAIRO_STATUS_SUCCESS;
 }
 
-bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface)
+bool OXTPDFPrintingDevice::create_surface_from_image(const OXTCustomPrinterImage &p_image, cairo_surface_t* &r_surface)
 {
 	bool t_success = true;
 	cairo_surface_t *t_image_surface = nil;
 	switch (p_image.type)
 	{
 	// Raw 32-bit RGB image data, no mask
-	case kMCCustomPrinterImageRawXRGB:
+	case kOXTCustomPrinterImageRawXRGB:
 		t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_RGB24, p_image.width, p_image.height, p_image.data_size / p_image . height);
 		break;
 
 	// Raw 32-bit RGB image data with a mask: sharp, or soft with colours that are multiplied by
 	// it, as cairo's own are. (OXT-Beyond: they were multiplied by it once more, so what is
 	// partly clear was too dark, and a pattern was black where it is clear.)
-	case kMCCustomPrinterImageRawMRGB:
-	case kMCCustomPrinterImageRawARGB:
+	case kOXTCustomPrinterImageRawMRGB:
+	case kOXTCustomPrinterImageRawARGB:
 		t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_ARGB32, p_image.width, p_image.height, p_image.data_size / p_image.height);
 		break;
 
 	// GIF image data
-	case kMCCustomPrinterImageGIF:
+	case kOXTCustomPrinterImageGIF:
 		t_success = false;
 		break;
 
 	// JPEG image data
-	case kMCCustomPrinterImageJPEG:
+	case kOXTCustomPrinterImageJPEG:
 		{
 			t_image_surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, p_image.width, p_image.height);
 
 			// MW-2012-11-29: [[ Bug 10574 ]] Copy the JPEG data to pass to cairo as the pointer we get is only
 			//   guaranteed to be valid for this invocation.
 			void *t_data;
-			if (MCMemoryAllocate(p_image . data_size, t_data))
+			if (OXTMemoryAllocate(p_image . data_size, t_data))
 			{
-				MCMemoryCopy(t_data, p_image . data, p_image . data_size);
-				cairo_surface_set_mime_data(t_image_surface, "image/jpeg", (uint8_t*)t_data, p_image.data_size, MCMemoryDeallocate, t_data);
+				OXTMemoryCopy(t_data, p_image . data, p_image . data_size);
+				cairo_surface_set_mime_data(t_image_surface, "image/jpeg", (uint8_t*)t_data, p_image.data_size, OXTMemoryDeallocate, t_data);
 			}
 		}
 		break;
 
 	// PNG image data
-	case kMCCustomPrinterImagePNG:
+	case kOXTCustomPrinterImagePNG:
 		t_success = false;
 		break;
 			
@@ -1321,19 +1321,19 @@ bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &
 	return t_success;
 }
 
-void init_matrix(cairo_matrix_t &r_matrix, const MCCustomPrinterTransform &p_transform)
+void init_matrix(cairo_matrix_t &r_matrix, const OXTCustomPrinterTransform &p_transform)
 {
 	cairo_matrix_init(&r_matrix, p_transform.scale_x, p_transform.skew_y,
 		p_transform.skew_x, p_transform.scale_y,
 		p_transform.translate_x, p_transform.translate_y);
 }
 
-bool custom_printer_glyphs_to_cairo_glyphs(const MCCustomPrinterGlyph *p_cp_glyphs, uint32_t p_glyph_count,  cairo_glyph_t* &r_cairo_glyphs)
+bool custom_printer_glyphs_to_cairo_glyphs(const OXTCustomPrinterGlyph *p_cp_glyphs, uint32_t p_glyph_count,  cairo_glyph_t* &r_cairo_glyphs)
 {
 	bool t_success = true;
 
 	cairo_glyph_t *t_glyphs;
-	t_success = MCMemoryNewArray<cairo_glyph_t>(p_glyph_count, t_glyphs);
+	t_success = OXTMemoryNewArray<cairo_glyph_t>(p_glyph_count, t_glyphs);
 
 	if (t_success)
 	{
@@ -1379,7 +1379,7 @@ bool custom_printer_clusters_to_cairo_clusters(const uint32_t *p_cp_clusters, ui
 	
 	cairo_text_cluster_t *t_clusters;
 	t_clusters = nil;
-	if (!MCMemoryNewArray(t_cluster_count, t_clusters))
+	if (!OXTMemoryNewArray(t_cluster_count, t_clusters))
 		return false;
 	
 	uint32_t t_index, t_cluster;

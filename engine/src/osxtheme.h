@@ -19,10 +19,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026) and Tom Perry (2026); its Git history and CHANGELOG.md
    say what changed. */
 
-#ifndef __MC_OSX_THEME__
-#define __MC_OSX_THEME__
+#ifndef __OXT_OSX_THEME__
+#define __OXT_OSX_THEME__
 
-#ifndef __MC_THEME__
+#ifndef __OXT_THEME__
 #include "mctheme.h"
 #endif
 
@@ -30,13 +30,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What there is to draw (mac-theme-draw.mm). A printer keeps it until the page is printed, so
 // it has everything that is needed, and points to nothing
-struct MCThemeDrawInfo
+struct OXTThemeDrawInfo
 {
 	// The picture is as large as this, and goes here
-	MCRectangle dest;
+	OXTRectangle dest;
 	// What is drawn within it: the box of a group is below its label, and only a part of a
 	// background may have to be painted again
-	MCRectangle bounds;
+	OXTRectangle bounds;
 
 	// Which control it is, and its state (WTHEME_STATE_DISABLED and the others)
 	Widget_Type type;
@@ -45,15 +45,15 @@ struct MCThemeDrawInfo
 	Widget_Part part;
 
 	// Of a scrollbar, a slider and a progress bar
-	MCThemeMacTrack track;
+	OXTThemeMacTrack track;
 
 	// OXT-Beyond: draw the control as the light appearance shows it, as one
 	// printed in the dark appearance is (the dark appearance's labels are
-	// left out of printing too: MCObject::getforecolor)
+	// left out of printing too: OXTObject::getforecolor)
 	bool light_appearance;
 };
 
-class MCNativeTheme: public MCTheme
+class OXTNativeTheme: public OXTTheme
 {
 public:
 	Boolean load();
@@ -61,17 +61,17 @@ public:
 	uint2 getthemefamilyid();
 	Boolean iswidgetsupported(Widget_Type wtype);
 	virtual int4 getmetric(Widget_Metric wmetric);
-	virtual void getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
-	                           MCRectangle &drect);
+	virtual void getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect,
+	                           OXTRectangle &drect);
 	Boolean getthemepropbool(Widget_ThemeProps themeprop);
-	Boolean drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &d);
-	Widget_Part hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect);
+	Boolean drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &d);
+	Widget_Part hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect);
 
-	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(MCThemeDrawInfo).
+	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(OXTThemeDrawInfo).
 	virtual uint32_t getthemedrawinfosize(void);
 
-	bool drawfocusborder(MCContext *p_context, const MCRectangle& p_dirty, const MCRectangle& p_rect);
-	bool drawmetalbackground(MCContext *p_context, const MCRectangle& p_dirty, const MCRectangle& p_rect, MCObject *p_object);
+	bool drawfocusborder(OXTContext *p_context, const OXTRectangle& p_dirty, const OXTRectangle& p_rect);
+	bool drawmetalbackground(OXTContext *p_context, const OXTRectangle& p_dirty, const OXTRectangle& p_rect, OXTObject *p_object);
 };
 
 #endif

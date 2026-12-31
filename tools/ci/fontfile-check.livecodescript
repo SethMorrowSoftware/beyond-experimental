@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- Run by tools/ci/fontfile_check.py, which starts this standalone engine
 -- on its own X server. `start using font file` and `stop using font file`
--- make the engine load every font again (MCFontRemap, engine/src/font.cpp):
+-- make the engine load every font again (OXTFontRemap, engine/src/font.cpp):
 -- the old ones are freed and the new ones are made, often at the addresses
 -- of other freed ones. The width of a piece of text is kept in a cache
 -- (libgraphics/src/context.cpp) under the font's address, so up to

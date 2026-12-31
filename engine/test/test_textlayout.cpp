@@ -72,7 +72,7 @@ bool clusters_fit(const Clusters& p_clusters, uint32_t p_glyph_count)
 
 Clusters sorted(Clusters p_clusters)
 {
-	MCTextLayoutSortClusters(p_clusters . empty() ? nullptr : &p_clusters[0], (uint32_t)p_clusters . size());
+	OXTTextLayoutSortClusters(p_clusters . empty() ? nullptr : &p_clusters[0], (uint32_t)p_clusters . size());
 	return p_clusters;
 }
 
@@ -236,7 +236,7 @@ struct Layout
 #endif
 };
 
-bool collect_span(void *p_context, const MCTextLayoutSpan *p_span)
+bool collect_span(void *p_context, const OXTTextLayoutSpan *p_span)
 {
 	Layout *t_layout;
 	t_layout = static_cast<Layout *>(p_context);
@@ -444,7 +444,7 @@ TEST(textlayout, lays_out_what_windows_draws)
 	// takes then
 	const char *k_fonts[] = { "Segoe UI", "Arial", "Times New Roman", "Tahoma", "Microsoft Sans Serif", "Courier New", "Verdana", "Trebuchet MS", "Georgia" };
 
-	ASSERT_TRUE(MCTextLayoutInitialize());
+	ASSERT_TRUE(OXTTextLayoutInitialize());
 
 	// What is seen of each text in the first of the fonts
 	std::vector<std::string> t_seen_at_first;
@@ -464,8 +464,8 @@ TEST(textlayout, lays_out_what_windows_draws)
 		t_font = CreateFontIndirectA(&t_info);
 		ASSERT_TRUE(t_font != nullptr);
 
-		MCFontStruct t_font_struct;
-		t_font_struct . fid = (MCSysFontHandle)t_font;
+		OXTFontStruct t_font_struct;
+		t_font_struct . fid = (OXTSysFontHandle)t_font;
 		t_font_struct . size = k_size;
 
 		// Each text on its own, and as a piece of a line from right to left
@@ -509,7 +509,7 @@ TEST(textlayout, lays_out_what_windows_draws)
 			t_layout . dc = t_actual . dc;
 			t_layout . left = k_left;
 			t_layout . baseline = k_baseline;
-			EXPECT_TRUE(MCTextLayout(&t_characters[0], (uint32_t)t_characters . size(), &t_font_struct, t_right_to_left, collect_span, &t_layout));
+			EXPECT_TRUE(OXTTextLayout(&t_characters[0], (uint32_t)t_characters . size(), &t_font_struct, t_right_to_left, collect_span, &t_layout));
 
 			EXPECT_TRUE(t_layout . fits) << t_layout . spans;
 			EXPECT_TRUE(make_up_the_text(t_layout . pieces, t_shown)) << t_layout . spans;
@@ -542,7 +542,7 @@ TEST(textlayout, lays_out_what_windows_draws)
 		DeleteObject(t_font);
 	}
 
-	MCTextLayoutFinalize();
+	OXTTextLayoutFinalize();
 }
 
 #endif
@@ -557,10 +557,10 @@ TEST(textlayout, clusters_of_every_script_fit)
 	t_font = CTFontCreateWithName(CFSTR("Helvetica"), 24, nullptr);
 	ASSERT_TRUE(t_font != nullptr);
 
-	MCFontStruct t_font_struct;
-	t_font_struct . fid = (MCSysFontHandle)t_font;
+	OXTFontStruct t_font_struct;
+	t_font_struct . fid = (OXTSysFontHandle)t_font;
 
-	ASSERT_TRUE(MCTextLayoutInitialize());
+	ASSERT_TRUE(OXTTextLayoutInitialize());
 
 	for(const Text& t_text : k_texts)
 	{
@@ -571,11 +571,11 @@ TEST(textlayout, clusters_of_every_script_fit)
 
 		Layout t_layout;
 		t_layout . fits = t_layout . fits_once_sorted = true;
-		EXPECT_TRUE(MCTextLayout(&t_characters[0], (uint32_t)t_characters . size(), &t_font_struct, false, collect_span, &t_layout));
+		EXPECT_TRUE(OXTTextLayout(&t_characters[0], (uint32_t)t_characters . size(), &t_font_struct, false, collect_span, &t_layout));
 		EXPECT_TRUE(t_layout . fits_once_sorted) << t_layout . spans;
 	}
 
-	MCTextLayoutFinalize();
+	OXTTextLayoutFinalize();
 	CFRelease(t_font);
 }
 
@@ -587,24 +587,24 @@ TEST(textlayout, clusters_of_every_script_fit)
 
 extern "C" int initialise_weak_link_glib();
 extern "C" int initialise_weak_link_gobject();
-extern void MCU_finalize_names();
+extern void OXTU_finalize_names();
 
 TEST(textlayout, clusters_of_every_script_fit)
 {
-	ASSERT_TRUE(MCInitialize());
-	ASSERT_TRUE(MCSInitialize());
+	ASSERT_TRUE(OXTInitialize());
+	ASSERT_TRUE(OXTSInitialize());
 	X_initialize_names();
 
 	// (Pango is loaded with the list of fonts)
 	ASSERT_TRUE(initialise_weak_link_glib() != 0 && initialise_weak_link_gobject() != 0);
 
-	MCSystemFonts *t_system;
-	t_system = MCSystemFonts::open();
+	OXTSystemFonts *t_system;
+	t_system = OXTSystemFonts::open();
 	ASSERT_TRUE(t_system != nullptr);
-	MCFontlist *t_fontlist;
-	t_fontlist = new MCFontlist(t_system);
-	MCFontStruct *t_font;
-	t_font = t_fontlist -> getfont(MCNAME("Sans"), 24, 0, False);
+	OXTFontlist *t_fontlist;
+	t_fontlist = new OXTFontlist(t_system);
+	OXTFontStruct *t_font;
+	t_font = t_fontlist -> getfont(OXTNAME("Sans"), 24, 0, False);
 	ASSERT_TRUE(t_font != nullptr);
 
 	for(const Text& t_text : k_texts)
@@ -616,7 +616,7 @@ TEST(textlayout, clusters_of_every_script_fit)
 
 		Layout t_layout;
 		t_layout . fits = t_layout . fits_once_sorted = true;
-		EXPECT_TRUE(static_cast<MCLinuxFonts *>(t_system) -> layouttext(&t_characters[0], (uint32_t)t_characters . size(), *t_font, collect_span, &t_layout));
+		EXPECT_TRUE(static_cast<OXTLinuxFonts *>(t_system) -> layouttext(&t_characters[0], (uint32_t)t_characters . size(), *t_font, collect_span, &t_layout));
 		EXPECT_TRUE(t_layout . fits_once_sorted) << t_layout . spans;
 
 		// The pieces are all of the text, in the order in which they are drawn.
@@ -641,9 +641,9 @@ TEST(textlayout, clusters_of_every_script_fit)
 	}
 
 	delete t_fontlist;
-	MCU_finalize_names();
-	MCSFinalize();
-	MCFinalize();
+	OXTU_finalize_names();
+	OXTSFinalize();
+	OXTFinalize();
 }
 
 #endif

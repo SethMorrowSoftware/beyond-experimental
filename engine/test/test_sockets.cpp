@@ -63,7 +63,7 @@ namespace
 
 typedef std::vector<std::string> Log;
 
-const MCSocketHandle kNoSocket = (MCSocketHandle)-1;
+const OXTSocketHandle kNoSocket = (OXTSocketHandle)-1;
 
 struct sockaddr_in ThisComputer(int p_port)
 {
@@ -75,7 +75,7 @@ struct sockaddr_in ThisComputer(int p_port)
 	return t_address;
 }
 
-int PortOf(MCSocketHandle p_socket)
+int PortOf(OXTSocketHandle p_socket)
 {
 	struct sockaddr_in t_address;
 	socklen_t t_length = sizeof(t_address);
@@ -85,12 +85,12 @@ int PortOf(MCSocketHandle p_socket)
 
 // Two sockets that are connected to each other. The first does not wait, as those that the
 // engine opens do not
-bool Pair(MCSocketHandle r_ends[2])
+bool Pair(OXTSocketHandle r_ends[2])
 {
 	unsigned long t_yes = 1;
 #if defined(_WIN32)
 	// (Windows has no socketpair())
-	MCSocketHandle t_listener = socket(AF_INET, SOCK_STREAM, 0);
+	OXTSocketHandle t_listener = socket(AF_INET, SOCK_STREAM, 0);
 	struct sockaddr_in t_address = ThisComputer(0);
 	bool t_success = bind(t_listener, (struct sockaddr *)&t_address, sizeof(t_address)) == 0 && listen(t_listener, 1) == 0;
 	if (t_success)
@@ -101,11 +101,11 @@ bool Pair(MCSocketHandle r_ends[2])
 	}
 	if (t_success)
 		r_ends[0] = accept(t_listener, nullptr, nullptr);
-	MCS_destroy_socket(t_listener);
+	OXTS_destroy_socket(t_listener);
 #else
 	bool t_success = socketpair(AF_UNIX, SOCK_STREAM, 0, r_ends) == 0;
 #endif
-	return t_success && MCS_valid_socket(r_ends[0]) && MCS_socket_ioctl(r_ends[0], FIONBIO, t_yes) == 0;
+	return t_success && OXTS_valid_socket(r_ends[0]) && OXTS_socket_ioctl(r_ends[0], FIONBIO, t_yes) == 0;
 }
 
 void AMoment(void)
@@ -113,7 +113,7 @@ void AMoment(void)
 	std::this_thread::sleep_for(std::chrono::milliseconds(1));
 }
 
-class Host : public MCScriptHost
+class Host : public OXTScriptHost
 {
 public:
 	Host(SystemInMemory& p_system)
@@ -138,7 +138,7 @@ public:
 
 		// (as the engine does whenever it has waited)
 		m_system.now += p_seconds;
-		MCS_time();
+		OXTS_time();
 		std::function<void(void)> t_during;
 		std::swap(t_during, during);
 		if (t_during != nullptr)
@@ -168,7 +168,7 @@ public:
 		return m_result_is_clear;
 	}
 
-	void Send(MCObject *p_object, MCNameRef p_message, MCStringRef p_first, MCStringRef p_second) override
+	void Send(OXTObject *p_object, OXTNameRef p_message, OXTStringRef p_first, OXTStringRef p_second) override
 	{
 		EXPECT_EQ(p_object, owner);
 		std::string t_line = Text(p_message) + " " + SystemInMemory::Text(p_first);
@@ -177,33 +177,33 @@ public:
 		log.push_back(t_line);
 	}
 
-	void SendData(MCObject *p_object, MCNameRef p_message, MCNameRef p_from, MCDataRef p_data, MCNameRef p_to) override
+	void SendData(OXTObject *p_object, OXTNameRef p_message, OXTNameRef p_from, OXTDataRef p_data, OXTNameRef p_to) override
 	{
 		EXPECT_EQ(p_object, owner);
 		std::string t_line = Text(p_message) + " " + Text(p_from) +
-			", [" + std::string((const char *)MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) + "]";
+			", [" + std::string((const char *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data)) + "]";
 		if (p_to != nullptr)
 			t_line += ", " + Text(p_to);
 		log.push_back(t_line);
 	}
 
-	static std::string Text(MCNameRef p_name)
+	static std::string Text(OXTNameRef p_name)
 	{
-		return SystemInMemory::Text(MCNameGetString(p_name));
+		return SystemInMemory::Text(OXTNameGetString(p_name));
 	}
 
 	// Whose sockets they are
-	MCObject *owner = nullptr;
+	OXTObject *owner = nullptr;
 
 private:
 	SystemInMemory& m_system;
 	bool m_result_is_clear = true;
 };
 
-class Owner : public MCObject
+class Owner : public OXTObject
 {
 public:
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
@@ -214,65 +214,65 @@ class sockets : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		// (On Windows an engine with windows gets messages about its sockets)
-		m_had_ui = MCStartupHasUI();
-		MCStartupSetHasUI(false);
+		m_had_ui = OXTStartupHasUI();
+		OXTStartupSetHasUI(false);
 		m_system = new SystemInMemory;
 #if defined(_WIN32)
 		// (it clears the result)
-		ASSERT_TRUE(MCScriptResultInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
 		ASSERT_TRUE(wsainit());
 #endif
 		m_host = new Host(*m_system);
-		m_old_host = MCsockets.GetScriptHost();
-		MCsockets.SetScriptHost(m_host);
-		MCNetworkInitializeSettings();
-		MCNetworkChangeSocketTimeout(1);
-		ASSERT_TRUE(MCNotifyInitialize());
-		m_old_closed = MCM_socket_closed;
-		m_old_error = MCM_socket_error;
-		m_old_timeout = MCM_socket_timeout;
-		MCM_socket_closed = MCNAME("socketClosed");
-		MCM_socket_error = MCNAME("socketError");
-		MCM_socket_timeout = MCNAME("socketTimeout");
-		MCUndoInitialize();
-		MCDeletedObjectsSetup();
+		m_old_host = OXTsockets.GetScriptHost();
+		OXTsockets.SetScriptHost(m_host);
+		OXTNetworkInitializeSettings();
+		OXTNetworkChangeSocketTimeout(1);
+		ASSERT_TRUE(OXTNotifyInitialize());
+		m_old_closed = OXTM_socket_closed;
+		m_old_error = OXTM_socket_error;
+		m_old_timeout = OXTM_socket_timeout;
+		OXTM_socket_closed = OXTNAME("socketClosed");
+		OXTM_socket_error = OXTNAME("socketError");
+		OXTM_socket_timeout = OXTNAME("socketTimeout");
+		OXTUndoInitialize();
+		OXTDeletedObjectsSetup();
 		m_host->owner = new Owner;
-		MCS_time();
+		OXTS_time();
 	}
 
 	void TearDown() override
 	{
 		if (m_other_end != kNoSocket)
-			MCS_destroy_socket(m_other_end);
-		MCSocketsDeleteAll();
+			OXTS_destroy_socket(m_other_end);
+		OXTSocketsDeleteAll();
 		delete m_host->owner;
-		MCDeletedObjectsTeardown();
-		MCUndoFinalize();
-		MCM_socket_closed = m_old_closed;
-		MCM_socket_error = m_old_error;
-		MCM_socket_timeout = m_old_timeout;
-		MCNotifyFinalize();
-		MCNetworkFinalizeSettings();
-		MCsockets.SetScriptHost(m_old_host);
+		OXTDeletedObjectsTeardown();
+		OXTUndoFinalize();
+		OXTM_socket_closed = m_old_closed;
+		OXTM_socket_error = m_old_error;
+		OXTM_socket_timeout = m_old_timeout;
+		OXTNotifyFinalize();
+		OXTNetworkFinalizeSettings();
+		OXTsockets.SetScriptHost(m_old_host);
 		delete m_host;
 		delete m_system;
-		MCStartupSetHasUI(m_had_ui);
-		MCScriptResultFinalize();
-		MCFinalize();
+		OXTStartupSetHasUI(m_had_ui);
+		OXTScriptResultFinalize();
+		OXTFinalize();
 	}
 
 	// A socket "a" that is connected to m_other_end. It is in the list, as one that a
 	// script has opened
-	MCSocket *Connected(void)
+	OXTSocket *Connected(void)
 	{
-		MCSocketHandle t_ends[2] = {kNoSocket, kNoSocket};
+		OXTSocketHandle t_ends[2] = {kNoSocket, kNoSocket};
 		EXPECT_TRUE(Pair(t_ends));
 		m_other_end = t_ends[1];
-		MCSocket *t_socket = new MCSocket(MCNAME("a"), nullptr, m_host->owner, nullptr, False, t_ends[0], False, False, False);
+		OXTSocket *t_socket = new OXTSocket(OXTNAME("a"), nullptr, m_host->owner, nullptr, False, t_ends[0], False, False, False);
 		t_socket->connected = True;
-		EXPECT_TRUE(MCsockets.Add(t_socket));
+		EXPECT_TRUE(OXTsockets.Add(t_socket));
 		return t_socket;
 	}
 
@@ -283,15 +283,15 @@ protected:
 
 	void OtherEndCloses(void)
 	{
-		MCS_destroy_socket(m_other_end);
+		OXTS_destroy_socket(m_other_end);
 		m_other_end = kNoSocket;
 	}
 
 	// Deals with what has come for a socket: with all of it, as it looks until there is
 	// nothing left for a moment
-	static void Handle(MCSocket *p_socket)
+	static void Handle(OXTSocket *p_socket)
 	{
-		for (int i = 0; i < 100 && (p_socket->eventswanted() & kMCSocketEventRead) != 0; i++)
+		for (int i = 0; i < 100 && (p_socket->eventswanted() & kOXTSocketEventRead) != 0; i++)
 		{
 			fd_set t_read;
 			FD_ZERO(&t_read);
@@ -300,36 +300,36 @@ protected:
 			struct timeval t_moment = {0, i == 0 ? 500000 : 0};
 			if (select(int(p_socket->fd + 1), &t_read, nullptr, nullptr, &t_moment) <= 0)
 				return;
-			p_socket->handleevents(kMCSocketEventRead);
+			p_socket->handleevents(kOXTSocketEventRead);
 		}
 	}
 
 	// "read from socket": what it gives
-	std::string Read(MCSocket *p_socket, const char *p_until, MCNameRef p_message = nullptr)
+	std::string Read(OXTSocket *p_socket, const char *p_until, OXTNameRef p_message = nullptr)
 	{
-		MCExecContext t_context(m_host->owner, nil, nil);
-		MCAutoDataRef t_data;
-		t_data.Give(MCS_read_socket(p_socket, t_context, 0, p_until, p_message));
+		OXTExecContext t_context(m_host->owner, nil, nil);
+		OXTAutoDataRef t_data;
+		t_data.Give(OXTS_read_socket(p_socket, t_context, 0, p_until, p_message));
 		if (*t_data == nil)
 			return "(nothing)";
-		return std::string((const char *)MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
+		return std::string((const char *)OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data));
 	}
 
 	// "open socket": whether there is one
-	bool Open(const char *p_name, MCNameRef p_message = nullptr)
+	bool Open(const char *p_name, OXTNameRef p_message = nullptr)
 	{
-		MCSocket *t_socket = MCS_open_socket(MCNAME(p_name), nullptr, False, m_host->owner, p_message, False, False, kMCEmptyString, nullptr);
+		OXTSocket *t_socket = OXTS_open_socket(OXTNAME(p_name), nullptr, False, m_host->owner, p_message, False, False, kOXTEmptyString, nullptr);
 		delete t_socket;
 		return t_socket != nullptr;
 	}
 
 	// "accept connections on port 0": the system chooses the port
-	MCSocket *Accept(bool p_datagrams, struct sockaddr_in& r_address)
+	OXTSocket *Accept(bool p_datagrams, struct sockaddr_in& r_address)
 	{
-		MCSocket *t_socket = MCS_accept(0, m_host->owner, MCNAME("came"), p_datagrams, False, False, kMCEmptyString);
+		OXTSocket *t_socket = OXTS_accept(0, m_host->owner, OXTNAME("came"), p_datagrams, False, False, kOXTEmptyString);
 		if (t_socket == nullptr)
 			return nullptr;
-		EXPECT_TRUE(MCsockets.Add(t_socket));
+		EXPECT_TRUE(OXTsockets.Add(t_socket));
 		r_address = ThisComputer(atoi(Host::Text(t_socket->name).c_str()));
 		return t_socket;
 	}
@@ -350,12 +350,12 @@ protected:
 
 	SystemInMemory *m_system = nullptr;
 	Host *m_host = nullptr;
-	MCSocketHandle m_other_end = kNoSocket;
+	OXTSocketHandle m_other_end = kNoSocket;
 
 private:
 	bool m_had_ui = false;
-	MCScriptHost *m_old_host = nullptr;
-	MCNameRef m_old_closed = nullptr, m_old_error = nullptr, m_old_timeout = nullptr;
+	OXTScriptHost *m_old_host = nullptr;
+	OXTNameRef m_old_closed = nullptr, m_old_error = nullptr, m_old_timeout = nullptr;
 };
 
 } // namespace
@@ -365,7 +365,7 @@ private:
 
 TEST_F(sockets, a_read_waits_until_there_is_enough)
 {
-	MCSocket *t_socket = Connected();
+	OXTSocket *t_socket = Connected();
 	m_host->during = [&]
 	{
 		OtherEndWrites("on");
@@ -386,7 +386,7 @@ TEST_F(sockets, a_read_waits_until_there_is_enough)
 
 TEST_F(sockets, a_read_is_interrupted)
 {
-	MCSocket *t_socket = Connected();
+	OXTSocket *t_socket = Connected();
 	m_host->stop = true;
 	EXPECT_EQ("(nothing)", Read(t_socket, "\n"));
 	EXPECT_EQ(Log({"wait 0 s for something", "the result is \"interrupted\""}), Asked());
@@ -394,7 +394,7 @@ TEST_F(sockets, a_read_is_interrupted)
 
 TEST_F(sockets, a_read_takes_too_long)
 {
-	MCSocket *t_socket = Connected();
+	OXTSocket *t_socket = Connected();
 	EXPECT_EQ("(nothing)", Read(t_socket, "\n"));
 	Log t_expected = {"wait 0 s for something"};
 	// (more than a second)
@@ -406,7 +406,7 @@ TEST_F(sockets, a_read_takes_too_long)
 
 TEST_F(sockets, a_read_meets_the_end)
 {
-	MCSocket *t_socket = Connected();
+	OXTSocket *t_socket = Connected();
 	OtherEndWrites("on");
 	OtherEndCloses();
 	m_host->during = [&] { Handle(t_socket); };
@@ -419,9 +419,9 @@ TEST_F(sockets, a_read_meets_the_end)
 
 TEST_F(sockets, a_read_with_a_message)
 {
-	MCSocket *t_socket = Connected();
-	Read(t_socket, "\n", MCNAME("first"));
-	Read(t_socket, "\n", MCNAME("second"));
+	OXTSocket *t_socket = Connected();
+	Read(t_socket, "\n", OXTNAME("first"));
+	Read(t_socket, "\n", OXTNAME("second"));
 	EXPECT_EQ(Log({"no result", "no result"}), Asked());
 
 	OtherEndWrites("one\ntwo\n");
@@ -435,8 +435,8 @@ TEST_F(sockets, a_read_with_a_message)
 
 TEST_F(sockets, nothing_comes_for_too_long)
 {
-	MCSocket *t_socket = Connected();
-	Read(t_socket, "\n", MCNAME("first"));
+	OXTSocket *t_socket = Connected();
+	Read(t_socket, "\n", OXTNAME("first"));
 	Asked();
 	IO_cleansockets(m_system->now + 0.5);
 	EXPECT_EQ(Log(), Asked());
@@ -447,7 +447,7 @@ TEST_F(sockets, nothing_comes_for_too_long)
 TEST_F(sockets, a_datagram)
 {
 	struct sockaddr_in t_address;
-	MCSocket *t_socket = Accept(true, t_address);
+	OXTSocket *t_socket = Accept(true, t_address);
 	ASSERT_NE(nullptr, t_socket);
 	m_other_end = socket(AF_INET, SOCK_DGRAM, 0);
 	ASSERT_EQ(5, sendto(m_other_end, "hello", 5, 0, (struct sockaddr *)&t_address, sizeof(t_address)));
@@ -458,16 +458,16 @@ TEST_F(sockets, a_datagram)
 TEST_F(sockets, a_connection)
 {
 	struct sockaddr_in t_address;
-	MCSocket *t_socket = Accept(false, t_address);
+	OXTSocket *t_socket = Accept(false, t_address);
 	ASSERT_NE(nullptr, t_socket);
 	m_other_end = socket(AF_INET, SOCK_STREAM, 0);
 	ASSERT_EQ(0, connect(m_other_end, (struct sockaddr *)&t_address, sizeof(t_address)));
 	Handle(t_socket);
-	ASSERT_EQ(2u, MCsockets.GetCount());
+	ASSERT_EQ(2u, OXTsockets.GetCount());
 	// (on Windows its name does not end in the port that it came from: acceptone)
 	std::string t_name = OtherEnd();
 #if defined(_WIN32)
-	t_name = "127.0.0.1:" + std::to_string((int)MCsockets[1]->fd);
+	t_name = "127.0.0.1:" + std::to_string((int)OXTsockets[1]->fd);
 #endif
 	EXPECT_EQ(Log({"came " + t_name + ", " + Host::Text(t_socket->name)}), Asked());
 }
@@ -483,7 +483,7 @@ TEST_F(sockets, what_is_no_name)
 	EXPECT_FALSE(Open("127.0.0.1:nothing"));
 	EXPECT_EQ(Log({"no result", "the result is \"not a valid port\""}), Asked());
 	m_host->ClearResult();
-	EXPECT_FALSE(Open("127.0.0.1:65536", MCNAME("opened")));
+	EXPECT_FALSE(Open("127.0.0.1:65536", OXTNAME("opened")));
 	EXPECT_EQ(Log({"no result", "the result is \"not a valid port\""}), Asked());
 }
 
@@ -493,12 +493,12 @@ TEST_F(sockets, the_name_of_an_address)
 	std::function<void(void)> t_look = [&]
 	{
 		AMoment();
-		MCNotifyDispatch(false);
+		OXTNotifyDispatch(false);
 		m_host->during = t_look;
 	};
 	m_host->during = t_look;
-	MCAutoStringRef t_name;
-	EXPECT_TRUE(MCS_aton(MCSTR("127.0.0.1"), &t_name));
+	OXTAutoStringRef t_name;
+	EXPECT_TRUE(OXTS_aton(OXTSTR("127.0.0.1"), &t_name));
 	Log t_asked = Asked();
 	ASSERT_FALSE(t_asked.empty());
 	EXPECT_EQ("the result is \"\"", t_asked.back());
@@ -510,9 +510,9 @@ TEST_F(sockets, the_name_of_an_address)
 // (The server engine asks for an address itself)
 TEST_F(sockets, the_address_of_a_name_with_a_message)
 {
-	MCAutoListRef t_addresses;
-	EXPECT_TRUE(MCS_ntoa(MCSTR("127.0.0.1"), m_host->owner, MCNAME("found"), &t_addresses));
-	EXPECT_TRUE(MCListIsEmpty(*t_addresses));
+	OXTAutoListRef t_addresses;
+	EXPECT_TRUE(OXTS_ntoa(OXTSTR("127.0.0.1"), m_host->owner, OXTNAME("found"), &t_addresses));
+	EXPECT_TRUE(OXTListIsEmpty(*t_addresses));
 	Log t_asked = Asked();
 #if defined(MODE_SERVER)
 	EXPECT_EQ(Log({"found 127.0.0.1, 127.0.0.1", "the result is \"\""}), t_asked);
@@ -521,7 +521,7 @@ TEST_F(sockets, the_address_of_a_name_with_a_message)
 	for (int i = 0; i < 10000 && m_host->log.empty(); i++)
 	{
 		AMoment();
-		MCNotifyDispatch(false);
+		OXTNotifyDispatch(false);
 	}
 	EXPECT_EQ(Log({"found 127.0.0.1, 127.0.0.1"}), Asked());
 #endif

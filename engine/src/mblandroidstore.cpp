@@ -50,7 +50,7 @@ typedef enum
     RESULT_ITEM_UNAVAILABLE,
     RESULT_DEVELOPER_ERROR,
     RESULT_ERROR,
-} MCAndroidResponseCode;
+} OXTAndroidResponseCode;
 
 typedef enum
 {
@@ -60,36 +60,36 @@ typedef enum
     ALREADY_ENTITLED,
     REFUNDED,
     RESTORED,
-} MCAndroidPurchaseState;
+} OXTAndroidPurchaseState;
 
 typedef struct
 {
-    MCStringRef product_id;
-    MCStringRef developer_payload;
+    OXTStringRef product_id;
+    OXTStringRef developer_payload;
     
-    MCStringRef signed_data;
-    MCStringRef signature;
+    OXTStringRef signed_data;
+    OXTStringRef signature;
     
-    MCStringRef notification_id;
-    MCStringRef order_id;
+    OXTStringRef notification_id;
+    OXTStringRef order_id;
     int64_t purchase_time;
     int32_t purchase_state;
     
-    MCStringRef error;
-} MCAndroidPurchase;
+    OXTStringRef error;
+} OXTAndroidPurchase;
 
 ////////////////////////////////////////////////////////////////////////
 
-void MCPurchaseGetProductIdentifier(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_identifier);
-void MCPurchaseGetDeveloperPayload(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_payload);
-void MCPurchaseGetPurchaseDate(MCExecContext& ctxt,MCPurchase *p_purchase, integer_t& r_date);
-void MCPurchaseGetTransactionIdentifier(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_identifier);
-void MCPurchaseGetSignedData(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_data);
-void MCPurchaseGetSignature(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_signature);
+void OXTPurchaseGetProductIdentifier(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_identifier);
+void OXTPurchaseGetDeveloperPayload(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_payload);
+void OXTPurchaseGetPurchaseDate(OXTExecContext& ctxt,OXTPurchase *p_purchase, integer_t& r_date);
+void OXTPurchaseGetTransactionIdentifier(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_identifier);
+void OXTPurchaseGetSignedData(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_data);
+void OXTPurchaseGetSignature(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_signature);
 
 ////////////////////////////////////////////////////////////////////////
 
-static MCPropertyInfo kProperties[] =
+static OXTPropertyInfo kProperties[] =
 {
     DEFINE_RO_STORE_PROPERTY(P_DEVELOPER_PAYLOAD, String, Purchase, DeveloperPayload)
     DEFINE_RO_STORE_PROPERTY(P_PRODUCT_IDENTIFIER, String, Purchase, ProductIdentifier)
@@ -99,98 +99,98 @@ static MCPropertyInfo kProperties[] =
     DEFINE_RO_STORE_PROPERTY(P_SIGNATURE, String, Purchase, Signature)
 };
 
-static MCPurchasePropertyTable kPropertyTable =
+static OXTPurchasePropertyTable kPropertyTable =
 {
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 };
 
-const MCPurchasePropertyTable *getpropertytable()
+const OXTPurchasePropertyTable *getpropertytable()
 {
     return &kPropertyTable;
 }
 
-bool MCStoreCanMakePurchase()
+bool OXTStoreCanMakePurchase()
 {
     bool t_result = false;
     
-    MCAndroidEngineRemoteCall("storeCanMakePurchase", "b", &t_result);
+    OXTAndroidEngineRemoteCall("storeCanMakePurchase", "b", &t_result);
     
     // PM-2015-01-05: [[ Bug 14285 ]] Removed code. The bool variable that indicates if in-app billing is supported has already been initialised in initBilling() method, so no need to block-wait
     return t_result;
 }
 
-bool MCStoreEnablePurchaseUpdates()
+bool OXTStoreEnablePurchaseUpdates()
 {
     bool t_enable = true;
     
-    MCAndroidEngineRemoteCall("storeSetUpdates", "vb", NULL, t_enable);
+    OXTAndroidEngineRemoteCall("storeSetUpdates", "vb", NULL, t_enable);
     
     return true;
 }
 
-bool MCStoreDisablePurchaseUpdates()
+bool OXTStoreDisablePurchaseUpdates()
 {
     bool t_enable = false;
     
-    MCAndroidEngineRemoteCall("storeSetUpdates", "vb", NULL, t_enable);
+    OXTAndroidEngineRemoteCall("storeSetUpdates", "vb", NULL, t_enable);
     
     return true;
 }
 
-bool MCStoreRestorePurchases()
+bool OXTStoreRestorePurchases()
 {
     bool t_result = false;
     
-    MCAndroidEngineRemoteCall("storeRestorePurchases", "b", &t_result);
+    OXTAndroidEngineRemoteCall("storeRestorePurchases", "b", &t_result);
     
     return t_result;
 }
 
-bool MCStoreMakePurchase(MCStringRef p_product_id, MCStringRef p_quantity, MCStringRef p_payload)
+bool OXTStoreMakePurchase(OXTStringRef p_product_id, OXTStringRef p_quantity, OXTStringRef p_payload)
 {    
     bool t_success = false;
     
-    MCAndroidEngineRemoteCall("storeMakePurchase", "bxxx", &t_success, p_product_id, p_quantity, p_payload);
+    OXTAndroidEngineRemoteCall("storeMakePurchase", "bxxx", &t_success, p_product_id, p_quantity, p_payload);
     
     return t_success;
 }
 
-bool MCStoreReceiveProductDetails(MCStringRef p_purchase_id, MCStringRef &r_result)
+bool OXTStoreReceiveProductDetails(OXTStringRef p_purchase_id, OXTStringRef &r_result)
 {    
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    MCAndroidEngineRemoteCall("storeReceiveProductDetails", "xx", &(&t_result), p_purchase_id);
+    OXTAndroidEngineRemoteCall("storeReceiveProductDetails", "xx", &(&t_result), p_purchase_id);
     
-    return MCStringCopy(*t_result, r_result);    
+    return OXTStringCopy(*t_result, r_result);    
 }
 
-bool MCStoreConsumePurchase(MCStringRef p_product_id)
+bool OXTStoreConsumePurchase(OXTStringRef p_product_id)
 {
     bool t_result;
     
-    MCAndroidEngineRemoteCall("storeConsumePurchase", "bx", &t_result, p_product_id);
+    OXTAndroidEngineRemoteCall("storeConsumePurchase", "bx", &t_result, p_product_id);
                               
     return t_result;
 }
 
-bool MCStoreProductSetType(MCStringRef p_product_id, MCStringRef p_product_type)
+bool OXTStoreProductSetType(OXTStringRef p_product_id, OXTStringRef p_product_type)
 {
     bool t_result;
     
-    MCAndroidEngineRemoteCall("storeProductSetType", "bxx", &t_result, p_product_id, p_product_type);
+    OXTAndroidEngineRemoteCall("storeProductSetType", "bxx", &t_result, p_product_id, p_product_type);
     
     return t_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseFindByProductId(MCStringRef p_product_id, MCPurchase *&r_purchase) 
+bool OXTPurchaseFindByProductId(OXTStringRef p_product_id, OXTPurchase *&r_purchase) 
 {
-    for (MCPurchase *t_purchase = MCStoreGetPurchases(); t_purchase != nil; t_purchase = t_purchase->next)
+    for (OXTPurchase *t_purchase = OXTStoreGetPurchases(); t_purchase != nil; t_purchase = t_purchase->next)
     {
-        MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)t_purchase->platform_data;
-        if (MCStringIsEqualTo(p_product_id, t_android_data->product_id, kMCCompareExact))
+        OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)t_purchase->platform_data;
+        if (OXTStringIsEqualTo(p_product_id, t_android_data->product_id, kOXTCompareExact))
         {
             r_purchase = t_purchase;
             return true;
@@ -202,7 +202,7 @@ bool MCPurchaseFindByProductId(MCStringRef p_product_id, MCPurchase *&r_purchase
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseInit(MCPurchase *p_purchase, MCStringRef p_product_id, void *p_context)
+bool OXTPurchaseInit(OXTPurchase *p_purchase, OXTStringRef p_product_id, void *p_context)
 {
     bool t_success = true;
     
@@ -210,75 +210,75 @@ bool MCPurchaseInit(MCPurchase *p_purchase, MCStringRef p_product_id, void *p_co
         p_purchase->platform_data = p_context;
     else
     {
-        MCAndroidPurchase *t_android_data = nil;
+        OXTAndroidPurchase *t_android_data = nil;
         
-        t_success = MCStringGetLength(p_product_id) != 0;
+        t_success = OXTStringGetLength(p_product_id) != 0;
         
         if (t_success)
-            t_success = MCMemoryNew(t_android_data);
+            t_success = OXTMemoryNew(t_android_data);
         if (t_success)
-			t_android_data->product_id = MCValueRetain(p_product_id);
+			t_android_data->product_id = OXTValueRetain(p_product_id);
         if (t_success)
             p_purchase->platform_data = t_android_data;
         else
-            MCMemoryDelete(t_android_data);
+            OXTMemoryDelete(t_android_data);
     }
     
     return t_success;
 }
 
-void MCPurchaseFinalize(MCPurchase *p_purchase)
+void OXTPurchaseFinalize(OXTPurchase *p_purchase)
 {
     if (p_purchase == nil)
         return;
     
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data == nil)
         return;
     
-    MCValueRelease(t_android_data->product_id);
-    MCValueRelease(t_android_data->developer_payload);
-    MCValueRelease(t_android_data->signed_data);
-    MCValueRelease(t_android_data->signature);
-    MCValueRelease(t_android_data->notification_id);
-    MCValueRelease(t_android_data->order_id);
-    MCValueRelease(t_android_data->error);
+    OXTValueRelease(t_android_data->product_id);
+    OXTValueRelease(t_android_data->developer_payload);
+    OXTValueRelease(t_android_data->signed_data);
+    OXTValueRelease(t_android_data->signature);
+    OXTValueRelease(t_android_data->notification_id);
+    OXTValueRelease(t_android_data->order_id);
+    OXTValueRelease(t_android_data->error);
     
-    MCMemoryDelete(t_android_data);
+    OXTMemoryDelete(t_android_data);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
-void MCPurchaseGetProductIdentifier(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_identifier)
+void OXTPurchaseGetProductIdentifier(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_identifier)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->product_id != nil)
     {
-        r_identifier = MCValueRetain(t_android_data->product_id);
+        r_identifier = OXTValueRetain(t_android_data->product_id);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCPurchaseGetDeveloperPayload(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_payload)
+void OXTPurchaseGetDeveloperPayload(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_payload)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->developer_payload != nil)
     {
-        r_payload = MCValueRetain(t_android_data->developer_payload);
+        r_payload = OXTValueRetain(t_android_data->developer_payload);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCPurchaseGetPurchaseDate(MCExecContext& ctxt,MCPurchase *p_purchase, integer_t& r_date)
+void OXTPurchaseGetPurchaseDate(OXTExecContext& ctxt,OXTPurchase *p_purchase, integer_t& r_date)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->purchase_time != 0)
     {
@@ -289,39 +289,39 @@ void MCPurchaseGetPurchaseDate(MCExecContext& ctxt,MCPurchase *p_purchase, integ
     ctxt.Throw();
 }
 
-void MCPurchaseGetTransactionIdentifier(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_identifier)
+void OXTPurchaseGetTransactionIdentifier(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_identifier)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->order_id != nil)
     {
-        r_identifier = MCValueRetain(t_android_data->order_id);
+        r_identifier = OXTValueRetain(t_android_data->order_id);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCPurchaseGetSignedData(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_data)
+void OXTPurchaseGetSignedData(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_data)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->signed_data != nil)
     {
-        r_data = MCValueRetain(t_android_data->signed_data);
+        r_data = OXTValueRetain(t_android_data->signed_data);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCPurchaseGetSignature(MCExecContext& ctxt,MCPurchase *p_purchase, MCStringRef& r_signature)
+void OXTPurchaseGetSignature(OXTExecContext& ctxt,OXTPurchase *p_purchase, OXTStringRef& r_signature)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data->signature != nil)
     {
-        r_signature = MCValueRetain(t_android_data->signature);
+        r_signature = OXTValueRetain(t_android_data->signature);
         return;
     }
     
@@ -330,142 +330,142 @@ void MCPurchaseGetSignature(MCExecContext& ctxt,MCPurchase *p_purchase, MCString
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseGetError(MCPurchase *p_purchase, MCStringRef& r_error)
+bool OXTPurchaseGetError(OXTPurchase *p_purchase, OXTStringRef& r_error)
 {
-    if (p_purchase == nil || p_purchase->state != kMCPurchaseStateError)
+    if (p_purchase == nil || p_purchase->state != kOXTPurchaseStateError)
         return false;
     
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     if (t_android_data == nil)
         return false;
     
-    r_error = MCValueRetain(t_android_data->error);
+    r_error = OXTValueRetain(t_android_data->error);
 
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseSendRequest(MCPurchase *p_purchase)
+bool OXTPurchaseSendRequest(OXTPurchase *p_purchase)
 {
-    if (p_purchase->state != kMCPurchaseStateInitialized)
+    if (p_purchase->state != kOXTPurchaseStateInitialized)
         return false;
     
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     bool t_success = false;
     
-    MCAndroidEngineRemoteCall("purchaseSendRequest", "bixx", &t_success, p_purchase->id, t_android_data->product_id, t_android_data->developer_payload);
+    OXTAndroidEngineRemoteCall("purchaseSendRequest", "bixx", &t_success, p_purchase->id, t_android_data->product_id, t_android_data->developer_payload);
     
     return t_success;
 }
 
-static bool purchase_confirm(MCPurchase *p_purchase)
+static bool purchase_confirm(OXTPurchase *p_purchase)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
     
     bool t_result = false;
     
-    MCLog("confirming notification: purchaseId=%d, notificationId=%@", p_purchase->id, t_android_data->notification_id);
-    MCAndroidEngineRemoteCall("purchaseConfirmDelivery", "bix", &t_result, p_purchase->id, t_android_data->notification_id);
+    OXTLog("confirming notification: purchaseId=%d, notificationId=%@", p_purchase->id, t_android_data->notification_id);
+    OXTAndroidEngineRemoteCall("purchaseConfirmDelivery", "bix", &t_result, p_purchase->id, t_android_data->notification_id);
     
     if (t_result)
     {
         // PM-2015-03-04: [[ Bug 14779 ]] Send a purchaseStateUpdate msg with state=complete
-        p_purchase->state = kMCPurchaseStateComplete;
-        MCPurchaseCompleteListUpdate(p_purchase);
-        MCPurchaseNotifyUpdate(p_purchase);
-        MCPurchaseRelease(p_purchase);
+        p_purchase->state = kOXTPurchaseStateComplete;
+        OXTPurchaseCompleteListUpdate(p_purchase);
+        OXTPurchaseNotifyUpdate(p_purchase);
+        OXTPurchaseRelease(p_purchase);
     }
     
     return t_result;
 }
 
-bool MCPurchaseConfirmDelivery(MCPurchase *p_purchase)
+bool OXTPurchaseConfirmDelivery(OXTPurchase *p_purchase)
 {
-    MCLog("MCPurchaseConfirmDelivery(%p)", p_purchase);
+    OXTLog("OXTPurchaseConfirmDelivery(%p)", p_purchase);
     
     return purchase_confirm(p_purchase);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPurchaseVerify(MCPurchase *p_purchase, bool p_verified)
+void OXTPurchaseVerify(OXTPurchase *p_purchase, bool p_verified)
 {
-    MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)p_purchase->platform_data;
-    if (p_purchase->state == kMCPurchaseStateUnverified)
+    OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)p_purchase->platform_data;
+    if (p_purchase->state == kOXTPurchaseStateUnverified)
     {
         if (p_verified)
         {
             switch (t_android_data->purchase_state) {
                 case PURCHASED:
-                    p_purchase->state = kMCPurchaseStatePaymentReceived;
+                    p_purchase->state = kOXTPurchaseStatePaymentReceived;
                     break;
                     
                 case CANCELED:
                 {
-                    //MCLog("verified canceled purchase", nil);
-                    p_purchase->state = kMCPurchaseStateCancelled;
+                    //OXTLog("verified canceled purchase", nil);
+                    p_purchase->state = kOXTPurchaseStateCancelled;
                     purchase_confirm(p_purchase);
                     break;
                 }
                 
                 case ALREADY_ENTITLED:
                 {
-                    MCLog("found ALREADY_ENTITLED purchase", nil);
-                    p_purchase->state = kMCPurchaseStateAlreadyEntitled;
+                    OXTLog("found ALREADY_ENTITLED purchase", nil);
+                    p_purchase->state = kOXTPurchaseStateAlreadyEntitled;
                     break;
                 }
                 case INVALID_SKU:
-                    p_purchase->state = kMCPurchaseStateInvalidSKU;
+                    p_purchase->state = kOXTPurchaseStateInvalidSKU;
                     break;
                     
                 case REFUNDED:
-                    //MCLog("verified refunded purchase", nil);
-                    p_purchase->state = kMCPurchaseStateRefunded;
+                    //OXTLog("verified refunded purchase", nil);
+                    p_purchase->state = kOXTPurchaseStateRefunded;
                     break;
                     
                 case RESTORED:
-                    p_purchase->state = kMCPurchaseStateRestored;
+                    p_purchase->state = kOXTPurchaseStateRestored;
                     break;
                     
                 default:
                     break;
             }
-            MCPurchaseNotifyUpdate(p_purchase);
+            OXTPurchaseNotifyUpdate(p_purchase);
         }
         else
         {
-            p_purchase->state = kMCPurchaseStateError;
+            p_purchase->state = kOXTPurchaseStateError;
 
-            t_android_data->error = MCValueRetain(MCSTR("unable to verify message from billing service"));                                                 
-			MCPurchaseNotifyUpdate(p_purchase);
+            t_android_data->error = OXTValueRetain(OXTSTR("unable to verify message from billing service"));                                                 
+			OXTPurchaseNotifyUpdate(p_purchase);
 
-            MCPurchaseRelease(p_purchase);
+            OXTPurchaseRelease(p_purchase);
         }
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void update_purchase_state(MCPurchase *p_purchase, int32_t p_state, bool p_verified)
+void update_purchase_state(OXTPurchase *p_purchase, int32_t p_state, bool p_verified)
 {
-    MCLog("State is %d", p_state);
+    OXTLog("State is %d", p_state);
     if (!p_verified)
-        p_purchase->state = kMCPurchaseStateUnverified;
+        p_purchase->state = kOXTPurchaseStateUnverified;
     else if (p_state == PURCHASED)
-        p_purchase->state = kMCPurchaseStatePaymentReceived;
+        p_purchase->state = kOXTPurchaseStatePaymentReceived;
     else if (p_state == ALREADY_ENTITLED)
-        p_purchase->state = kMCPurchaseStateAlreadyEntitled;
+        p_purchase->state = kOXTPurchaseStateAlreadyEntitled;
     else if (p_state == INVALID_SKU)
-        p_purchase->state = kMCPurchaseStateInvalidSKU;
+        p_purchase->state = kOXTPurchaseStateInvalidSKU;
     else if (p_state == REFUNDED)
-        p_purchase->state = kMCPurchaseStateRefunded;
+        p_purchase->state = kOXTPurchaseStateRefunded;
     else if (p_state == RESTORED)
-        p_purchase->state = kMCPurchaseStateRestored;
+        p_purchase->state = kOXTPurchaseStateRestored;
     else
-        p_purchase->state = kMCPurchaseStateCancelled;
+        p_purchase->state = kOXTPurchaseStateCancelled;
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRestoreTransactionsResponse(JNIEnv *env, jobject object, jint responseCode) __attribute__((visibility("default")));
@@ -488,68 +488,68 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doPurchaseStateChanged(JNI
                                                                              jstring signedData, jstring signature)
 {
     bool t_success;
-    MCPurchase *t_purchase;
+    OXTPurchase *t_purchase;
     
-    MCAutoStringRef t_notification_id;
-    MCAutoStringRef t_product_id;
-    MCAutoStringRef t_order_id;
-    MCAutoStringRef t_developer_payload;
-    MCAutoStringRef t_signed_data;
-    MCAutoStringRef t_signature;
+    OXTAutoStringRef t_notification_id;
+    OXTAutoStringRef t_product_id;
+    OXTAutoStringRef t_order_id;
+    OXTAutoStringRef t_developer_payload;
+    OXTAutoStringRef t_signed_data;
+    OXTAutoStringRef t_signature;
     
-    t_success = MCJavaStringToStringRef(env, notificationId, &t_notification_id) && \
-    MCJavaStringToStringRef(env, productId, &t_product_id) && \
-    MCJavaStringToStringRef(env, orderId, &t_order_id) && \
-    MCJavaStringToStringRef(env, developerPayload, &t_developer_payload) && \
-    MCJavaStringToStringRef(env, signedData, &t_signed_data) && \
-    MCJavaStringToStringRef(env, signature, &t_signature);
+    t_success = OXTJavaStringToStringRef(env, notificationId, &t_notification_id) && \
+    OXTJavaStringToStringRef(env, productId, &t_product_id) && \
+    OXTJavaStringToStringRef(env, orderId, &t_order_id) && \
+    OXTJavaStringToStringRef(env, developerPayload, &t_developer_payload) && \
+    OXTJavaStringToStringRef(env, signedData, &t_signed_data) && \
+    OXTJavaStringToStringRef(env, signature, &t_signature);
     
-    MCLog("doPurchaseStateChanged(verified=%s, purchaseState=%d, productId=%@, ...)", verified?"TRUE":"FALSE", purchaseState, *t_product_id);
+    OXTLog("doPurchaseStateChanged(verified=%s, purchaseState=%d, productId=%@, ...)", verified?"TRUE":"FALSE", purchaseState, *t_product_id);
     
     if (t_success)
     {
-        if (!MCPurchaseFindByProductId(*t_product_id, t_purchase))
+        if (!OXTPurchaseFindByProductId(*t_product_id, t_purchase))
         {
-            MCLog("unrecognized purchase for %@", *t_product_id);
+            OXTLog("unrecognized purchase for %@", *t_product_id);
             bool t_success = true;
-            MCAndroidPurchase *t_android_data = nil;
+            OXTAndroidPurchase *t_android_data = nil;
             
-            t_success = MCMemoryNew(t_android_data);
+            t_success = OXTMemoryNew(t_android_data);
             
             if (t_success)
-                t_success = MCPurchaseCreate(nil, t_android_data, t_purchase);
+                t_success = OXTPurchaseCreate(nil, t_android_data, t_purchase);
             
             if (!t_success)
-                MCMemoryDelete(t_android_data);
+                OXTMemoryDelete(t_android_data);
         }
 
         if (t_purchase != NULL)
         {
-            MCLog("found purchase for %@", *t_product_id);
+            OXTLog("found purchase for %@", *t_product_id);
             
             // THIS WAS ADDED
-            t_purchase->prod_id = MCValueRetain(*t_product_id);
+            t_purchase->prod_id = OXTValueRetain(*t_product_id);
             
-            MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)t_purchase->platform_data;
+            OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)t_purchase->platform_data;
             
-			t_android_data->product_id = MCValueRetain(*t_product_id);
-			t_android_data->notification_id = MCValueRetain(*t_notification_id);
-			t_android_data->order_id = MCValueRetain(*t_order_id);
-			t_android_data->developer_payload = MCValueRetain(*t_developer_payload);
-			t_android_data->signed_data = MCValueRetain(*t_signed_data);
-			t_android_data->signature = MCValueRetain(*t_signature);
+			t_android_data->product_id = OXTValueRetain(*t_product_id);
+			t_android_data->notification_id = OXTValueRetain(*t_notification_id);
+			t_android_data->order_id = OXTValueRetain(*t_order_id);
+			t_android_data->developer_payload = OXTValueRetain(*t_developer_payload);
+			t_android_data->signed_data = OXTValueRetain(*t_signed_data);
+			t_android_data->signature = OXTValueRetain(*t_signature);
             
             t_android_data->purchase_time = purchaseTime;
             t_android_data->purchase_state = purchaseState;
             
             update_purchase_state(t_purchase, purchaseState, verified);
-            MCLog("ProductID is %@", t_purchase->prod_id);
-            MCPurchaseNotifyUpdate(t_purchase);
+            OXTLog("ProductID is %@", t_purchase->prod_id);
+            OXTPurchaseNotifyUpdate(t_purchase);
             
             // now, if the purchase is cancelled, confirm the notification
-            if (t_purchase->state == kMCPurchaseStateCancelled)
+            if (t_purchase->state == kOXTPurchaseStateCancelled)
             {
-                MCLog("purchase canceled, confirming notification", nil);
+                OXTLog("purchase canceled, confirming notification", nil);
                 purchase_confirm(t_purchase);
             }
         }
@@ -561,25 +561,25 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doConfirmNotifi
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doConfirmNotificationResponse(JNIEnv *env, jobject object,
                                                                                     jint purchaseId, jint responseCode)
 {
-    MCLog("doConfirmNotificationResponse(purchaseId=%d, responseCode=%d", purchaseId, responseCode);
-    MCPurchase *t_purchase = NULL;
+    OXTLog("doConfirmNotificationResponse(purchaseId=%d, responseCode=%d", purchaseId, responseCode);
+    OXTPurchase *t_purchase = NULL;
     
-    if (MCPurchaseFindById(purchaseId, t_purchase))
+    if (OXTPurchaseFindById(purchaseId, t_purchase))
     {
         if (responseCode == RESULT_OK)
         {
             switch (t_purchase->state)
             {
-                case kMCPurchaseStatePaymentReceived:
-                case kMCPurchaseStateRefunded:
-                case kMCPurchaseStateRestored:
-                    t_purchase->state = kMCPurchaseStateComplete;
-                    MCPurchaseNotifyUpdate(t_purchase);
+                case kOXTPurchaseStatePaymentReceived:
+                case kOXTPurchaseStateRefunded:
+                case kOXTPurchaseStateRestored:
+                    t_purchase->state = kOXTPurchaseStateComplete;
+                    OXTPurchaseNotifyUpdate(t_purchase);
                     break;
-                case kMCPurchaseStateCancelled:
+                case kOXTPurchaseStateCancelled:
                     break;
             }
-            MCPurchaseRelease(t_purchase);
+            OXTPurchaseRelease(t_purchase);
         }
         else
         {
@@ -593,49 +593,49 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRequestPurcha
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doRequestPurchaseResponse(JNIEnv *env, jobject object,
                                                                                 jint purchaseId, jint responseCode)
 {
-    MCLog("doRequestPurchaseResponse(purchaseId=%d, responseCode=%d", purchaseId, responseCode);
+    OXTLog("doRequestPurchaseResponse(purchaseId=%d, responseCode=%d", purchaseId, responseCode);
     
-    MCPurchase *t_purchase = NULL;
+    OXTPurchase *t_purchase = NULL;
     
-    if (MCPurchaseFindById(purchaseId, t_purchase))
+    if (OXTPurchaseFindById(purchaseId, t_purchase))
     {
-        MCAndroidPurchase *t_android_data = (MCAndroidPurchase*)t_purchase->platform_data;
+        OXTAndroidPurchase *t_android_data = (OXTAndroidPurchase*)t_purchase->platform_data;
         if (responseCode == RESULT_OK)
         {
             // seems to be sent after purchase updates.
         }
         else if (responseCode == RESULT_USER_CANCELED)
         {
-            t_purchase->state = kMCPurchaseStateCancelled;
-            MCPurchaseNotifyUpdate(t_purchase);
-            MCPurchaseRelease(t_purchase);
+            t_purchase->state = kOXTPurchaseStateCancelled;
+            OXTPurchaseNotifyUpdate(t_purchase);
+            OXTPurchaseRelease(t_purchase);
         }
         else if (responseCode == RESULT_ITEM_UNAVAILABLE)
         {
-            t_purchase->state = kMCPurchaseStateError;
-            t_android_data->error = MCSTR("requested item unavailable");
-            MCPurchaseNotifyUpdate(t_purchase);
-            MCPurchaseRelease(t_purchase);            
+            t_purchase->state = kOXTPurchaseStateError;
+            t_android_data->error = OXTSTR("requested item unavailable");
+            OXTPurchaseNotifyUpdate(t_purchase);
+            OXTPurchaseRelease(t_purchase);            
         }
         else if (responseCode == RESULT_DEVELOPER_ERROR)
         {
-            t_purchase->state = kMCPurchaseStateError;
-			t_android_data->error = MCSTR("developer error");
-            MCPurchaseNotifyUpdate(t_purchase);
-            MCPurchaseRelease(t_purchase);            
+            t_purchase->state = kOXTPurchaseStateError;
+			t_android_data->error = OXTSTR("developer error");
+            OXTPurchaseNotifyUpdate(t_purchase);
+            OXTPurchaseRelease(t_purchase);            
         }
         else if (responseCode == RESULT_ERROR)
         {
-            t_purchase->state = kMCPurchaseStateError;
-			t_android_data->error = MCSTR("sending purchase request failed");
-            MCPurchaseNotifyUpdate(t_purchase);
-            MCPurchaseRelease(t_purchase);
+            t_purchase->state = kOXTPurchaseStateError;
+			t_android_data->error = OXTSTR("sending purchase request failed");
+            OXTPurchaseNotifyUpdate(t_purchase);
+            OXTPurchaseRelease(t_purchase);
         }
     }
 }
 
-bool MCStorePostProductRequestResponse(MCStringRef p_product_id);
-bool MCStorePostProductRequestError(MCStringRef p_product, MCStringRef p_error);
+bool OXTStorePostProductRequestResponse(OXTStringRef p_product_id);
+bool OXTStorePostProductRequestError(OXTStringRef p_product, OXTStringRef p_error);
 
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProductDetailsResponse(JNIEnv *env, jobject object, jstring productId) __attribute__((visibility("default")));
@@ -643,11 +643,11 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProductDetailsResponse(J
 {
     bool t_success = true;
 
-    MCAutoStringRef t_product_id;
+    OXTAutoStringRef t_product_id;
     
-    t_success = MCJavaStringToStringRef(env, productId, &t_product_id);
+    t_success = OXTJavaStringToStringRef(env, productId, &t_product_id);
     if (t_success)
-        t_success = MCStorePostProductRequestResponse(*t_product_id);
+        t_success = OXTStorePostProductRequestResponse(*t_product_id);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProductDetailsError(JNIEnv *env, jobject object, jstring productId, jstring error) __attribute__((visibility("default")));
@@ -655,170 +655,170 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doProductDetailsError(JNIE
 {
     bool t_success = true;
     
-    MCAutoStringRef t_product_id;
-    MCAutoStringRef t_error;
+    OXTAutoStringRef t_product_id;
+    OXTAutoStringRef t_error;
     
-    t_success = MCJavaStringToStringRef(env, productId, &t_product_id) && MCJavaStringToStringRef(env, error, &t_error);
+    t_success = OXTJavaStringToStringRef(env, productId, &t_product_id) && OXTJavaStringToStringRef(env, error, &t_error);
     if (t_success)
-        t_success = MCStorePostProductRequestError(*t_product_id, *t_error);
+        t_success = OXTStorePostProductRequestError(*t_product_id, *t_error);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStoreRequestProductDetails(MCStringRef p_product_id)
+bool OXTStoreRequestProductDetails(OXTStringRef p_product_id)
 {
     // PM-2015-01-07: [[ Bug 14343 ]] Implement "mobileStoreRequestProductDetails" for LC 7.0.x
     bool t_result;
     
-    MCAndroidEngineRemoteCall("storeRequestProductDetails", "bx", &t_result, p_product_id);
+    OXTAndroidEngineRemoteCall("storeRequestProductDetails", "bx", &t_result, p_product_id);
     
     return t_result;
 }
 
-void MCStoreSetPurchaseProperty(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_property_name, MCStringRef p_property_value)
+void OXTStoreSetPurchaseProperty(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_property_name, OXTStringRef p_property_value)
 {
     bool t_success;
     
-    MCAndroidEngineRemoteCall("storeSetPurchaseProperty", "bxxx", &t_success, p_product_id, p_property_name, p_property_value);
+    OXTAndroidEngineRemoteCall("storeSetPurchaseProperty", "bxxx", &t_success, p_product_id, p_property_name, p_property_value);
     
     if(!t_success)
         ctxt.Throw();
     
 }
 
-void MCStoreGetPurchaseProperty(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_property_name, MCStringRef& r_property_value)
+void OXTStoreGetPurchaseProperty(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_property_name, OXTStringRef& r_property_value)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    MCAndroidEngineRemoteCall("storeGetPurchaseProperty", "xxx", &(&t_result), p_product_id, p_property_name);
+    OXTAndroidEngineRemoteCall("storeGetPurchaseProperty", "xxx", &(&t_result), p_product_id, p_property_name);
     
-    if(!MCStringCopy(*t_result, r_property_value))
+    if(!OXTStringCopy(*t_result, r_property_value))
         ctxt.Throw();
 }
 
 ///////////////////////////////////////////////////////////////
 
-class MCStoreProductRequestResponseEvent : public MCCustomEvent
+class OXTStoreProductRequestResponseEvent : public OXTCustomEvent
 {
 public:
-    MCStoreProductRequestResponseEvent(MCStringRef p_product_id);
+    OXTStoreProductRequestResponseEvent(OXTStringRef p_product_id);
     
     void Dispatch();
     void Destroy();
     
 private:
-    MCAutoStringRef m_product_id;
+    OXTAutoStringRef m_product_id;
 };
 
-MCStoreProductRequestResponseEvent::MCStoreProductRequestResponseEvent(MCStringRef p_product_id)
+OXTStoreProductRequestResponseEvent::OXTStoreProductRequestResponseEvent(OXTStringRef p_product_id)
     : m_product_id(p_product_id)
 {
 }
 
-void MCStoreProductRequestResponseEvent::Destroy()
+void OXTStoreProductRequestResponseEvent::Destroy()
 {
     delete this;
 }
 
 
-void MCStoreProductRequestResponseEvent::Dispatch()
+void OXTStoreProductRequestResponseEvent::Dispatch()
 {
     // PM-2015-01-07: We fetch these values from the store listing
-    MCExecContext ctxt(nil,nil,nil);
-    MCAutoStringRef t_product_id;
-    MCAutoStringRef t_description;
-    MCAutoStringRef t_title;
-    MCAutoStringRef t_itemType;
-    MCAutoStringRef t_price;
-    MCAutoStringRef t_itemImageUrl;
-    MCAutoStringRef t_itemDownloadUrl;
-    MCAutoStringRef t_subscriptionDurationUnit;
-    MCAutoStringRef t_subscriptionDurationMultiplier;
+    OXTExecContext ctxt(nil,nil,nil);
+    OXTAutoStringRef t_product_id;
+    OXTAutoStringRef t_description;
+    OXTAutoStringRef t_title;
+    OXTAutoStringRef t_itemType;
+    OXTAutoStringRef t_price;
+    OXTAutoStringRef t_itemImageUrl;
+    OXTAutoStringRef t_itemDownloadUrl;
+    OXTAutoStringRef t_subscriptionDurationUnit;
+    OXTAutoStringRef t_subscriptionDurationMultiplier;
     
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("productId"), &t_product_id);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("description"), &t_description);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("title"), &t_title);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("itemType"), &t_itemType);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("price"), &t_price);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("itemImageUrl"), &t_itemImageUrl);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("itemDownloadUrl"), &t_itemDownloadUrl);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("subscriptionDurationUnit"), &t_subscriptionDurationUnit);
-    MCStoreGetPurchaseProperty(ctxt, *m_product_id, MCSTR("subscriptionDurationMultiplier"), &t_subscriptionDurationMultiplier);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("productId"), &t_product_id);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("description"), &t_description);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("title"), &t_title);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("itemType"), &t_itemType);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("price"), &t_price);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("itemImageUrl"), &t_itemImageUrl);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("itemDownloadUrl"), &t_itemDownloadUrl);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("subscriptionDurationUnit"), &t_subscriptionDurationUnit);
+    OXTStoreGetPurchaseProperty(ctxt, *m_product_id, OXTSTR("subscriptionDurationMultiplier"), &t_subscriptionDurationMultiplier);
     
     
-    MCAutoArrayRef t_array;
-    MCArrayCreateMutable(&t_array);
+    OXTAutoArrayRef t_array;
+    OXTArrayCreateMutable(&t_array);
     
-    MCArrayStoreValue(*t_array, false, MCNAME("productId"), *t_product_id);
-    MCArrayStoreValue(*t_array, false, MCNAME("description"), *t_description);
-    MCArrayStoreValue(*t_array, false, MCNAME("title"), *t_title);
-    MCArrayStoreValue(*t_array, false, MCNAME("itemType"), *t_itemType);
-    MCArrayStoreValue(*t_array, false, MCNAME("price"), *t_price);
-    MCArrayStoreValue(*t_array, false, MCNAME("itemImageUrl"), *t_itemImageUrl);
-    MCArrayStoreValue(*t_array, false, MCNAME("itemDownloadUrl"), *t_itemDownloadUrl);
-    MCArrayStoreValue(*t_array, false, MCNAME("subscriptionDurationUnit"), *t_subscriptionDurationUnit);
-    MCArrayStoreValue(*t_array, false, MCNAME("subscriptionDurationMultiplier"), *t_subscriptionDurationMultiplier);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("productId"), *t_product_id);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("description"), *t_description);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("title"), *t_title);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("itemType"), *t_itemType);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("price"), *t_price);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("itemImageUrl"), *t_itemImageUrl);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("itemDownloadUrl"), *t_itemDownloadUrl);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("subscriptionDurationUnit"), *t_subscriptionDurationUnit);
+    OXTArrayStoreValue(*t_array, false, OXTNAME("subscriptionDurationMultiplier"), *t_subscriptionDurationMultiplier);
     
-    MCParameter p1, p2;
+    OXTParameter p1, p2;
     p1.setvalueref_argument(*m_product_id);
     p1.setnext(&p2);
     p2.setvalueref_argument(*t_array);
     
-    MCDefaultStackGet()->getcurcard()->message(MCM_product_details_received, &p1);
+    OXTDefaultStackGet()->getcurcard()->message(OXTM_product_details_received, &p1);
 }
 
-bool MCStorePostProductRequestResponse(MCStringRef p_product_id)
+bool OXTStorePostProductRequestResponse(OXTStringRef p_product_id)
 {
     bool t_success;
-    MCCustomEvent *t_event = nil;
-    t_event = new (nothrow) MCStoreProductRequestResponseEvent(p_product_id);
+    OXTCustomEvent *t_event = nil;
+    t_event = new (nothrow) OXTStoreProductRequestResponseEvent(p_product_id);
     t_success = t_event != nil;
     
     if (t_success)
-        MCEventQueuePostCustom(t_event);
+        OXTEventQueuePostCustom(t_event);
     
     return t_success;
 }
 
 ////////
 
-class MCStoreProductRequestErrorEvent : public MCCustomEvent
+class OXTStoreProductRequestErrorEvent : public OXTCustomEvent
 {
 public:
-    MCStoreProductRequestErrorEvent(MCStringRef p_product, MCStringRef p_error);
+    OXTStoreProductRequestErrorEvent(OXTStringRef p_product, OXTStringRef p_error);
     
     void Destroy();
     void Dispatch();
     
 private:
-    MCAutoStringRef m_product;
-    MCAutoStringRef m_error;
+    OXTAutoStringRef m_product;
+    OXTAutoStringRef m_error;
 };
 
-MCStoreProductRequestErrorEvent::MCStoreProductRequestErrorEvent(MCStringRef p_product_id, MCStringRef p_error)
+OXTStoreProductRequestErrorEvent::OXTStoreProductRequestErrorEvent(OXTStringRef p_product_id, OXTStringRef p_error)
     : m_product(p_product_id), m_error(p_error)
 {
 }
 
-void MCStoreProductRequestErrorEvent::Destroy()
+void OXTStoreProductRequestErrorEvent::Destroy()
 {
     delete this;
 }
 
-void MCStoreProductRequestErrorEvent::Dispatch()
+void OXTStoreProductRequestErrorEvent::Dispatch()
 {
-    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_product_request_error, *m_product, *m_error);
+    OXTDefaultStackGet()->getcurcard()->message_with_valueref_args(OXTM_product_request_error, *m_product, *m_error);
 }
 
-bool MCStorePostProductRequestError(MCStringRef p_product, MCStringRef p_error)
+bool OXTStorePostProductRequestError(OXTStringRef p_product, OXTStringRef p_error)
 {
     bool t_success;
-    MCCustomEvent *t_event = nil;
-    t_event = new (nothrow) MCStoreProductRequestErrorEvent(p_product, p_error);
+    OXTCustomEvent *t_event = nil;
+    t_event = new (nothrow) OXTStoreProductRequestErrorEvent(p_product, p_error);
     t_success = t_event != nil;
     
     if (t_success)
-        MCEventQueuePostCustom(t_event);
+        OXTEventQueuePostCustom(t_event);
     
     return t_success;
 }

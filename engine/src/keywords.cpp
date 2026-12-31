@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptresult.h"
 #include "engine-settings.h"
 
-Parse_stat MCGlobal::parse(MCScriptPoint &sp)
+Parse_stat OXTGlobal::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	while (True)
@@ -52,7 +52,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		if (stat == PS_EOL)
 			return PS_NORMAL;
 		const LT *te;
-		MCExpression *newfact = NULL;
+		OXTExpression *newfact = NULL;
 		if (stat != PS_NORMAL || type != ST_ID
 		        || sp.lookup(SP_FACTOR, te) != PS_NO_MATCH
 		        || sp.lookupconstant(&newfact) == PS_NORMAL)
@@ -67,12 +67,12 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
         bool t_shadowing;
         t_shadowing = false;
 
-        MCVarref* t_var;
+        OXTVarref* t_var;
         t_var = NULL;
 		if (sp.gethandler() == NULL)
         {
             sp.gethlist() -> findvar(sp.gettoken_nameref(), false, &t_var);
-            if (t_var == NULL || !MCEngineScriptSettings() . explicit_variables)
+            if (t_var == NULL || !OXTEngineScriptSettings() . explicit_variables)
                 sp.gethlist()->newglobal(sp.gettoken_nameref());
             else
                 t_shadowing = true;
@@ -80,7 +80,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		else
         {
             sp.gethandler()->findvar(sp.gettoken_nameref(), &t_var);
-            if (t_var == NULL || !MCEngineScriptSettings() . explicit_variables)
+            if (t_var == NULL || !OXTEngineScriptSettings() . explicit_variables)
                 sp.gethandler()->newglobal(sp.gettoken_nameref());
             else
                 t_shadowing = true;
@@ -120,22 +120,22 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 // sp is just before, is read as every engine before read it: one token, or
 // a sign and a number, then the end of the line or a comma. Only where it
 // is not, and more than one token follows the "=", is the value read as an
-// expression (MCLocaltoken::parse): every such declaration was an error
+// expression (OXTLocaltoken::parse): every such declaration was an error
 // ("not a separator", or "error in value string" after a sign), so every
 // constant that compiled before has the value it had.
-static bool MCConstantIsOneValueRead(MCScriptPoint &p_sp, bool &r_more);
-static bool MCConstantIsOneValue(MCScriptPoint p_sp, bool &r_more)
+static bool OXTConstantIsOneValueRead(OXTScriptPoint &p_sp, bool &r_more);
+static bool OXTConstantIsOneValue(OXTScriptPoint p_sp, bool &r_more)
 {
 	// Only a look ahead: an error the script point meets on the way (a
 	// quote the line ends inside) is met again where the value is read
-	MCError t_errors;
-	t_errors . copyfrom(*MCperror);
-	bool t_one = MCConstantIsOneValueRead(p_sp, r_more);
-	MCperror -> copyfrom(t_errors);
+	OXTError t_errors;
+	t_errors . copyfrom(*OXTperror);
+	bool t_one = OXTConstantIsOneValueRead(p_sp, r_more);
+	OXTperror -> copyfrom(t_errors);
 	return t_one;
 }
 
-static bool MCConstantIsOneValueRead(MCScriptPoint &p_sp, bool &r_more)
+static bool OXTConstantIsOneValueRead(OXTScriptPoint &p_sp, bool &r_more)
 {
 	Symbol_type t_type;
 	r_more = false;
@@ -158,30 +158,30 @@ static bool MCConstantIsOneValueRead(MCScriptPoint &p_sp, bool &r_more)
 }
 
 // OXT-Beyond: script-level constants are found by name while a constant's
-// expression is read (MCScriptPoint::lookupconstant), so that "constant kB
+// expression is read (OXTScriptPoint::lookupconstant), so that "constant kB
 // = kA & tab" may follow "constant kA = ..." outside a handler too. Only
 // then: elsewhere at the script's top level a constant's name is free, as
 // it always was ("local kA" after "constant kA = 1" compiles)
-class MCConstantExpressionScope
+class OXTConstantExpressionScope
 {
 public:
-	MCConstantExpressionScope(MCScriptPoint &sp)
+	OXTConstantExpressionScope(OXTScriptPoint &sp)
 		: m_sp(sp), m_was(sp . getconstantexpression())
 	{
 		m_sp . setconstantexpression(true);
 	}
-	~MCConstantExpressionScope(void)
+	~OXTConstantExpressionScope(void)
 	{
 		m_sp . setconstantexpression(m_was);
 	}
 private:
-	MCScriptPoint &m_sp;
+	OXTScriptPoint &m_sp;
 	bool m_was;
 };
 
-static Parse_stat MCConstantParseExpression(MCScriptPoint &sp, MCExpression *&r_exp)
+static Parse_stat OXTConstantParseExpression(OXTScriptPoint &sp, OXTExpression *&r_exp)
 {
-	MCConstantExpressionScope t_scope(sp);
+	OXTConstantExpressionScope t_scope(sp);
 	r_exp = nil;
 	return sp . parseexp(False, False, &r_exp);
 }
@@ -190,7 +190,7 @@ static Parse_stat MCConstantParseExpression(MCScriptPoint &sp, MCExpression *&r_
 // return & "b""), which sp is just before, and works it out, once, as the
 // script is compiled: the value is r_value. The expression may use only
 // what gives the same value wherever and whenever that is
-// (MCExpression::findnonstatic); a variable, a property, a handler, "the
+// (OXTExpression::findnonstatic); a variable, a property, a handler, "the
 // date" and the like are refused (PE_CONSTANT_NOTSTATIC), and so is a
 // value that cannot be worked out (PE_CONSTANT_BADEXP: a division by zero,
 // a function given what it does not take). What does not read as an
@@ -201,50 +201,50 @@ static Parse_stat MCConstantParseExpression(MCScriptPoint &sp, MCExpression *&r_
 // caseSensitive false, ...), whatever the script that declares it sets, so
 // that a constant has one value
 // Whether the parse errors are not the p_before they were
-static bool MCConstantErrorsGrew(MCError &p_before)
+static bool OXTConstantErrorsGrew(OXTError &p_before)
 {
-	MCAutoStringRef t_before, t_now;
-	if (!p_before . copyasstringref(&t_before) || !MCperror -> copyasstringref(&t_now))
+	OXTAutoStringRef t_before, t_now;
+	if (!p_before . copyasstringref(&t_before) || !OXTperror -> copyasstringref(&t_now))
 		return true;
-	return !MCStringIsEqualTo(*t_before, *t_now, kMCStringOptionCompareExact);
+	return !OXTStringIsEqualTo(*t_before, *t_now, kOXTStringOptionCompareExact);
 }
 
-static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_value)
+static Parse_stat OXTConstantReadExpression(OXTScriptPoint &sp, OXTValueRef &r_value)
 {
-	MCScriptPoint t_start(sp);
-	MCExpression *t_exp = nil;
-	MCError t_parse_errors;
-	t_parse_errors . copyfrom(*MCperror);
+	OXTScriptPoint t_start(sp);
+	OXTExpression *t_exp = nil;
+	OXTError t_parse_errors;
+	t_parse_errors . copyfrom(*OXTperror);
 
 	// The syntax new in OXT-Beyond (a literal array, "matches", "as a") may
 	// be read in it at the script's top level too, where no handler's
 	// reading is tried again with it: this is no declaration that compiled
-	// before (MCNewSyntaxRetry)
-	MCNewSyntaxRetry t_retry(sp);
-	Parse_stat t_stat = MCConstantParseExpression(sp, t_exp);
+	// before (OXTNewSyntaxRetry)
+	OXTNewSyntaxRetry t_retry(sp);
+	Parse_stat t_stat = OXTConstantParseExpression(sp, t_exp);
 	if (t_retry . Failed(t_stat) && t_retry . Again())
 	{
 		delete t_exp;
-		t_stat = MCConstantParseExpression(sp, t_exp);
+		t_stat = OXTConstantParseExpression(sp, t_exp);
 		if (t_retry . Failed(t_stat))
 		{
 			delete t_exp;
 			t_retry . Undo();
-			t_stat = MCConstantParseExpression(sp, t_exp);
+			t_stat = OXTConstantParseExpression(sp, t_exp);
 		}
 	}
 	// (An expression parses up to an error the script point meets, a
 	// quote the line ends inside for example, and so seems to have parsed,
 	// with that error noted: that is no expression either)
-	if (t_stat != PS_NORMAL || t_exp == nil || MCConstantErrorsGrew(t_parse_errors))
+	if (t_stat != PS_NORMAL || t_exp == nil || OXTConstantErrorsGrew(t_parse_errors))
 	{
 		delete t_exp;
-		MCperror -> copyfrom(t_parse_errors);
+		OXTperror -> copyfrom(t_parse_errors);
 		sp . restore(t_start);
 		return PS_NO_MATCH;
 	}
 
-	MCExpression *t_part = t_exp -> findnonstatic();
+	OXTExpression *t_part = t_exp -> findnonstatic();
 	if (t_part != nil)
 	{
 		uint2 t_line, t_pos;
@@ -260,19 +260,19 @@ static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_valu
 	// Worked out with the local properties at their defaults. An error
 	// working it out is a compile error, and leaves no execution error
 	// behind
-	MCError t_errors;
-	t_errors . copyfrom(*MCeerror);
-	MCExecContext t_ctxt(sp . getobj(), sp . gethlist(), sp . gethandler());
-	MCAutoValueRef t_value;
+	OXTError t_errors;
+	t_errors . copyfrom(*OXTeerror);
+	OXTExecContext t_ctxt(sp . getobj(), sp . gethlist(), sp . gethandler());
+	OXTAutoValueRef t_value;
 	bool t_worked = t_ctxt . EvalExprAsValueRef(t_exp, EE_CONSTANT_BADEXP, &t_value) &&
 		!t_ctxt . HasError();
-	MCeerror -> copyfrom(t_errors);
+	OXTeerror -> copyfrom(t_errors);
 	delete t_exp;
 
 	// A value that holds no other: a constant is shared by everything that
 	// uses it, as a literal is
-	MCAutoValueRef t_immutable;
-	if (!t_worked || !MCValueCopy(*t_value, &t_immutable))
+	OXTAutoValueRef t_immutable;
+	if (!t_worked || !OXTValueCopy(*t_value, &t_immutable))
 	{
 		t_start.adderror(PE_CONSTANT_BADEXP);
 		return PS_ERROR;
@@ -282,7 +282,7 @@ static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_valu
 	return PS_NORMAL;
 }
 
-Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
+Parse_stat OXTLocaltoken::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	while (True)
@@ -292,7 +292,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		if (stat == PS_EOL)
 			return PS_NORMAL;
 		const LT *te;
-		MCExpression *newfact = NULL;
+		OXTExpression *newfact = NULL;
 		if (stat != PS_NORMAL || type != ST_ID
 		        || sp.lookup(SP_FACTOR, te) != PS_NO_MATCH
 		        || sp.lookupconstant(&newfact) == PS_NORMAL)
@@ -302,15 +302,15 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 			return PS_ERROR;
 		}
 
-		MCNewAutoNameRef t_token_name = sp . gettoken_nameref();
+		OXTNewAutoNameRef t_token_name = sp . gettoken_nameref();
 
 		// MW-2013-11-08: [[ RefactorIt ]] The 'it' variable is always present now,
 		//   so there's no need to 'local it'. However, scripts do contain this so
 		//   don't do a check for an existing var in this case.
-		if (!MCNameIsEqualToCaseless(*t_token_name, MCN_it))
+		if (!OXTNameIsEqualToCaseless(*t_token_name, OXTN_it))
 		{
-			MCExpression *e = NULL;
-			MCVarref *v = NULL;
+			OXTExpression *e = NULL;
+			OXTVarref *v = NULL;
 			if (sp.gethandler() == NULL)
 				if (constant)
 					sp.gethlist()->findconstant(*t_token_name, &e);
@@ -330,16 +330,16 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 			}
 		}
 
-		MCVarref *tvar = NULL;
-		MCAutoValueRef init;
+		OXTVarref *tvar = NULL;
+		OXTAutoValueRef init;
 		bool initialised = false;
 		bool t_has_init = sp.skip_token(SP_FACTOR, TT_BINOP, O_EQ) == PS_NORMAL;
 		bool t_more = false;
 		Parse_stat t_expression = PS_NO_MATCH;
-		if (t_has_init && constant && !MCConstantIsOneValue(sp, t_more) && t_more)
+		if (t_has_init && constant && !OXTConstantIsOneValue(sp, t_more) && t_more)
 		{
 			// OXT-Beyond: a constant whose value is an expression
-			t_expression = MCConstantReadExpression(sp, &init);
+			t_expression = OXTConstantReadExpression(sp, &init);
 			if (t_expression == PS_ERROR)
 				return PS_ERROR;
 			if (t_expression == PS_NORMAL)
@@ -377,7 +377,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 				}
                 // PM-2015-01-30: [[ Bug 14439 ]] Make sure minus sign is not ignored when assigning value to var at declaration
                 if (t_is_minus)
-                    /* UNCHECKED */ MCStringFormat((MCStringRef&)&init, "-%@", sp.gettoken_stringref());
+                    /* UNCHECKED */ OXTStringFormat((OXTStringRef&)&init, "-%@", sp.gettoken_stringref());
                 else
                 {
                     /* Use the name form of the token to ensure initializers are
@@ -390,7 +390,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
                 // MW-2014-11-06: [[ Bug 3680 ]] If we are in explicit var mode, and the token
                 //   is not a string literal or a number, then it must be a constant in the constant
                 //   table that is the same as its token.
-                if (MCEngineScriptSettings() . explicit_variables && type == ST_ID)
+                if (OXTEngineScriptSettings() . explicit_variables && type == ST_ID)
                 {
                     // If the unquoted literal is a recognised constant and the constant's value
                     // is identical (case-sensitively) to the value, it is fine to make it a literal.
@@ -400,7 +400,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
                 
                 // MW-2014-11-06: [[ Bug 3680 ]] If now, explicitvariables is on and we don't have a literal or
                 //   a number, its an error.
-                if (MCEngineScriptSettings() . explicit_variables && type != ST_LIT && type != ST_NUM)
+                if (OXTEngineScriptSettings() . explicit_variables && type != ST_LIT && type != ST_NUM)
                 {
 					if (constant)
 						sp.adderror(PE_CONSTANT_BADINIT);
@@ -422,11 +422,11 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 				return PS_ERROR;
 			}
 
-		MCAutoValueRef t_init_value;
+		OXTAutoValueRef t_init_value;
 		if (initialised)
 			/* UNCHECKED */ t_init_value = *init;
 		else
-			t_init_value = kMCNull;
+			t_init_value = kOXTNull;
 
 		if (sp.gethandler() == NULL)
 		{
@@ -469,14 +469,14 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-MCIf::~MCIf()
+OXTIf::~OXTIf()
 {
 	delete cond;
 	deletestatements(thenstatements);
 	deletestatements(elsestatements);
 }
 
-Parse_stat MCIf::parse(MCScriptPoint &sp)
+Parse_stat OXTIf::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &cond) != PS_NORMAL)
@@ -487,8 +487,8 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 
 	Symbol_type type;
 	const LT *te;
-	MCStatement *curstatement = NULL;
-	MCStatement *newstatement = NULL;
+	OXTStatement *curstatement = NULL;
+	OXTStatement *newstatement = NULL;
 	If_state state = IS_UNDEFINED;
 	If_format format = IF_UNDEFINED;
 	Boolean needstatement = False;
@@ -503,9 +503,9 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				if (needstatement)
 				{
 					if (type == ST_ID)
-						newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+						newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
 					else if (type == ST_DATA)
-						newstatement = MCN_new_statement(S_ECHO);
+						newstatement = OXTN_new_statement(S_ECHO);
 					else
 					{
 						sp.adderror(PE_IF_NOTCOMMAND);
@@ -530,7 +530,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				case TT_STATEMENT:
 					if (needstatement)
 					{
-						newstatement = MCN_new_statement(te->which);
+						newstatement = OXTN_new_statement(te->which);
 						if (te->which == S_IF)
 							m_has_if = true;
 					}
@@ -667,22 +667,22 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCIf::exec_ctxt(MCExecContext &ctxt)
+void OXTIf::exec_ctxt(OXTExecContext &ctxt)
 {
     // OXT-Beyond: (Only where there is an "if" in it: to ask takes a tenth of the time of a
     //   short one.)
-    if (m_has_if && MCExecIsTooDeep(ctxt))
+    if (m_has_if && OXTExecIsTooDeep(ctxt))
         return;
     
-    MCKeywordsExecIf(ctxt, cond, thenstatements, elsestatements, line, pos);
+    OXTKeywordsExecIf(ctxt, cond, thenstatements, elsestatements, line, pos);
 }
 
-uint4 MCIf::linecount()
+uint4 OXTIf::linecount()
 {
 	return countlines(thenstatements) + countlines(elsestatements);
 }
 
-MCRepeat::MCRepeat()
+OXTRepeat::OXTRepeat()
 {
 	form = RF_FOREVER;
 	startcond = NULL;
@@ -693,7 +693,7 @@ MCRepeat::MCRepeat()
 	m_fast_counter = false;
 }
 
-MCRepeat::~MCRepeat()
+OXTRepeat::~OXTRepeat()
 {
 	delete startcond;
 	delete endcond;
@@ -702,7 +702,7 @@ MCRepeat::~MCRepeat()
 	deletestatements(statements);
 }
 
-Parse_stat MCRepeat::parse(MCScriptPoint &sp)
+Parse_stat OXTRepeat::parse(OXTScriptPoint &sp)
 {
 	Parse_stat stat;
 	Symbol_type type;
@@ -743,7 +743,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 			}
 			else
 			{
-				MCExpression *newfact = NULL;
+				OXTExpression *newfact = NULL;
 				switch (form = (Repeat_form)te->which)
 				{
 				case RF_FOREVER:
@@ -770,7 +770,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 						}
 						each = (File_unit)te->which;
 						if (sp.lookupconstant(&newfact) == PS_NORMAL
-						        || sp . findnewvar(sp.gettoken_nameref(), kMCEmptyName, &loopvar) != PS_NORMAL)
+						        || sp . findnewvar(sp.gettoken_nameref(), kOXTEmptyName, &loopvar) != PS_NORMAL)
 						{
 							delete newfact;
 							sp.adderror(PE_REPEAT_BADWITHVAR);
@@ -814,7 +814,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
                 case RF_WHILE:
                     // SN-2015-06-17: [[ Bug 15509 ]] We should reach the end
                     //  of the line after having parsed the expression.
-                    //  That mimics the behaviour of MCIf::parse, where a <then>
+                    //  That mimics the behaviour of OXTIf::parse, where a <then>
                     //  is compulsary after the expression parsed (here, an EOL)
                     if (sp.parseexp(False, True, &endcond) != PS_NORMAL
                             || sp.next(type) != PS_EOL)
@@ -830,17 +830,17 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 						return PS_ERROR;
 					}
 					if (sp.lookupconstant(&newfact) == PS_NORMAL
-					        || sp.findnewvar(sp.gettoken_nameref(), kMCEmptyName, &loopvar) != PS_NORMAL)
+					        || sp.findnewvar(sp.gettoken_nameref(), kOXTEmptyName, &loopvar) != PS_NORMAL)
 					{
 						delete newfact;
 						sp.adderror(PE_REPEAT_BADWITHVAR);
 						return PS_ERROR;
 					}
-					// OXT-Beyond: the compile step (variable.h, MCfastpaths): a
+					// OXT-Beyond: the compile step (variable.h, OXTfastpaths): a
 					// counter that is a whole local of the handler is read and
 					// written directly while the loop runs
-					// (MCKeywordsExecRepeatWith).
-					m_fast_counter = MCfastpaths && loopvar -> islocal();
+					// (OXTKeywordsExecRepeatWith).
+					m_fast_counter = OXTfastpaths && loopvar -> islocal();
 					if ((stat = sp.next(type)) != PS_NORMAL)
 					{
 						sp.adderror(PE_REPEAT_NOEQUALS);
@@ -921,19 +921,19 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 			return PS_ERROR;
 		}
 
-	MCStatement *curstatement = NULL;
-	MCStatement *newstatement = NULL;
+	OXTStatement *curstatement = NULL;
+	OXTStatement *newstatement = NULL;
 	while (True)
 	{
 		switch (sp.next(type))
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = MCN_new_statement(S_ECHO);
+				newstatement = OXTN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
-					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+					newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
 				else
 				{
 					sp.adderror(PE_REPEAT_NOTCOMMAND);
@@ -945,7 +945,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 				switch (te->type)
 				{
 				case TT_STATEMENT:
-					newstatement = MCN_new_statement(te->which);
+					newstatement = OXTN_new_statement(te->which);
 					break;
 				case TT_END:
 					if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_REPEAT) != PS_NORMAL)
@@ -988,42 +988,42 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCRepeat::exec_ctxt(MCExecContext& ctxt)
+void OXTRepeat::exec_ctxt(OXTExecContext& ctxt)
 {
-    if (MCExecIsTooDeep(ctxt))
+    if (OXTExecIsTooDeep(ctxt))
         return;
     
     switch (form)
 	{
         case RF_FOR:
             if (loopvar != nil)
-                MCKeywordsExecRepeatFor(ctxt, statements, endcond, loopvar, each, line, pos);
+                OXTKeywordsExecRepeatFor(ctxt, statements, endcond, loopvar, each, line, pos);
             else
-                MCKeywordsExecRepeatCount(ctxt, statements, endcond, line, pos);
+                OXTKeywordsExecRepeatCount(ctxt, statements, endcond, line, pos);
             break;
         case RF_WITH:
-            MCKeywordsExecRepeatWith(ctxt, statements, step, startcond, endcond, loopvar, stepval, line, pos, m_fast_counter);
+            OXTKeywordsExecRepeatWith(ctxt, statements, step, startcond, endcond, loopvar, stepval, line, pos, m_fast_counter);
             break;
         case RF_FOREVER:
-            MCKeywordsExecRepeatForever(ctxt, statements, line, pos);
+            OXTKeywordsExecRepeatForever(ctxt, statements, line, pos);
             break;
         case RF_UNTIL:
-            MCKeywordsExecRepeatUntil(ctxt, statements, endcond, line, pos);
+            OXTKeywordsExecRepeatUntil(ctxt, statements, endcond, line, pos);
             break;
         case RF_WHILE:
-            MCKeywordsExecRepeatWhile(ctxt, statements, endcond, line, pos);
+            OXTKeywordsExecRepeatWhile(ctxt, statements, endcond, line, pos);
             break;
         default:
             break;
     }
 }
 
-uint4 MCRepeat::linecount()
+uint4 OXTRepeat::linecount()
 {
 	return countlines(statements);
 }
 
-Parse_stat MCExit::parse(MCScriptPoint &sp)
+Parse_stat OXTExit::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1069,17 +1069,17 @@ Parse_stat MCExit::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCExit::exec_ctxt(MCExecContext& ctxt)
+void OXTExit::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCKeywordsExecExit(ctxt, exit);
+    OXTKeywordsExecExit(ctxt, exit);
 }
 
-uint4 MCExit::linecount()
+uint4 OXTExit::linecount()
 {
 	return 0;
 }
 
-Parse_stat MCNext::parse(MCScriptPoint &sp)
+Parse_stat OXTNext::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1099,17 +1099,17 @@ Parse_stat MCNext::parse(MCScriptPoint &sp)
 }
 
 
-void MCNext::exec_ctxt(MCExecContext& ctxt)
+void OXTNext::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCKeywordsExecNext(ctxt);
+    OXTKeywordsExecNext(ctxt);
 }
 
-uint4 MCNext::linecount()
+uint4 OXTNext::linecount()
 {
 	return 0;
 }
 
-Parse_stat MCPass::parse(MCScriptPoint &sp)
+Parse_stat OXTPass::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 
@@ -1137,39 +1137,39 @@ Parse_stat MCPass::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-uint4 MCPass::linecount()
+uint4 OXTPass::linecount()
 {
 	return 0;
 }
 
-void MCPass::exec_ctxt(MCExecContext& ctxt)
+void OXTPass::exec_ctxt(OXTExecContext& ctxt)
 {
 	if (all)
-		MCKeywordsExecPassAll(ctxt);
+		OXTKeywordsExecPassAll(ctxt);
 	else
-		MCKeywordsExecPass(ctxt);
+		OXTKeywordsExecPass(ctxt);
 }
 
-void MCBreak::exec_ctxt(MCExecContext& ctxt)
+void OXTBreak::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCKeywordsExecBreak(ctxt);
+    OXTKeywordsExecBreak(ctxt);
 }
 
-uint4 MCBreak::linecount()
+uint4 OXTBreak::linecount()
 {
 	return 0;
 }
 
-MCSwitch::~MCSwitch()
+OXTSwitch::~OXTSwitch()
 {
 	delete cond;
 	while (ncases--)
 		delete cases[ncases].value;
-	MCMemoryDeleteArray(cases);
+	OXTMemoryDeleteArray(cases);
 	deletestatements(statements);
 }
 
-Parse_stat MCSwitch::parse(MCScriptPoint &sp)
+Parse_stat OXTSwitch::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1191,19 +1191,19 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 			return PS_ERROR;
 		}
 	index_t snum = 0;
-	MCStatement *curstatement = NULL;
-	MCStatement *newstatement = NULL;
+	OXTStatement *curstatement = NULL;
+	OXTStatement *newstatement = NULL;
 	while (True)
 	{
 		switch (sp.next(type))
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = MCN_new_statement(S_ECHO);
+				newstatement = OXTN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
-					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+					newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
 				else
 				{
 					sp.adderror(PE_SWITCH_NOTCOMMAND);
@@ -1215,11 +1215,11 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 				switch (te->type)
 				{
 				case TT_STATEMENT:
-					newstatement = MCN_new_statement(te->which);
+					newstatement = OXTN_new_statement(te->which);
 					break;
 				case TT_CASE:
 					// OXT-Beyond: (a switch can have more than 65,535 of them)
-					if (!MCMemoryExtendArray(ncases + 1, cases, ncases, m_case_room))
+					if (!OXTMemoryExtendArray(ncases + 1, cases, ncases, m_case_room))
 					{
 						sp.adderror(PE_OUTOFMEMORY);
 						return PS_ERROR;
@@ -1227,7 +1227,7 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 					cases[ncases - 1].offset = uindex_t(snum);
                     // SN-2015-06-16: [[ Bug 15509 ]] We should reach the end
                     //  of the line after having parsed the <case> expression.
-                    //  That mimics the behaviour of MCIf::parse, where a <then>
+                    //  That mimics the behaviour of OXTIf::parse, where a <then>
                     //  is compulsary after the expression parsed (here, an EOL)
                     if (sp.parseexp(False, True, &cases[ncases - 1].value) != PS_NORMAL
                             || sp.next(type) != PS_EOL)
@@ -1283,25 +1283,25 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSwitch::exec_ctxt(MCExecContext& ctxt)
+void OXTSwitch::exec_ctxt(OXTExecContext& ctxt)
 {
-    if (MCExecIsTooDeep(ctxt))
+    if (OXTExecIsTooDeep(ctxt))
         return;
     
-    MCKeywordsExecSwitch(ctxt, cond, cases, ncases, defaultcase, statements, getline(), getpos());
+    OXTKeywordsExecSwitch(ctxt, cond, cases, ncases, defaultcase, statements, getline(), getpos());
 }
 
-uint4 MCSwitch::linecount()
+uint4 OXTSwitch::linecount()
 {
 	return countlines(statements);
 }
 
-MCThrowKeyword::~MCThrowKeyword()
+OXTThrowKeyword::~OXTThrowKeyword()
 {
 	delete error;
 }
 
-Parse_stat MCThrowKeyword::parse(MCScriptPoint &sp)
+Parse_stat OXTThrowKeyword::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &error) != PS_NORMAL)
@@ -1312,21 +1312,21 @@ Parse_stat MCThrowKeyword::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCThrowKeyword::exec_ctxt(MCExecContext& ctxt)
+void OXTThrowKeyword::exec_ctxt(OXTExecContext& ctxt)
 {
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 	if (!ctxt . EvalExprAsStringRef(error, EE_THROW_BADERROR, &t_error))
 		return;
 	
-	MCKeywordsExecThrow(ctxt, *t_error);
+	OXTKeywordsExecThrow(ctxt, *t_error);
 }
 
-uint4 MCThrowKeyword::linecount()
+uint4 OXTThrowKeyword::linecount()
 {
 	return 0;
 }
 
-MCTry::~MCTry()
+OXTTry::~OXTTry()
 {
 	deletestatements(trystatements);
 	deletestatements(catchstatements);
@@ -1334,7 +1334,7 @@ MCTry::~MCTry()
 	delete errorvar;
 }
 
-Parse_stat MCTry::parse(MCScriptPoint &sp)
+Parse_stat OXTTry::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.istoodeep())
@@ -1345,8 +1345,8 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 		sp.adderror(PE_TRY_WANTEDENDTRY);
 		return PS_ERROR;
 	}
-	MCStatement *curstatement = NULL;
-	MCStatement *newstatement = NULL;
+	OXTStatement *curstatement = NULL;
+	OXTStatement *newstatement = NULL;
 	while (True)
 	{
 		Symbol_type type;
@@ -1355,11 +1355,11 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = MCN_new_statement(S_ECHO);
+				newstatement = OXTN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
-					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+					newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
 				else
 				{
 					sp.adderror(PE_TRY_NOTCOMMAND);
@@ -1369,11 +1369,11 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 			else
 			{
 				Parse_stat stat;
-				MCExpression *newfact = NULL;
+				OXTExpression *newfact = NULL;
 				switch (te->type)
 				{
 				case TT_STATEMENT:
-					newstatement = MCN_new_statement(te->which);
+					newstatement = OXTN_new_statement(te->which);
 					break;
 				case TT_CATCH:
 					state = TS_CATCH;
@@ -1382,7 +1382,7 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 					if (errorvar != NULL || stat != PS_NORMAL || type != ST_ID
 					        || sp.lookup(SP_FACTOR, te) != PS_NO_MATCH
 					        || sp.lookupconstant(&newfact) == PS_NORMAL
-					        || sp . findnewvar(sp.gettoken_nameref(), kMCEmptyName, &errorvar) != PS_NORMAL)
+					        || sp . findnewvar(sp.gettoken_nameref(), kOXTEmptyName, &errorvar) != PS_NORMAL)
 					{
 						delete newfact;
 						sp.adderror(PE_LOCAL_BADNAME);
@@ -1447,15 +1447,15 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCTry::exec_ctxt(MCExecContext& ctxt)
+void OXTTry::exec_ctxt(OXTExecContext& ctxt)
 {
-    if (MCExecIsTooDeep(ctxt))
+    if (OXTExecIsTooDeep(ctxt))
         return;
     
-    MCKeywordsExecTry(ctxt, trystatements, catchstatements, finallystatements, errorvar, line, pos);
+    OXTKeywordsExecTry(ctxt, trystatements, catchstatements, finallystatements, errorvar, line, pos);
 }
 
-uint4 MCTry::linecount()
+uint4 OXTTry::linecount()
 {
 	return countlines(trystatements) + countlines(catchstatements)
 	       + countlines(finallystatements);
@@ -1463,7 +1463,7 @@ uint4 MCTry::linecount()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCHandref::MCHandref(MCNameRef inname)
+OXTHandref::OXTHandref(OXTNameRef inname)
     : name(inname)
 {
     handler = nil;
@@ -1473,35 +1473,35 @@ MCHandref::MCHandref(MCNameRef inname)
     container_count = 0;
 }
 
-MCHandref::~MCHandref()
+OXTHandref::~OXTHandref()
 {
     while (params != NULL)
     {
-        MCParameter *tmp = params;
+        OXTParameter *tmp = params;
         params = params->getnext();
         delete tmp;
     }
 }
 
-void MCHandref::parse(void)
+void OXTHandref::parse(void)
 {
     if (params != nullptr)
     {
         container_count = params->count_containers();
     }
     
-    if (MCIsGlobalHandler(*name))
+    if (OXTIsGlobalHandler(*name))
     {
         global_handler = true;
         resolved = true;
     }
 }
 
-void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_function)
+void OXTHandref::exec(OXTExecContext& ctxt, uint2 line, uint2 pos, bool is_function)
 {
     if (!resolved)
     {
-        MCKeywordsExecResolveCommandOrFunction(ctxt,
+        OXTKeywordsExecResolveCommandOrFunction(ctxt,
                                                *name,
                                                is_function,
                                                handler);
@@ -1509,7 +1509,7 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
     }
     
     /* Attempt to allocate the number of containers needed for the call. */
-    MCContainer *t_containers = MCContainer::createarray(container_count);
+    OXTContainer *t_containers = OXTContainer::createarray(container_count);
     if (t_containers == nullptr)
     {
         ctxt.LegacyThrow(EE_NO_MEMORY);
@@ -1518,14 +1518,14 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
     
     /* If the argument list is successfully evaluated, then do the function
      * execution. */
-    if (MCKeywordsExecSetupCommandOrFunction(ctxt,
+    if (OXTKeywordsExecSetupCommandOrFunction(ctxt,
                                              params,
                                              t_containers,
                                              line,
                                              pos,
                                              is_function))
     {
-        MCKeywordsExecCommandOrFunction(ctxt,
+        OXTKeywordsExecCommandOrFunction(ctxt,
                                         handler,
                                         params,
                                         *name,
@@ -1536,22 +1536,22 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
     }
     
     /* Clean up the evaluated argument list */
-    MCKeywordsExecTeardownCommandOrFunction(params);
+    OXTKeywordsExecTeardownCommandOrFunction(params);
     
     /* The arguments no longer refer to the containers, so release them. */
-    MCContainer::destroyarray(t_containers, container_count);
+    OXTContainer::destroyarray(t_containers, container_count);
 }
 
-MCComref::MCComref(MCNameRef n)
+OXTComref::OXTComref(OXTNameRef n)
     : command(n)
 {
 }
 
-MCComref::~MCComref(void)
+OXTComref::~OXTComref(void)
 {
 }
 
-Parse_stat MCComref::parse(MCScriptPoint &sp)
+Parse_stat OXTComref::parse(OXTScriptPoint &sp)
 {
     initpoint(sp);
     if (getparams(sp, command.getparams()) != PS_NORMAL)
@@ -1565,12 +1565,12 @@ Parse_stat MCComref::parse(MCScriptPoint &sp)
     return PS_NORMAL;
 }
 
-void MCComref::exec_ctxt(MCExecContext& ctxt)
+void OXTComref::exec_ctxt(OXTExecContext& ctxt)
 {
     /* Execute the command */
     
     // OXT-Beyond: a part of this function, as one takes less of the stack than two
-    MC_PART_OF_CALLS
+    OXT_PART_OF_CALLS
     command.exec(ctxt, line, pos, false);
     
     /* If an error occurred, then we are done */
@@ -1580,19 +1580,19 @@ void MCComref::exec_ctxt(MCExecContext& ctxt)
         return;
     }
     
-    MCScriptResultFinishCommand(ctxt);
+    OXTScriptResultFinishCommand(ctxt);
 }
 
-MCFuncref::MCFuncref(MCNameRef n)
+OXTFuncref::OXTFuncref(OXTNameRef n)
     : function(n)
 {
 }
 
-MCFuncref::~MCFuncref(void)
+OXTFuncref::~OXTFuncref(void)
 {
 }
 
-Parse_stat MCFuncref::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTFuncref::parse(OXTScriptPoint &sp, Boolean the)
 {
     initpoint(sp);
     if (getparams(sp, function.getparams()) != PS_NORMAL)
@@ -1606,16 +1606,16 @@ Parse_stat MCFuncref::parse(MCScriptPoint &sp, Boolean the)
     return PS_NORMAL;
 }
 
-void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTFuncref::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
     // OXT-Beyond: f(f(f(...
-    if (MCExecIsTooDeepInAPage(ctxt))
+    if (OXTExecIsTooDeepInAPage(ctxt))
         return;
     
     /* Execute the function */
     
-    // OXT-Beyond: a part of this function (MCComref::exec_ctxt)
-    MC_PART_OF_CALLS
+    // OXT-Beyond: a part of this function (OXTComref::exec_ctxt)
+    OXT_PART_OF_CALLS
     function.exec(ctxt, line, pos, true);
     
     /* If an error occurred, then we are done */
@@ -1625,7 +1625,7 @@ void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
         return;
     }
     
-    MCScriptResultFinishFunction(ctxt, r_value);
+    OXTScriptResultFinishFunction(ctxt, r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

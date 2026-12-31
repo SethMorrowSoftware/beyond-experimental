@@ -34,11 +34,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "libbrowser_win.rc.h"
 
-class MCCefWin32Browser : public MCCefBrowserBase
+class OXTCefWin32Browser : public OXTCefBrowserBase
 {
 public:
-	MCCefWin32Browser(HWND p_parent_window);
-	virtual ~MCCefWin32Browser(void);
+	OXTCefWin32Browser(HWND p_parent_window);
+	virtual ~OXTCefWin32Browser(void);
 
 	virtual void OnNavigationBegin(bool p_in_frame, const char *p_url);
 	virtual void OnNavigationComplete(bool p_in_frame, const char *p_url);
@@ -49,7 +49,7 @@ public:
 	
 	virtual void OnNavigationRequestUnhandled(bool p_in_frame, const char *p_url);
 	
-	virtual void OnJavaScriptCall(const char *p_handler, MCBrowserListRef p_params);
+	virtual void OnJavaScriptCall(const char *p_handler, OXTBrowserListRef p_params);
 	
 	bool GetHWND(HWND &r_hwnd);
 
@@ -60,10 +60,10 @@ public:
 	virtual bool PlatformSetVisible(bool p_visible);
 	virtual bool PlatformGetVisible(bool &r_visible);
 
-	virtual bool PlatformGetRect(MCBrowserRect &r_rect);
-	virtual bool PlatformSetRect(const MCBrowserRect &p_rect);
+	virtual bool PlatformGetRect(OXTBrowserRect &r_rect);
+	virtual bool PlatformSetRect(const OXTBrowserRect &p_rect);
 
-	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request);
+	virtual bool PlatformRequestAuthCredentials(const OXTCefAuthRequest &p_request);
 	virtual void PlatformResetAuthRequests(bool p_page_left);
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction);
@@ -73,35 +73,35 @@ private:
 	bool CreateMessageWindow();
 	bool DestroyMessageWindow();
 
-	bool PostBrowserNavigationEvent(MCBrowserNavigationEventType p_type, MCBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error);
-	bool PostJavaScriptCall(const char *p_handler, MCBrowserListRef p_params);
+	bool PostBrowserNavigationEvent(OXTBrowserNavigationEventType p_type, OXTBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error);
+	bool PostJavaScriptCall(const char *p_handler, OXTBrowserListRef p_params);
 
 	// OXT-Beyond: the login box, used on the engine's thread only
-	void AddAuthRequest(const MCCefAuthRequest &p_request);
+	void AddAuthRequest(const OXTCefAuthRequest &p_request);
 	void CancelAuthRequests();
 	void OpenAuthDialog();
 	void CloseAuthDialog();
 	void AnswerAuthDialog(bool p_login);
 	static INT_PTR CALLBACK AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
-	friend LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
+	friend LRESULT CALLBACK OXTCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
 
 	HWND m_parent_window;
 	HWND m_message_window;
 
 	// What this browser's pages need a name and a password for. The box, if it
 	// is open, asks for the first.
-	std::list<MCCefAuthRequest> m_auth_requests;
+	std::list<OXTCefAuthRequest> m_auth_requests;
 	// What the user has cancelled the box for on the page that there is
-	std::list<MCCefAuthRequest> m_auth_cancelled;
+	std::list<OXTCefAuthRequest> m_auth_cancelled;
 	HWND m_auth_dialog = nil;
 	// What had the focus before it
 	HWND m_auth_focus = nil;
 };
 
-bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_view, MCCefBrowserBase *&r_browser)
+bool OXTCefPlatformCreateBrowser(void *p_display, void *p_parent_view, OXTCefBrowserBase *&r_browser)
 {
-	MCCefWin32Browser *t_browser;
-	t_browser = new (nothrow) MCCefWin32Browser((HWND)p_parent_view);
+	OXTCefWin32Browser *t_browser;
+	t_browser = new (nothrow) OXTCefWin32Browser((HWND)p_parent_view);
 
 	if (t_browser == nil)
 		return false;
@@ -111,7 +111,7 @@ bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_view, MCCefBrows
 	return true;
 }
 
-void MCCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
+void OXTCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
 {
 	RECT t_rect;
 	//int t_left, t_top, t_right, t_bottom;
@@ -124,25 +124,25 @@ void MCCefWin32Browser::PlatformConfigureWindow(CefWindowInfo &r_info)
 	r_info.SetAsChild(m_parent_window, CefRect(t_rect.left, t_rect.top, t_rect.right - t_rect.left, t_rect.bottom - t_rect.top));
 }
 
-bool MCCefWin32Browser::PlatformGetNativeLayer(void *&r_layer)
+bool OXTCefWin32Browser::PlatformGetNativeLayer(void *&r_layer)
 {
 	return GetHWND((HWND&)r_layer);
 }
 
-MCCefWin32Browser::MCCefWin32Browser(HWND p_parent_window) : MCCefBrowserBase()
+OXTCefWin32Browser::OXTCefWin32Browser(HWND p_parent_window) : OXTCefBrowserBase()
 {
 	m_parent_window = p_parent_window;
 
 	CreateMessageWindow();
 }
 
-MCCefWin32Browser::~MCCefWin32Browser(void)
+OXTCefWin32Browser::~OXTCefWin32Browser(void)
 {
 	CancelAuthRequests();
 	DestroyMessageWindow();
 }
 
-bool MCCefWin32Browser::GetHWND(HWND &r_hwnd)
+bool OXTCefWin32Browser::GetHWND(HWND &r_hwnd)
 {
 	CefRefPtr<CefBrowser> t_browser;
 	t_browser = GetCefBrowser();
@@ -161,7 +161,7 @@ bool MCCefWin32Browser::GetHWND(HWND &r_hwnd)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformGetRect(MCBrowserRect &r_rect)
+bool OXTCefWin32Browser::PlatformGetRect(OXTBrowserRect &r_rect)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -188,7 +188,7 @@ bool MCCefWin32Browser::PlatformGetRect(MCBrowserRect &r_rect)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformSetRect(const MCBrowserRect &p_rect)
+bool OXTCefWin32Browser::PlatformSetRect(const OXTBrowserRect &p_rect)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -197,7 +197,7 @@ bool MCCefWin32Browser::PlatformSetRect(const MCBrowserRect &p_rect)
 	return TRUE == MoveWindow(t_handle, p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top, FALSE);
 }
 
-bool MCCefWin32Browser::PlatformGetVisible(bool &r_visible)
+bool OXTCefWin32Browser::PlatformGetVisible(bool &r_visible)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -208,7 +208,7 @@ bool MCCefWin32Browser::PlatformGetVisible(bool &r_visible)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformSetVisible(bool p_visible)
+bool OXTCefWin32Browser::PlatformSetVisible(bool p_visible)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -219,7 +219,7 @@ bool MCCefWin32Browser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformGetAllowUserInteraction(bool &r_value)
+bool OXTCefWin32Browser::PlatformGetAllowUserInteraction(bool &r_value)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -229,7 +229,7 @@ bool MCCefWin32Browser::PlatformGetAllowUserInteraction(bool &r_value)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformSetAllowUserInteraction(bool p_value)
+bool OXTCefWin32Browser::PlatformSetAllowUserInteraction(bool p_value)
 {
 	HWND t_handle;
 	if (!GetHWND(t_handle))
@@ -240,74 +240,74 @@ bool MCCefWin32Browser::PlatformSetAllowUserInteraction(bool p_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCefWin32Browser::OnNavigationBegin(bool p_in_frame, const char *p_url)
+void OXTCefWin32Browser::OnNavigationBegin(bool p_in_frame, const char *p_url)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateBegin, p_in_frame, p_url, nil);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateBegin, p_in_frame, p_url, nil);
 }
 
-void MCCefWin32Browser::OnNavigationComplete(bool p_in_frame, const char *p_url)
+void OXTCefWin32Browser::OnNavigationComplete(bool p_in_frame, const char *p_url)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateComplete, p_in_frame, p_url, nil);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateComplete, p_in_frame, p_url, nil);
 }
 
-void MCCefWin32Browser::OnNavigationFailed(bool p_in_frame, const char *p_url, const char *p_error)
+void OXTCefWin32Browser::OnNavigationFailed(bool p_in_frame, const char *p_url, const char *p_error)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
 }
 
-void MCCefWin32Browser::OnDocumentLoadBegin(bool p_in_frame, const char *p_url)
+void OXTCefWin32Browser::OnDocumentLoadBegin(bool p_in_frame, const char *p_url)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateBegin, p_in_frame, p_url, nil);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateBegin, p_in_frame, p_url, nil);
 }
 
-void MCCefWin32Browser::OnDocumentLoadComplete(bool p_in_frame, const char *p_url)
+void OXTCefWin32Browser::OnDocumentLoadComplete(bool p_in_frame, const char *p_url)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateComplete, p_in_frame, p_url, nil);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateComplete, p_in_frame, p_url, nil);
 }
 
-void MCCefWin32Browser::OnDocumentLoadFailed(bool p_in_frame, const char *p_url, const char *p_error)
+void OXTCefWin32Browser::OnDocumentLoadFailed(bool p_in_frame, const char *p_url, const char *p_error)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeDocumentLoad, kMCBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeDocumentLoad, kOXTBrowserNavigationStateFailed, p_in_frame, p_url, p_error);
 }
 
-void MCCefWin32Browser::OnNavigationRequestUnhandled(bool p_in_frame, const char *p_url)
+void OXTCefWin32Browser::OnNavigationRequestUnhandled(bool p_in_frame, const char *p_url)
 {
-	PostBrowserNavigationEvent(kMCBrowserNavigationEventTypeNavigate, kMCBrowserNavigationStateUnhandled, p_in_frame, p_url, nil);
+	PostBrowserNavigationEvent(kOXTBrowserNavigationEventTypeNavigate, kOXTBrowserNavigationStateUnhandled, p_in_frame, p_url, nil);
 }
 
-void MCCefWin32Browser::OnJavaScriptCall(const char *p_handler, MCBrowserListRef p_params)
+void OXTCefWin32Browser::OnJavaScriptCall(const char *p_handler, OXTBrowserListRef p_params)
 {
 	PostJavaScriptCall(p_handler, p_params);
 }
 	
 ////////////////////////////////////////////////////////////////////////////////
 
-HINSTANCE MCWin32BrowserGetHINSTANCE();
+HINSTANCE OXTWin32BrowserGetHINSTANCE();
 
-#define MCCEFWIN32_MSGWNDCLASS "MCCEFWIN32MSGWINDOW"
-#define MCCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT (WM_USER + 0)
-#define MCCEFWIN32_MESSAGE_JAVASCRIPT_CALL (WM_USER + 1)
-#define MCCEFWIN32_MESSAGE_AUTH_REQUEST (WM_USER + 2)
-#define MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS (WM_USER + 3)
-#define MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG (WM_USER + 4)
+#define OXTCEFWIN32_MSGWNDCLASS "MCCEFWIN32MSGWINDOW"
+#define OXTCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT (WM_USER + 0)
+#define OXTCEFWIN32_MESSAGE_JAVASCRIPT_CALL (WM_USER + 1)
+#define OXTCEFWIN32_MESSAGE_AUTH_REQUEST (WM_USER + 2)
+#define OXTCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS (WM_USER + 3)
+#define OXTCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG (WM_USER + 4)
 // (to the box itself: a dialog has messages of its own from WM_USER on)
-#define MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG (WM_APP + 0)
+#define OXTCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG (WM_APP + 0)
 
-LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
-bool MCCefWin32Browser::CreateMessageWindow()
+LRESULT CALLBACK OXTCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
+bool OXTCefWin32Browser::CreateMessageWindow()
 {
 	HINSTANCE t_hinstance;
-	t_hinstance = MCWin32BrowserGetHINSTANCE();
+	t_hinstance = OXTWin32BrowserGetHINSTANCE();
 
 	WNDCLASSEX t_wnd_class;
-	MCBrowserMemoryClear(t_wnd_class);
+	OXTBrowserMemoryClear(t_wnd_class);
 	t_wnd_class.cbSize = sizeof(WNDCLASSEX);
-	t_wnd_class.lpfnWndProc = MCCefWin32MessageWndProc;
+	t_wnd_class.lpfnWndProc = OXTCefWin32MessageWndProc;
 	t_wnd_class.hInstance = t_hinstance;
-	t_wnd_class.lpszClassName = MCCEFWIN32_MSGWNDCLASS;
+	t_wnd_class.lpszClassName = OXTCEFWIN32_MSGWNDCLASS;
 	RegisterClassEx(&t_wnd_class);
 
-	m_message_window = CreateWindow(MCCEFWIN32_MSGWNDCLASS, 0, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, t_hinstance, 0);
+	m_message_window = CreateWindow(OXTCEFWIN32_MSGWNDCLASS, 0, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, t_hinstance, 0);
 
 	if (m_message_window == nil)
 		return false;
@@ -317,15 +317,15 @@ bool MCCefWin32Browser::CreateMessageWindow()
 	return m_message_window != nil;
 }
 
-bool MCCefWin32Browser::DestroyMessageWindow()
+bool OXTCefWin32Browser::DestroyMessageWindow()
 {
 	if (m_message_window == nil)
 		return true;
 
 	// OXT-Beyond: requests that came too late. Letting go of one cancels it.
 	MSG t_message;
-	while (PeekMessageW(&t_message, m_message_window, MCCEFWIN32_MESSAGE_AUTH_REQUEST, MCCEFWIN32_MESSAGE_AUTH_REQUEST, PM_REMOVE | PM_QS_POSTMESSAGE))
-		delete reinterpret_cast<MCCefAuthRequest*>(t_message.wParam);
+	while (PeekMessageW(&t_message, m_message_window, OXTCEFWIN32_MESSAGE_AUTH_REQUEST, OXTCEFWIN32_MESSAGE_AUTH_REQUEST, PM_REMOVE | PM_QS_POSTMESSAGE))
+		delete reinterpret_cast<OXTCefAuthRequest*>(t_message.wParam);
 
 	if (!DestroyWindow(m_message_window))
 		return false;
@@ -334,49 +334,49 @@ bool MCCefWin32Browser::DestroyMessageWindow()
 	return true;
 }
 
-struct MCCefBrowserNavigationEvent
+struct OXTCefBrowserNavigationEvent
 {
-	MCBrowserNavigationEventType type;
-	MCBrowserNavigationState state;
+	OXTBrowserNavigationEventType type;
+	OXTBrowserNavigationState state;
 	bool frame;
 	char *url;
 	char *error;
 };
 
-struct MCCefBrowserJavaScriptCallEvent
+struct OXTCefBrowserJavaScriptCallEvent
 {
 	char *handler;
-	MCBrowserListRef params;
+	OXTBrowserListRef params;
 };
 
-void MCCefBrowserNavigationEventDestroy(MCCefBrowserNavigationEvent *p_event)
+void OXTCefBrowserNavigationEventDestroy(OXTCefBrowserNavigationEvent *p_event)
 {
 	if (p_event != nil)
 	{
 		if (p_event->url != nil)
-			MCCStringFree(p_event->url);
+			OXTCStringFree(p_event->url);
 		if (p_event->error != nil)
-			MCCStringFree(p_event->error);
+			OXTCStringFree(p_event->error);
 
-		MCBrowserMemoryDelete(p_event);
+		OXTBrowserMemoryDelete(p_event);
 	}
 }
 
-bool MCCefBrowserNavigationEventCreate(MCBrowserNavigationEventType p_type, MCBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error, MCCefBrowserNavigationEvent *&r_event)
+bool OXTCefBrowserNavigationEventCreate(OXTBrowserNavigationEventType p_type, OXTBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error, OXTCefBrowserNavigationEvent *&r_event)
 {
 	bool t_success;
 	t_success = true;
 
-	MCCefBrowserNavigationEvent *t_event;
+	OXTCefBrowserNavigationEvent *t_event;
 	t_event = nil;
 
-	t_success = MCBrowserMemoryNew(t_event);
+	t_success = OXTBrowserMemoryNew(t_event);
 
 	if (t_success && p_url != nil)
-		t_success = MCCStringClone(p_url, t_event->url);
+		t_success = OXTCStringClone(p_url, t_event->url);
 
 	if (t_success && p_error != nil)
-		t_success = MCCStringClone(p_error, t_event->error);
+		t_success = OXTCStringClone(p_error, t_event->error);
 
 	if (t_success)
 	{
@@ -387,132 +387,132 @@ bool MCCefBrowserNavigationEventCreate(MCBrowserNavigationEventType p_type, MCBr
 		r_event = t_event;
 	}
 	else
-		MCCefBrowserNavigationEventDestroy(t_event);
+		OXTCefBrowserNavigationEventDestroy(t_event);
 
 	return t_success;
 }
 
-void MCCefBrowserJavaScriptCallEventDestroy(MCCefBrowserJavaScriptCallEvent *p_event)
+void OXTCefBrowserJavaScriptCallEventDestroy(OXTCefBrowserJavaScriptCallEvent *p_event)
 {
 	if (p_event != nil)
 	{
 		if (p_event->handler != nil)
-			MCCStringFree(p_event->handler);
+			OXTCStringFree(p_event->handler);
 		if (p_event->params != nil)
-			MCBrowserListRelease(p_event->params);
+			OXTBrowserListRelease(p_event->params);
 
-		MCBrowserMemoryDelete(p_event);
+		OXTBrowserMemoryDelete(p_event);
 	}
 }
 
-bool MCCefBrowserJavaScriptCallEventCreate(const char *p_handler, MCBrowserListRef p_params, MCCefBrowserJavaScriptCallEvent *&r_event)
+bool OXTCefBrowserJavaScriptCallEventCreate(const char *p_handler, OXTBrowserListRef p_params, OXTCefBrowserJavaScriptCallEvent *&r_event)
 {
 	bool t_success;
 	t_success = true;
 
-	MCCefBrowserJavaScriptCallEvent *t_event;
+	OXTCefBrowserJavaScriptCallEvent *t_event;
 	t_event = nil;
 
-	t_success = MCBrowserMemoryNew(t_event);
+	t_success = OXTBrowserMemoryNew(t_event);
 
 	if (t_success)
-		t_success = MCCStringClone(p_handler, t_event->handler);
+		t_success = OXTCStringClone(p_handler, t_event->handler);
 
 	if (t_success)
 	{
-		t_event->params = MCBrowserListRetain(p_params);
+		t_event->params = OXTBrowserListRetain(p_params);
 		r_event = t_event;
 	}
 	else
-		MCCefBrowserJavaScriptCallEventDestroy(t_event);
+		OXTCefBrowserJavaScriptCallEventDestroy(t_event);
 
 	return t_success;
 }
 
-bool MCCefWin32Browser::PostBrowserNavigationEvent(MCBrowserNavigationEventType p_type, MCBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error)
+bool OXTCefWin32Browser::PostBrowserNavigationEvent(OXTBrowserNavigationEventType p_type, OXTBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error)
 {
-	MCCefBrowserNavigationEvent *t_event;
+	OXTCefBrowserNavigationEvent *t_event;
 	t_event = nil;
-	if (!MCCefBrowserNavigationEventCreate(p_type, p_state, p_frame, p_url, p_error, t_event))
+	if (!OXTCefBrowserNavigationEventCreate(p_type, p_state, p_frame, p_url, p_error, t_event))
 		return false;
 
-	if (!PostMessage(m_message_window, MCCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT, (WPARAM)t_event, 0))
+	if (!PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT, (WPARAM)t_event, 0))
 	{
-		MCCefBrowserNavigationEventDestroy(t_event);
+		OXTCefBrowserNavigationEventDestroy(t_event);
 		return false;
 	}
 
 	return true;
 }
 
-bool MCCefWin32Browser::PostJavaScriptCall(const char *p_handler, MCBrowserListRef p_params)
+bool OXTCefWin32Browser::PostJavaScriptCall(const char *p_handler, OXTBrowserListRef p_params)
 {
-	MCCefBrowserJavaScriptCallEvent *t_event;
+	OXTCefBrowserJavaScriptCallEvent *t_event;
 	t_event = nil;
-	if (!MCCefBrowserJavaScriptCallEventCreate(p_handler, p_params, t_event))
+	if (!OXTCefBrowserJavaScriptCallEventCreate(p_handler, p_params, t_event))
 		return false;
 
-	if (!PostMessage(m_message_window, MCCEFWIN32_MESSAGE_JAVASCRIPT_CALL, (WPARAM)t_event, 0))
+	if (!PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_JAVASCRIPT_CALL, (WPARAM)t_event, 0))
 	{
-		MCCefBrowserJavaScriptCallEventDestroy(t_event);
+		OXTCefBrowserJavaScriptCallEventDestroy(t_event);
 		return false;
 	}
 
 	return true;
 }
 
-LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
+LRESULT CALLBACK OXTCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
 {
-	MCCefWin32Browser *t_browser;
-	t_browser = reinterpret_cast<MCCefWin32Browser*>(GetWindowLongPtr(p_hwnd, GWLP_USERDATA));
+	OXTCefWin32Browser *t_browser;
+	t_browser = reinterpret_cast<OXTCefWin32Browser*>(GetWindowLongPtr(p_hwnd, GWLP_USERDATA));
 
 	switch (p_message)
 	{
-	case MCCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT:
+	case OXTCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT:
 		{
-			MCCefBrowserNavigationEvent *t_event;
-			t_event = reinterpret_cast<MCCefBrowserNavigationEvent*>(p_wparam);
+			OXTCefBrowserNavigationEvent *t_event;
+			t_event = reinterpret_cast<OXTCefBrowserNavigationEvent*>(p_wparam);
 
-			MCBrowserEventHandler *t_event_handler;
+			OXTBrowserEventHandler *t_event_handler;
 			t_event_handler = t_browser->GetEventHandler();
 
 			if (t_event_handler != nil)
 			{
 				switch (t_event->type)
 				{
-				case kMCBrowserNavigationEventTypeNavigate:
+				case kOXTBrowserNavigationEventTypeNavigate:
 					switch (t_event->state)
 					{
-					case kMCBrowserNavigationStateBegin:
+					case kOXTBrowserNavigationStateBegin:
 						t_event_handler->OnNavigationBegin(t_browser, t_event->frame, t_event->url);
 						break;
 
-					case kMCBrowserNavigationStateComplete:
+					case kOXTBrowserNavigationStateComplete:
 						t_event_handler->OnNavigationComplete(t_browser, t_event->frame, t_event->url);
 						break;
 
-					case kMCBrowserNavigationStateFailed:
+					case kOXTBrowserNavigationStateFailed:
 						t_event_handler->OnNavigationFailed(t_browser, t_event->frame, t_event->url, t_event->error);
 						break;
 
-					case kMCBrowserNavigationStateUnhandled:
+					case kOXTBrowserNavigationStateUnhandled:
 						t_event_handler->OnNavigationRequestUnhandled(t_browser, t_event->frame, t_event->url);
 						break;
 					}
 					break;
 
-				case kMCBrowserNavigationEventTypeDocumentLoad:
+				case kOXTBrowserNavigationEventTypeDocumentLoad:
 					switch (t_event->state)
 					{
-					case kMCBrowserNavigationStateBegin:
+					case kOXTBrowserNavigationStateBegin:
 						t_event_handler->OnDocumentLoadBegin(t_browser, t_event->frame, t_event->url);
 						break;
 
-					case kMCBrowserNavigationStateComplete:
+					case kOXTBrowserNavigationStateComplete:
 						t_event_handler->OnDocumentLoadComplete(t_browser, t_event->frame, t_event->url);
 						break;
 
-					case kMCBrowserNavigationStateFailed:
+					case kOXTBrowserNavigationStateFailed:
 						t_event_handler->OnDocumentLoadFailed(t_browser, t_event->frame, t_event->url, t_event->error);
 						break;
 					}
@@ -520,16 +520,16 @@ LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_
 				}
 			}
 
-			MCCefBrowserNavigationEventDestroy(t_event);
+			OXTCefBrowserNavigationEventDestroy(t_event);
 		}
 		break;
 
-	case MCCEFWIN32_MESSAGE_JAVASCRIPT_CALL:
+	case OXTCEFWIN32_MESSAGE_JAVASCRIPT_CALL:
 		{
-			MCCefBrowserJavaScriptCallEvent *t_event;
-			t_event = reinterpret_cast<MCCefBrowserJavaScriptCallEvent*>(p_wparam);
+			OXTCefBrowserJavaScriptCallEvent *t_event;
+			t_event = reinterpret_cast<OXTCefBrowserJavaScriptCallEvent*>(p_wparam);
 
-			MCBrowserJavaScriptHandler *t_handler;
+			OXTBrowserJavaScriptHandler *t_handler;
 			t_handler = t_browser->GetJavaScriptHandler();
 
 			if (t_handler != nil)
@@ -537,14 +537,14 @@ LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_
 				t_handler->OnJavaScriptCall(t_browser, t_event->handler, t_event->params);
 			}
 
-			MCCefBrowserJavaScriptCallEventDestroy(t_event);
+			OXTCefBrowserJavaScriptCallEventDestroy(t_event);
 		}
 		break;
 
-	case MCCEFWIN32_MESSAGE_AUTH_REQUEST:
+	case OXTCEFWIN32_MESSAGE_AUTH_REQUEST:
 		{
-			MCCefAuthRequest *t_request;
-			t_request = reinterpret_cast<MCCefAuthRequest*>(p_wparam);
+			OXTCefAuthRequest *t_request;
+			t_request = reinterpret_cast<OXTCefAuthRequest*>(p_wparam);
 
 			t_browser->AddAuthRequest(*t_request);
 
@@ -552,13 +552,13 @@ LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_
 		}
 		break;
 
-	case MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS:
+	case OXTCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS:
 		t_browser->m_auth_cancelled.clear();
 		if (p_wparam)
 			t_browser->CancelAuthRequests();
 		break;
 
-	case MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG:
+	case OXTCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG:
 		t_browser->OpenAuthDialog();
 		break;
 
@@ -573,7 +573,7 @@ LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_
 
 // IM-2014-01-28: [[ HiDPI ]] Weak-linked IsProcessDPIAware function
 typedef BOOL (WINAPI *IsProcessDPIAwarePtr)(VOID);
-bool MCCefWin32IsProcessDPIAware(BOOL &r_result)
+bool OXTCefWin32IsProcessDPIAware(BOOL &r_result)
 {
 	static IsProcessDPIAwarePtr s_IsProcessDPIAware = NULL;
 	static bool s_init = true;
@@ -592,10 +592,10 @@ bool MCCefWin32IsProcessDPIAware(BOOL &r_result)
 	return true;
 }
 
-bool MCCefPlatformGetHiDPIEnabled()
+bool OXTCefPlatformGetHiDPIEnabled()
 {
 	BOOL t_result;
-	if (!MCCefWin32IsProcessDPIAware(t_result))
+	if (!OXTCefWin32IsProcessDPIAware(t_result))
 		return false;
 
 	return t_result;
@@ -603,11 +603,11 @@ bool MCCefPlatformGetHiDPIEnabled()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-HINSTANCE MCWin32BrowserGetHINSTANCE()
+HINSTANCE OXTWin32BrowserGetHINSTANCE()
 {
 	HINSTANCE t_instance;
 	t_instance = nil;
-	GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)MCWin32BrowserGetHINSTANCE, &t_instance);
+	GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)OXTWin32BrowserGetHINSTANCE, &t_instance);
 
 	return t_instance;
 }
@@ -621,14 +621,14 @@ HINSTANCE MCWin32BrowserGetHINSTANCE()
 // browser and the others all go on while it is open. It closes with the
 // browser, and when the browser goes to another page.
 
-bool MCCefWin32Browser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request)
+bool OXTCefWin32Browser::PlatformRequestAuthCredentials(const OXTCefAuthRequest &p_request)
 {
-	MCCefAuthRequest *t_request;
-	t_request = new (nothrow) MCCefAuthRequest(p_request);
+	OXTCefAuthRequest *t_request;
+	t_request = new (nothrow) OXTCefAuthRequest(p_request);
 	if (t_request == nil)
 		return false;
 
-	if (!PostMessage(m_message_window, MCCEFWIN32_MESSAGE_AUTH_REQUEST, (WPARAM)t_request, 0))
+	if (!PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_AUTH_REQUEST, (WPARAM)t_request, 0))
 	{
 		delete t_request;
 		return false;
@@ -637,13 +637,13 @@ bool MCCefWin32Browser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p
 	return true;
 }
 
-void MCCefWin32Browser::PlatformResetAuthRequests(bool p_page_left)
+void OXTCefWin32Browser::PlatformResetAuthRequests(bool p_page_left)
 {
-	PostMessage(m_message_window, MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS, p_page_left, 0);
+	PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS, p_page_left, 0);
 }
 
 // Whether what opens the one opens the other
-static bool MCCefAuthRequestsMatch(const MCCefAuthRequest &p_left, const MCCefAuthRequest &p_right)
+static bool OXTCefAuthRequestsMatch(const OXTCefAuthRequest &p_left, const OXTCefAuthRequest &p_right)
 {
 	return p_left.is_proxy == p_right.is_proxy &&
 		p_left.host == p_right.host &&
@@ -652,14 +652,14 @@ static bool MCCefAuthRequestsMatch(const MCCefAuthRequest &p_left, const MCCefAu
 		p_left.scheme == p_right.scheme;
 }
 
-void MCCefWin32Browser::AddAuthRequest(const MCCefAuthRequest &p_request)
+void OXTCefWin32Browser::AddAuthRequest(const OXTCefAuthRequest &p_request)
 {
 	// Once the user has cancelled the box, a page does not ask for the same
 	// login again: it can have a hundred pictures that need it, of which six
 	// are loaded at a time, or one that it loads anew every second
-	for (const MCCefAuthRequest &t_cancelled : m_auth_cancelled)
+	for (const OXTCefAuthRequest &t_cancelled : m_auth_cancelled)
 	{
-		if (MCCefAuthRequestsMatch(t_cancelled, p_request))
+		if (OXTCefAuthRequestsMatch(t_cancelled, p_request))
 		{
 			p_request.callback->Cancel();
 			return;
@@ -671,16 +671,16 @@ void MCCefWin32Browser::AddAuthRequest(const MCCefAuthRequest &p_request)
 	OpenAuthDialog();
 }
 
-void MCCefWin32Browser::CancelAuthRequests()
+void OXTCefWin32Browser::CancelAuthRequests()
 {
-	for (MCCefAuthRequest &t_request : m_auth_requests)
+	for (OXTCefAuthRequest &t_request : m_auth_requests)
 		t_request.callback->Cancel();
 	m_auth_requests.clear();
 
 	CloseAuthDialog();
 }
 
-void MCCefWin32Browser::OpenAuthDialog()
+void OXTCefWin32Browser::OpenAuthDialog()
 {
 	if (m_auth_dialog != nil || m_auth_requests.empty())
 		return;
@@ -694,7 +694,7 @@ void MCCefWin32Browser::OpenAuthDialog()
 		t_owner = m_parent_window;
 
 	HWND t_dialog;
-	t_dialog = CreateDialogParamW(MCWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), t_owner, AuthDialogProc, (LPARAM)this);
+	t_dialog = CreateDialogParamW(OXTWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), t_owner, AuthDialogProc, (LPARAM)this);
 	if (t_dialog == nil)
 	{
 		// The page then goes on without a login, as when the user cancels
@@ -717,13 +717,13 @@ void MCCefWin32Browser::OpenAuthDialog()
 // The box is no longer this browser's, and closes when the engine next handles
 // messages: the stack gets the focus back then, and a handler that runs as it
 // does must not find the browser half closed
-void MCCefWin32Browser::CloseAuthDialog()
+void OXTCefWin32Browser::CloseAuthDialog()
 {
 	if (m_auth_dialog == nil)
 		return;
 
 	SetWindowLongPtrW(m_auth_dialog, DWLP_USER, 0);
-	PostMessageW(m_auth_dialog, MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG, (WPARAM)m_auth_focus, 0);
+	PostMessageW(m_auth_dialog, OXTCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG, (WPARAM)m_auth_focus, 0);
 	m_auth_dialog = nil;
 }
 
@@ -738,7 +738,7 @@ static CefString GetDlgItemTextAsCefString(HWND p_dialog, int p_item)
 	return CefString(t_text);
 }
 
-void MCCefWin32Browser::AnswerAuthDialog(bool p_login)
+void OXTCefWin32Browser::AnswerAuthDialog(bool p_login)
 {
 	CefString t_user, t_password;
 	if (p_login)
@@ -749,16 +749,16 @@ void MCCefWin32Browser::AnswerAuthDialog(bool p_login)
 
 	// The answer is for all that wait for the same login (the pictures of a
 	// page, say), so that the user gives it once
-	MCCefAuthRequest t_answered;
+	OXTCefAuthRequest t_answered;
 	t_answered = m_auth_requests.front();
 	if (!p_login)
 		m_auth_cancelled.push_back(t_answered);
 
-	std::list<MCCefAuthRequest>::iterator t_iter;
+	std::list<OXTCefAuthRequest>::iterator t_iter;
 	t_iter = m_auth_requests.begin();
 	while (t_iter != m_auth_requests.end())
 	{
-		if (!MCCefAuthRequestsMatch(*t_iter, t_answered))
+		if (!OXTCefAuthRequestsMatch(*t_iter, t_answered))
 		{
 			++t_iter;
 			continue;
@@ -776,7 +776,7 @@ void MCCefWin32Browser::AnswerAuthDialog(bool p_login)
 
 	// And now the next, once this box is closed
 	if (!m_auth_requests.empty())
-		PostMessage(m_message_window, MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
+		PostMessage(m_message_window, OXTCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -838,7 +838,7 @@ static void SetDlgItemServer(HWND p_dialog, int p_item, const wchar_t *p_before,
 	SetWindowTextW(t_item, (p_before + t_server).c_str());
 }
 
-static void AuthDialogSetTexts(HWND p_dialog, const MCCefAuthRequest &p_request)
+static void AuthDialogSetTexts(HWND p_dialog, const OXTCefAuthRequest &p_request)
 {
 	CefURLParts t_url_parts;
 	bool t_https;
@@ -860,7 +860,7 @@ static void AuthDialogSetTexts(HWND p_dialog, const MCCefAuthRequest &p_request)
 	// scheme send none, only a proof that the user knows it.
 	bool t_secure;
 	t_secure = (t_https && !p_request.is_proxy) ||
-		p_request.scheme == kMCCefAuthDigest || p_request.scheme == kMCCefAuthNegotiate || p_request.scheme == kMCCefAuthNTLM;
+		p_request.scheme == kOXTCefAuthDigest || p_request.scheme == kOXTCefAuthNegotiate || p_request.scheme == kOXTCefAuthNTLM;
 
 	SetDlgItemTextW(p_dialog, IDC_AUTH_SECURE, t_secure ? L"Your password will be sent securely." : L"Your password will be sent unencrypted.");
 }
@@ -897,16 +897,16 @@ static void AuthDialogSetPosition(HWND p_dialog)
 	SetWindowPos(p_dialog, nil, t_left, t_top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
-INT_PTR CALLBACK MCCefWin32Browser::AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
+INT_PTR CALLBACK OXTCefWin32Browser::AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
 {
-	MCCefWin32Browser *t_browser;
-	t_browser = reinterpret_cast<MCCefWin32Browser*>(GetWindowLongPtrW(p_dialog, DWLP_USER));
+	OXTCefWin32Browser *t_browser;
+	t_browser = reinterpret_cast<OXTCefWin32Browser*>(GetWindowLongPtrW(p_dialog, DWLP_USER));
 
 	switch (p_message)
 	{
 	case WM_INITDIALOG:
 		SetWindowLongPtrW(p_dialog, DWLP_USER, (LONG_PTR)p_lparam);
-		t_browser = reinterpret_cast<MCCefWin32Browser*>(p_lparam);
+		t_browser = reinterpret_cast<OXTCefWin32Browser*>(p_lparam);
 
 		if (s_auth_dialogs.empty())
 			s_auth_dialogs_hook = SetWindowsHookExW(WH_GETMESSAGE, AuthDialogsHook, nil, GetCurrentThreadId());
@@ -925,7 +925,7 @@ INT_PTR CALLBACK MCCefWin32Browser::AuthDialogProc(HWND p_dialog, UINT p_message
 			t_browser->AnswerAuthDialog(LOWORD(p_wparam) == IDOK);
 		return TRUE;
 
-	case MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG:
+	case OXTCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG:
 		// Back to what had the focus, which is mostly the page: the stack
 		// would get it
 		if (GetActiveWindow() == p_dialog && IsWindow((HWND)p_wparam))
@@ -946,7 +946,7 @@ INT_PTR CALLBACK MCCefWin32Browser::AuthDialogProc(HWND p_dialog, UINT p_message
 		if (t_browser != nil)
 		{
 			t_browser->m_auth_dialog = nil;
-			PostMessage(t_browser->m_message_window, MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
+			PostMessage(t_browser->m_message_window, OXTCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
 		}
 		return FALSE;
 	}

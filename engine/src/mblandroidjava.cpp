@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -355,7 +359,7 @@ void free_array_classes(JNIEnv *env)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaInitialize(JNIEnv *env)
+bool OXTJavaInitialize(JNIEnv *env)
 {
     if (!init_boolean_class(env))
         return false;
@@ -387,7 +391,7 @@ bool MCJavaInitialize(JNIEnv *env)
     return true;
 }
 
-void MCJavaFinalize(JNIEnv *env)
+void OXTJavaFinalize(JNIEnv *env)
 {
     free_arraylist_class(env);
     free_boolean_class(env);
@@ -418,7 +422,7 @@ static bool native_to_unicode(const char *p_native, uint32_t p_length, unichar_t
     
     unichar_t *t_unicode = nil;
     
-    t_success = MCMemoryAllocate(2 * p_length, t_unicode);
+    t_success = OXTMemoryAllocate(2 * p_length, t_unicode);
     
     if (t_success)
         t_success = p_length == NativeToUnicode(p_native, p_length, t_unicode, p_length * 2);
@@ -426,7 +430,7 @@ static bool native_to_unicode(const char *p_native, uint32_t p_length, unichar_t
     if (t_success)
         r_unicode = t_unicode;
     else
-        MCMemoryDeallocate(t_unicode);
+        OXTMemoryDeallocate(t_unicode);
     
     return t_success;
 }
@@ -443,7 +447,7 @@ static bool unicode_to_native(const unichar_t *p_unicode, uint32_t p_length, cha
     
     char *t_native = nil;
     
-    t_success = MCMemoryAllocate(p_length + 1, t_native);
+    t_success = OXTMemoryAllocate(p_length + 1, t_native);
     
     if (t_success)
         t_success = p_length == UnicodeToNative(p_unicode, p_length, t_native, p_length);
@@ -454,12 +458,12 @@ static bool unicode_to_native(const unichar_t *p_unicode, uint32_t p_length, cha
         r_native = t_native;
     }
     else
-        MCCStringFree(t_native);
+        OXTCStringFree(t_native);
     
     return t_success;
 }
 
-bool MCJavaStringFromNative(JNIEnv *env, const MCString *p_string, jstring &r_java_string)
+bool OXTJavaStringFromNative(JNIEnv *env, const OXTString *p_string, jstring &r_java_string)
 {
     if (p_string == nil)
     {
@@ -476,7 +480,7 @@ bool MCJavaStringFromNative(JNIEnv *env, const MCString *p_string, jstring &r_ja
     if (t_success)
         t_success = nil != (t_java_string = env -> NewString((jchar*)t_unicode, p_string->getlength()));
     
-    MCMemoryDeallocate(t_unicode);
+    OXTMemoryDeallocate(t_unicode);
 
     if (t_success)
         r_java_string = t_java_string;
@@ -484,7 +488,7 @@ bool MCJavaStringFromNative(JNIEnv *env, const MCString *p_string, jstring &r_ja
     return t_success;
 }
 
-bool MCJavaStringFromNative(JNIEnv *env, const char *p_string, jstring &r_java_string)
+bool OXTJavaStringFromNative(JNIEnv *env, const char *p_string, jstring &r_java_string)
 {
     if (p_string == nil)
     {
@@ -493,12 +497,12 @@ bool MCJavaStringFromNative(JNIEnv *env, const char *p_string, jstring &r_java_s
     }
     else
     {
-        MCString t_mcstring(p_string);
-        return MCJavaStringFromNative(env, &t_mcstring, r_java_string);
+        OXTString t_mcstring(p_string);
+        return OXTJavaStringFromNative(env, &t_mcstring, r_java_string);
     }
 }
 
-bool MCJavaStringFromUTF8(JNIEnv *env, const char *p_string, jstring &r_java_string)
+bool OXTJavaStringFromUTF8(JNIEnv *env, const char *p_string, jstring &r_java_string)
 {
     if (p_string == nil)
     {
@@ -513,15 +517,15 @@ bool MCJavaStringFromUTF8(JNIEnv *env, const char *p_string, jstring &r_java_str
     
     /* Create a StringRef from the UTF-8, which does the necessary conversion
      * to UTF-16. */
-    MCAutoStringRef t_string;
-    if (!MCStringCreateWithBytes((const char_t *)p_string, strlen(p_string), kMCStringEncodingUTF8, false, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringCreateWithBytes((const char_t *)p_string, strlen(p_string), kOXTStringEncodingUTF8, false, &t_string))
     {
         return false;
     }
     
     /* Now lock the content of the stringref as UTF-16 so we can pass the buffer
      * and length to the JNI function. */
-    MCAutoStringRefAsUTF16String t_utf16_string;
+    OXTAutoStringRefAsUTF16String t_utf16_string;
     if (!t_utf16_string.Lock(*t_string))
     {
         return false;
@@ -530,7 +534,7 @@ bool MCJavaStringFromUTF8(JNIEnv *env, const char *p_string, jstring &r_java_str
     return nil != (r_java_string = env->NewString(t_utf16_string.Ptr(), t_utf16_string.Size()));
 }
 
-bool MCJavaStringFromUnicode(JNIEnv *env, const MCString *p_string, jstring &r_java_string)
+bool OXTJavaStringFromUnicode(JNIEnv *env, const OXTString *p_string, jstring &r_java_string)
 {
     if (p_string == nil)
     {
@@ -549,7 +553,7 @@ bool MCJavaStringFromUnicode(JNIEnv *env, const MCString *p_string, jstring &r_j
     return t_success;
 }
 
-bool MCJavaStringToUnicode(JNIEnv *env, jstring p_java_string, unichar_t *&r_unicode, uint32_t &r_length)
+bool OXTJavaStringToUnicode(JNIEnv *env, jstring p_java_string, unichar_t *&r_unicode, uint32_t &r_length)
 {
     bool t_success = true;
     
@@ -563,7 +567,7 @@ bool MCJavaStringToUnicode(JNIEnv *env, jstring p_java_string, unichar_t *&r_uni
     if (t_unicode_string != nil)
     {
         t_unicode_length = env -> GetStringLength(p_java_string);
-        t_success = MCMemoryAllocateCopy(t_unicode_string, t_unicode_length * 2, (void*&)t_copy);
+        t_success = OXTMemoryAllocateCopy(t_unicode_string, t_unicode_length * 2, (void*&)t_copy);
         env -> ReleaseStringChars(p_java_string, t_unicode_string);
     }
     
@@ -576,7 +580,7 @@ bool MCJavaStringToUnicode(JNIEnv *env, jstring p_java_string, unichar_t *&r_uni
     return t_success;
 }
 
-bool MCJavaStringToNative(JNIEnv *env, jstring p_java_string, char *&r_native)
+bool OXTJavaStringToNative(JNIEnv *env, jstring p_java_string, char *&r_native)
 {
     bool t_success = true;
     
@@ -605,7 +609,7 @@ bool MCJavaStringToNative(JNIEnv *env, jstring p_java_string, char *&r_native)
     return t_success;
 }
 
-bool MCJavaStringToUTF8(JNIEnv *env, jstring p_java_string, char *&r_utf_8)
+bool OXTJavaStringToUTF8(JNIEnv *env, jstring p_java_string, char *&r_utf_8)
 {
     bool t_success = true;
     
@@ -623,7 +627,7 @@ bool MCJavaStringToUTF8(JNIEnv *env, jstring p_java_string, char *&r_utf_8)
 
         t_utf8_length = UnicodeToUTF8(t_unicode_string, t_unicode_length * 2, nil, 0);
 
-        t_success = MCMemoryAllocate(t_utf8_length + 1, t_utf8);
+        t_success = OXTMemoryAllocate(t_utf8_length + 1, t_utf8);
 
         if (t_success)
         {
@@ -642,7 +646,7 @@ bool MCJavaStringToUTF8(JNIEnv *env, jstring p_java_string, char *&r_utf_8)
 
 //////////
 
-bool MCJavaStringFromStringRef(JNIEnv *env, MCStringRef p_string, jstring &r_java_string)
+bool OXTJavaStringFromStringRef(JNIEnv *env, OXTStringRef p_string, jstring &r_java_string)
 {
     if (p_string == nil)
     {
@@ -655,21 +659,21 @@ bool MCJavaStringFromStringRef(JNIEnv *env, MCStringRef p_string, jstring &r_jav
 
     // SN-2015-04-28: [[ Bug 15151 ]] If the string is native, we don't want to
     //  unnativise it - that's how we end up with a CantBeNative empty string!
-    if (MCStringIsNative(p_string))
+    if (OXTStringIsNative(p_string))
     {
         unichar_t *t_string;
         uindex_t t_string_length;
         t_string = nil;
-        t_success = MCStringConvertToUnicode(p_string, t_string, t_string_length);
+        t_success = OXTStringConvertToUnicode(p_string, t_string, t_string_length);
         
         if (t_success)
             t_success = nil != (t_java_string = env -> NewString((const jchar*)t_string, t_string_length));
         
         if (t_string != nil)
-            MCMemoryDeleteArray(t_string);
+            OXTMemoryDeleteArray(t_string);
     }
     else
-        t_success = nil != (t_java_string = env -> NewString((const jchar*)MCStringGetCharPtr(p_string), MCStringGetLength(p_string)));
+        t_success = nil != (t_java_string = env -> NewString((const jchar*)OXTStringGetCharPtr(p_string), OXTStringGetLength(p_string)));
     
     if (t_success)
         r_java_string = t_java_string;
@@ -680,22 +684,22 @@ bool MCJavaStringFromStringRef(JNIEnv *env, MCStringRef p_string, jstring &r_jav
 
 //////////
 
-bool MCJavaStringToStringRef(JNIEnv *env, jstring p_java_string, MCStringRef &r_string)
+bool OXTJavaStringToStringRef(JNIEnv *env, jstring p_java_string, OXTStringRef &r_string)
 {
     unichar_t *t_unicode_string;
     uindex_t t_length;
     
-    if (MCJavaStringToUnicode(env, p_java_string, t_unicode_string, t_length))
-        return MCStringCreateWithChars(t_unicode_string, t_length, r_string);
+    if (OXTJavaStringToUnicode(env, p_java_string, t_unicode_string, t_length))
+        return OXTStringCreateWithChars(t_unicode_string, t_length, r_string);
     
     return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaByteArrayFromDataRef(JNIEnv *env, MCDataRef p_data, jbyteArray &r_byte_array)
+bool OXTJavaByteArrayFromDataRef(JNIEnv *env, OXTDataRef p_data, jbyteArray &r_byte_array)
 {
-    if (p_data == nil || MCDataGetLength(p_data) == 0)
+    if (p_data == nil || OXTDataGetLength(p_data) == 0)
     {
         r_byte_array = nil;
         return true;
@@ -704,11 +708,11 @@ bool MCJavaByteArrayFromDataRef(JNIEnv *env, MCDataRef p_data, jbyteArray &r_byt
     bool t_success = true;
     jbyteArray t_bytes = nil;
     
-    t_success = nil != (t_bytes = env -> NewByteArray(MCDataGetLength(p_data)));
+    t_success = nil != (t_bytes = env -> NewByteArray(OXTDataGetLength(p_data)));
     
     if (t_success)
     {
-        env -> SetByteArrayRegion(t_bytes, 0, MCDataGetLength(p_data), (const jbyte*)MCDataGetBytePtr(p_data));
+        env -> SetByteArrayRegion(t_bytes, 0, OXTDataGetLength(p_data), (const jbyte*)OXTDataGetBytePtr(p_data));
     }
     
     if (t_success)
@@ -719,7 +723,7 @@ bool MCJavaByteArrayFromDataRef(JNIEnv *env, MCDataRef p_data, jbyteArray &r_byt
 
 //////////
 
-bool MCJavaByteArrayToDataRef(JNIEnv *env, jbyteArray p_byte_array, MCDataRef& r_data)
+bool OXTJavaByteArrayToDataRef(JNIEnv *env, jbyteArray p_byte_array, OXTDataRef& r_data)
 {
     bool t_success = true;
     
@@ -732,7 +736,7 @@ bool MCJavaByteArrayToDataRef(JNIEnv *env, jbyteArray p_byte_array, MCDataRef& r
     if (t_bytes != nil)
     {
         t_length = env -> GetArrayLength(p_byte_array);
-        t_success = MCDataCreateWithBytes((const byte_t *)t_bytes, t_length, r_data);
+        t_success = OXTDataCreateWithBytes((const byte_t *)t_bytes, t_length, r_data);
         env -> ReleaseByteArrayElements(p_byte_array, t_bytes, 0);
     }
     
@@ -741,7 +745,7 @@ bool MCJavaByteArrayToDataRef(JNIEnv *env, jbyteArray p_byte_array, MCDataRef& r
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaIntegerFromInt(JNIEnv *env, jint p_int, jobject &r_integer)
+bool OXTJavaIntegerFromInt(JNIEnv *env, jint p_int, jobject &r_integer)
 {
     bool t_success = true;
     
@@ -757,7 +761,7 @@ bool MCJavaIntegerFromInt(JNIEnv *env, jint p_int, jobject &r_integer)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaInitList(JNIEnv *env, jobject &r_list)
+bool OXTJavaInitList(JNIEnv *env, jobject &r_list)
 {
     bool t_success = true;
 	
@@ -771,13 +775,13 @@ bool MCJavaInitList(JNIEnv *env, jobject &r_list)
     return t_success;
 }
 
-bool MCJavaFreeList(JNIEnv *env, jobject p_list)
+bool OXTJavaFreeList(JNIEnv *env, jobject p_list)
 {
     env->DeleteLocalRef(p_list);
     return true;
 }
 
-bool MCJavaListAppendObject(JNIEnv *env, jobject p_list, jobject p_object)
+bool OXTJavaListAppendObject(JNIEnv *env, jobject p_list, jobject p_object)
 {
     // MM-2012-06-01: [[ 10211 ]] List.Add returns a boolean.
     env->CallBooleanMethod(p_list, s_array_list_append, p_object);
@@ -787,15 +791,15 @@ bool MCJavaListAppendObject(JNIEnv *env, jobject p_list, jobject p_object)
 
 ////////
 
-bool MCJavaListAppendStringRef(JNIEnv *env, jobject p_list, MCStringRef p_string)
+bool OXTJavaListAppendStringRef(JNIEnv *env, jobject p_list, OXTStringRef p_string)
 {
     bool t_success = true;
     jstring t_jstring = nil;
     
-    t_success = MCJavaStringFromStringRef(env, p_string, t_jstring);
+    t_success = OXTJavaStringFromStringRef(env, p_string, t_jstring);
     
     if (t_success)
-        t_success = MCJavaListAppendObject(env, p_list, t_jstring);
+        t_success = OXTJavaListAppendObject(env, p_list, t_jstring);
     
     if (t_jstring != nil)
         env->DeleteLocalRef(t_jstring);
@@ -803,15 +807,15 @@ bool MCJavaListAppendStringRef(JNIEnv *env, jobject p_list, MCStringRef p_string
     return t_success;
 }
 
-bool MCJavaListAppendInt(JNIEnv *env, jobject p_list, jint p_int)
+bool OXTJavaListAppendInt(JNIEnv *env, jobject p_list, jint p_int)
 {
     bool t_success = true;
     jobject t_integer = nil;
     
-    t_success = MCJavaIntegerFromInt(env, p_int, t_integer);
+    t_success = OXTJavaIntegerFromInt(env, p_int, t_integer);
     
     if (t_success)
-        t_success = MCJavaListAppendObject(env, p_list, t_integer);
+        t_success = OXTJavaListAppendObject(env, p_list, t_integer);
     
     if (t_integer != nil)
         env->DeleteLocalRef(t_integer);
@@ -823,7 +827,7 @@ bool MCJavaListAppendInt(JNIEnv *env, jobject p_list, jint p_int)
 // MM-2012-02-22: Added ability to create Java maps
 
 
-bool MCJavaInitMap(JNIEnv *env, jobject &r_map)
+bool OXTJavaInitMap(JNIEnv *env, jobject &r_map)
 {
     jobject t_map = nil;
     t_map = env->NewObject(s_hash_map_class, s_hash_map_constructor);
@@ -835,20 +839,20 @@ bool MCJavaInitMap(JNIEnv *env, jobject &r_map)
     return true;
 }
 
-bool MCJavaFreeMap(JNIEnv *env, jobject p_map)
+bool OXTJavaFreeMap(JNIEnv *env, jobject p_map)
 {
     env->DeleteLocalRef(p_map);
     return true;
 }
 
-bool MCJavaMapPutObjectToObject(JNIEnv *env, jobject p_map, jobject p_key, jobject p_value)
+bool OXTJavaMapPutObjectToObject(JNIEnv *env, jobject p_map, jobject p_key, jobject p_value)
 {
     jstring t_res = (jstring) env->CallObjectMethod(p_map, s_hash_map_put, p_key, p_value);
     // TODO: check for exceptions
     return true;
 }
 
-bool MCJavaMapPutStringToObject(JNIEnv *env, jobject p_map, MCStringRef p_key, jobject p_value)
+bool OXTJavaMapPutStringToObject(JNIEnv *env, jobject p_map, OXTStringRef p_key, jobject p_value)
 {
 	bool t_success;
 	t_success = true;
@@ -856,10 +860,10 @@ bool MCJavaMapPutStringToObject(JNIEnv *env, jobject p_map, MCStringRef p_key, j
 	jstring t_key;
 	t_key = nil;
 	if (t_success)
-		t_success = MCJavaStringFromStringRef(env, p_key, t_key);
+		t_success = OXTJavaStringFromStringRef(env, p_key, t_key);
 	
 	if (t_success)
-		t_success = MCJavaMapPutObjectToObject(env, p_map, t_key, p_value);
+		t_success = OXTJavaMapPutObjectToObject(env, p_map, t_key, p_value);
 	
 	if (t_key != nil)
 		env->DeleteLocalRef(t_key);
@@ -867,7 +871,7 @@ bool MCJavaMapPutStringToObject(JNIEnv *env, jobject p_map, MCStringRef p_key, j
 	return t_success;
 }
 
-bool MCJavaMapPutStringToString(JNIEnv *env, jobject p_map, MCStringRef p_key, MCStringRef p_value)
+bool OXTJavaMapPutStringToString(JNIEnv *env, jobject p_map, OXTStringRef p_key, OXTStringRef p_value)
 {
     bool t_success;
     t_success = true;
@@ -875,10 +879,10 @@ bool MCJavaMapPutStringToString(JNIEnv *env, jobject p_map, MCStringRef p_key, M
     jstring t_value;
     t_value = nil;
     if (t_success)
-        t_success = MCJavaStringFromStringRef(env, p_value, t_value);
+        t_success = OXTJavaStringFromStringRef(env, p_value, t_value);
     
     if (t_success)
-        t_success = MCJavaMapPutStringToObject(env, p_map, p_key, t_value);
+        t_success = OXTJavaMapPutStringToObject(env, p_map, p_key, t_value);
     
     if (t_value != nil)
         env->DeleteLocalRef(t_value);
@@ -888,7 +892,7 @@ bool MCJavaMapPutStringToString(JNIEnv *env, jobject p_map, MCStringRef p_key, M
 
 //////////
 
-bool MCJavaMapFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobject &r_object)
+bool OXTJavaMapFromArrayRef(JNIEnv *p_env, OXTArrayRef p_value, jobject &r_object)
 {
     if (p_value == NULL)
     {
@@ -902,26 +906,26 @@ bool MCJavaMapFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobject &r_object)
     jobject t_map;
     t_map = NULL;
     if (t_success)
-        t_success = MCJavaInitMap(p_env, t_map);
+        t_success = OXTJavaInitMap(p_env, t_map);
     
-    MCValueRef t_element;
+    OXTValueRef t_element;
     t_element = NULL;
     
-    MCNameRef t_name;
+    OXTNameRef t_name;
     t_name = NULL;
     
     uintptr_t t_position;
     t_position = 0;
     
-    while (t_success && MCArrayIterate(p_value, t_position, t_name, t_element))
+    while (t_success && OXTArrayIterate(p_value, t_position, t_name, t_element))
     {
         jobject t_value;
         t_value = NULL;
         if (t_success)
-            t_success = MCJavaObjectFromValueRef(p_env, t_element, t_value);
+            t_success = OXTJavaObjectFromValueRef(p_env, t_element, t_value);
         
         if (t_success)
-            t_success = MCJavaMapPutStringToObject(p_env, t_map, MCNameGetString(t_name), t_value);
+            t_success = OXTJavaMapPutStringToObject(p_env, t_map, OXTNameGetString(t_name), t_value);
         
         if (t_value != NULL)
             p_env -> DeleteLocalRef(t_value);
@@ -930,7 +934,7 @@ bool MCJavaMapFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobject &r_object)
     if (t_success)
         r_object = t_map;
     else if (t_map != nil)
-        MCJavaFreeMap(p_env, t_map);
+        OXTJavaFreeMap(p_env, t_map);
     
     return t_success;
 }
@@ -939,26 +943,26 @@ bool MCJavaMapFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobject &r_object)
 
 typedef struct
 {
-    MCArrayRef array;
+    OXTArrayRef array;
 } map_to_array_context_t;
 
-static bool s_map_to_array_callback(JNIEnv *p_env, MCNameRef p_key, jobject p_value, void *p_context)
+static bool s_map_to_array_callback(JNIEnv *p_env, OXTNameRef p_key, jobject p_value, void *p_context)
 {
     bool t_success = true;
     
     map_to_array_context_t *t_context = (map_to_array_context_t*)p_context;
     
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (t_success)
-        t_success = MCJavaObjectToValueRef(p_env, p_value, &t_value);
+        t_success = OXTJavaObjectToValueRef(p_env, p_value, &t_value);
 
     if (t_success)
-        t_success = MCArrayStoreValue(t_context -> array, false, p_key, *t_value);
+        t_success = OXTArrayStoreValue(t_context -> array, false, p_key, *t_value);
         
     return t_success;
 }
 
-bool MCJavaIterateMap(JNIEnv *env, jobject p_map, MCJavaMapCallback p_callback, void *p_context)
+bool OXTJavaIterateMap(JNIEnv *env, jobject p_map, OXTJavaMapCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 	jobject t_set = nil, t_iterator = nil;
@@ -984,14 +988,14 @@ bool MCJavaIterateMap(JNIEnv *env, jobject p_map, MCJavaMapCallback p_callback, 
 			t_success = nil != (t_value = env->CallObjectMethod(t_entry, s_map_entry_get_value));
 		
 		// convert key string to stringref
-        MCAutoStringRef t_key_string;
+        OXTAutoStringRef t_key_string;
 		if (t_success)
-			t_success = MCJavaStringToStringRef(env, (jstring)t_key, &t_key_string);
+			t_success = OXTJavaStringToStringRef(env, (jstring)t_key, &t_key_string);
 		
         // and then to nameref
-        MCNewAutoNameRef t_key_name;
+        OXTNewAutoNameRef t_key_name;
         if (t_success)
-            t_success = MCNameCreate(*t_key_string, &t_key_name);
+            t_success = OXTNameCreate(*t_key_string, &t_key_name);
         
 		// call callback
 		if (t_success)
@@ -1014,31 +1018,31 @@ bool MCJavaIterateMap(JNIEnv *env, jobject p_map, MCJavaMapCallback p_callback, 
 	return t_success;
 }
 
-bool MCJavaMapToArrayRef(JNIEnv *p_env, jobject p_map, MCArrayRef &r_array)
+bool OXTJavaMapToArrayRef(JNIEnv *p_env, jobject p_map, OXTArrayRef &r_array)
 {
     if (!init_string_class(p_env) || !init_hashmap_class(p_env))
         return false;
     
     bool t_success = true;
     
-    MCAutoArrayRef t_array;
-    t_success = MCArrayCreateMutable(&t_array);
+    OXTAutoArrayRef t_array;
+    t_success = OXTArrayCreateMutable(&t_array);
     
     map_to_array_context_t t_context;
     t_context.array = *t_array;
     
     if (t_success)
-        t_success = MCJavaIterateMap(p_env, p_map, s_map_to_array_callback, &t_context);
+        t_success = OXTJavaIterateMap(p_env, p_map, s_map_to_array_callback, &t_context);
     
     if (t_success)
-        r_array = MCValueRetain(*t_array);
+        r_array = OXTValueRetain(*t_array);
     
     return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaBooleanFromBooleanRef(JNIEnv *p_env, MCBooleanRef p_value, jobject& r_object)
+bool OXTJavaBooleanFromBooleanRef(JNIEnv *p_env, OXTBooleanRef p_value, jobject& r_object)
 {
     if (p_value == NULL)
     {
@@ -1053,7 +1057,7 @@ bool MCJavaBooleanFromBooleanRef(JNIEnv *p_env, MCBooleanRef p_value, jobject& r
     t_boolean = NULL;
     if (t_success)
     {
-        t_boolean = p_env -> NewObject(s_boolean_class, s_boolean_constructor, p_value == kMCTrue);
+        t_boolean = p_env -> NewObject(s_boolean_class, s_boolean_constructor, p_value == kOXTTrue);
         t_success = t_boolean != NULL;
     }
     
@@ -1065,7 +1069,7 @@ bool MCJavaBooleanFromBooleanRef(JNIEnv *p_env, MCBooleanRef p_value, jobject& r
 
 //////////
 
-bool MCJavaBooleanToBooleanRef(JNIEnv *p_env, jobject p_object, MCBooleanRef& r_value)
+bool OXTJavaBooleanToBooleanRef(JNIEnv *p_env, jobject p_object, OXTBooleanRef& r_value)
 {
     if (p_object == NULL)
     {
@@ -1074,15 +1078,15 @@ bool MCJavaBooleanToBooleanRef(JNIEnv *p_env, jobject p_object, MCBooleanRef& r_
     }
     
     if (p_env -> CallBooleanMethod(p_object, s_boolean_boolean_value))
-        r_value = MCValueRetain(kMCTrue);
+        r_value = OXTValueRetain(kOXTTrue);
     else
-        r_value = MCValueRetain(kMCFalse);
+        r_value = OXTValueRetain(kOXTFalse);
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaNumberFromNumberRef(JNIEnv *p_env, MCNumberRef p_value, jobject& r_object)
+bool OXTJavaNumberFromNumberRef(JNIEnv *p_env, OXTNumberRef p_value, jobject& r_object)
 {
     if (p_value == NULL)
     {
@@ -1097,10 +1101,10 @@ bool MCJavaNumberFromNumberRef(JNIEnv *p_env, MCNumberRef p_value, jobject& r_ob
     t_number = NULL;
     if (t_success)
     {
-        if (MCNumberIsInteger(p_value))
-            t_number = p_env -> NewObject(s_integer_class, s_integer_constructor, MCNumberFetchAsInteger(p_value));
-        else if (MCNumberIsInteger(p_value))
-            t_number = p_env -> NewObject(s_double_class, s_double_constructor, MCNumberFetchAsReal(p_value));
+        if (OXTNumberIsInteger(p_value))
+            t_number = p_env -> NewObject(s_integer_class, s_integer_constructor, OXTNumberFetchAsInteger(p_value));
+        else if (OXTNumberIsInteger(p_value))
+            t_number = p_env -> NewObject(s_double_class, s_double_constructor, OXTNumberFetchAsReal(p_value));
         t_success = t_number != NULL;
     }
     
@@ -1112,7 +1116,7 @@ bool MCJavaNumberFromNumberRef(JNIEnv *p_env, MCNumberRef p_value, jobject& r_ob
 
 //////////
 
-bool MCJavaNumberToNumberRef(JNIEnv *p_env, jobject p_object, MCNumberRef& r_value)
+bool OXTJavaNumberToNumberRef(JNIEnv *p_env, jobject p_object, OXTNumberRef& r_value)
 {
     if (p_object == NULL)
     {
@@ -1123,34 +1127,34 @@ bool MCJavaNumberToNumberRef(JNIEnv *p_env, jobject p_object, MCNumberRef& r_val
     bool t_success;
     t_success = true;
     
-    MCAutoNumberRef t_value;
+    OXTAutoNumberRef t_value;
     if (t_success)
     {
         if (p_env -> IsInstanceOf(p_object, s_integer_class))
         {
             integer_t t_int;
             t_int = p_env -> CallIntMethod(p_object, s_integer_integer_value);
-            t_success = MCNumberCreateWithInteger(t_int, &t_value);
+            t_success = OXTNumberCreateWithInteger(t_int, &t_value);
         }
         else if (p_env -> IsInstanceOf(p_object, s_double_class))
         {
             real64_t t_double;
             t_double = p_env -> CallDoubleMethod(p_object, s_double_double_value);
-            t_success = MCNumberCreateWithReal(t_double, &t_value);
+            t_success = OXTNumberCreateWithReal(t_double, &t_value);
         }
         else
             t_success = false;
     }
     
     if (t_success)
-        r_value = MCValueRetain(*t_value);
+        r_value = OXTValueRetain(*t_value);
 
     return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaArrayFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobjectArray& r_object)
+bool OXTJavaArrayFromArrayRef(JNIEnv *p_env, OXTArrayRef p_value, jobjectArray& r_object)
 {
     if (p_value == NULL)
     {
@@ -1173,23 +1177,23 @@ bool MCJavaArrayFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobjectArray& r_
     t_array = NULL;
     if (t_success)
     {
-        t_array = p_env -> NewObjectArray(MCArrayGetCount(p_value), t_object_class, NULL);
+        t_array = p_env -> NewObjectArray(OXTArrayGetCount(p_value), t_object_class, NULL);
         t_success = t_array != NULL;
     }
     
     if (t_success)
     {
-        for (uint32_t i = 0; i < MCArrayGetCount(p_value) && t_success; i++)
+        for (uint32_t i = 0; i < OXTArrayGetCount(p_value) && t_success; i++)
         {
-            MCValueRef t_value;
+            OXTValueRef t_value;
             t_value = NULL;
             if (t_success)
-                t_success = MCArrayFetchValueAtIndex(p_value, i + 1, t_value);
+                t_success = OXTArrayFetchValueAtIndex(p_value, i + 1, t_value);
             
             jobject t_j_value;
             t_j_value = NULL;
             if (t_success)
-                t_success = MCJavaObjectFromValueRef(p_env, t_value, t_j_value);
+                t_success = OXTJavaObjectFromValueRef(p_env, t_value, t_j_value);
             
             if (t_success)
                 p_env -> SetObjectArrayElement(t_array, i, t_j_value);
@@ -1207,7 +1211,7 @@ bool MCJavaArrayFromArrayRef(JNIEnv *p_env, MCArrayRef p_value, jobjectArray& r_
 
 //////////
 
-bool MCJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, MCArrayRef& r_value)
+bool OXTJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, OXTArrayRef& r_value)
 {
     if (p_object == NULL)
     {
@@ -1218,9 +1222,9 @@ bool MCJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, MCArrayRef& r_v
     bool t_success;
     t_success = true;
     
-    MCAutoArrayRef t_array;
+    OXTAutoArrayRef t_array;
     if (t_success)
-        t_success = MCArrayCreateMutable(&t_array);
+        t_success = OXTArrayCreateMutable(&t_array);
     
     if (t_success)
     {
@@ -1229,32 +1233,32 @@ bool MCJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, MCArrayRef& r_v
 
         for (uint32_t i = 0; i < t_size && t_success; i++)
         {
-            MCAutoValueRef t_value;
+            OXTAutoValueRef t_value;
             if (t_success)
             {
                 jobject t_object;
                 t_object = NULL;
                 
                 t_object = p_env -> GetObjectArrayElement(p_object, i);
-                t_success = MCJavaObjectToValueRef(p_env, t_object, &t_value);
+                t_success = OXTJavaObjectToValueRef(p_env, t_object, &t_value);
                 
                 if (t_object != NULL)
                     p_env -> DeleteLocalRef(t_object);
             }
             
             if (t_success)
-                t_success = MCArrayStoreValueAtIndex(*t_array, i + 1, *t_value);
+                t_success = OXTArrayStoreValueAtIndex(*t_array, i + 1, *t_value);
         }
     }
     
     if (t_success)
-        r_value = MCValueRetain(*t_array);
+        r_value = OXTValueRetain(*t_array);
     
     return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// MM-2015-06-10: We can now communicate with Java using MCValueRefs.
+// MM-2015-06-10: We can now communicate with Java using OXTValueRefs.
 //
 // Using @ as the sig type, ValueRefs will be automatically converted to and from jobjects.
 //
@@ -1265,17 +1269,17 @@ bool MCJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, MCArrayRef& r_v
 // The return type on the Java side should always be Object.
 //
 // The following conversions will occur:
-//    * MCBooleanRef   -> Boolean
-//    * MCNumberRef    -> Integer (if int)
+//    * OXTBooleanRef   -> Boolean
+//    * OXTNumberRef    -> Integer (if int)
 //                     -> Double (if real)
-//    * MCNameRef      -> String
-//    * MCStringRef    -> String
-//    * MCDataRef      -> byte[]
-//    * MCArrayRef     -> Object[] (if sequential)
+//    * OXTNameRef      -> String
+//    * OXTStringRef    -> String
+//    * OXTDataRef      -> byte[]
+//    * OXTArrayRef     -> Object[] (if sequential)
 //                     -> Map (otherwise)
 //
 
-bool MCJavaObjectFromValueRef(JNIEnv *p_env, MCValueRef p_value, jobject& r_object)
+bool OXTJavaObjectFromValueRef(JNIEnv *p_env, OXTValueRef p_value, jobject& r_object)
 {
     if (p_value == NULL)
     {
@@ -1286,76 +1290,76 @@ bool MCJavaObjectFromValueRef(JNIEnv *p_env, MCValueRef p_value, jobject& r_obje
     bool t_success;
     t_success = true;
     
-    switch (MCValueGetTypeCode(p_value))
+    switch (OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeNull:
+        case kOXTValueTypeCodeNull:
             r_object = NULL;
             break;
             
-        case kMCValueTypeCodeBoolean:
-            t_success = MCJavaBooleanFromBooleanRef(p_env, (MCBooleanRef) p_value, r_object);
+        case kOXTValueTypeCodeBoolean:
+            t_success = OXTJavaBooleanFromBooleanRef(p_env, (OXTBooleanRef) p_value, r_object);
             break;
             
-        case kMCValueTypeCodeNumber:
-            t_success = MCJavaNumberFromNumberRef(p_env, (MCNumberRef) p_value, r_object);
+        case kOXTValueTypeCodeNumber:
+            t_success = OXTJavaNumberFromNumberRef(p_env, (OXTNumberRef) p_value, r_object);
             break;
             
-        case kMCValueTypeCodeName:
+        case kOXTValueTypeCodeName:
         {
             jstring t_string;
-            t_success = MCJavaStringFromStringRef(p_env, MCNameGetString((MCNameRef) p_value), t_string);
+            t_success = OXTJavaStringFromStringRef(p_env, OXTNameGetString((OXTNameRef) p_value), t_string);
             if (t_success)
                 r_object = t_string;
             break;
         }
             
-        case kMCValueTypeCodeString:
+        case kOXTValueTypeCodeString:
         {
             jstring t_string;
-            t_success = MCJavaStringFromStringRef(p_env, (MCStringRef) p_value, t_string);
+            t_success = OXTJavaStringFromStringRef(p_env, (OXTStringRef) p_value, t_string);
             if (t_success)
                 r_object = t_string;
             break;
         }
             
-        case kMCValueTypeCodeData:
+        case kOXTValueTypeCodeData:
         {
             jbyteArray t_array;
-            t_success = MCJavaByteArrayFromDataRef(p_env, (MCDataRef) p_value, t_array);
+            t_success = OXTJavaByteArrayFromDataRef(p_env, (OXTDataRef) p_value, t_array);
             if (t_success)
                 r_object = t_array;
             break;
         }
             
-        case kMCValueTypeCodeArray:
-            if (MCArrayIsSequence((MCArrayRef) p_value))
+        case kOXTValueTypeCodeArray:
+            if (OXTArrayIsSequence((OXTArrayRef) p_value))
             {
                 jobjectArray t_array;
-                t_success = MCJavaArrayFromArrayRef(p_env, (MCArrayRef) p_value, t_array);
+                t_success = OXTJavaArrayFromArrayRef(p_env, (OXTArrayRef) p_value, t_array);
                 if (t_success)
                     r_object = t_array;
             }
             else
-                t_success = MCJavaMapFromArrayRef(p_env, (MCArrayRef) p_value, r_object);
+                t_success = OXTJavaMapFromArrayRef(p_env, (OXTArrayRef) p_value, r_object);
             break;
             
-        case kMCValueTypeCodeList:
+        case kOXTValueTypeCodeList:
             // TODO
             t_success = false;
             break;
             
-        case kMCValueTypeCodeSet:
+        case kOXTValueTypeCodeSet:
             // TODO
             t_success = false;
             break;
             
-        case kMCValueTypeCodeCustom:
+        case kOXTValueTypeCodeCustom:
             // TODO
             t_success = false;
             break;
             
         default:
-          MCUnreachable();
+          OXTUnreachable();
           break;
     }
     
@@ -1364,7 +1368,7 @@ bool MCJavaObjectFromValueRef(JNIEnv *p_env, MCValueRef p_value, jobject& r_obje
 
 //////////
 
-bool MCJavaObjectToValueRef(JNIEnv *p_env, jobject p_object, MCValueRef &r_value)
+bool OXTJavaObjectToValueRef(JNIEnv *p_env, jobject p_object, OXTValueRef &r_value)
 {
     if (p_object == NULL)
     {
@@ -1374,55 +1378,55 @@ bool MCJavaObjectToValueRef(JNIEnv *p_env, jobject p_object, MCValueRef &r_value
     
     if (p_env -> IsInstanceOf(p_object, s_boolean_class))
     {
-        MCAutoBooleanRef t_value;
-        if (MCJavaBooleanToBooleanRef(p_env, p_object, &t_value))
+        OXTAutoBooleanRef t_value;
+        if (OXTJavaBooleanToBooleanRef(p_env, p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
     else if (p_env -> IsInstanceOf(p_object, s_integer_class) || p_env -> IsInstanceOf(p_object, s_double_class))
     {
-        MCAutoNumberRef t_value;
-        if (MCJavaNumberToNumberRef(p_env, p_object, &t_value))
+        OXTAutoNumberRef t_value;
+        if (OXTJavaNumberToNumberRef(p_env, p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
     else if (p_env -> IsInstanceOf(p_object, s_string_class))
     {
-        MCAutoStringRef t_value;
-        if (MCJavaStringToStringRef(p_env, (jstring) p_object, &t_value))
+        OXTAutoStringRef t_value;
+        if (OXTJavaStringToStringRef(p_env, (jstring) p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
     else if (p_env -> IsInstanceOf(p_object, s_byte_array_class))
     {
-        MCAutoDataRef t_value;
-        if (MCJavaByteArrayToDataRef(p_env, (jbyteArray) p_object, &t_value))
+        OXTAutoDataRef t_value;
+        if (OXTJavaByteArrayToDataRef(p_env, (jbyteArray) p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
     else if (p_env -> IsInstanceOf(p_object, s_object_array_class))
     {
-        MCAutoArrayRef t_value;
-        if (MCJavaArrayToArrayRef(p_env, (jobjectArray) p_object, &t_value))
+        OXTAutoArrayRef t_value;
+        if (OXTJavaArrayToArrayRef(p_env, (jobjectArray) p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
     else if (p_env -> IsInstanceOf(p_object, s_hash_map_class))
     {
-        MCAutoArrayRef t_value;
-        if (MCJavaMapToArrayRef(p_env, p_object, &t_value))
+        OXTAutoArrayRef t_value;
+        if (OXTJavaMapToArrayRef(p_env, p_object, &t_value))
         {
-            r_value = MCValueRetain(*t_value);
+            r_value = OXTValueRetain(*t_value);
             return true;
         }
     }
@@ -1432,114 +1436,114 @@ bool MCJavaObjectToValueRef(JNIEnv *p_env, jobject p_object, MCValueRef &r_value
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCJavaType valueref_to_returntype(MCValueRef p_value)
+static OXTJavaType valueref_to_returntype(OXTValueRef p_value)
 {
-    switch (MCValueGetTypeCode(p_value))
+    switch (OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeBoolean:
-            return kMCJavaTypeBooleanRef;
-        case kMCValueTypeCodeNumber:
-            return kMCJavaTypeNumberRef;
-        case kMCValueTypeCodeString:
-            return kMCJavaTypeMCStringRef;
-        case kMCValueTypeCodeData:
-            return kMCJavaTypeByteArray;
-        case kMCValueTypeCodeArray:
-            if (MCArrayIsSequence((MCArrayRef) p_value))
-                return kMCJavaTypeObjectArray;
+        case kOXTValueTypeCodeBoolean:
+            return kOXTJavaTypeBooleanRef;
+        case kOXTValueTypeCodeNumber:
+            return kOXTJavaTypeNumberRef;
+        case kOXTValueTypeCodeString:
+            return kOXTJavaTypeOXTStringRef;
+        case kOXTValueTypeCodeData:
+            return kOXTJavaTypeByteArray;
+        case kOXTValueTypeCodeArray:
+            if (OXTArrayIsSequence((OXTArrayRef) p_value))
+                return kOXTJavaTypeObjectArray;
             else
-                return kMCJavaTypeMap;
+                return kOXTJavaTypeMap;
             
-        case kMCValueTypeCodeNull:
-        case kMCValueTypeCodeName:
-        case kMCValueTypeCodeList:
-        case kMCValueTypeCodeSet:
-        case kMCValueTypeCodeCustom:
+        case kOXTValueTypeCodeNull:
+        case kOXTValueTypeCodeName:
+        case kOXTValueTypeCodeList:
+        case kOXTValueTypeCodeSet:
+        case kOXTValueTypeCodeCustom:
         default:
-            return kMCJavaTypeMCValueRef;
+            return kOXTJavaTypeOXTValueRef;
     }
 }
 
-static MCJavaType native_sigchar_to_returntype(char p_sigchar)
+static OXTJavaType native_sigchar_to_returntype(char p_sigchar)
 {
     switch (p_sigchar)
     {
         case 'v':
-            return kMCJavaTypeVoid;
+            return kOXTJavaTypeVoid;
         case 's':
-            return kMCJavaTypeCString;
+            return kOXTJavaTypeCString;
         case 't':
-            return kMCJavaTypeUtf8CString;
+            return kOXTJavaTypeUtf8CString;
         case 'S':
-            return kMCJavaTypeMCString;
+            return kOXTJavaTypeOXTString;
         case 'U':
-            return kMCJavaTypeMCStringUnicode;
+            return kOXTJavaTypeOXTStringUnicode;
 		case 'x':
-			return kMCJavaTypeMCStringRef;
+			return kOXTJavaTypeOXTStringRef;
         case 'd':
-            return kMCJavaTypeByteArray;
+            return kOXTJavaTypeByteArray;
         case 'i':
-            return kMCJavaTypeInt;
+            return kOXTJavaTypeInt;
         case 'j':
-            return kMCJavaTypeLong;
+            return kOXTJavaTypeLong;
         case 'b':
-            return kMCJavaTypeBoolean;
+            return kOXTJavaTypeBoolean;
         case 'l':
-            return kMCJavaTypeList;
+            return kOXTJavaTypeList;
         // MM-2012-02-22: Added ability to create Java maps
         case 'm':
-            return kMCJavaTypeMap;
+            return kOXTJavaTypeMap;
         case 'o':
-            return kMCJavaTypeObject;
+            return kOXTJavaTypeObject;
 		case 'f':
-			return kMCJavaTypeFloat;
+			return kOXTJavaTypeFloat;
 		case 'r':
-			return kMCJavaTypeDouble;
+			return kOXTJavaTypeDouble;
         case '@':
-            return kMCJavaTypeMCValueRef;
+            return kOXTJavaTypeOXTValueRef;
     }
     
-    return kMCJavaTypeUnknown;
+    return kOXTJavaTypeUnknown;
 }
 
-static const char *return_type_to_java_sig(MCJavaType p_type)
+static const char *return_type_to_java_sig(OXTJavaType p_type)
 {
     switch (p_type)
     {
-        case kMCJavaTypeVoid:  // void
+        case kOXTJavaTypeVoid:  // void
             return "V";
-        case kMCJavaTypeInt:  // integer (32bit signed)
+        case kOXTJavaTypeInt:  // integer (32bit signed)
             return "I";
-        case kMCJavaTypeLong:  // long int (64bit signed)
+        case kOXTJavaTypeLong:  // long int (64bit signed)
             return "J";
-        case kMCJavaTypeBoolean:  // boolean
+        case kOXTJavaTypeBoolean:  // boolean
             return "Z";
-        case kMCJavaTypeCString:  // string from char *
-        case kMCJavaTypeUtf8CString: // string from utf8 char *
-        case kMCJavaTypeMCString:  // string from MCString *
-        case kMCJavaTypeMCStringUnicode:  // string from utf16 MCString *
-		case kMCJavaTypeMCStringRef: // string from MCStringRef
+        case kOXTJavaTypeCString:  // string from char *
+        case kOXTJavaTypeUtf8CString: // string from utf8 char *
+        case kOXTJavaTypeOXTString:  // string from OXTString *
+        case kOXTJavaTypeOXTStringUnicode:  // string from utf16 OXTString *
+		case kOXTJavaTypeOXTStringRef: // string from OXTStringRef
             return "Ljava/lang/String;";
-        case kMCJavaTypeByteArray:  // binary data from MCString * as byte[]
+        case kOXTJavaTypeByteArray:  // binary data from OXTString * as byte[]
             return "[B";
-        case kMCJavaTypeList:  // List object
+        case kOXTJavaTypeList:  // List object
             return "Ljava/util/List;";
         // MM-2012-02-22: Added ability to create Java maps
-        case kMCJavaTypeMap:  // Map object
+        case kOXTJavaTypeMap:  // Map object
             return "Ljava/util/Map;";
-        case kMCJavaTypeObject:  // java Object
+        case kOXTJavaTypeObject:  // java Object
             return "Ljava/lang/Object;";
-		case kMCJavaTypeFloat:
+		case kOXTJavaTypeFloat:
 			return "F";
-		case kMCJavaTypeDouble:
+		case kOXTJavaTypeDouble:
 			return "D";
-        case kMCJavaTypeMCValueRef:
+        case kOXTJavaTypeOXTValueRef:
             return "Ljava/lang/Object;";
-        case kMCJavaTypeObjectArray:
+        case kOXTJavaTypeObjectArray:
             return "[Ljava/lang/Object;";
-        case kMCJavaTypeBooleanRef:
+        case kOXTJavaTypeBooleanRef:
             return "java/lang/Boolean";
-        case kMCJavaTypeNumberRef:
+        case kOXTJavaTypeNumberRef:
             return "java/lang/Number";
         default:
             break;
@@ -1561,15 +1565,15 @@ static bool build_java_signature(const char *p_signature, char*& r_signature, ui
 	t_return_type = native_sigchar_to_javasig(*p_signature++);
     
 	char *t_jsig;
-	MCCStringClone("(", t_jsig);
+	OXTCStringClone("(", t_jsig);
 	while(*p_signature != '\0')
 	{
-		MCCStringAppend(t_jsig, native_sigchar_to_javasig(*p_signature));
+		OXTCStringAppend(t_jsig, native_sigchar_to_javasig(*p_signature));
 		t_param_count += 1;
 		p_signature += 1;
 	}
     
-	MCCStringAppendFormat(t_jsig, ")%s", t_return_type);
+	OXTCStringAppendFormat(t_jsig, ")%s", t_return_type);
     
 	r_signature = t_jsig;
 	r_param_count = t_param_count;
@@ -1577,11 +1581,11 @@ static bool build_java_signature(const char *p_signature, char*& r_signature, ui
 	return true;
 }
 
-void MCJavaMethodParamsFree(JNIEnv *env, MCJavaMethodParams *p_params, bool p_global_refs)
+void OXTJavaMethodParamsFree(JNIEnv *env, OXTJavaMethodParams *p_params, bool p_global_refs)
 {
     if (p_params != nil)
     {
-        MCCStringFree(p_params->signature);
+        OXTCStringFree(p_params->signature);
         
         for (uint32_t i = 0; i < p_params->param_count; i++)
         {
@@ -1594,16 +1598,16 @@ void MCJavaMethodParamsFree(JNIEnv *env, MCJavaMethodParams *p_params, bool p_gl
             }
         }
         
-        MCMemoryDeleteArray(p_params->delete_param);
-        MCMemoryDeleteArray(p_params->params);
+        OXTMemoryDeleteArray(p_params->delete_param);
+        OXTMemoryDeleteArray(p_params->params);
         
-        MCMemoryDelete(p_params);
+        OXTMemoryDelete(p_params);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname, MCJavaType p_fieldtype, void *r_value)
+bool OXTJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname, OXTJavaType p_fieldtype, void *r_value)
 {
     bool t_success = true;
     jfieldID t_field_id = nil;
@@ -1618,68 +1622,68 @@ bool MCJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname
     {
         switch (p_fieldtype)
         {
-            case kMCJavaTypeInt:
+            case kOXTJavaTypeInt:
                 *((int*)r_value) = env->GetIntField(p_object, t_field_id);
                 break;
                 
-            case kMCJavaTypeLong:
+            case kOXTJavaTypeLong:
                 *((int64_t*)r_value) = env->GetLongField(p_object, t_field_id);
                 break;
                 
-            case kMCJavaTypeBoolean:
+            case kOXTJavaTypeBoolean:
                 *((bool*)r_value) = env->GetBooleanField(p_object, t_field_id);
                 break;
                 
-            case kMCJavaTypeFloat:
+            case kOXTJavaTypeFloat:
                 *((float*)r_value) = env->GetFloatField(p_object, t_field_id);
                 break;
                 
-            case kMCJavaTypeDouble:
+            case kOXTJavaTypeDouble:
                 *((double*)r_value) = env->GetDoubleField(p_object, t_field_id);
                 break;
                 
-            case kMCJavaTypeCString:
+            case kOXTJavaTypeCString:
             {
                 jstring t_jstring = nil;
                 char *t_cstring = nil;
                 t_jstring = (jstring)env->GetObjectField(p_object, t_field_id);
-                t_success = MCJavaStringToNative(env, t_jstring, t_cstring);
+                t_success = OXTJavaStringToNative(env, t_jstring, t_cstring);
                 if (t_success)
                     *((char**)r_value) = t_cstring;
                 env->DeleteLocalRef(t_jstring);
                 break;
             }
                 
-            case kMCJavaTypeMCString:
+            case kOXTJavaTypeOXTString:
             {
                 /* UNIMPLEMENTED */
                 t_success = false;
                 break;
             }
                 
-            case kMCJavaTypeMCStringUnicode:
+            case kOXTJavaTypeOXTStringUnicode:
             {
                 /* UNIMPLEMENTED */
                 t_success = false;
                 break;
             }
             
-			case kMCJavaTypeMCStringRef:
+			case kOXTJavaTypeOXTStringRef:
             {
                 /* UNIMPLEMENTED */
                 t_success = false;
                 break;
             }
             
-            case kMCJavaTypeByteArray:
+            case kOXTJavaTypeByteArray:
             {
                 /* UNIMPLEMENTED */
                 t_success = false;
                 break;
             }
                 
-            case kMCJavaTypeObject:
-            case kMCJavaTypeList:
+            case kOXTJavaTypeObject:
+            case kOXTJavaTypeList:
             {
                 *((jobject*)r_value) = env->GetObjectField(p_object, t_field_id);
                 break;
@@ -1699,14 +1703,14 @@ bool MCJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname
 ////////////////////////////////////////////////////////////////////////////////
 
 
-bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_args, MCJavaMethodParams *&r_params, bool p_global_refs)
+bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_args, OXTJavaMethodParams *&r_params, bool p_global_refs)
 {
     bool t_success = true;
     
-    MCJavaMethodParams *t_params = nil;
+    OXTJavaMethodParams *t_params = nil;
     
     if (t_success)
-        t_success = MCMemoryNew(t_params);
+        t_success = OXTMemoryNew(t_params);
     
     const char *t_return_type;
     
@@ -1719,12 +1723,12 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
     }
     
     if (t_success)
-        t_success = MCCStringClone("(", t_params->signature);
+        t_success = OXTCStringClone("(", t_params->signature);
     
     
     jstring t_java_string;
     const char *t_cstring;
-    const MCString *t_mcstring;
+    const OXTString *t_mcstring;
     jbyteArray t_byte_array;
     jobject t_java_object;
     
@@ -1733,31 +1737,31 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
     
     while (t_success && *p_signature != '\0')
     {
-        MCJavaType t_arg_type;
+        OXTJavaType t_arg_type;
         t_arg_type = native_sigchar_to_returntype(*p_signature);
         
         // If the sig suggests a value ref has been passed, then determine the type based on the type of the value ref passed.
         // Otherwise just use the type passed in the sig.
-        MCJavaType t_param_type;
-        MCValueRef t_value_ref;
+        OXTJavaType t_param_type;
+        OXTValueRef t_value_ref;
         t_value_ref = NULL;
-        if (t_arg_type == kMCJavaTypeMCValueRef)
+        if (t_arg_type == kOXTJavaTypeOXTValueRef)
         {
-            t_value_ref = va_arg(p_args, MCValueRef);
+            t_value_ref = va_arg(p_args, OXTValueRef);
             t_param_type = valueref_to_returntype(t_value_ref);
         }
         else
             t_param_type = t_arg_type;
         
-        t_success = MCMemoryResizeArray(t_index + 1, t_params->params, t_params->param_count);
+        t_success = OXTMemoryResizeArray(t_index + 1, t_params->params, t_params->param_count);
         if (t_success)
-            t_success = MCMemoryResizeArray(t_index + 1, t_params->delete_param, t_params->param_count);
+            t_success = OXTMemoryResizeArray(t_index + 1, t_params->delete_param, t_params->param_count);
         
         if (t_success)
             t_success = nil != (t_param_sig = return_type_to_java_sig(t_param_type));
         
         if (t_success)
-            t_success = MCCStringAppend(t_params->signature, t_param_sig);
+            t_success = OXTCStringAppend(t_params->signature, t_param_sig);
         
         if (t_success)
         {
@@ -1766,11 +1770,11 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
             bool t_object = false;
             switch (t_arg_type)
             {
-                case kMCJavaTypeCString:
+                case kOXTJavaTypeCString:
                 {
                     t_cstring = va_arg(p_args, const char *);
 
-                    t_success = MCJavaStringFromNative(env, t_cstring, t_java_string);
+                    t_success = OXTJavaStringFromNative(env, t_cstring, t_java_string);
                     if (t_success)
                         t_value . l = t_java_string;
                     
@@ -1778,11 +1782,11 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
                 }
                     break;
-                case kMCJavaTypeUtf8CString:
+                case kOXTJavaTypeUtf8CString:
                 {
                     t_cstring = va_arg(p_args, const char *);
 
-                    t_success = MCJavaStringFromUTF8(env, t_cstring, t_java_string);
+                    t_success = OXTJavaStringFromUTF8(env, t_cstring, t_java_string);
                     if (t_success)
                         t_value . l = t_java_string;
                     
@@ -1790,11 +1794,11 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
                 }
                     break;
-                case kMCJavaTypeMCString:
+                case kOXTJavaTypeOXTString:
                 {
-                    t_mcstring = va_arg(p_args, const MCString *);
+                    t_mcstring = va_arg(p_args, const OXTString *);
                     
-                    t_success = MCJavaStringFromNative(env, t_mcstring, t_java_string);
+                    t_success = OXTJavaStringFromNative(env, t_mcstring, t_java_string);
                     if (t_success)
                         t_value . l = t_java_string;
                     
@@ -1802,11 +1806,11 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
                 }
                     break;
-                case kMCJavaTypeMCStringUnicode:
+                case kOXTJavaTypeOXTStringUnicode:
                 {
-                    t_mcstring = va_arg(p_args, const MCString *);
+                    t_mcstring = va_arg(p_args, const OXTString *);
                     
-                    t_success = MCJavaStringFromUnicode(env, t_mcstring, t_java_string);
+                    t_success = OXTJavaStringFromUnicode(env, t_mcstring, t_java_string);
                     if (t_success)
                         t_value . l = t_java_string;
                     
@@ -1814,10 +1818,10 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
                 }
                     break;
-				case kMCJavaTypeMCStringRef:
+				case kOXTJavaTypeOXTStringRef:
 				{
 					if (t_success)
-						t_success = MCJavaStringFromStringRef(env, va_arg(p_args, MCStringRef), t_java_string);
+						t_success = OXTJavaStringFromStringRef(env, va_arg(p_args, OXTStringRef), t_java_string);
                     if (t_success)
                         t_value . l = t_java_string;
                     
@@ -1825,10 +1829,10 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
 				}
 					break;
-                case kMCJavaTypeByteArray:
+                case kOXTJavaTypeByteArray:
                 {
 					if (t_success)
-						t_success = MCJavaByteArrayFromDataRef(env, va_arg(p_args, MCDataRef), t_byte_array);
+						t_success = OXTJavaByteArrayFromDataRef(env, va_arg(p_args, OXTDataRef), t_byte_array);
                     
                     if (t_success)
                         t_value.l = t_byte_array;
@@ -1837,46 +1841,46 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
                     t_object = true;
                 }
                     break;
-                case kMCJavaTypeInt:
+                case kOXTJavaTypeInt:
                     t_value . i = va_arg(p_args, int);
                     t_delete = false;
                     break;
-                case kMCJavaTypeLong:
+                case kOXTJavaTypeLong:
                     t_value . j = va_arg(p_args, int64_t);
                     t_delete = false;
                     break;
-                case kMCJavaTypeBoolean:
+                case kOXTJavaTypeBoolean:
                     t_value . z = va_arg(p_args, int) ? JNI_TRUE : JNI_FALSE;
                     t_delete = false;
                     break;
-                case kMCJavaTypeList:
+                case kOXTJavaTypeList:
                     t_value . l = va_arg(p_args, jobject);
                     t_delete = false;
                     t_object = true;
                     break;
                 // MM-2012-02-22: Added ability to create Java maps
-                case kMCJavaTypeMap:
+                case kOXTJavaTypeMap:
                     t_value . l = va_arg(p_args, jobject);
                     t_delete = false;
                     t_object = true;
                     break;
-                case kMCJavaTypeObject:
+                case kOXTJavaTypeObject:
                     t_value . l = va_arg(p_args, jobject);
                     t_delete = false;
                     t_object = true;
                     break;
-				case kMCJavaTypeFloat:
+				case kOXTJavaTypeFloat:
 					t_value . f = va_arg(p_args, float);
 					t_delete = false;
 					break;
-				case kMCJavaTypeDouble:
+				case kOXTJavaTypeDouble:
 					t_value . d = va_arg(p_args, double);
 					t_delete = false;
 					break;
-                case kMCJavaTypeMCValueRef:
+                case kOXTJavaTypeOXTValueRef:
                 {
                     if (t_success)
-                        t_success = MCJavaObjectFromValueRef(env, t_value_ref, t_java_object);
+                        t_success = OXTJavaObjectFromValueRef(env, t_value_ref, t_java_object);
                     if (t_success)
                         t_value . l = t_java_object;
                     
@@ -1905,7 +1909,7 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
     }
     
     if (t_success)
-       t_success = MCCStringAppendFormat(t_params->signature, ")%s", t_return_type);
+       t_success = OXTCStringAppendFormat(t_params->signature, ")%s", t_return_type);
     
     if (t_success)
     {
@@ -1913,13 +1917,13 @@ bool MCJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_arg
     }
     else
     {
-        MCJavaMethodParamsFree(env, t_params, p_global_refs);
+        OXTJavaMethodParamsFree(env, t_params, p_global_refs);
     }
     
     return t_success;
 }
 
-void MCJavaColorToComponents(uint32_t p_color, uint16_t &r_red, uint16_t &r_green, uint16_t &r_blue, uint16_t &r_alpha)
+void OXTJavaColorToComponents(uint32_t p_color, uint16_t &r_red, uint16_t &r_green, uint16_t &r_blue, uint16_t &r_alpha)
 {
     uint8_t t_red, t_green, t_blue, t_alpha;
     t_alpha = p_color >> 24;

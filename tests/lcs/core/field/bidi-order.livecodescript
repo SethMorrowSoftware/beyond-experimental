@@ -42,7 +42,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- formattedLeft of a char was not where the char is drawn until
 -- December 2026 (right-to-left-places.livecodescript), so each test
 -- reads the runs of the field's styledText: the field starts a new run
--- wherever the level changes (MCBlock::sameatts), so the number of
+-- wherever the level changes (OXTBlock::sameatts), so the number of
 -- codepoints in each run, in the order of the text, is the split into
 -- levels. An invisible control is in the run of the char before it (or of
 -- the first, at the start), as section 5.2 and rule L1 put it.

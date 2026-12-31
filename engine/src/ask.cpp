@@ -45,7 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "meta.h"
 #include "ask.h"
 
-MCAsk::~MCAsk(void)
+OXTAsk::~OXTAsk(void)
 {
 	delete title;
 
@@ -73,7 +73,7 @@ MCAsk::~MCAsk(void)
 	}
 }
 
-Parse_stat MCAsk::parse(MCScriptPoint &sp)
+Parse_stat OXTAsk::parse(OXTScriptPoint &sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -139,7 +139,7 @@ Parse_stat MCAsk::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-Parse_errors MCAsk::parse_password(MCScriptPoint& sp)
+Parse_errors OXTAsk::parse_password(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -163,7 +163,7 @@ Parse_errors MCAsk::parse_password(MCScriptPoint& sp)
 	return t_error;
 }
 
-Parse_errors MCAsk::parse_question(MCScriptPoint& sp)
+Parse_errors OXTAsk::parse_question(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -184,7 +184,7 @@ Parse_errors MCAsk::parse_question(MCScriptPoint& sp)
 	return t_error;
 }
 
-Parse_errors MCAsk::parse_file(MCScriptPoint& sp)
+Parse_errors OXTAsk::parse_file(OXTScriptPoint& sp)
 {
 	Parse_errors t_error = PE_UNDEFINED;
 
@@ -210,7 +210,7 @@ Parse_errors MCAsk::parse_file(MCScriptPoint& sp)
 		{
 			do
 			{
-				MCU_realloc((char **)&file . types, file . type_count, file . type_count + 1, sizeof(MCExpression *));
+				OXTU_realloc((char **)&file . types, file . type_count, file . type_count + 1, sizeof(OXTExpression *));
 				if (sp . parseexp(True, True, &file . types[file . type_count]) != PS_NORMAL)
 					t_error = PE_ASK_BADREPLY;
 				else
@@ -226,10 +226,10 @@ Parse_errors MCAsk::parse_file(MCScriptPoint& sp)
 	return t_error;
 }
 
-void MCAsk::exec_ctxt(class MCExecContext& ctxt)
+void OXTAsk::exec_ctxt(class OXTExecContext& ctxt)
 {
     
-    MCAutoStringRef t_title;
+    OXTAutoStringRef t_title;
     if (!ctxt . EvalOptionalExprAsNullableStringRef(title, EE_ANSWER_BADTITLE, &t_title))
         return;
 
@@ -238,19 +238,19 @@ void MCAsk::exec_ctxt(class MCExecContext& ctxt)
         case AT_PASSWORD:
         case AT_CLEAR:
         {
-            MCAutoStringRef t_prompt, t_answer;
+            OXTAutoStringRef t_prompt, t_answer;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(password . prompt, EE_ASK_BADREPLY, &t_prompt))
                 return;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(password . answer, EE_ASK_BADREPLY, &t_answer))
                 return;
-            MCDialogExecAskPassword(ctxt, mode == AT_CLEAR, *t_prompt, *t_answer, password . hint, *t_title, sheet == True);
+            OXTDialogExecAskPassword(ctxt, mode == AT_CLEAR, *t_prompt, *t_answer, password . hint, *t_title, sheet == True);
         }
             break;
             
         case AT_FILE:
         {
-            MCAutoStringRef t_prompt, t_initial, t_filter;
-            MCAutoStringRefArray t_types;
+            OXTAutoStringRef t_prompt, t_initial, t_filter;
+            OXTAutoStringRefArray t_types;
             
             if (!ctxt . EvalOptionalExprAsNullableStringRef(file.prompt, EE_ANSWER_BADQUESTION, &t_prompt))
                 return;
@@ -259,15 +259,15 @@ void MCAsk::exec_ctxt(class MCExecContext& ctxt)
             if (!ctxt . EvalOptionalExprAsNullableStringRef(file.filter, EE_ANSWER_BADQUESTION, &t_filter))
                 return;
             
-            MCAutoStringRef t_initial_resolved;
+            OXTAutoStringRef t_initial_resolved;
             if (*t_initial != nil)
             {
                 // We only want to resolve the path if it is relative
                 // (otherwise it will be created where LiveCode is located)
-                if (MCStringContains(*t_initial, MCSTR("/"), kMCStringOptionCompareExact))
+                if (OXTStringContains(*t_initial, OXTSTR("/"), kOXTStringOptionCompareExact))
                 {
                     // IM-2014-08-06: [[ Bug 13096 ]] Allow file dialogs to work with relative paths by resolving to absolute
-                    if (!MCS_resolvepath(*t_initial, &t_initial_resolved))
+                    if (!OXTS_resolvepath(*t_initial, &t_initial_resolved))
                     {
                         ctxt . LegacyThrow(EE_NO_MEMORY);
                         return;
@@ -291,22 +291,22 @@ void MCAsk::exec_ctxt(class MCExecContext& ctxt)
             }
             
             if (t_types.Count() > 0)
-                MCDialogExecAskFileWithTypes(ctxt, *t_prompt, *t_initial_resolved, *t_types, t_types . Count(), *t_title, sheet == True);
+                OXTDialogExecAskFileWithTypes(ctxt, *t_prompt, *t_initial_resolved, *t_types, t_types . Count(), *t_title, sheet == True);
             else if (*t_filter != nil)
-                MCDialogExecAskFileWithFilter(ctxt, *t_prompt, *t_initial_resolved, *t_filter, *t_title, sheet == True);
+                OXTDialogExecAskFileWithFilter(ctxt, *t_prompt, *t_initial_resolved, *t_filter, *t_title, sheet == True);
             else
-                MCDialogExecAskFile(ctxt, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
+                OXTDialogExecAskFile(ctxt, *t_prompt, *t_initial_resolved, *t_title, sheet == True);
         }
             break;
             
         default:
         {
-            MCAutoStringRef t_prompt, t_answer;
+            OXTAutoStringRef t_prompt, t_answer;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(question . prompt, EE_ASK_BADREPLY, &t_prompt))
                 return;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(question . answer, EE_ASK_BADREPLY, &t_answer))
                 return;
-            MCDialogExecAskQuestion(ctxt, mode, *t_prompt, *t_answer, question . hint, *t_title, sheet == True);
+            OXTDialogExecAskQuestion(ctxt, mode, *t_prompt, *t_answer, question . hint, *t_title, sheet == True);
         }
             break;
 	}

@@ -31,14 +31,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "paragraf.h"
 
-MCCdata::MCCdata() :
+OXTCdata::OXTCdata() :
   id(0),
   data(nil)
 {
 }
 
-MCCdata::MCCdata(const MCCdata &cref) :
-  MCDLlist(cref)
+OXTCdata::OXTCdata(const OXTCdata &cref) :
+  OXTDLlist(cref)
 {
 	// Ensure that the paragraphs of the cloned data have their parent field
 	// set to nil - this will catch attempts to use them without properly
@@ -46,13 +46,13 @@ MCCdata::MCCdata(const MCCdata &cref) :
 	CloneData(cref, nil);
 }
 
-MCCdata::MCCdata(const MCCdata& cref, MCField* p_new_owner) :
-  MCDLlist(cref)
+OXTCdata::OXTCdata(const OXTCdata& cref, OXTField* p_new_owner) :
+  OXTDLlist(cref)
 {
 	CloneData(cref, p_new_owner);
 }
 
-void MCCdata::CloneData(const MCCdata& cref, MCField* p_new_owner)
+void OXTCdata::CloneData(const OXTCdata& cref, OXTField* p_new_owner)
 {
 	id = cref.id;
 	if (cref.data != NULL && cref.data != (void *)1)
@@ -63,21 +63,21 @@ void MCCdata::CloneData(const MCCdata& cref, MCField* p_new_owner)
 			//   (IO_read_cstring_legacy), as is this copy of it; it was a
 			//   strclone (new[]) and freed with delete
 			char *t_copy = nil;
-			/* UNCHECKED */ MCCStringClone((const char *)cref.data, t_copy);
+			/* UNCHECKED */ OXTCStringClone((const char *)cref.data, t_copy);
 			data = t_copy;
 		}
 		else
 		{
-			MCParagraph *paragraphs = NULL;
-			MCParagraph *tptr = (MCParagraph *)cref.data;
+			OXTParagraph *paragraphs = NULL;
+			OXTParagraph *tptr = (OXTParagraph *)cref.data;
 			do
 			{
 				// Clone the paragraph
-				MCParagraph *newparagraph = new (nothrow) MCParagraph(*tptr);
+				OXTParagraph *newparagraph = new (nothrow) OXTParagraph(*tptr);
 				newparagraph->setparent(p_new_owner);
 				
 				newparagraph->appendto(paragraphs);
-				tptr = (MCParagraph *)tptr->next();
+				tptr = (OXTParagraph *)tptr->next();
 			}
 			while (tptr != cref.data);
 			data = paragraphs;
@@ -87,24 +87,24 @@ void MCCdata::CloneData(const MCCdata& cref, MCField* p_new_owner)
 		data = cref.data;
 }
 
-MCCdata::MCCdata(uint4 newid)
+OXTCdata::OXTCdata(uint4 newid)
 {
 	id = newid;
 	data = NULL;
 }
 
-MCCdata::~MCCdata()
+OXTCdata::~OXTCdata()
 {
 	if (data != NULL && data != (void *)1)
 	{
 		if (id & COMPACT_PARAGRAPHS)
-			MCMemoryDeallocate(data);
+			OXTMemoryDeallocate(data);
 		else
 		{
-			MCParagraph *paragraphs = (MCParagraph *)data;
+			OXTParagraph *paragraphs = (OXTParagraph *)data;
 			while (paragraphs != NULL)
 			{
-				MCParagraph *pptr = (MCParagraph *)paragraphs->remove
+				OXTParagraph *pptr = (OXTParagraph *)paragraphs->remove
 				                    (paragraphs);
 				delete pptr;
 			}
@@ -112,9 +112,9 @@ MCCdata::~MCCdata()
 	}
 }
 
-MCParagraph *MCCdata::getparagraphs()
+OXTParagraph *OXTCdata::getparagraphs()
 {
-	MCParagraph *paragraphs;
+	OXTParagraph *paragraphs;
 	if (id & COMPACT_PARAGRAPHS)
 	{
 		paragraphs = NULL;
@@ -126,41 +126,41 @@ MCParagraph *MCCdata::getparagraphs()
 		//   how strtok is asked for the next line of the same string.)
 		while (data != NULL && (eptr = strtok(eptr, "\n")) != NULL)
 		{
-			MCParagraph *tpgptr = new (nothrow) MCParagraph;
+			OXTParagraph *tpgptr = new (nothrow) OXTParagraph;
 			tpgptr->appendto(paragraphs);
 			uint2 l = strlen(eptr) + 1;
-			/* UNCHECKED */ MCAutoPointer<char_t[]> sptr =
+			/* UNCHECKED */ OXTAutoPointer<char_t[]> sptr =
 				new (nothrow) char_t[l];
 			memcpy(sptr.Get(), eptr, l);
-			MCAutoStringRef t_string;
-			/* UNCHECKED */ MCStringCreateWithNativeChars(sptr.Get(), l,
+			OXTAutoStringRef t_string;
+			/* UNCHECKED */ OXTStringCreateWithNativeChars(sptr.Get(), l,
 			                                              &t_string);
 			tpgptr->settext(*t_string);
 			eptr = NULL;
 		}
-		MCMemoryDeallocate(data);
+		OXTMemoryDeallocate(data);
 		data = paragraphs;
 		id &= ~COMPACT_PARAGRAPHS;
 	}
 	if (data == NULL)
-		data = paragraphs = new (nothrow) MCParagraph;
+		data = paragraphs = new (nothrow) OXTParagraph;
 	else
-		paragraphs = (MCParagraph *)data;
+		paragraphs = (OXTParagraph *)data;
 	return paragraphs;
 }
 
-void MCCdata::setparagraphs(MCParagraph *&newpar)
+void OXTCdata::setparagraphs(OXTParagraph *&newpar)
 {
 	id &= ~COMPACT_PARAGRAPHS;
 	data = newpar;
 }
 
-Boolean MCCdata::getset()
+Boolean OXTCdata::getset()
 {
 	return data != NULL;
 }
 
-void MCCdata::setset(Boolean newset)
+void OXTCdata::setset(Boolean newset)
 {
 	data = (void *)(newset != 0);
 }

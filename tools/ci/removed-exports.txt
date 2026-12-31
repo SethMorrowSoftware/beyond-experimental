@@ -9,8 +9,9 @@
 # made for LiveCode or OXT-Beyond can call it, and with the reason.
 #
 # One name a line, or the name of a file that is no longer made; "*" stands
-# for any characters, "#" starts a comment. An entry can go once the newest
-# release no longer has the name either.
+# for any characters, "#" starts a comment. "FILE:NAME" is a name of that
+# file only. An entry can go once the newest release no longer has the name
+# either.
 
 # libffi, in the engine and the xTalk Builder programs on macOS and Linux: the
 # parts of a call and of a callback that are in each kind of processor's own
@@ -29,3 +30,21 @@ ffi_closure_trampoline_table_page  # where libffi copies its callbacks from on a
 # document, header or extension names them.
 cairo_*   # Windows: cairo's functions inside revpdfprinter, which nothing else calls
 pixman_*  # Linux: what draws for that cairo; hidden, or it would get those of GTK's own pixman
+
+# The engine's names, which begin with OXT now and began with MC until 0.2.10
+# (docs/development/engine-names.md). The engine and lc-run offer the old ones
+# too (engine/old-names.txt), but not these, which nothing can have used. First
+# the names in C++'s own form that Windows' linker lists, with the types of all
+# that the function takes in them; on the other systems such names do not count.
+[?]MCArray*ValueOnPath@@*       # an extension cannot give such a name
+[?]MCBrowser?etRect@@*          # an extension cannot give such a name
+[?]MCCanvasPatternMakeWith*@@*  # an extension cannot give such a name
+[?]MCHash*@@*                   # an extension cannot give such a name
+[?]MCScriptCreateModule*@@*     # an extension cannot give such a name
+[?]MCValueLog@@*                # an extension cannot give such a name
+[?]kMC*TypeInfo@@*              # an extension cannot give such a name
+# And programs and libraries that load no extension:
+lc-compile*:MC*                 # what the compiler shares with the engine
+lc-compile*:kMC*                # what the compiler shares with the engine
+libbrowser-cef*:MCBrowser[DL]*  # its lists and dictionaries: the engine asks for MCBrowserCefCreateFactory alone
+*-cefprocess*:MC*               # the programs that Chromium starts for its pages

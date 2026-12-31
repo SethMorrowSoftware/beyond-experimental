@@ -35,10 +35,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ---------------------------------------------------------------- */
 
 /* Convert a span of bytes into a newly-allocated data ref */
-static MCAutoDataRef data_new_from_bytes(MCSpan<byte_t> p_bytes)
+static OXTAutoDataRef data_new_from_bytes(OXTSpan<byte_t> p_bytes)
 {
-    MCAutoDataRef t_data;
-    MCDataCreateWithBytes(p_bytes.data(),
+    OXTAutoDataRef t_data;
+    OXTDataCreateWithBytes(p_bytes.data(),
                           p_bytes.sizeBytes(),
                           &t_data);
     return t_data;
@@ -67,45 +67,45 @@ template <typename State, size_t DigestLength,
           void (*Init)(State*),
           void (*Update)(State*, const Buffer*, Length),
           void (*Finish)(State*, byte_t*)>
-static MCAutoDataRef do_digest(MCDataRef p_data)
+static OXTAutoDataRef do_digest(OXTDataRef p_data)
 {
     State state;
     byte_t digest[align_buffer_length(DigestLength)];
     Init(&state);
-    Update(&state, MCDataGetBytePtr(p_data), MCDataGetLength(p_data));
+    Update(&state, OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data));
     Finish(&state, digest);
 
     return data_new_from_bytes({digest, DigestLength});
 }
 
-static MCAutoDataRef md5_digest(MCDataRef p_data)
+static OXTAutoDataRef md5_digest(OXTDataRef p_data)
 {
     return do_digest<md5_state_t, 16, byte_t, int,
                      md5_init, md5_append, md5_finish>(p_data);
 }
 
-static MCAutoDataRef sha1_digest(MCDataRef p_data)
+static OXTAutoDataRef sha1_digest(OXTDataRef p_data)
 {
     return do_digest<sha1_state_t, 20, void, uint32_t,
                      sha1_init, sha1_append, sha1_finish>(p_data);
 }
 
 template <unsigned bits, void (*Init)(sha256_ctx*)>
-static MCAutoDataRef sha256_digest(MCDataRef p_data)
+static OXTAutoDataRef sha256_digest(OXTDataRef p_data)
 {
     return do_digest<sha256_ctx, bits / 8, byte_t, size_t,
                      Init, rhash_sha256_update, rhash_sha256_final>(p_data);
 }
 
 template <unsigned bits, void (*Init)(sha512_ctx*)>
-static MCAutoDataRef sha512_digest(MCDataRef p_data)
+static OXTAutoDataRef sha512_digest(OXTDataRef p_data)
 {
     return do_digest<sha512_ctx, bits / 8, byte_t, size_t,
                      Init, rhash_sha512_update, rhash_sha512_final>(p_data);
 }
 
 template <unsigned bits, void (*Init)(sha3_ctx*)>
-static MCAutoDataRef sha3_digest(MCDataRef p_data)
+static OXTAutoDataRef sha3_digest(OXTDataRef p_data)
 {
     return do_digest<sha3_ctx, bits / 8, byte_t, size_t,
                      Init, rhash_sha3_update, rhash_sha3_final>(p_data);
@@ -115,7 +115,7 @@ static MCAutoDataRef sha3_digest(MCDataRef p_data)
  * Generalised message digest function
  * ---------------------------------------------------------------- */
 
-typedef MCAutoDataRef (*digest_func_t)(MCDataRef p_data);
+typedef OXTAutoDataRef (*digest_func_t)(OXTDataRef p_data);
 
 struct digest_mapping_t
 {
@@ -139,15 +139,15 @@ static const digest_mapping_t k_digest_map[] =
 
 /* Normalize a message digest name.  Currently, this is limited to
  * conversion to lowercase. */
-static MCAutoStringRef
-normalize_digest_name(MCNameRef p_digest_name)
+static OXTAutoStringRef
+normalize_digest_name(OXTNameRef p_digest_name)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringMutableCopy(MCNameGetString(p_digest_name), &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringMutableCopy(OXTNameGetString(p_digest_name), &t_string))
         return {};
     /* Use the basic (en_US) locale, so that e.g. "SHA-1" names the same
      * digest for a user whose system locale lowercases "I" differently. */
-    if (!MCStringLowercase(*t_string, kMCLocaleBasic))
+    if (!OXTStringLowercase(*t_string, kOXTLocaleBasic))
         return {};
     return t_string;
 }
@@ -155,12 +155,12 @@ normalize_digest_name(MCNameRef p_digest_name)
 /* Find the digest function with the given name, or nullptr if no
  * digest has that name. */
 static const digest_mapping_t *
-find_digest(MCNameRef p_digest_name)
+find_digest(OXTNameRef p_digest_name)
 {
-    MCAutoStringRef t_digest_normalized = normalize_digest_name(p_digest_name);
+    OXTAutoStringRef t_digest_normalized = normalize_digest_name(p_digest_name);
     if (!t_digest_normalized.IsSet()) return nullptr;
 
-    MCAutoStringRefAsCString t_digest_chars;
+    OXTAutoStringRefAsCString t_digest_chars;
     if (!t_digest_chars.Lock(*t_digest_normalized)) return nullptr;
 
     auto t_mapping =
@@ -179,9 +179,9 @@ find_digest(MCNameRef p_digest_name)
  * ---------------------------------------------------------------- */
 
 static void
-filters_result(MCExecContext& ctxt,
-               MCAutoDataRef&& p_digest,
-               MCDataRef& r_digest)
+filters_result(OXTExecContext& ctxt,
+               OXTAutoDataRef&& p_digest,
+               OXTDataRef& r_digest)
 {
     if (p_digest.IsSet())
         r_digest = p_digest.Take();
@@ -190,16 +190,16 @@ filters_result(MCExecContext& ctxt,
 }
 
 void
-MCFiltersEvalMessageDigest(MCExecContext& ctxt,
-                           MCDataRef p_src,
-                           MCNameRef p_digest_name,
-                           MCDataRef& r_digest)
+OXTFiltersEvalMessageDigest(OXTExecContext& ctxt,
+                           OXTDataRef p_src,
+                           OXTNameRef p_digest_name,
+                           OXTDataRef& r_digest)
 {
     /* An unknown digest name is an error in the digest type parameter */
     const digest_mapping_t *t_mapping = find_digest(p_digest_name);
     if (t_mapping == nullptr)
     {
-        ctxt.LegacyThrow(EE_MESSAGEDIGEST_BADTYPE, MCNameGetString(p_digest_name));
+        ctxt.LegacyThrow(EE_MESSAGEDIGEST_BADTYPE, OXTNameGetString(p_digest_name));
         return;
     }
 
@@ -207,17 +207,17 @@ MCFiltersEvalMessageDigest(MCExecContext& ctxt,
 }
 
 void
-MCFiltersEvalMD5Digest(MCExecContext& ctxt,
-                       MCDataRef p_src,
-                       MCDataRef& r_digest)
+OXTFiltersEvalMD5Digest(OXTExecContext& ctxt,
+                       OXTDataRef p_src,
+                       OXTDataRef& r_digest)
 {
     filters_result(ctxt, md5_digest(p_src), r_digest);
 }
 
 void
-MCFiltersEvalSHA1Digest(MCExecContext& ctxt,
-                        MCDataRef p_src,
-                        MCDataRef& r_digest)
+OXTFiltersEvalSHA1Digest(OXTExecContext& ctxt,
+                        OXTDataRef p_src,
+                        OXTDataRef& r_digest)
 {
     filters_result(ctxt, sha1_digest(p_src), r_digest);
 }

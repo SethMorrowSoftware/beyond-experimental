@@ -1,3 +1,6 @@
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 package com.runrev.android.billing.amazon;
 
@@ -503,7 +506,7 @@ public class AmazonBillingProvider implements BillingProvider
             
         }
         
-        // Should match the order of enum MCAndroidPurchaseState (mblandroidstore.cpp)
+        // Should match the order of enum OXTAndroidPurchaseState (mblandroidstore.cpp)
         int mapResponseCode(PurchaseResponse.PurchaseRequestStatus responseCode)
         {
             int result;

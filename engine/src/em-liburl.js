@@ -230,7 +230,7 @@ mergeInto(LibraryManager.library, {
 
 			// To return the raw data back to libURL we use the
 			// ArrayBuffer response to construct a Uint8Array
-			// (which will be converted to MCDataRef).
+			// (which will be converted to OXTDataRef).
             var xhr = this;
             if (this.responseType == 'arraybuffer') {
 				xhr.responseBytes = new Uint8Array(xhr.response);
@@ -271,12 +271,12 @@ mergeInto(LibraryManager.library, {
     },
 
     // merely a placeholder to ensure that LiveCodeLibURL is in scope
-    MCEmscriptenLibUrlInitializeJS__deps: ['$LiveCodeLibURL'],
-    MCEmscriptenLibUrlInitializeJS: function() {
+    OXTEmscriptenLibUrlInitializeJS__deps: ['$LiveCodeLibURL'],
+    OXTEmscriptenLibUrlInitializeJS: function() {
         return true;
     },
 
-    MCEmscriptenLibUrlFinalizeJS__deps: ['$LiveCodeLibURL'],
-    MCEmscriptenLibUrlFinalizeJS: function() {},
+    OXTEmscriptenLibUrlFinalizeJS__deps: ['$LiveCodeLibURL'],
+    OXTEmscriptenLibUrlFinalizeJS: function() {},
 
 });

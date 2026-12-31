@@ -31,8 +31,8 @@ namespace
 class message_target : public EngineWithObjects
 {
 protected:
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 
 	void SetUp() override
 	{
@@ -53,64 +53,64 @@ protected:
 
 TEST_F(message_target, there_is_none_at_the_start)
 {
-	EXPECT_FALSE(MCMessagePathGetTarget().IsValid());
+	EXPECT_FALSE(OXTMessagePathGetTarget().IsValid());
 }
 
 TEST_F(message_target, is_there_as_long_as_the_message)
 {
 	{
-		MCMessageTarget t_target((MCObjectPartHandle(m_card)));
-		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+		OXTMessageTarget t_target((OXTObjectPartHandle(m_card)));
+		EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 		{
-			MCMessageTarget t_another((MCObjectPartHandle(m_stack, 5)));
-			EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_stack));
-			EXPECT_EQ(5u, MCMessagePathGetTarget().getPart());
+			OXTMessageTarget t_another((OXTObjectPartHandle(m_stack, 5)));
+			EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_stack));
+			EXPECT_EQ(5u, OXTMessagePathGetTarget().getPart());
 		}
-		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
-		EXPECT_EQ(0u, MCMessagePathGetTarget().getPart());
+		EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
+		EXPECT_EQ(0u, OXTMessagePathGetTarget().getPart());
 	}
-	EXPECT_FALSE(MCMessagePathGetTarget().IsValid());
+	EXPECT_FALSE(OXTMessagePathGetTarget().IsValid());
 }
 
 TEST_F(message_target, is_given_back_once)
 {
-	MCMessageTarget t_target((MCObjectPartHandle(m_card)));
-	MCMessageTarget t_another((MCObjectPartHandle(m_stack)));
+	OXTMessageTarget t_target((OXTObjectPartHandle(m_card)));
+	OXTMessageTarget t_another((OXTObjectPartHandle(m_stack)));
 	t_another.giveback();
-	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 	t_another.giveback();
-	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 }
 
 // (A message that is no new one for scripts has the same one)
 TEST_F(message_target, can_stay_the_same)
 {
-	MCMessageTarget t_target((MCObjectPartHandle(m_card)));
+	OXTMessageTarget t_target((OXTObjectPartHandle(m_card)));
 	{
-		MCMessageTarget t_same(MCMessagePathGetTarget());
-		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+		OXTMessageTarget t_same(OXTMessagePathGetTarget());
+		EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 	}
-	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 	{
-		MCMessageTarget t_same(nullptr);
-		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+		OXTMessageTarget t_same(nullptr);
+		EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 		{
-			MCMessageTarget t_another(m_stack);
-			EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_stack));
+			OXTMessageTarget t_another(m_stack);
+			EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_stack));
 		}
-		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+		EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 	}
-	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_card));
 }
 
 TEST_F(message_target, goes_with_the_object)
 {
-	MCMessageTarget t_target((MCObjectPartHandle(m_stack)));
+	OXTMessageTarget t_target((OXTObjectPartHandle(m_stack)));
 	{
-		MCMessageTarget t_another((MCObjectPartHandle(m_card)));
+		OXTMessageTarget t_another((OXTObjectPartHandle(m_card)));
 		delete m_card;
 		m_card = nil;
-		EXPECT_FALSE(MCMessagePathGetTarget().IsValid());
+		EXPECT_FALSE(OXTMessagePathGetTarget().IsValid());
 	}
-	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_stack));
+	EXPECT_TRUE(OXTMessagePathGetTarget().IsBoundTo(m_stack));
 }

@@ -59,34 +59,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // This record represents a mapping from token to property.
-struct MCBitmapEffectPropertyMap
+struct OXTBitmapEffectPropertyMap
 {
 	// The string key for the property
 	const char *token;
 	// The corresponding property value
-	MCBitmapEffectProperty value;
+	OXTBitmapEffectProperty value;
 	// The bit-mask determining which effect types it is applicable to
 	uint32_t mask;
 };
 
 // The list of properties applicable to the various bitmap effect arrays.
-static MCBitmapEffectPropertyMap s_bitmap_effect_properties[] =
+static OXTBitmapEffectPropertyMap s_bitmap_effect_properties[] =
 {
-	{ "color", kMCBitmapEffectPropertyColor, kMCBitmapEffectTypeAllBits },
-	{ "opacity", kMCBitmapEffectPropertyOpacity, kMCBitmapEffectTypeAllBits },
-	{ "blendmode", kMCBitmapEffectPropertyBlendMode, kMCBitmapEffectTypeAllBits },
-	{ "filter", kMCBitmapEffectPropertyFilter, kMCBitmapEffectTypeAllBlurBits },
-	{ "size", kMCBitmapEffectPropertySize, kMCBitmapEffectTypeAllBlurBits },
-	{ "spread", kMCBitmapEffectPropertySpread, kMCBitmapEffectTypeAllBlurBits },
-	{ "range", kMCBitmapEffectPropertyRange, kMCBitmapEffectTypeAllGlowBits },
-	{ "knockout", kMCBitmapEffectPropertyKnockOut, kMCBitmapEffectTypeDropShadowBit },
-	{ "distance", kMCBitmapEffectPropertyDistance, kMCBitmapEffectTypeAllShadowBits },
-	{ "angle", kMCBitmapEffectPropertyAngle, kMCBitmapEffectTypeAllShadowBits },
-	{ "source", kMCBitmapEffectPropertySource, kMCBitmapEffectTypeInnerGlowBit }
+	{ "color", kOXTBitmapEffectPropertyColor, kOXTBitmapEffectTypeAllBits },
+	{ "opacity", kOXTBitmapEffectPropertyOpacity, kOXTBitmapEffectTypeAllBits },
+	{ "blendmode", kOXTBitmapEffectPropertyBlendMode, kOXTBitmapEffectTypeAllBits },
+	{ "filter", kOXTBitmapEffectPropertyFilter, kOXTBitmapEffectTypeAllBlurBits },
+	{ "size", kOXTBitmapEffectPropertySize, kOXTBitmapEffectTypeAllBlurBits },
+	{ "spread", kOXTBitmapEffectPropertySpread, kOXTBitmapEffectTypeAllBlurBits },
+	{ "range", kOXTBitmapEffectPropertyRange, kOXTBitmapEffectTypeAllGlowBits },
+	{ "knockout", kOXTBitmapEffectPropertyKnockOut, kOXTBitmapEffectTypeDropShadowBit },
+	{ "distance", kOXTBitmapEffectPropertyDistance, kOXTBitmapEffectTypeAllShadowBits },
+	{ "angle", kOXTBitmapEffectPropertyAngle, kOXTBitmapEffectTypeAllShadowBits },
+	{ "source", kOXTBitmapEffectPropertySource, kOXTBitmapEffectTypeInnerGlowBit }
 };
 
 // Search the properties array for the given property applicable to the given type.
-static Exec_stat MCBitmapEffectLookupProperty(MCBitmapEffectType p_type, MCNameRef p_token, MCBitmapEffectProperty& r_prop)
+static Exec_stat OXTBitmapEffectLookupProperty(OXTBitmapEffectType p_type, OXTNameRef p_token, OXTBitmapEffectProperty& r_prop)
 {
 	// If a lookup error occurs, we store it in this var so we can add it to the
 	// error list.
@@ -96,7 +96,7 @@ static Exec_stat MCBitmapEffectLookupProperty(MCBitmapEffectType p_type, MCNameR
 	for(uint4 i = 0; i < ELEMENTS(s_bitmap_effect_properties); i++)
 	{
 		// Check to see if we've found a match.
-		if (MCStringIsEqualToCString(MCNameGetString(p_token), s_bitmap_effect_properties[i] . token, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(OXTNameGetString(p_token), s_bitmap_effect_properties[i] . token, kOXTCompareCaseless))
 		{
 			// Check to see if its applicable to this type.
 			if ((s_bitmap_effect_properties[i] . mask & (1 << p_type)) != 0)
@@ -112,19 +112,19 @@ static Exec_stat MCBitmapEffectLookupProperty(MCBitmapEffectType p_type, MCNameR
 	}
 
 	// Add the error to the error list.
-	MCeerror -> add(t_error, 0, 0, p_token);
+	OXTeerror -> add(t_error, 0, 0, p_token);
 	return ES_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCBitmapEffectsInitialize(MCBitmapEffectsRef& self)
+void OXTBitmapEffectsInitialize(OXTBitmapEffectsRef& self)
 {
 	// Initialize ourselves to empty.
 	self = NULL;
 }
 
-void MCBitmapEffectsFinalize(MCBitmapEffectsRef self)
+void OXTBitmapEffectsFinalize(OXTBitmapEffectsRef self)
 {
 	// If we are the empty list, there is nothing to do.
 	if (self == NULL)
@@ -134,10 +134,10 @@ void MCBitmapEffectsFinalize(MCBitmapEffectsRef self)
 	delete self;
 }
 
-void MCBitmapEffectsClear(MCBitmapEffectsRef& self)
+void OXTBitmapEffectsClear(OXTBitmapEffectsRef& self)
 {
 	// Get rid of any effects object that is present.
-	MCBitmapEffectsFinalize(self);
+	OXTBitmapEffectsFinalize(self);
 
 	// Set ourselves to empty.
 	self = NULL;
@@ -145,38 +145,38 @@ void MCBitmapEffectsClear(MCBitmapEffectsRef& self)
 
 // This method returns true if the bitmap effects object contains effects
 // which only affect the interior of the shape.
-bool MCBitmapEffectsIsInteriorOnly(MCBitmapEffectsRef self)
+bool OXTBitmapEffectsIsInteriorOnly(OXTBitmapEffectsRef self)
 {
 	// No effects are interior only (they have no effect at all!).
 	if (self == nil)
 		return true;
 
 	// Only interior if mask does not contain outerglow / drop-shadow.
-	return (self -> mask & (kMCBitmapEffectTypeDropShadowBit | kMCBitmapEffectTypeOuterGlowBit)) == 0;
+	return (self -> mask & (kOXTBitmapEffectTypeDropShadowBit | kOXTBitmapEffectTypeOuterGlowBit)) == 0;
 }
 
-bool MCBitmapEffectsAssign(MCBitmapEffectsRef& self, MCBitmapEffectsRef src)
+bool OXTBitmapEffectsAssign(OXTBitmapEffectsRef& self, OXTBitmapEffectsRef src)
 {
 	// We will first build our new value.
-	MCBitmapEffects *t_new_self;
+	OXTBitmapEffects *t_new_self;
 
 	// If the source is not NULL, then we allocate a new object
 	if (src != NULL)
 	{
 		// Allocate, returning false if it fails.
-		t_new_self = new (nothrow) MCBitmapEffects;
+		t_new_self = new (nothrow) OXTBitmapEffects;
 		if (t_new_self == NULL)
 			return false;
 
-		// Copy across the source - since MCBitmapEffects is just a POD type
+		// Copy across the source - since OXTBitmapEffects is just a POD type
 		// at the moment this is easy.
-		memcpy(t_new_self, src, sizeof(MCBitmapEffects));
+		memcpy(t_new_self, src, sizeof(OXTBitmapEffects));
 	}
 	else
 		t_new_self = NULL;
 
 	// Get rid of any effects object that we are currently attached to.
-	MCBitmapEffectsFinalize(self);
+	OXTBitmapEffectsFinalize(self);
 
 	// Now assign our new self.
 	self = t_new_self;
@@ -184,7 +184,7 @@ bool MCBitmapEffectsAssign(MCBitmapEffectsRef& self, MCBitmapEffectsRef src)
 	return true;
 }
 
-bool MCBitmapEffectsScale(MCBitmapEffectsRef& self, int32_t p_scale)
+bool OXTBitmapEffectsScale(OXTBitmapEffectsRef& self, int32_t p_scale)
 {
 	// Nothing to do if we are empty
 	if (self == NULL)
@@ -199,42 +199,42 @@ bool MCBitmapEffectsScale(MCBitmapEffectsRef& self, int32_t p_scale)
 		if ((self -> mask & (1 << t_type)) == 0)
 			continue;
 
-		self -> effects[t_type] . blur . size = MCU_min((signed)self -> effects[t_type] . blur . size * p_scale, 255);
+		self -> effects[t_type] . blur . size = OXTU_min((signed)self -> effects[t_type] . blur . size * p_scale, 255);
 		if (t_type < 2)
-			self -> effects[t_type] . shadow . distance = MCU_min((signed)self -> effects[t_type] . shadow . distance * p_scale, 32767); 
+			self -> effects[t_type] . shadow . distance = OXTU_min((signed)self -> effects[t_type] . shadow . distance * p_scale, 32767); 
 	}
 
 	return true;
 }
 
-static void MCBitmapEffectColorToMCColor(uint32_t, MCColor &) ATTRIBUTE_UNUSED;
-static void MCBitmapEffectColorFromMCColor(MCColor &, uint32_t &) ATTRIBUTE_UNUSED;
+static void OXTBitmapEffectColorToOXTColor(uint32_t, OXTColor &) ATTRIBUTE_UNUSED;
+static void OXTBitmapEffectColorFromOXTColor(OXTColor &, uint32_t &) ATTRIBUTE_UNUSED;
 
 // MM-2013-12-10: [[ Bug  11568 ]] Store colors as BGRA instead of native since never directly rasterized.
-static void MCBitmapEffectColorToMCColor(uint32_t p_color, MCColor &r_color)
+static void OXTBitmapEffectColorToOXTColor(uint32_t p_color, OXTColor &r_color)
 {
-	MCColorSetPixel(r_color, p_color, kMCGPixelFormatBGRA);
+	OXTColorSetPixel(r_color, p_color, kOXTGPixelFormatBGRA);
 }
 
 // MM-2013-12-10: [[ Bug  11568 ]] Store colors as BGRA instead of native since never directly rasterized.
-static void MCBitmapEffectColorFromMCColor(MCColor &p_color, uint32_t &r_color)
+static void OXTBitmapEffectColorFromOXTColor(OXTColor &p_color, uint32_t &r_color)
 {
-	r_color = MCColorGetPixel(p_color, kMCGPixelFormatBGRA);
+	r_color = OXTColorGetPixel(p_color, kOXTGPixelFormatBGRA);
 }
 
 // Set the given effect to default values for its type.
-static void MCBitmapEffectDefault(MCBitmapEffect *p_effect, MCBitmapEffectType p_type)
+static void OXTBitmapEffectDefault(OXTBitmapEffect *p_effect, OXTBitmapEffectType p_type)
 {
 	// Default color is 75% black
-	p_effect -> layer . color = MCGPixelPackNative(0, 0, 0, 0xbf);
+	p_effect -> layer . color = OXTGPixelPackNative(0, 0, 0, 0xbf);
 
 	// Default blend mode is normal
-	p_effect -> layer . blend_mode = kMCBitmapEffectBlendModeNormal;
+	p_effect -> layer . blend_mode = kOXTBitmapEffectBlendModeNormal;
 
-	if (((1 << p_type) & kMCBitmapEffectTypeAllBlurBits) != 0)
+	if (((1 << p_type) & kOXTBitmapEffectTypeAllBlurBits) != 0)
 	{
 		// Default filter is 3-pass box filter
-		p_effect -> blur . filter = kMCBitmapEffectFilterThreePassBox;
+		p_effect -> blur . filter = kOXTBitmapEffectFilterThreePassBox;
 
 		// Default size is 5
 		p_effect -> blur . size = 5;
@@ -243,7 +243,7 @@ static void MCBitmapEffectDefault(MCBitmapEffect *p_effect, MCBitmapEffectType p
 		// filters, and box filter doesn't do spread yet.
 		p_effect -> blur . spread = 0x00;
 
-		if (((1 << p_type) & kMCBitmapEffectTypeAllShadowBits) != 0)
+		if (((1 << p_type) & kOXTBitmapEffectTypeAllShadowBits) != 0)
 		{
 			// Default angle is 60
 			p_effect -> shadow . angle = 60;
@@ -254,47 +254,47 @@ static void MCBitmapEffectDefault(MCBitmapEffect *p_effect, MCBitmapEffectType p
 			// Default knockout is true
 			p_effect -> shadow . knockout = true;
 		}
-		else if (((1 << p_type) & kMCBitmapEffectTypeAllGlowBits) != 0)
+		else if (((1 << p_type) & kOXTBitmapEffectTypeAllGlowBits) != 0)
 		{
 			// Default range is 255
 			p_effect -> glow . range = 255;
 
 			// Default source is edge
-			p_effect -> glow . source = kMCBitmapEffectSourceEdge;
+			p_effect -> glow . source = kOXTBitmapEffectSourceEdge;
 		}
 	}
 }
 
-uint32_t MCBitmapEffectsWeigh(MCBitmapEffectsRef self)
+uint32_t OXTBitmapEffectsWeigh(OXTBitmapEffectsRef self)
 {
 	uint32_t t_size;
 	t_size = sizeof(uint32_t);
 
 	// Weigh the drop shadow
-	if ((self -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
-		t_size += kMCShadowEffectPickleSize;
+	if ((self -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
+		t_size += kOXTShadowEffectPickleSize;
 
 	// Weigh the outer glow
-	if ((self -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
-		t_size += kMCGlowEffectPickleSize;
+	if ((self -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
+		t_size += kOXTGlowEffectPickleSize;
 
 	// Weigh the inner shadow
-	if ((self -> mask & kMCBitmapEffectTypeInnerShadowBit) != 0)
-		t_size += kMCShadowEffectPickleSize;
+	if ((self -> mask & kOXTBitmapEffectTypeInnerShadowBit) != 0)
+		t_size += kOXTShadowEffectPickleSize;
 
 	// Weigh the inner glow
-	if ((self -> mask & kMCBitmapEffectTypeInnerGlowBit) != 0)
-		t_size += kMCGlowEffectPickleSize;
+	if ((self -> mask & kOXTBitmapEffectTypeInnerGlowBit) != 0)
+		t_size += kOXTGlowEffectPickleSize;
 
 	// Weigh the color overlay
-	if ((self -> mask & kMCBitmapEffectTypeColorOverlayBit) != 0)
-		t_size += kMCLayerEffectPickleSize;
+	if ((self -> mask & kOXTBitmapEffectTypeColorOverlayBit) != 0)
+		t_size += kOXTLayerEffectPickleSize;
 
 	// Return the weight
 	return t_size;
 }
 
-static IO_stat MCLayerEffectPickle(MCLayerEffect *self, MCObjectOutputStream& p_stream)
+static IO_stat OXTLayerEffectPickle(OXTLayerEffect *self, OXTObjectOutputStream& p_stream)
 {
 	IO_stat t_stat;
     // MM-2013-12-10: [[ Bug  11568 ]] Colors are now BGRA so no longer need to convert to standard form.
@@ -304,7 +304,7 @@ static IO_stat MCLayerEffectPickle(MCLayerEffect *self, MCObjectOutputStream& p_
 	return t_stat;
 }
 
-static IO_stat MCShadowEffectPickle(MCShadowEffect *self, MCObjectOutputStream& p_stream)
+static IO_stat OXTShadowEffectPickle(OXTShadowEffect *self, OXTObjectOutputStream& p_stream)
 {
 	IO_stat t_stat;
     // MM-2013-12-10: [[ Bug  11568 ]] Colors are now BGRA so no longer need to convert to standard form.
@@ -316,7 +316,7 @@ static IO_stat MCShadowEffectPickle(MCShadowEffect *self, MCObjectOutputStream& 
 	return t_stat;
 }
 
-static IO_stat MCGlowEffectPickle(MCGlowEffect *self, MCObjectOutputStream& p_stream)
+static IO_stat OXTGlowEffectPickle(OXTGlowEffect *self, OXTObjectOutputStream& p_stream)
 {
 	IO_stat t_stat;
     // MM-2013-12-10: [[ Bug  11568 ]] Colors are now BGRA so no longer need to convert to standard form.
@@ -326,43 +326,43 @@ static IO_stat MCGlowEffectPickle(MCGlowEffect *self, MCObjectOutputStream& p_st
 	return t_stat;
 }
 
-IO_stat MCBitmapEffectsPickle(MCBitmapEffectsRef self, MCObjectOutputStream& p_stream)
+IO_stat OXTBitmapEffectsPickle(OXTBitmapEffectsRef self, OXTObjectOutputStream& p_stream)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
 
 	// Write out the size
 	if (t_stat == IO_NORMAL)
-		t_stat = p_stream . WriteU16(MCBitmapEffectsWeigh(self));
+		t_stat = p_stream . WriteU16(OXTBitmapEffectsWeigh(self));
 
 	// Write out the mask
 	if (t_stat == IO_NORMAL)
 		t_stat = p_stream . WriteU16(self -> mask);
 
 	// Weigh the drop shadow
-	if (t_stat == IO_NORMAL && (self -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
-		t_stat = MCShadowEffectPickle(&self -> effects[kMCBitmapEffectTypeDropShadow] . shadow, p_stream);
+	if (t_stat == IO_NORMAL && (self -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
+		t_stat = OXTShadowEffectPickle(&self -> effects[kOXTBitmapEffectTypeDropShadow] . shadow, p_stream);
 
 	// Weigh the outer glow
-	if (t_stat == IO_NORMAL && (self -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
-		t_stat = MCGlowEffectPickle(&self -> effects[kMCBitmapEffectTypeOuterGlow] . glow, p_stream);
+	if (t_stat == IO_NORMAL && (self -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
+		t_stat = OXTGlowEffectPickle(&self -> effects[kOXTBitmapEffectTypeOuterGlow] . glow, p_stream);
 
 	// Weigh the inner shadow
-	if (t_stat == IO_NORMAL && (self -> mask & kMCBitmapEffectTypeInnerShadowBit) != 0)
-		t_stat = MCShadowEffectPickle(&self -> effects[kMCBitmapEffectTypeInnerShadow] . shadow, p_stream);
+	if (t_stat == IO_NORMAL && (self -> mask & kOXTBitmapEffectTypeInnerShadowBit) != 0)
+		t_stat = OXTShadowEffectPickle(&self -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow, p_stream);
 
 	// Weigh the inner glow
-	if (t_stat == IO_NORMAL && (self -> mask & kMCBitmapEffectTypeInnerGlowBit) != 0)
-		t_stat = MCGlowEffectPickle(&self -> effects[kMCBitmapEffectTypeInnerGlow] . glow, p_stream);
+	if (t_stat == IO_NORMAL && (self -> mask & kOXTBitmapEffectTypeInnerGlowBit) != 0)
+		t_stat = OXTGlowEffectPickle(&self -> effects[kOXTBitmapEffectTypeInnerGlow] . glow, p_stream);
 
 	// Weigh the color overlay
-	if (t_stat == IO_NORMAL && (self -> mask & kMCBitmapEffectTypeColorOverlayBit) != 0)
-		t_stat = MCLayerEffectPickle(&self -> effects[kMCBitmapEffectTypeColorOverlay] . layer, p_stream);
+	if (t_stat == IO_NORMAL && (self -> mask & kOXTBitmapEffectTypeColorOverlayBit) != 0)
+		t_stat = OXTLayerEffectPickle(&self -> effects[kOXTBitmapEffectTypeColorOverlay] . layer, p_stream);
 
 	return t_stat;
 }
 
-static IO_stat MCLayerEffectUnpickle(MCLayerEffect *self, MCObjectInputStream& p_stream)
+static IO_stat OXTLayerEffectUnpickle(OXTLayerEffect *self, OXTObjectInputStream& p_stream)
 {
 	IO_stat t_stat;
 	uint32_t t_color;
@@ -376,13 +376,13 @@ static IO_stat MCLayerEffectUnpickle(MCLayerEffect *self, MCObjectInputStream& p
 
 	if (t_stat == IO_NORMAL)
 	{
-		self -> blend_mode = (MCBitmapEffectBlendMode)(t_flags >> 4);
+		self -> blend_mode = (OXTBitmapEffectBlendMode)(t_flags >> 4);
 	}
 
 	return t_stat;
 }
 
-static IO_stat MCShadowEffectUnpickle(MCShadowEffect *self, MCObjectInputStream& p_stream)
+static IO_stat OXTShadowEffectUnpickle(OXTShadowEffect *self, OXTObjectInputStream& p_stream)
 {
 	IO_stat t_stat;
 	uint32_t t_color;
@@ -400,8 +400,8 @@ static IO_stat MCShadowEffectUnpickle(MCShadowEffect *self, MCObjectInputStream&
 
 	if (t_stat == IO_NORMAL)
 	{
-		self -> blend_mode = (MCBitmapEffectBlendMode)((t_data_a >> 28) & 0x0f);
-		self -> filter = (MCBitmapEffectFilter)((t_data_a >> 25) & 0x07);
+		self -> blend_mode = (OXTBitmapEffectBlendMode)((t_data_a >> 28) & 0x0f);
+		self -> filter = (OXTBitmapEffectFilter)((t_data_a >> 25) & 0x07);
 		self -> size = (t_data_a >> 17) & 0xff;
 		self -> spread = (t_data_a >> 9) & 0xff;
 		self -> angle = (t_data_a >> 0) & 0x01ff;
@@ -412,7 +412,7 @@ static IO_stat MCShadowEffectUnpickle(MCShadowEffect *self, MCObjectInputStream&
 	return t_stat;
 }
 
-static IO_stat MCGlowEffectUnpickle(MCGlowEffect *self, MCObjectInputStream& p_stream)
+static IO_stat OXTGlowEffectUnpickle(OXTGlowEffect *self, OXTObjectInputStream& p_stream)
 {
 	IO_stat t_stat;
 	uint32_t t_color;
@@ -426,22 +426,22 @@ static IO_stat MCGlowEffectUnpickle(MCGlowEffect *self, MCObjectInputStream& p_s
 
 	if (t_stat == IO_NORMAL)
 	{
-		self -> blend_mode = (MCBitmapEffectBlendMode)((t_data >> 28) & 0x0f);
-		self -> filter = (MCBitmapEffectFilter)((t_data >> 25) & 0x07);
+		self -> blend_mode = (OXTBitmapEffectBlendMode)((t_data >> 28) & 0x0f);
+		self -> filter = (OXTBitmapEffectFilter)((t_data >> 25) & 0x07);
 		self -> size = (t_data >> 17) & 0xff;
 		self -> spread = (t_data >> 9) & 0xff;
 		self -> range = (t_data >> 1) & 0xff;
-		self -> source = (MCBitmapEffectSource)((t_data >> 0) & 0x01);
+		self -> source = (OXTBitmapEffectSource)((t_data >> 0) & 0x01);
 	}
 
 	return t_stat;
 }
 
-IO_stat MCBitmapEffectsUnpickle(MCBitmapEffectsRef& self, MCObjectInputStream& p_stream)
+IO_stat OXTBitmapEffectsUnpickle(OXTBitmapEffectsRef& self, OXTObjectInputStream& p_stream)
 {
 	// Create a new instance
-	MCBitmapEffects *t_new_self;
-	t_new_self = new (nothrow) MCBitmapEffects;
+	OXTBitmapEffects *t_new_self;
+	t_new_self = new (nothrow) OXTBitmapEffects;
 	if (t_new_self == NULL)
 		return IO_ERROR;
 
@@ -469,38 +469,38 @@ IO_stat MCBitmapEffectsUnpickle(MCBitmapEffectsRef& self, MCObjectInputStream& p
 		t_size -= 4;
 
 	// Extract the drop shadow
-	if ((t_stat == IO_NORMAL && t_new_self -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
+	if ((t_stat == IO_NORMAL && t_new_self -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
 	{
-		t_size -= kMCShadowEffectPickleSize;
-		t_stat = MCShadowEffectUnpickle(&t_new_self -> effects[kMCBitmapEffectTypeDropShadow] . shadow, p_stream);
+		t_size -= kOXTShadowEffectPickleSize;
+		t_stat = OXTShadowEffectUnpickle(&t_new_self -> effects[kOXTBitmapEffectTypeDropShadow] . shadow, p_stream);
 	}
 
 	// Extract the outer glow
-	if (t_stat == IO_NORMAL && (t_new_self -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
+	if (t_stat == IO_NORMAL && (t_new_self -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
 	{
-		t_size -= kMCGlowEffectPickleSize;
-		t_stat = MCGlowEffectUnpickle(&t_new_self -> effects[kMCBitmapEffectTypeOuterGlow] . glow, p_stream);
+		t_size -= kOXTGlowEffectPickleSize;
+		t_stat = OXTGlowEffectUnpickle(&t_new_self -> effects[kOXTBitmapEffectTypeOuterGlow] . glow, p_stream);
 	}
 
 	// Extract the inner shadow
-	if (t_stat == IO_NORMAL && (t_new_self -> mask & kMCBitmapEffectTypeInnerShadowBit) != 0)
+	if (t_stat == IO_NORMAL && (t_new_self -> mask & kOXTBitmapEffectTypeInnerShadowBit) != 0)
 	{
-		t_size -= kMCShadowEffectPickleSize;
-		t_stat = MCShadowEffectUnpickle(&t_new_self -> effects[kMCBitmapEffectTypeInnerShadow] . shadow, p_stream);
+		t_size -= kOXTShadowEffectPickleSize;
+		t_stat = OXTShadowEffectUnpickle(&t_new_self -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow, p_stream);
 	}
 
 	// Extract the inner glow
-	if (t_stat == IO_NORMAL && (t_new_self -> mask & kMCBitmapEffectTypeInnerGlowBit) != 0)
+	if (t_stat == IO_NORMAL && (t_new_self -> mask & kOXTBitmapEffectTypeInnerGlowBit) != 0)
 	{
-		t_size -= kMCGlowEffectPickleSize;
-		t_stat = MCGlowEffectUnpickle(&t_new_self -> effects[kMCBitmapEffectTypeInnerGlow] . glow, p_stream);
+		t_size -= kOXTGlowEffectPickleSize;
+		t_stat = OXTGlowEffectUnpickle(&t_new_self -> effects[kOXTBitmapEffectTypeInnerGlow] . glow, p_stream);
 	}
 
 	// Extract the color overlay
-	if (t_stat == IO_NORMAL && (t_new_self -> mask & kMCBitmapEffectTypeColorOverlayBit) != 0)
+	if (t_stat == IO_NORMAL && (t_new_self -> mask & kOXTBitmapEffectTypeColorOverlayBit) != 0)
 	{
-		t_size -= kMCLayerEffectPickleSize;
-		t_stat = MCLayerEffectUnpickle(&t_new_self -> effects[kMCBitmapEffectTypeColorOverlay] . layer, p_stream);
+		t_size -= kOXTLayerEffectPickleSize;
+		t_stat = OXTLayerEffectUnpickle(&t_new_self -> effects[kOXTBitmapEffectTypeColorOverlay] . layer, p_stream);
 	}
 
 	if (t_stat == IO_NORMAL && t_size > 0)
@@ -508,10 +508,10 @@ IO_stat MCBitmapEffectsUnpickle(MCBitmapEffectsRef& self, MCObjectInputStream& p
 
 	// Assign the effects to the output pointer
 	if (t_stat == IO_NORMAL)
-		MCBitmapEffectsAssign(self, t_new_self);
+		OXTBitmapEffectsAssign(self, t_new_self);
 
 	// And finalize the temporary copy.
-	MCBitmapEffectsFinalize(t_new_self);
+	OXTBitmapEffectsFinalize(t_new_self);
 
 	return t_stat;
 }
@@ -520,14 +520,14 @@ IO_stat MCBitmapEffectsUnpickle(MCBitmapEffectsRef& self, MCObjectInputStream& p
 
 // Compute the region of the source required to render the shape into clipped
 // with the given glow effect.
-static MCRectangle MCGlowEffectComputeClip(MCGlowEffect *self, const MCRectangle& p_shape, const MCRectangle& p_clip)
+static OXTRectangle OXTGlowEffectComputeClip(OXTGlowEffect *self, const OXTRectangle& p_shape, const OXTRectangle& p_clip)
 {
-	return MCU_reduce_rect(MCU_intersect_rect(p_shape, p_clip), -(signed)self -> size);
+	return OXTU_reduce_rect(OXTU_intersect_rect(p_shape, p_clip), -(signed)self -> size);
 }
 
 // Compute the region of the source required to render the shape into clip with
 // the given shadow effect,
-static MCRectangle MCShadowEffectComputeClip(MCShadowEffect *self, const MCRectangle& p_shape, const MCRectangle& p_clip)
+static OXTRectangle OXTShadowEffectComputeClip(OXTShadowEffect *self, const OXTRectangle& p_shape, const OXTRectangle& p_clip)
 {
 	// Compute the displacement of the shadow from the shape
 	int32_t t_delta_x, t_delta_y;
@@ -536,60 +536,60 @@ static MCRectangle MCShadowEffectComputeClip(MCShadowEffect *self, const MCRecta
 
 	// Now inversely displace the clip and intersect with the shape to get the
 	// unblurred region of the shape we need to render the shadow. The expand.
-	return MCU_reduce_rect(MCU_intersect_rect(p_shape, MCU_offset_rect(p_clip, -t_delta_x, -t_delta_y)), -(signed)self -> size);
+	return OXTU_reduce_rect(OXTU_intersect_rect(p_shape, OXTU_offset_rect(p_clip, -t_delta_x, -t_delta_y)), -(signed)self -> size);
 }
 
-void MCBitmapEffectsComputeClip(MCBitmapEffectsRef self, const MCRectangle& p_shape, const MCRectangle& p_clip, MCRectangle& r_layer_clip)
+void OXTBitmapEffectsComputeClip(OXTBitmapEffectsRef self, const OXTRectangle& p_shape, const OXTRectangle& p_clip, OXTRectangle& r_layer_clip)
 {
-	MCRectangle t_layer_clip;
-	t_layer_clip = MCU_intersect_rect(p_clip, p_shape);
+	OXTRectangle t_layer_clip;
+	t_layer_clip = OXTU_intersect_rect(p_clip, p_shape);
 
 	// Drop shadows require pixels from a displaced region
-	if ((self -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
-		t_layer_clip = MCU_union_rect(t_layer_clip, MCShadowEffectComputeClip(&self -> effects[kMCBitmapEffectTypeDropShadow] . shadow, p_shape, p_clip));
+	if ((self -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
+		t_layer_clip = OXTU_union_rect(t_layer_clip, OXTShadowEffectComputeClip(&self -> effects[kOXTBitmapEffectTypeDropShadow] . shadow, p_shape, p_clip));
 
 	// Inner shadows require pixels from a displaced region
-	if ((self -> mask & kMCBitmapEffectTypeInnerShadowBit) != 0)
-		t_layer_clip = MCU_union_rect(t_layer_clip, MCShadowEffectComputeClip(&self -> effects[kMCBitmapEffectTypeInnerShadow] . shadow, p_shape, p_clip));
+	if ((self -> mask & kOXTBitmapEffectTypeInnerShadowBit) != 0)
+		t_layer_clip = OXTU_union_rect(t_layer_clip, OXTShadowEffectComputeClip(&self -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow, p_shape, p_clip));
 
 	// Outer glows require extra pixels for the blur
-	if ((self -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
-		t_layer_clip = MCU_union_rect(t_layer_clip, MCGlowEffectComputeClip(&self -> effects[kMCBitmapEffectTypeOuterGlow] . glow, p_shape, p_clip));
+	if ((self -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
+		t_layer_clip = OXTU_union_rect(t_layer_clip, OXTGlowEffectComputeClip(&self -> effects[kOXTBitmapEffectTypeOuterGlow] . glow, p_shape, p_clip));
 
 	// Inner glows require extra pixels for the blur
-	if ((self -> mask & kMCBitmapEffectTypeInnerGlowBit) != 0)
-		t_layer_clip = MCU_union_rect(t_layer_clip, MCGlowEffectComputeClip(&self -> effects[kMCBitmapEffectTypeInnerGlow] . glow, p_shape, p_clip));
+	if ((self -> mask & kOXTBitmapEffectTypeInnerGlowBit) != 0)
+		t_layer_clip = OXTU_union_rect(t_layer_clip, OXTGlowEffectComputeClip(&self -> effects[kOXTBitmapEffectTypeInnerGlow] . glow, p_shape, p_clip));
 
-	r_layer_clip = MCU_intersect_rect(p_shape, t_layer_clip);
+	r_layer_clip = OXTU_intersect_rect(p_shape, t_layer_clip);
 }
 
-static MCRectangle MCOuterGlowEffectComputeBounds(MCGlowEffect *self, const MCRectangle& p_shape)
+static OXTRectangle OXTOuterGlowEffectComputeBounds(OXTGlowEffect *self, const OXTRectangle& p_shape)
 {
-	return MCU_reduce_rect(p_shape, -(signed)self -> size);
+	return OXTU_reduce_rect(p_shape, -(signed)self -> size);
 }
 
-static MCRectangle MCDropShadowEffectComputeBounds(MCShadowEffect *self, const MCRectangle& p_shape)
+static OXTRectangle OXTDropShadowEffectComputeBounds(OXTShadowEffect *self, const OXTRectangle& p_shape)
 {
 	// Compute the displacement of the shadow from the shape
 	int32_t t_delta_x, t_delta_y;
 	t_delta_x = (int32_t)floor(0.5 + self -> distance * cos(self -> angle * M_PI / 180.0));
 	t_delta_y = (int32_t)floor(0.5 + self -> distance * sin(self -> angle * M_PI / 180.0));
-	return MCU_reduce_rect(MCU_offset_rect(p_shape, t_delta_x, t_delta_y), -(signed)self -> size);
+	return OXTU_reduce_rect(OXTU_offset_rect(p_shape, t_delta_x, t_delta_y), -(signed)self -> size);
 }
 
-void MCBitmapEffectsComputeBounds(MCBitmapEffectsRef self, const MCRectangle& p_shape, MCRectangle& r_bounds)
+void OXTBitmapEffectsComputeBounds(OXTBitmapEffectsRef self, const OXTRectangle& p_shape, OXTRectangle& r_bounds)
 {
 	// The bounds are at least as big as the shape.
-	MCRectangle t_bounds;
+	OXTRectangle t_bounds;
 	t_bounds = p_shape;
 
 	// Only drop shadows and outer glows have an effect on the exterior bounds.
 
-	if ((self -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
-		t_bounds = MCU_union_rect(t_bounds, MCDropShadowEffectComputeBounds(&self -> effects[kMCBitmapEffectTypeDropShadow] . shadow, p_shape));
+	if ((self -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
+		t_bounds = OXTU_union_rect(t_bounds, OXTDropShadowEffectComputeBounds(&self -> effects[kOXTBitmapEffectTypeDropShadow] . shadow, p_shape));
 
-	if ((self -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
-		t_bounds = MCU_union_rect(t_bounds, MCOuterGlowEffectComputeBounds(&self -> effects[kMCBitmapEffectTypeOuterGlow] . glow, p_shape));
+	if ((self -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
+		t_bounds = OXTU_union_rect(t_bounds, OXTOuterGlowEffectComputeBounds(&self -> effects[kOXTBitmapEffectTypeOuterGlow] . glow, p_shape));
 
 	r_bounds = t_bounds;
 }
@@ -597,121 +597,121 @@ void MCBitmapEffectsComputeBounds(MCBitmapEffectsRef self, const MCRectangle& p_
 ////////////////////////////////////////////////////////////////////////////////
 
 // (exec-interface-types.h)
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectBlendModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceBitmapEffectBlendModeElementInfo[] =
 {
-	{ "normal", kMCBitmapEffectBlendModeNormal, false },
-	{ "multiply", kMCBitmapEffectBlendModeMultiply, false },
-	{ "colordodge", kMCBitmapEffectBlendModeColorDodge, false },
+	{ "normal", kOXTBitmapEffectBlendModeNormal, false },
+	{ "multiply", kOXTBitmapEffectBlendModeMultiply, false },
+	{ "colordodge", kOXTBitmapEffectBlendModeColorDodge, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectBlendModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceBitmapEffectBlendModeTypeInfo =
 {
 	"Interface.BitmapEffectBlendMode",
-	sizeof(_kMCInterfaceBitmapEffectBlendModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectBlendModeElementInfo
+	sizeof(_kOXTInterfaceBitmapEffectBlendModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceBitmapEffectBlendModeElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectFilterElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceBitmapEffectFilterElementInfo[] =
 {
-	{ "gaussian", kMCBitmapEffectFilterFastGaussian, false },
-	{ "box1pass", kMCBitmapEffectFilterOnePassBox, false },
-	{ "box2pass", kMCBitmapEffectFilterTwoPassBox, false },
-	{ "box3pass", kMCBitmapEffectFilterThreePassBox, false },
+	{ "gaussian", kOXTBitmapEffectFilterFastGaussian, false },
+	{ "box1pass", kOXTBitmapEffectFilterOnePassBox, false },
+	{ "box2pass", kOXTBitmapEffectFilterTwoPassBox, false },
+	{ "box3pass", kOXTBitmapEffectFilterThreePassBox, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectFilterTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceBitmapEffectFilterTypeInfo =
 {
 	"Interface.BitmapEffectFilter",
-	sizeof(_kMCInterfaceBitmapEffectFilterElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectFilterElementInfo
+	sizeof(_kOXTInterfaceBitmapEffectFilterElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceBitmapEffectFilterElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectSourceElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceBitmapEffectSourceElementInfo[] =
 {
-	{ "edge", kMCBitmapEffectSourceEdge, false },
-	{ "center", kMCBitmapEffectSourceCenter, false },
+	{ "edge", kOXTBitmapEffectSourceEdge, false },
+	{ "center", kOXTBitmapEffectSourceCenter, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectSourceTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceBitmapEffectSourceTypeInfo =
 {
 	"Interface.BitmapEffectSource",
-	sizeof(_kMCInterfaceBitmapEffectSourceElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectSourceElementInfo
+	sizeof(_kOXTInterfaceBitmapEffectSourceElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceBitmapEffectSourceElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectBlendModeTypeInfo = &_kMCInterfaceBitmapEffectBlendModeTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectFilterTypeInfo = &_kMCInterfaceBitmapEffectFilterTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectSourceTypeInfo = &_kMCInterfaceBitmapEffectSourceTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectBlendModeTypeInfo = &_kOXTInterfaceBitmapEffectBlendModeTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectFilterTypeInfo = &_kOXTInterfaceBitmapEffectFilterTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectSourceTypeInfo = &_kOXTInterfaceBitmapEffectSourceTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCBitmapEffectFetchProperty(MCExecContext& ctxt, MCBitmapEffect *effect, MCBitmapEffectProperty p_prop, MCExecValue& r_value)
+static void OXTBitmapEffectFetchProperty(OXTExecContext& ctxt, OXTBitmapEffect *effect, OXTBitmapEffectProperty p_prop, OXTExecValue& r_value)
 {
     if (effect == nil)
     {
-        r_value . stringref_value = MCValueRetain(kMCEmptyString);
-        r_value . type = kMCExecValueTypeStringRef;
+        r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+        r_value . type = kOXTExecValueTypeStringRef;
         return;
     }
     switch(p_prop)
     {
-        case kMCBitmapEffectPropertyColor:
-            MCBitmapEffectColorToMCColor(effect->layer.color, r_value . color_value);
-            r_value . type = kMCExecValueTypeColor;
+        case kOXTBitmapEffectPropertyColor:
+            OXTBitmapEffectColorToOXTColor(effect->layer.color, r_value . color_value);
+            r_value . type = kOXTExecValueTypeColor;
             break;
             
-        case kMCBitmapEffectPropertyBlendMode:
-            MCExecFormatEnum(ctxt, kMCInterfaceBitmapEffectBlendModeTypeInfo, (intenum_t)effect->layer.blend_mode, r_value);
+        case kOXTBitmapEffectPropertyBlendMode:
+            OXTExecFormatEnum(ctxt, kOXTInterfaceBitmapEffectBlendModeTypeInfo, (intenum_t)effect->layer.blend_mode, r_value);
             break;
             
-        case kMCBitmapEffectPropertyFilter:
-            MCExecFormatEnum(ctxt, kMCInterfaceBitmapEffectFilterTypeInfo, (intenum_t)effect->blur.filter, r_value);
+        case kOXTBitmapEffectPropertyFilter:
+            OXTExecFormatEnum(ctxt, kOXTInterfaceBitmapEffectFilterTypeInfo, (intenum_t)effect->blur.filter, r_value);
             break;
             
-        case kMCBitmapEffectPropertySource:
-            MCExecFormatEnum(ctxt, kMCInterfaceBitmapEffectSourceTypeInfo, (intenum_t)effect -> glow . source, r_value);
+        case kOXTBitmapEffectPropertySource:
+            OXTExecFormatEnum(ctxt, kOXTInterfaceBitmapEffectSourceTypeInfo, (intenum_t)effect -> glow . source, r_value);
             break;
             
-        case kMCBitmapEffectPropertyOpacity:
+        case kOXTBitmapEffectPropertyOpacity:
             // MM-2013-12-10: [[ Bug  11568 ]] Store colors as BGRA instead of native since never directly rasterized.
-            r_value . uint_value = MCGPixelGetAlpha(kMCGPixelFormatBGRA, effect -> layer . color);
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . uint_value = OXTGPixelGetAlpha(kOXTGPixelFormatBGRA, effect -> layer . color);
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertySize:
+        case kOXTBitmapEffectPropertySize:
             r_value . uint_value = effect -> blur . size;
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertySpread:
+        case kOXTBitmapEffectPropertySpread:
             r_value . uint_value = effect -> blur . spread;
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertyDistance:
+        case kOXTBitmapEffectPropertyDistance:
             r_value . uint_value = effect -> shadow . distance;
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertyAngle:
+        case kOXTBitmapEffectPropertyAngle:
             r_value . uint_value = effect -> shadow . angle;
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertyRange:
+        case kOXTBitmapEffectPropertyRange:
             r_value . uint_value = effect -> glow . range;
-            r_value . type = kMCExecValueTypeUInt;
+            r_value . type = kOXTExecValueTypeUInt;
             break;
             
-        case kMCBitmapEffectPropertyKnockOut:
+        case kOXTBitmapEffectPropertyKnockOut:
             r_value . bool_value = effect -> shadow . knockout;
-            r_value . type = kMCExecValueTypeBool;
+            r_value . type = kOXTExecValueTypeBool;
             break;
             
         default:
@@ -719,20 +719,20 @@ static void MCBitmapEffectFetchProperty(MCExecContext& ctxt, MCBitmapEffect *eff
     }
 }
 
-bool MCBitmapEffectsGetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, MCNameRef p_index, Properties which, MCExecValue& r_value)
+bool OXTBitmapEffectsGetProperty(OXTExecContext& ctxt, OXTBitmapEffectsRef& self, OXTNameRef p_index, Properties which, OXTExecValue& r_value)
 {
     // First map the property type
-	MCBitmapEffectType t_type;
-	t_type = (MCBitmapEffectType)(which - P_BITMAP_EFFECT_DROP_SHADOW);
+	OXTBitmapEffectType t_type;
+	t_type = (OXTBitmapEffectType)(which - P_BITMAP_EFFECT_DROP_SHADOW);
     
     // If 'p_index' is the empty name, this is a whole array op.
     bool t_is_array;
-    t_is_array = MCNameIsEmpty(p_index);
+    t_is_array = OXTNameIsEmpty(p_index);
     
 	// Now fetch the bitmap effect we are processing - note that if this is
 	// NULL it means it isn't set. In this case we still carry on since we
 	// need to report a invalid key error (if applicable).
-	MCBitmapEffect *t_effect;
+	OXTBitmapEffect *t_effect;
 	if (self != nil && (self  -> mask & (1 << t_type)) != 0)
 		t_effect = &self -> effects[t_type];
 	else
@@ -742,55 +742,55 @@ bool MCBitmapEffectsGetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
     {
         if (t_effect == nil)
         {
-            r_value . stringref_value = MCValueRetain(kMCEmptyString);
-            r_value . type = kMCExecValueTypeStringRef;
+            r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+            r_value . type = kOXTExecValueTypeStringRef;
             return true;
         }
         
         // Otherwise we have an array get, so first create a new value
-        MCAutoArrayRef v;
-        if (MCArrayCreateMutable(&v))
+        OXTAutoArrayRef v;
+        if (OXTArrayCreateMutable(&v))
         {
             // Now loop through all the properties, getting the ones applicable to this type.
             for(uint32_t i = 0; i < ELEMENTS(s_bitmap_effect_properties); i++)
             {
                 if ((s_bitmap_effect_properties[i] . mask & (1 << t_type)) != 0)
                 {
-                    MCExecValue t_value;
-                    MCAutoValueRef t_valueref;
+                    OXTExecValue t_value;
+                    OXTAutoValueRef t_valueref;
                     // Fetch the property, then store it into the array.
-                    MCBitmapEffectFetchProperty(ctxt, t_effect, s_bitmap_effect_properties[i] . value, t_value);
-                    MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeValueRef, &(&t_valueref));
-                    MCArrayStoreValue(*v, false, MCNAME(s_bitmap_effect_properties[i] . token), *t_valueref);
+                    OXTBitmapEffectFetchProperty(ctxt, t_effect, s_bitmap_effect_properties[i] . value, t_value);
+                    OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeValueRef, &(&t_valueref));
+                    OXTArrayStoreValue(*v, false, OXTNAME(s_bitmap_effect_properties[i] . token), *t_valueref);
                 }
             }
-            r_value . arrayref_value = MCValueRetain(*v);
-            r_value . type = kMCExecValueTypeArrayRef;
+            r_value . arrayref_value = OXTValueRetain(*v);
+            r_value . type = kOXTExecValueTypeArrayRef;
             return true;
         }
     }
     else
     {
-        MCBitmapEffectProperty t_prop;
-        if (MCBitmapEffectLookupProperty(t_type, p_index,
+        OXTBitmapEffectProperty t_prop;
+        if (OXTBitmapEffectLookupProperty(t_type, p_index,
                                          t_prop) != ES_NORMAL)
             return false;
-        MCBitmapEffectFetchProperty(ctxt, t_effect, t_prop, r_value);
+        OXTBitmapEffectFetchProperty(ctxt, t_effect, t_prop, r_value);
         return true;
     }
 
     return false;
 }
 
-static void MCBitmapEffectsSetColorProperty(MCBitmapEffect& x_effect, MCBitmapEffectProperty p_prop, MCColor p_color, bool& x_dirty)
+static void OXTBitmapEffectsSetColorProperty(OXTBitmapEffect& x_effect, OXTBitmapEffectProperty p_prop, OXTColor p_color, bool& x_dirty)
 {
     switch (p_prop)
     {
-        case kMCBitmapEffectPropertyColor:
+        case kOXTBitmapEffectPropertyColor:
         {
             // MM-2013-12-10: [[ Bug  11568 ]] Store colors as BGRA instead of native since never directly rasterized.
 			uint4 t_new_color;
-			t_new_color = MCGPixelPack(kMCGPixelFormatBGRA, p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8, MCGPixelGetAlpha(kMCGPixelFormatBGRA, x_effect . layer . color));
+			t_new_color = OXTGPixelPack(kOXTGPixelFormatBGRA, p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8, OXTGPixelGetAlpha(kOXTGPixelFormatBGRA, x_effect . layer . color));
             
             if (t_new_color != x_effect . layer . color)
             {
@@ -805,18 +805,18 @@ static void MCBitmapEffectsSetColorProperty(MCBitmapEffect& x_effect, MCBitmapEf
     }
 }
 
-static void MCBitmapEffectsSetEnumProperty(MCExecContext& ctxt, MCBitmapEffect& x_effect, MCBitmapEffectProperty p_prop, MCExecValue p_value, bool& x_dirty)
+static void OXTBitmapEffectsSetEnumProperty(OXTExecContext& ctxt, OXTBitmapEffect& x_effect, OXTBitmapEffectProperty p_prop, OXTExecValue p_value, bool& x_dirty)
 {
     intenum_t t_value;
     switch (p_prop)
     {
-        case kMCBitmapEffectPropertyBlendMode:
+        case kOXTBitmapEffectPropertyBlendMode:
         {
-            MCExecParseEnum(ctxt, kMCInterfaceBitmapEffectBlendModeTypeInfo, p_value, t_value);
+            OXTExecParseEnum(ctxt, kOXTInterfaceBitmapEffectBlendModeTypeInfo, p_value, t_value);
             if (!ctxt . HasError())
             {
-                MCBitmapEffectBlendMode t_new_mode;
-                t_new_mode = (MCBitmapEffectBlendMode)t_value;
+                OXTBitmapEffectBlendMode t_new_mode;
+                t_new_mode = (OXTBitmapEffectBlendMode)t_value;
                 if (t_new_mode != x_effect . layer . blend_mode)
                 {
                     x_effect . layer . blend_mode = t_new_mode;
@@ -826,13 +826,13 @@ static void MCBitmapEffectsSetEnumProperty(MCExecContext& ctxt, MCBitmapEffect& 
         }
             break;
             
-        case kMCBitmapEffectPropertyFilter:
+        case kOXTBitmapEffectPropertyFilter:
         {
-            MCExecParseEnum(ctxt, kMCInterfaceBitmapEffectFilterTypeInfo, p_value, t_value);
+            OXTExecParseEnum(ctxt, kOXTInterfaceBitmapEffectFilterTypeInfo, p_value, t_value);
             if (!ctxt . HasError())
             {
-                MCBitmapEffectFilter t_new_filter;
-                t_new_filter = (MCBitmapEffectFilter)t_value;
+                OXTBitmapEffectFilter t_new_filter;
+                t_new_filter = (OXTBitmapEffectFilter)t_value;
                 if (t_new_filter != x_effect . blur . filter)
                 {
                     x_effect . blur . filter = t_new_filter;
@@ -842,13 +842,13 @@ static void MCBitmapEffectsSetEnumProperty(MCExecContext& ctxt, MCBitmapEffect& 
         }
             break;
             
-        case kMCBitmapEffectPropertySource:
+        case kOXTBitmapEffectPropertySource:
         {
-            MCExecParseEnum(ctxt, kMCInterfaceBitmapEffectSourceTypeInfo, p_value, t_value);
+            OXTExecParseEnum(ctxt, kOXTInterfaceBitmapEffectSourceTypeInfo, p_value, t_value);
             if (!ctxt . HasError())
             {
-                MCBitmapEffectSource t_new_source;
-                t_new_source = (MCBitmapEffectSource)t_value;
+                OXTBitmapEffectSource t_new_source;
+                t_new_source = (OXTBitmapEffectSource)t_value;
                 if (t_new_source != x_effect . glow . source)
                 {
                     x_effect . glow . source = t_new_source;
@@ -863,28 +863,28 @@ static void MCBitmapEffectsSetEnumProperty(MCExecContext& ctxt, MCBitmapEffect& 
     }
 }
 
-static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEffectProperty p_prop, uinteger_t p_uint, bool& x_dirty)
+static void OXTBitmapEffectsSetUIntProperty(OXTBitmapEffect& x_effect, OXTBitmapEffectProperty p_prop, uinteger_t p_uint, bool& x_dirty)
 {
     switch (p_prop)
     {
-        case kMCBitmapEffectPropertyOpacity:
+        case kOXTBitmapEffectPropertyOpacity:
         {
-            p_uint = MCU_min(p_uint, (uint4)255);
+            p_uint = OXTU_min(p_uint, (uint4)255);
             // MM-2013-12-10: [[ Bug  11568 ]] Store colors as BGRA instead of native since never directly rasterized.
-            if (p_uint != MCGPixelGetAlpha(kMCGPixelFormatBGRA, x_effect . layer . color))
+            if (p_uint != OXTGPixelGetAlpha(kOXTGPixelFormatBGRA, x_effect . layer . color))
             {
                 uint8_t r, g, b, a;
-                MCGPixelUnpack(kMCGPixelFormatBGRA, x_effect . layer . color, r, g, b, a);
+                OXTGPixelUnpack(kOXTGPixelFormatBGRA, x_effect . layer . color, r, g, b, a);
                 
-                x_effect . layer . color = MCGPixelPack(kMCGPixelFormatBGRA, r, g, b, p_uint);
+                x_effect . layer . color = OXTGPixelPack(kOXTGPixelFormatBGRA, r, g, b, p_uint);
                 x_dirty = true;
             }
         }
             break;
             
-        case kMCBitmapEffectPropertySize:
+        case kOXTBitmapEffectPropertySize:
         {
-            p_uint = MCU_min(p_uint, (uint4)255);
+            p_uint = OXTU_min(p_uint, (uint4)255);
             if (p_uint != x_effect . blur . size)
             {
                 x_effect . blur . size = p_uint;
@@ -893,9 +893,9 @@ static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEff
         }
             break;
             
-        case kMCBitmapEffectPropertySpread:
+        case kOXTBitmapEffectPropertySpread:
         {
-            p_uint = MCU_min(p_uint, (uint4)255);
+            p_uint = OXTU_min(p_uint, (uint4)255);
             if (p_uint != x_effect . blur . spread)
             {
                 x_effect . blur . spread = p_uint;
@@ -904,9 +904,9 @@ static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEff
         }
             break;
             
-        case kMCBitmapEffectPropertyDistance:
+        case kOXTBitmapEffectPropertyDistance:
         {
-            p_uint = MCU_min(p_uint, (uint4)32767);
+            p_uint = OXTU_min(p_uint, (uint4)32767);
             if (p_uint != x_effect . shadow . distance)
             {
                 x_effect . shadow . distance = p_uint;
@@ -915,7 +915,7 @@ static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEff
         }
             break;
             
-        case kMCBitmapEffectPropertyAngle:
+        case kOXTBitmapEffectPropertyAngle:
         {
             p_uint %= 360;
             if (p_uint != x_effect . shadow . angle)
@@ -927,9 +927,9 @@ static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEff
             break;
             
         // AL-2014-11-25: [[ Bug 14092 ]] Can't set glow range property
-        case kMCBitmapEffectPropertyRange:
+        case kOXTBitmapEffectPropertyRange:
         {
-            p_uint = MCU_min(p_uint, (uint4)255);
+            p_uint = OXTU_min(p_uint, (uint4)255);
             if (p_uint != x_effect . glow . range)
             {
                 x_effect . glow . range = p_uint;
@@ -938,17 +938,17 @@ static void MCBitmapEffectsSetUIntProperty(MCBitmapEffect& x_effect, MCBitmapEff
         }
             break;
 		default:
-			MCUnreachableReturn();
+			OXTUnreachableReturn();
 			break;
     }
 }
 
-static void MCBitmapEffectsSetBooleanProperty(MCBitmapEffect& x_effect, MCBitmapEffectProperty p_prop, bool p_setting, bool& x_dirty)
+static void OXTBitmapEffectsSetBooleanProperty(OXTBitmapEffect& x_effect, OXTBitmapEffectProperty p_prop, bool p_setting, bool& x_dirty)
 {
     switch (p_prop)
     {
         // AL-2014-11-25: [[ Bug 14092 ]] Can't set shadow knockout property
-        case kMCBitmapEffectPropertyKnockOut:
+        case kOXTBitmapEffectPropertyKnockOut:
         {
             if (p_setting != x_effect . shadow . knockout)
             {
@@ -963,7 +963,7 @@ static void MCBitmapEffectsSetBooleanProperty(MCBitmapEffect& x_effect, MCBitmap
     }
 }
 
-static void MCBitmapEffectStoreProperty(MCExecContext& ctxt, MCBitmapEffect& x_effect, MCBitmapEffectProperty p_prop, MCExecValue p_value, bool& r_dirty)
+static void OXTBitmapEffectStoreProperty(OXTExecContext& ctxt, OXTBitmapEffect& x_effect, OXTBitmapEffectProperty p_prop, OXTExecValue p_value, bool& r_dirty)
 {
     // OXT-Beyond: an effect keeps the color, the number or the knockout it has
     //   when the value is none (the script gets the error), as it keeps its
@@ -972,40 +972,40 @@ static void MCBitmapEffectStoreProperty(MCExecContext& ctxt, MCBitmapEffect& x_e
     //   number, by the platform, and any color.
     switch (p_prop)
     {
-        case kMCBitmapEffectPropertyColor:
+        case kOXTBitmapEffectPropertyColor:
         {
-            MCColor t_color;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kMCExecValueTypeColor, &t_color);
+            OXTColor t_color;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kOXTExecValueTypeColor, &t_color);
             if (!ctxt . HasError())
-                MCBitmapEffectsSetColorProperty(x_effect, p_prop, t_color, r_dirty);
+                OXTBitmapEffectsSetColorProperty(x_effect, p_prop, t_color, r_dirty);
         }
             break;
-        case kMCBitmapEffectPropertyBlendMode:
-        case kMCBitmapEffectPropertyFilter:
-        case kMCBitmapEffectPropertySource:
-            MCBitmapEffectsSetEnumProperty(ctxt, x_effect, p_prop, p_value, r_dirty);
+        case kOXTBitmapEffectPropertyBlendMode:
+        case kOXTBitmapEffectPropertyFilter:
+        case kOXTBitmapEffectPropertySource:
+            OXTBitmapEffectsSetEnumProperty(ctxt, x_effect, p_prop, p_value, r_dirty);
             break;
-        case kMCBitmapEffectPropertyOpacity:
-        case kMCBitmapEffectPropertySize:
-        case kMCBitmapEffectPropertySpread:
-        case kMCBitmapEffectPropertyDistance:
-        case kMCBitmapEffectPropertyAngle:
+        case kOXTBitmapEffectPropertyOpacity:
+        case kOXTBitmapEffectPropertySize:
+        case kOXTBitmapEffectPropertySpread:
+        case kOXTBitmapEffectPropertyDistance:
+        case kOXTBitmapEffectPropertyAngle:
         // AL-2014-11-25: [[ Bug 14092 ]] Can't set glow range property
-        case kMCBitmapEffectPropertyRange:
+        case kOXTBitmapEffectPropertyRange:
         {
             uinteger_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kMCExecValueTypeUInt, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kOXTExecValueTypeUInt, &t_value);
             if (!ctxt . HasError())
-                MCBitmapEffectsSetUIntProperty(x_effect, p_prop, t_value, r_dirty);
+                OXTBitmapEffectsSetUIntProperty(x_effect, p_prop, t_value, r_dirty);
         }
             break;
         // AL-2014-11-25: [[ Bug 14092 ]] Can't set shadow knockout property
-        case kMCBitmapEffectPropertyKnockOut:
+        case kOXTBitmapEffectPropertyKnockOut:
         {
             bool t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeBool, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeBool, &t_value);
             if (!ctxt . HasError())
-                MCBitmapEffectsSetBooleanProperty(x_effect, p_prop, t_value, r_dirty);
+                OXTBitmapEffectsSetBooleanProperty(x_effect, p_prop, t_value, r_dirty);
         }
             break;
         default:
@@ -1013,23 +1013,23 @@ static void MCBitmapEffectStoreProperty(MCExecContext& ctxt, MCBitmapEffect& x_e
     }
 }
 
-bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, MCNameRef p_index, Properties which, MCExecValue p_value, bool& r_dirty)
+bool OXTBitmapEffectsSetProperty(OXTExecContext& ctxt, OXTBitmapEffectsRef& self, OXTNameRef p_index, Properties which, OXTExecValue p_value, bool& r_dirty)
 {
     // First map the property type
-	MCBitmapEffectType t_type;
-	t_type = (MCBitmapEffectType)(which - P_BITMAP_EFFECT_DROP_SHADOW);
+	OXTBitmapEffectType t_type;
+	t_type = (OXTBitmapEffectType)(which - P_BITMAP_EFFECT_DROP_SHADOW);
     
     // If 'p_index' is the empty name, this is a whole array op.
     bool t_is_array;
-    t_is_array = MCNameIsEmpty(p_index);
+    t_is_array = OXTNameIsEmpty(p_index);
 
     // AL-2014-05-21: [[ Bug 12459 ]] Ensure setting bitmap effect array to anything
     //  that isn't an array does the same as setting it to 'empty'.
     // AL_2014-05-23: [[ Bug 12483 ]] Only do this if we are setting all the properties at once.
     if (t_is_array &&
-        (p_value . type == kMCExecValueTypeValueRef &&
-        (MCValueIsEmpty(p_value . valueref_value) ||
-         (MCValueGetTypeCode(p_value . valueref_value) != kMCValueTypeCodeArray))))
+        (p_value . type == kOXTExecValueTypeValueRef &&
+        (OXTValueIsEmpty(p_value . valueref_value) ||
+         (OXTValueGetTypeCode(p_value . valueref_value) != kOXTValueTypeCodeArray))))
     {
         if (self == nil || (self -> mask & (1 << t_type)) == 0)
         {
@@ -1042,7 +1042,7 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
         
 		// If we are now empty, then clear.
 		if (self -> mask == 0)
-			MCBitmapEffectsClear(self);
+			OXTBitmapEffectsClear(self);
 		
 		// Mark the object as dirty
 		r_dirty = true;
@@ -1050,7 +1050,7 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
 		return true;
     }
     
-    MCBitmapEffect effect;
+    OXTBitmapEffect effect;
     bool t_dirty;
     
     // Now fetch the bitmap effect we are processing - note that if this is
@@ -1063,7 +1063,7 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
     }
     else
     {
-        MCBitmapEffectDefault(&effect, t_type);
+        OXTBitmapEffectDefault(&effect, t_type);
         // If the effect doesn't yet exist, it means we will dirty the object
         // regardless.
         t_dirty = true;
@@ -1073,24 +1073,24 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
     {
         bool t_dirty_array;
         t_dirty_array = false;
-        MCAutoArrayRef t_array;
-        MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kMCExecValueTypeArrayRef, &(&t_array));
+        OXTAutoArrayRef t_array;
+        OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value , kOXTExecValueTypeArrayRef, &(&t_array));
         // Loop through all the properties in the table and apply the relevant
         // ones.
         for(uint32_t i = 0; i < ELEMENTS(s_bitmap_effect_properties); i++)
             if ((s_bitmap_effect_properties[i] . mask & (1 << t_type)) != 0)
             {
-                MCValueRef t_prop_value;
+                OXTValueRef t_prop_value;
                 
                 // If we don't have the given element, then move to the next one
-                if (!MCArrayFetchValue(*t_array, false, MCNAME(s_bitmap_effect_properties[i] . token), t_prop_value))
+                if (!OXTArrayFetchValue(*t_array, false, OXTNAME(s_bitmap_effect_properties[i] . token), t_prop_value))
                     continue;
                 
                 // Otherwise, fetch the keys value and attempt to set the property
-                MCExecValue t_value;
-                t_value . valueref_value = MCValueRetain(t_prop_value);
-                t_value . type = kMCExecValueTypeValueRef;
-                MCBitmapEffectStoreProperty(ctxt, effect, s_bitmap_effect_properties[i] . value, t_value, t_dirty_array);
+                OXTExecValue t_value;
+                t_value . valueref_value = OXTValueRetain(t_prop_value);
+                t_value . type = kOXTExecValueTypeValueRef;
+                OXTBitmapEffectStoreProperty(ctxt, effect, s_bitmap_effect_properties[i] . value, t_value, t_dirty_array);
             }
         if (t_dirty_array)
             t_dirty = true;
@@ -1098,12 +1098,12 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
     }
     else
     {
-        MCBitmapEffectProperty t_prop;
-        if (MCBitmapEffectLookupProperty(t_type, p_index,
+        OXTBitmapEffectProperty t_prop;
+        if (OXTBitmapEffectLookupProperty(t_type, p_index,
                                          t_prop) != ES_NORMAL)
             return false;
 
-        MCBitmapEffectStoreProperty(ctxt, effect, t_prop, p_value, t_dirty);
+        OXTBitmapEffectStoreProperty(ctxt, effect, t_prop, p_value, t_dirty);
     }
 
     if (t_dirty)
@@ -1111,7 +1111,7 @@ bool MCBitmapEffectsSetProperty(MCExecContext& ctxt, MCBitmapEffectsRef& self, M
         // If we are currently empty, then allocate a new object
         if (self == nil)
         {
-            self = new (nothrow) MCBitmapEffects;
+            self = new (nothrow) OXTBitmapEffects;
             if (self == nil)
                 return false;
             

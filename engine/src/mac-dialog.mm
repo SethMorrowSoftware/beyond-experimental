@@ -31,8 +31,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCS_exists(MCStringRef p_path, bool p_is_file);
-extern bool MCS_resolvepath(MCStringRef p_path, MCStringRef &r_folderpath);
+extern bool OXTS_exists(OXTStringRef p_path, bool p_is_file);
+extern bool OXTS_resolvepath(OXTStringRef p_path, OXTStringRef &r_folderpath);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -74,28 +74,28 @@ static void resolve_alias(NSString *p_path, NSString *&r_path_resolved)
 		r_path_resolved = [[NSString alloc] initWithString: p_path];
 }
 
-static bool folder_path_from_initial_path(MCStringRef p_path, MCStringRef &r_folderpath)
+static bool folder_path_from_initial_path(OXTStringRef p_path, OXTStringRef &r_folderpath)
 {
-    MCAutoStringRef t_path;
+    OXTAutoStringRef t_path;
     uindex_t t_offset;
     bool t_success;
     
     t_success = false;
     
-    if (MCStringFirstIndexOfChar(p_path, '/', 0, kMCStringOptionCompareExact, t_offset))
+    if (OXTStringFirstIndexOfChar(p_path, '/', 0, kOXTStringOptionCompareExact, t_offset))
     {
         if (t_offset != 0)
-            t_success = MCS_resolvepath(p_path, &t_path);
+            t_success = OXTS_resolvepath(p_path, &t_path);
         else
-            t_success = MCStringCopy(p_path, &t_path);
+            t_success = OXTStringCopy(p_path, &t_path);
     }
 	
     if (t_success)
 	{
-        if (MCS_exists(*t_path, False))
-            t_success = MCStringCopy(*t_path, r_folderpath);
-        else if (MCStringLastIndexOfChar(*t_path, '/', UINT32_MAX, kMCStringOptionCompareExact, t_offset))
-            t_success = MCStringCopySubstring(*t_path, MCRangeMake(0, t_offset), r_folderpath);
+        if (OXTS_exists(*t_path, False))
+            t_success = OXTStringCopy(*t_path, r_folderpath);
+        else if (OXTStringLastIndexOfChar(*t_path, '/', UINT32_MAX, kOXTStringOptionCompareExact, t_offset))
+            t_success = OXTStringCopySubstring(*t_path, OXTRangeMake(0, t_offset), r_folderpath);
 	}
 	
     return t_success;
@@ -109,15 +109,15 @@ static bool folder_path_from_initial_path(MCStringRef p_path, MCStringRef &r_fol
 
 @end
 
-@compatibility_alias MCOpenSaveDialogDelegate com_runrev_livecode_MCOpenSaveDialogDelegate;
+@compatibility_alias OXTOpenSaveDialogDelegate com_runrev_livecode_MCOpenSaveDialogDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMacPlatformDialogNest
+struct OXTMacPlatformDialogNest
 {
-	MCMacPlatformDialogNest *next;
-	MCPlatformDialogResult result;
-	MCPlatformWindowRef owner;
+	OXTMacPlatformDialogNest *next;
+	OXTPlatformDialogResult result;
+	OXTPlatformWindowRef owner;
 	NSSavePanel *panel;
 };
 
@@ -127,31 +127,31 @@ struct MCMacPlatformDialogNest
 
 - (void)panelDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo
 {
-	MCMacPlatformDialogNest *t_nest;
-	t_nest = (MCMacPlatformDialogNest *)contextInfo;
+	OXTMacPlatformDialogNest *t_nest;
+	t_nest = (OXTMacPlatformDialogNest *)contextInfo;
 	
 	if (returnCode == NSOKButton)
-		t_nest -> result = kMCPlatformDialogResultSuccess;
+		t_nest -> result = kOXTPlatformDialogResultSuccess;
 	else
-		t_nest -> result = kMCPlatformDialogResultCancel;
+		t_nest -> result = kOXTPlatformDialogResultCancel;
 }
 
 @end
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCMacPlatformDialogNest *s_dialog_nesting = nil;
-static MCOpenSaveDialogDelegate *s_dialog_delegate = nil;
+static OXTMacPlatformDialogNest *s_dialog_nesting = nil;
+static OXTOpenSaveDialogDelegate *s_dialog_delegate = nil;
 
-static void MCMacPlatformBeginOpenSaveDialog(MCPlatformWindowRef p_owner, NSSavePanel *p_panel, MCStringRef p_folder, MCStringRef p_file)
+static void OXTMacPlatformBeginOpenSaveDialog(OXTPlatformWindowRef p_owner, NSSavePanel *p_panel, OXTStringRef p_folder, OXTStringRef p_file)
 {
 	if (s_dialog_delegate == nil)
-		s_dialog_delegate = [[MCOpenSaveDialogDelegate alloc] init];
+		s_dialog_delegate = [[OXTOpenSaveDialogDelegate alloc] init];
 	
-	MCMacPlatformDialogNest *t_nest;
-	/* UNCHECKED */ MCMemoryNew(t_nest);
+	OXTMacPlatformDialogNest *t_nest;
+	/* UNCHECKED */ OXTMemoryNew(t_nest);
 	t_nest -> next = s_dialog_nesting;
-	t_nest -> result = kMCPlatformDialogResultContinue;
+	t_nest -> result = kOXTPlatformDialogResultContinue;
 	t_nest -> panel = p_panel;
 	s_dialog_nesting = t_nest;
 	
@@ -160,12 +160,12 @@ static void MCMacPlatformBeginOpenSaveDialog(MCPlatformWindowRef p_owner, NSSave
 	NSString *t_initial_folder;
 	t_initial_folder = nil;
 	if (p_folder != nil)
-		t_initial_folder = MCStringConvertToAutoreleasedNSString(p_folder);
+		t_initial_folder = OXTStringConvertToAutoreleasedNSString(p_folder);
 	
 	NSString *t_initial_file;
 	t_initial_file = nil;
 	if (p_file != nil)
-		t_initial_file = MCStringConvertToAutoreleasedNSString(p_file);
+		t_initial_file = OXTStringConvertToAutoreleasedNSString(p_file);
 	
 	
 	if (p_owner == nil)
@@ -174,9 +174,9 @@ static void MCMacPlatformBeginOpenSaveDialog(MCPlatformWindowRef p_owner, NSSave
 		
 		// MM-2012-03-16: [[ Bug ]] Use runModalForDirectory:file: rather than setting directory and file - methods only introduced in 10.6
 		if ([p_panel runModalForDirectory: t_initial_folder file: t_initial_file] == NSOKButton)
-			t_nest -> result = kMCPlatformDialogResultSuccess;
+			t_nest -> result = kOXTPlatformDialogResultSuccess;
 		else
-			t_nest -> result = kMCPlatformDialogResultCancel;
+			t_nest -> result = kOXTPlatformDialogResultCancel;
 
 		// [[ Bug 525 ]] Take the panel off screen now rather than waiting for
 		//   its close animation, so the window under the pointer is ours again.
@@ -186,121 +186,121 @@ static void MCMacPlatformBeginOpenSaveDialog(MCPlatformWindowRef p_owner, NSSave
 	{
 		[p_panel beginSheetForDirectory: t_initial_folder
 								   file: t_initial_file
-						 modalForWindow: ((MCMacPlatformWindow *)p_owner) -> GetHandle()
+						 modalForWindow: ((OXTMacPlatformWindow *)p_owner) -> GetHandle()
 						  modalDelegate: s_dialog_delegate
 						 didEndSelector: @selector(panelDidEnd:returnCode:contextInfo:)
 							contextInfo: t_nest];
 	}
 }
 
-static MCPlatformDialogResult MCPlatformEndOpenSaveDialog(void)
+static OXTPlatformDialogResult OXTPlatformEndOpenSaveDialog(void)
 {
-	MCMacPlatformDialogNest *t_nest;
+	OXTMacPlatformDialogNest *t_nest;
 	t_nest = s_dialog_nesting;
 	
 	s_dialog_nesting = s_dialog_nesting -> next;
 	
-	MCPlatformDialogResult t_result;
+	OXTPlatformDialogResult t_result;
 	t_result = t_nest -> result;
 	
 	if (t_nest -> owner != nil)
-		MCPlatformReleaseWindow(t_nest -> owner);
+		OXTPlatformReleaseWindow(t_nest -> owner);
 	
-	MCMemoryDelete(t_nest);
+	OXTMemoryDelete(t_nest);
 	
     // [[ Bug 525 ]] While a native modal panel is up the mouse window receives
     //   mouseExited (so s_mouse_window is cleared and mouseLeave sent), but when
     //   the panel closes nothing re-enters it until the pointer moves, since
     //   mouseEntered is deliberately ignored. Resync so the mouseControl, cursor
     //   and scroll-wheel routing are restored immediately.
-    MCMacPlatformSyncMouseAfterModal();
+    OXTMacPlatformSyncMouseAfterModal();
 
 	return t_result;	
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPlatformDialogResult MCPlatformEndFolderDialog(MCStringRef& r_selected_folder)
+OXTPlatformDialogResult OXTPlatformEndFolderDialog(OXTStringRef& r_selected_folder)
 {	
-	if (s_dialog_nesting -> result == kMCPlatformDialogResultContinue)
-		return kMCPlatformDialogResultContinue;
+	if (s_dialog_nesting -> result == kOXTPlatformDialogResultContinue)
+		return kOXTPlatformDialogResultContinue;
 	
-	if (s_dialog_nesting -> result == kMCPlatformDialogResultSuccess)
+	if (s_dialog_nesting -> result == kOXTPlatformDialogResultSuccess)
 	{
 		NSString *t_alias;
 		resolve_alias([s_dialog_nesting -> panel filename], t_alias);
-        /* UNCHECKED */ MCStringCreateWithCFStringRef((CFStringRef)t_alias, r_selected_folder);
+        /* UNCHECKED */ OXTStringCreateWithCFStringRef((CFStringRef)t_alias, r_selected_folder);
 		[t_alias release];
 	}
 	else
 		r_selected_folder = nil;
 	
-	return MCPlatformEndOpenSaveDialog();
+	return OXTPlatformEndOpenSaveDialog();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCFileFilter
+struct OXTFileFilter
 {
-	MCFileFilter *next;
-	MCStringRef tag;
-	MCStringRef *extensions;
+	OXTFileFilter *next;
+	OXTStringRef tag;
+	OXTStringRef *extensions;
 	uint32_t extension_count;
-	MCStringRef *filetypes;
+	OXTStringRef *filetypes;
 	uint32_t filetypes_count;
 };
 
 
-static void MCFileFilterDestroy(MCFileFilter *self)
+static void OXTFileFilterDestroy(OXTFileFilter *self)
 {
 	for(uint32_t i = 0; i < self -> extension_count; i++)
-		MCValueRelease(self -> extensions[i]);
-	MCMemoryDeleteArray(self -> extensions);
+		OXTValueRelease(self -> extensions[i]);
+	OXTMemoryDeleteArray(self -> extensions);
 	for(uint32_t i = 0; i < self -> filetypes_count; i++)
-		MCValueRelease(self -> filetypes[i]);
-	MCMemoryDeleteArray(self -> filetypes);
-	MCValueRelease(self -> tag);
-	MCMemoryDelete(self);
+		OXTValueRelease(self -> filetypes[i]);
+	OXTMemoryDeleteArray(self -> filetypes);
+	OXTValueRelease(self -> tag);
+	OXTMemoryDelete(self);
 }
 
-static bool MCFileFilterCreate(MCStringRef p_desc, MCFileFilter*& r_filter)
+static bool OXTFileFilterCreate(OXTStringRef p_desc, OXTFileFilter*& r_filter)
 {    
 	bool t_success;
 	t_success = true;
 	
-	MCFileFilter *self;
+	OXTFileFilter *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
     
-    extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+    extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 	
-	MCAutoStringRefArray t_items;
+	OXTAutoStringRefArray t_items;
 	if (t_success)
-		t_success = MCStringsSplit(p_desc, '|', t_items . PtrRef(), t_items . CountRef());
+		t_success = OXTStringsSplit(p_desc, '|', t_items . PtrRef(), t_items . CountRef());
 	
 	// MM-2012-03-09: [[Bug]] Make sure we don't try and copy empty tags (causes a crash on Lion)
 	if (t_success)
     {
-        if (!MCStringIsEmpty(t_items[0]))
-            self -> tag = MCValueRetain(t_items[0]);
+        if (!OXTStringIsEmpty(t_items[0]))
+            self -> tag = OXTValueRetain(t_items[0]);
     }
     
 	if (t_success)
 	{
         if (t_items . Count() < 2)
         {
-            self -> filetypes = new MCStringRef(MCSTR("*"));
-            self -> extensions = new MCStringRef(MCSTR("*"));
+            self -> filetypes = new OXTStringRef(OXTSTR("*"));
+            self -> extensions = new OXTStringRef(OXTSTR("*"));
             self -> extension_count = 1;
             self -> filetypes_count = 1;
         }
         else
         {
-            t_success = MCStringsSplit(t_items[1], ',', self -> extensions, self -> extension_count);
+            t_success = OXTStringsSplit(t_items[1], ',', self -> extensions, self -> extension_count);
             if (t_items . Count() > 2)
             {
-                t_success = MCStringsSplit(t_items[2], ',', self -> filetypes, self -> filetypes_count);
+                t_success = OXTStringsSplit(t_items[2], ',', self -> filetypes, self -> filetypes_count);
             }
         }
 	}
@@ -309,17 +309,17 @@ static bool MCFileFilterCreate(MCStringRef p_desc, MCFileFilter*& r_filter)
 	//   (but not filters of the form "Stacks||RSTK").
 	if (t_success)
     {
-		if (self -> extension_count == 1 && MCStringIsEmpty(self -> extensions[0]) && (t_items . Count() == 2 || (self -> filetypes_count == 1 && MCStringIsEmpty(self -> filetypes[0]))))
+		if (self -> extension_count == 1 && OXTStringIsEmpty(self -> extensions[0]) && (t_items . Count() == 2 || (self -> filetypes_count == 1 && OXTStringIsEmpty(self -> filetypes[0]))))
 		{
-			MCValueRelease(self -> extensions[0]);
-            self -> extensions[0] = MCSTR("*");
+			OXTValueRelease(self -> extensions[0]);
+            self -> extensions[0] = OXTSTR("*");
 		}
 	}
     
 	if (t_success)
 		r_filter = self;
 	else
-		MCFileFilterDestroy(self);
+		OXTFileFilterDestroy(self);
 	
 	return t_success;
 }
@@ -345,8 +345,8 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 	NSTextField *m_label;
 	NSPopUpButton *m_options;
 	
-	MCFileFilter *m_filters;
-	MCFileFilter *m_filter;
+	OXTFileFilter *m_filters;
+	OXTFileFilter *m_filter;
 	uint32_t m_filter_index;
     
     NSSavePanel *m_panel;
@@ -358,17 +358,17 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 - (void)dealloc;
 
 - (void)setLabel: (NSString *)newLabel;
-- (void)setTypes: (MCStringRef *)p_types length: (uint32_t)p_count;
+- (void)setTypes: (OXTStringRef *)p_types length: (uint32_t)p_count;
 
 - (void)typeChanged: (id)sender;
 
-- (MCStringRef)currentType;
+- (OXTStringRef)currentType;
 
 - (BOOL)panel:(id)sender shouldShowFilename:(NSString *)filename;
 
 @end
 
-@compatibility_alias MCFileDialogAccessoryView com_runrev_livecode_MCFileDialogAccessoryView;
+@compatibility_alias OXTFileDialogAccessoryView com_runrev_livecode_MCFileDialogAccessoryView;
 
 @implementation com_runrev_livecode_MCFileDialogAccessoryView
 
@@ -407,7 +407,7 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 - (void)dealloc
 {
 	while(m_filters != nil)
-		MCFileFilterDestroy(MCListPopFront(m_filters));
+		OXTFileFilterDestroy(OXTListPopFront(m_filters));
 	
 	[ m_label release ];
 	[ m_options release ];
@@ -419,16 +419,16 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 	[ m_label setStringValue: newLabel ];
 }
 
-- (void)setTypes: (MCStringRef *)p_types length: (uint32_t)p_count
+- (void)setTypes: (OXTStringRef *)p_types length: (uint32_t)p_count
 {
 	for(uint32_t i = 0; i < p_count; i++)
 	{
-		MCFileFilter *t_filter;
-		if (MCFileFilterCreate(p_types[i], t_filter))
+		OXTFileFilter *t_filter;
+		if (OXTFileFilterCreate(p_types[i], t_filter))
 		{
-			MCListPushBack(m_filters, t_filter);
+			OXTListPushBack(m_filters, t_filter);
 			if (t_filter -> tag != nil)
-				[ m_options addItemWithTitle: MCStringConvertToAutoreleasedNSString(t_filter -> tag)];
+				[ m_options addItemWithTitle: OXTStringConvertToAutoreleasedNSString(t_filter -> tag)];
 		}
 	}
 	m_filter = m_filters;
@@ -479,7 +479,7 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 	[m_panel validateVisibleColumns];
 }
 
-- (MCStringRef)currentType
+- (OXTStringRef)currentType
 {
 	if (m_filter != nil)
 		return m_filter -> tag;
@@ -495,10 +495,10 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 	
 	// If any of the filters are * (ext or file type) then we allow all files
 	for (uint32_t i = 0; i < m_filter->extension_count; i++)
-		if (MCStringIsEqualTo(MCSTR("*"), m_filter->extensions[i], kMCCompareExact))
+		if (OXTStringIsEqualTo(OXTSTR("*"), m_filter->extensions[i], kOXTCompareExact))
 			return YES;
 	for (uint32_t i = 0; i < m_filter->filetypes_count; i++)
-		if (MCStringIsEqualTo(MCSTR("*"), m_filter->filetypes[i], kMCCompareExact))
+		if (OXTStringIsEqualTo(OXTSTR("*"), m_filter->filetypes[i], kOXTCompareExact))
 			return YES;
 	
 	// MM-2012-09-25: [[ Bug 10407 ]] Filter on the attirbutes of the target of the alias, rather than the alias.
@@ -524,16 +524,16 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 	// Check to see if the extension of the file matches any of those in the extension list
 	if (!t_should_show && m_filter->extension_count > 0)
 	{
-        MCAutoStringRef t_filename;
-		if (MCStringCreateWithCFStringRef((CFStringRef)t_filename_resolved, &t_filename) && *t_filename != nil)
+        OXTAutoStringRef t_filename;
+		if (OXTStringCreateWithCFStringRef((CFStringRef)t_filename_resolved, &t_filename) && *t_filename != nil)
 		{
 			uindex_t t_dot;
             // AL-2014-04-01: [[ Bug 12081 ]] Find last occurrence of '.' rather than first, for file extension detection.
-            if (MCStringLastIndexOfChar(*t_filename, '.', UINDEX_MAX, kMCCompareExact, t_dot))
+            if (OXTStringLastIndexOfChar(*t_filename, '.', UINDEX_MAX, kOXTCompareExact, t_dot))
             {
-                MCRange t_range = MCRangeMake(t_dot + 1, UINDEX_MAX);
+                OXTRange t_range = OXTRangeMake(t_dot + 1, UINDEX_MAX);
                 for (uint32_t i = 0; i < m_filter->extension_count && !t_should_show; i++)
-                    if (MCStringSubstringIsEqualTo(*t_filename, t_range, m_filter->extensions[i], kMCCompareCaseless))
+                    if (OXTStringSubstringIsEqualTo(*t_filename, t_range, m_filter->extensions[i], kOXTCompareCaseless))
                         t_should_show = YES;
             }
 		}
@@ -562,11 +562,11 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 		
 		for (uint32_t i = 0; i < m_filter->filetypes_count && !t_should_show; i++)
             // AL-2014-10-21: [[ Bug 13745 ]] Empty filter is not wild, so only do comparisons for non-empty
-			if (!MCStringIsEmpty(m_filter->filetypes[i]) &&
-                (MCStringIsEqualToCString(m_filter->filetypes[i], t_type, kMCCompareCaseless) ||
-                MCStringIsEqualToCString(m_filter->filetypes[i], t_creator, kMCCompareCaseless) ||
-                MCStringIsEqualToCString(m_filter->filetypes[i], [t_bundle_sig cStringUsingEncoding: NSMacOSRomanStringEncoding], kMCCompareCaseless) ||
-                MCStringIsEqualToCString(m_filter->filetypes[i], [t_bundle_type cStringUsingEncoding: NSMacOSRomanStringEncoding], kMCCompareCaseless)))
+			if (!OXTStringIsEmpty(m_filter->filetypes[i]) &&
+                (OXTStringIsEqualToCString(m_filter->filetypes[i], t_type, kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(m_filter->filetypes[i], t_creator, kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(m_filter->filetypes[i], [t_bundle_sig cStringUsingEncoding: NSMacOSRomanStringEncoding], kOXTCompareCaseless) ||
+                OXTStringIsEqualToCString(m_filter->filetypes[i], [t_bundle_type cStringUsingEncoding: NSMacOSRomanStringEncoding], kOXTCompareCaseless)))
 				t_should_show = YES;
 	}
 	
@@ -578,49 +578,49 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformBeginFolderOrFileDialog(MCPlatformFileDialogKind p_kind, MCPlatformWindowRef p_owner, MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef *p_types, uint4 p_type_count)
+void OXTPlatformBeginFolderOrFileDialog(OXTPlatformFileDialogKind p_kind, OXTPlatformWindowRef p_owner, OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef *p_types, uint4 p_type_count)
 {
-    MCAutoStringRef t_initial_folder;
+    OXTAutoStringRef t_initial_folder;
     if (p_initial != nil)
     /* UNCHECKED */ folder_path_from_initial_path(p_initial, &t_initial_folder);
     
-    MCAutoStringRef t_initial_file;
-    if ((p_kind == kMCPlatformFileDialogKindSave) && p_initial != nil && !MCS_exists(p_initial, false))
+    OXTAutoStringRef t_initial_file;
+    if ((p_kind == kOXTPlatformFileDialogKindSave) && p_initial != nil && !OXTS_exists(p_initial, false))
     {
         uindex_t t_last_slash;
-        if (MCStringLastIndexOfChar(p_initial, '/', UINT32_MAX, kMCStringOptionCompareExact, t_last_slash))
+        if (OXTStringLastIndexOfChar(p_initial, '/', UINT32_MAX, kOXTStringOptionCompareExact, t_last_slash))
             // SN-2014-08-11: [[ Bug 13143 ]] Take the right part: after the last slash, not before
-            MCStringCopySubstring(p_initial, MCRangeMake(t_last_slash + 1, MCStringGetLength(p_initial) - t_last_slash - 1), &t_initial_file);
+            OXTStringCopySubstring(p_initial, OXTRangeMake(t_last_slash + 1, OXTStringGetLength(p_initial) - t_last_slash - 1), &t_initial_file);
         else
             t_initial_file = p_initial;
     }
     
     NSSavePanel *t_panel;
-    t_panel = (p_kind == kMCPlatformFileDialogKindSave) ? [NSSavePanel savePanel] : [NSOpenPanel openPanel] ;
+    t_panel = (p_kind == kOXTPlatformFileDialogKindSave) ? [NSSavePanel savePanel] : [NSOpenPanel openPanel] ;
     
     // If we have both a title and a message, then 'title' is used on setTitle, and 'prompt' is used for message.
     // If there is no title, then on 10.11+ we must use the message field of the dialog; on <10.11 we must use the title field
-    if (p_title != nil && !MCStringIsEmpty(p_title))
+    if (p_title != nil && !OXTStringIsEmpty(p_title))
     {
-        [t_panel setTitle: MCStringConvertToAutoreleasedNSString(p_title)];
-        [t_panel setMessage:MCStringConvertToAutoreleasedNSString(p_prompt)];
+        [t_panel setTitle: OXTStringConvertToAutoreleasedNSString(p_title)];
+        [t_panel setMessage:OXTStringConvertToAutoreleasedNSString(p_prompt)];
     }
     else
     {
-        if (MCOSVersionGetCurrent() >= MCOSVersionMake(10,11,0) && p_kind != kMCPlatformFileDialogKindSave)
-            [t_panel setMessage:MCStringConvertToAutoreleasedNSString(p_prompt)];
+        if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(10,11,0) && p_kind != kOXTPlatformFileDialogKindSave)
+            [t_panel setMessage:OXTStringConvertToAutoreleasedNSString(p_prompt)];
         else
-            [t_panel setTitle: MCStringConvertToAutoreleasedNSString(p_prompt)];
+            [t_panel setTitle: OXTStringConvertToAutoreleasedNSString(p_prompt)];
     }
     
-    if (p_kind != kMCPlatformFileDialogKindFolder)
+    if (p_kind != kOXTPlatformFileDialogKindFolder)
     {
         // MW-2014-07-17: [[ Bug 12826 ]] If we have at least one type, add a delegate. Only add as
         //   an accessory view if more than one type.
-        MCFileDialogAccessoryView *t_accessory;
+        OXTFileDialogAccessoryView *t_accessory;
         if (p_type_count > 0)
         {
-            t_accessory = [[MCFileDialogAccessoryView alloc] initWithPanel: t_panel];
+            t_accessory = [[OXTFileDialogAccessoryView alloc] initWithPanel: t_panel];
             [t_accessory setTypes: p_types length: p_type_count];
             [t_accessory setLabel: @"Format:"];
             if (p_type_count > 1)
@@ -628,11 +628,11 @@ void MCPlatformBeginFolderOrFileDialog(MCPlatformFileDialogKind p_kind, MCPlatfo
             [t_panel setDelegate: t_accessory];
         }
         
-        if (p_kind != kMCPlatformFileDialogKindSave)
+        if (p_kind != kOXTPlatformFileDialogKindSave)
         {
             [(NSOpenPanel *)t_panel setCanChooseFiles: YES];
             [(NSOpenPanel *)t_panel setCanChooseDirectories: NO];
-            [(NSOpenPanel *)t_panel setAllowsMultipleSelection: p_kind == kMCPlatformFileDialogKindOpenMultiple ? YES : NO];
+            [(NSOpenPanel *)t_panel setAllowsMultipleSelection: p_kind == kOXTPlatformFileDialogKindOpenMultiple ? YES : NO];
         }
         // MM-2012-03-01: [[ BUG 10046]] Make sure the "new folder" button is enabled for save dialogs
         else
@@ -649,30 +649,30 @@ void MCPlatformBeginFolderOrFileDialog(MCPlatformFileDialogKind p_kind, MCPlatfo
         [t_panel setCanCreateDirectories: YES];
     }
     
-    MCMacPlatformBeginOpenSaveDialog(p_owner, t_panel, *t_initial_folder, p_kind != kMCPlatformFileDialogKindFolder ? *t_initial_file : nil);
+    OXTMacPlatformBeginOpenSaveDialog(p_owner, t_panel, *t_initial_folder, p_kind != kOXTPlatformFileDialogKindFolder ? *t_initial_file : nil);
 }
 
-MCPlatformDialogResult MCPlatformEndFileDialog(MCPlatformFileDialogKind p_kind, MCStringRef &r_paths, MCStringRef &r_type)
+OXTPlatformDialogResult OXTPlatformEndFileDialog(OXTPlatformFileDialogKind p_kind, OXTStringRef &r_paths, OXTStringRef &r_type)
 {
-	if (s_dialog_nesting -> result == kMCPlatformDialogResultContinue)
-		return kMCPlatformDialogResultContinue;
+	if (s_dialog_nesting -> result == kOXTPlatformDialogResultContinue)
+		return kOXTPlatformDialogResultContinue;
 	
-	if (s_dialog_nesting -> result == kMCPlatformDialogResultSuccess)
+	if (s_dialog_nesting -> result == kOXTPlatformDialogResultSuccess)
 	{
-		MCFileDialogAccessoryView *t_accessory;
-		t_accessory = (MCFileDialogAccessoryView *)[s_dialog_nesting -> panel accessoryView];
+		OXTFileDialogAccessoryView *t_accessory;
+		t_accessory = (OXTFileDialogAccessoryView *)[s_dialog_nesting -> panel accessoryView];
 		
-		if (p_kind == kMCPlatformFileDialogKindSave)
+		if (p_kind == kOXTPlatformFileDialogKindSave)
 		{
-            /* UNCHECKED */ MCStringCreateWithCFStringRef((CFStringRef)[s_dialog_nesting -> panel filename], r_paths);
+            /* UNCHECKED */ OXTStringCreateWithCFStringRef((CFStringRef)[s_dialog_nesting -> panel filename], r_paths);
 			if (t_accessory != nil && [t_accessory currentType] != nil)
-				r_type = MCValueRetain([t_accessory currentType]);
+				r_type = OXTValueRetain([t_accessory currentType]);
 			else
 				r_type = nil;
 		}
 		else
 		{
-			MCStringCreateMutable(0, r_paths);
+			OXTStringCreateMutable(0, r_paths);
             
 			for(uint32_t i = 0; i < [[(NSOpenPanel *)s_dialog_nesting -> panel filenames] count ]; i++)
 			{
@@ -680,14 +680,14 @@ MCPlatformDialogResult MCPlatformEndFileDialog(MCPlatformFileDialogKind p_kind, 
 				NSString *t_alias;
 				resolve_alias([[(NSOpenPanel *)s_dialog_nesting -> panel filenames] objectAtIndex: i], t_alias);
                 
-				MCAutoStringRef t_conv_filename;			
-				if (MCStringCreateWithCFStringRef((CFStringRef)t_alias, &t_conv_filename))
-					/* UNCHECKED */ MCStringAppendFormat(r_paths, "%s%@", i > 0 ? "\n" : "", *t_conv_filename);
+				OXTAutoStringRef t_conv_filename;			
+				if (OXTStringCreateWithCFStringRef((CFStringRef)t_alias, &t_conv_filename))
+					/* UNCHECKED */ OXTStringAppendFormat(r_paths, "%s%@", i > 0 ? "\n" : "", *t_conv_filename);
 
 				[t_alias release];
 			}
 			if (t_accessory != nil && [t_accessory currentType] != nil)
-				r_type = MCValueRetain([t_accessory currentType]);
+				r_type = OXTValueRetain([t_accessory currentType]);
 			else
 				r_type = nil;
 		}
@@ -702,15 +702,15 @@ MCPlatformDialogResult MCPlatformEndFileDialog(MCPlatformFileDialogKind p_kind, 
     [s_dialog_nesting -> panel setDelegate: nil];
     [t_delegate release];
 	
-	return MCPlatformEndOpenSaveDialog();
+	return OXTPlatformEndOpenSaveDialog();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPlatformDialogResult s_color_dialog_result = kMCPlatformDialogResultContinue;
-static MCColor s_color_dialog_color;
+static OXTPlatformDialogResult s_color_dialog_result = kOXTPlatformDialogResultContinue;
+static OXTColor s_color_dialog_color;
 // SN-2014-10-20 [[ Bub 13628 ]] Added a static delegate for the colour picker
-static MCColorPanelDelegate* s_color_dialog_delegate;
+static OXTColorPanelDelegate* s_color_dialog_delegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -745,7 +745,7 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
     [mCancelButton setAction:@selector(pickerCancelClicked)];
     [mCancelButton setTarget:self];
     
-    mResult = kMCPlatformDialogResultContinue;
+    mResult = kOXTPlatformDialogResultContinue;
     
     // Add all the views (colour picker panel + buttons)
     NSRect frameRect = { { 0.0, 0.0 }, { 0.0, 0.0 } };
@@ -801,8 +801,8 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
     const CGFloat ButtonSideMargin = 9.0;
     
     // Compute the desired width
-    const CGFloat ButtonWidth = MCU_max(ButtonMinWidth,
-                                        MCU_min(ButtonMaxWidth,
+    const CGFloat ButtonWidth = OXTU_max(ButtonMinWidth,
+                                        OXTU_min(ButtonMaxWidth,
                                                 CGFloat((rect.size.width - 2.0 * ButtonSideMargin - ButtonSpacing) * 0.5)));
     
     const CGFloat ButtonHeight = ButtonMinHeight;
@@ -834,13 +834,13 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
     [[mColorPickerView superview] setNeedsDisplay:YES];
 }
 
-// Sets the static MCColor to the value available from the color picker
+// Sets the static OXTColor to the value available from the color picker
 -(void) getColor
 {
     s_color_dialog_result = mResult;
     
     // In case of a successful event, set the color selected
-    if (s_color_dialog_result == kMCPlatformDialogResultSuccess)
+    if (s_color_dialog_result == kOXTPlatformDialogResultSuccess)
     {
         NSColor *t_color;
         t_color =  [mColorPanel color];
@@ -897,8 +897,8 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
 
 -(void) windowWillClose:(NSNotification *)notification
 {
-    if (mResult != kMCPlatformDialogResultSuccess)
-        mResult = kMCPlatformDialogResultCancel;
+    if (mResult != kOXTPlatformDialogResultSuccess)
+        mResult = kOXTPlatformDialogResultCancel;
 		
 	// Detach the event monitor when window closes.
 	[NSEvent removeMonitor:eventMonitor];
@@ -908,13 +908,13 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
 // Selectors called when the according button is pressed.
 -(void) pickerCancelClicked
 {
-    mResult = kMCPlatformDialogResultCancel;
+    mResult = kOXTPlatformDialogResultCancel;
     [self getColor];
 }
 
 -(void) pickerOkClicked
 {
-    mResult = kMCPlatformDialogResultSuccess;
+    mResult = kOXTPlatformDialogResultSuccess;
     [self getColor];
 }
 
@@ -925,7 +925,7 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
 
 //////////
 
--(MCPlatformDialogResult) result
+-(OXTPlatformDialogResult) result
 {
     return mResult;
 }
@@ -934,7 +934,7 @@ static MCColorPanelDelegate* s_color_dialog_delegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformBeginColorDialog(MCStringRef p_title, const MCColor& p_color)
+void OXTPlatformBeginColorDialog(OXTStringRef p_title, const OXTColor& p_color)
 {
     // SN-2014-10-20: [[ Bug 13628 ]] Update to use the Cocoa picker
     NSColorPanel *t_colorPicker;
@@ -954,7 +954,7 @@ void MCPlatformBeginColorDialog(MCStringRef p_title, const MCColor& p_color)
     
     NSView* t_pickerView = [t_colorPicker contentView];
     
-    s_color_dialog_result = kMCPlatformDialogResultContinue;
+    s_color_dialog_result = kOXTPlatformDialogResultContinue;
     s_color_dialog_delegate = [[com_runrev_livecode_MCColorPanelDelegate alloc] initWithColorPanel:t_colorPicker
                                                                                        contentView:t_pickerView];
     
@@ -966,18 +966,18 @@ void MCPlatformBeginColorDialog(MCStringRef p_title, const MCColor& p_color)
     // as modal mode breaks the color picker
     //[NSApp runModalForWindow: t_colorPicker];
     [t_colorPicker makeKeyAndOrderFront:t_colorPicker];
-	MCMacPlatformApplicationBecomePseudoModalFor(t_colorPicker);
+	OXTMacPlatformApplicationBecomePseudoModalFor(t_colorPicker);
 }
 
-MCPlatformDialogResult MCPlatformEndColorDialog(MCColor& r_color)
+OXTPlatformDialogResult OXTPlatformEndColorDialog(OXTColor& r_color)
 {
     // SN-2014-10-20: [[ Bug 13628 ]] Deallocate the delegate in case we don't continue
-    if (s_color_dialog_result != kMCPlatformDialogResultContinue)
+    if (s_color_dialog_result != kOXTPlatformDialogResultContinue)
     {
-        if (s_color_dialog_result == kMCPlatformDialogResultSuccess)
+        if (s_color_dialog_result == kOXTPlatformDialogResultSuccess)
             r_color = s_color_dialog_color;
 
-		MCMacPlatformApplicationBecomePseudoModalFor(nil);
+		OXTMacPlatformApplicationBecomePseudoModalFor(nil);
     
         [s_color_dialog_delegate closePanel];
         [s_color_dialog_delegate release];

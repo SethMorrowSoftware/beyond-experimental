@@ -66,7 +66,7 @@ ffi_map_to_llvm_ir(ffi_type *p_type) {
 EM_JS_DEPS(foundation_ffi_js,
            "$getWasmTableEntry,$getValue,$setValue,$UTF8ToString");
 
-EM_JS(void, __MCFfiCallJS, (void *p_fn,
+EM_JS(void, __OXTFfiCallJS, (void *p_fn,
                             int p_nargs,
                             void *x_rvalue,
                             void **x_avalues,
@@ -156,7 +156,7 @@ ffi_call(ffi_cif *p_cif,
 		t_avalue_types_ir[i] = ffi_map_to_llvm_ir(p_cif->arg_types[i]);
 	}
 
-	__MCFfiCallJS(reinterpret_cast<void *>(p_fn), int(p_cif->nargs),
+	__OXTFfiCallJS(reinterpret_cast<void *>(p_fn), int(p_cif->nargs),
 	              x_rvalue, x_avalues,
 	              t_rvalue_type_ir, t_avalue_types_ir);
 }

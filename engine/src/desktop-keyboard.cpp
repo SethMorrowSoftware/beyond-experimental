@@ -45,9 +45,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // A key that has been pressed
-struct MCKeyMessage
+struct OXTKeyMessage
 {
-    MCPlatformKeyCode key_code;
+    OXTPlatformKeyCode key_code;
     codepoint_t mapped_codepoint;
     codepoint_t unmapped_codepoint;
     // SN-2015-06-23: [[ Bug 3537 ]] Sometimes a keyUp key message can be already
@@ -57,23 +57,23 @@ struct MCKeyMessage
 
 // SN-2014-09-15: [[ Bug 13423 ]] The keys that an input method has got, and for which
 //  no text has come yet: it takes two for a letter with an accent
-static std::deque<MCKeyMessage> s_pending_key_down;
+static std::deque<OXTKeyMessage> s_pending_key_down;
 
 // SN-2014-11-03: [[ Bug 13832 ]] The keys of which the stacks know, until one is let go
-static std::deque<MCKeyMessage> s_pending_key_up;
+static std::deque<OXTKeyMessage> s_pending_key_up;
 
 // Whether an input method has text in the field that is not final
 static bool is_composing(void)
 {
     int4 si, ei;
-    MCField *t_field = MCField::getactive();
+    OXTField *t_field = OXTField::getactive();
     return t_field != nil && t_field -> getcompositionrange(si, ei);
 }
 
 // MW-2014-06-25: [[ Bug 12370 ]] Map an input keyCode and mapped codepoint to
 //   engine keysym and char. The engine expects keyCode to be the mapped key
 //   if an ascii character and the raw keycode if not.
-static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_key_code, MCStringRef &r_native_char)
+static void map_key_to_engine(const OXTKeyMessage& p_key, OXTPlatformKeyCode& r_key_code, OXTStringRef &r_native_char)
 {
     // SN-2015-06-23: [[ Bug 3537 ]] We don't want to map a nativised char -
     //  but we want to map key strokes like F1 and such
@@ -81,7 +81,7 @@ static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_ke
     {
         char_t t_char;
         t_char = char_t(p_key . mapped_codepoint);
-        /* UNCHECKED */ MCStringCreateWithNativeChars(&t_char, 1, r_native_char);
+        /* UNCHECKED */ OXTStringCreateWithNativeChars(&t_char, 1, r_native_char);
         r_key_code = p_key . key_code;
         return;
     }
@@ -89,7 +89,7 @@ static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_ke
     // (a key that types nothing has 0xffffffff)
     if (p_key . mapped_codepoint > CODEPOINT_MAX)
     {
-        r_native_char = MCValueRetain(kMCEmptyString);
+        r_native_char = OXTValueRetain(kOXTEmptyString);
         r_key_code = p_key . key_code;
         return;
     }
@@ -98,19 +98,19 @@ static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_ke
     //   (the code previously was using unmapped codepoint).
     unichar_t t_chars[2];
     unsigned int t_char_count;
-    t_char_count = MCStringCodepointToSurrogates(p_key . mapped_codepoint, t_chars);
+    t_char_count = OXTStringCodepointToSurrogates(p_key . mapped_codepoint, t_chars);
     
     char_t t_native_char;
-    if (t_char_count == 1 && MCUnicodeMapToNative(t_chars, 1, t_native_char))
+    if (t_char_count == 1 && OXTUnicodeMapToNative(t_chars, 1, t_native_char))
     {
-        /* UNCHECKED */ MCStringCreateWithNativeChars(&t_native_char, 1, r_native_char);
+        /* UNCHECKED */ OXTStringCreateWithNativeChars(&t_native_char, 1, r_native_char);
         
         // MW-2014-06-25: [[ Bug 12370 ]] The engine expects keyCode to be the mapped key whenever
         //   the mapped key is ASCII. If the mapped key is not ASCII then the keyCode reflects
         //   the raw (US English) keycode.
         // SN-2014-12-08: [[ Bug 14067 ]] Avoid to use the native char instead of the key code
         // the numeric keypad keys.
-        if (isascii(t_native_char) && (p_key . key_code < kMCPlatformKeyCodeKeypadSpace || p_key . key_code > kMCPlatformKeyCodeKeypadEqual))
+        if (isascii(t_native_char) && (p_key . key_code < kOXTPlatformKeyCodeKeypadSpace || p_key . key_code > kOXTPlatformKeyCodeKeypadEqual))
             r_key_code = t_native_char;
         else
             r_key_code = p_key . key_code;
@@ -119,42 +119,42 @@ static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_ke
     // We keep the given keycode (the codepoint) as the key code in these conditions.
     else
     {
-        /* UNCHECKED */ MCStringCreateWithChars(t_chars, t_char_count, r_native_char);
+        /* UNCHECKED */ OXTStringCreateWithChars(t_chars, t_char_count, r_native_char);
         r_key_code = p_key . key_code;
     }
 }
 
 // The stacks hear that a key has been let go
-static void send_key_up(MCPlatformWindowRef p_window, const MCKeyMessage& p_key)
+static void send_key_up(OXTPlatformWindowRef p_window, const OXTKeyMessage& p_key)
 {
-    MCPlatformKeyCode t_mapped_key_code;
-    MCAutoStringRef t_mapped_char;
+    OXTPlatformKeyCode t_mapped_key_code;
+    OXTAutoStringRef t_mapped_char;
     map_key_to_engine(p_key, t_mapped_key_code, &t_mapped_char);
     
-    MCdispatcher -> wkup(p_window, *t_mapped_char, t_mapped_key_code);
+    OXTdispatcher -> wkup(p_window, *t_mapped_char, t_mapped_key_code);
 }
 
-void MCPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
+void OXTPlatformHandleModifiersChanged(OXTPlatformModifiers p_modifiers)
 {
 	uint2 t_modifiers;
 	t_modifiers = 0;
-	if ((p_modifiers & kMCPlatformModifierShift) != 0)
+	if ((p_modifiers & kOXTPlatformModifierShift) != 0)
 		t_modifiers |= MS_SHIFT;
-	if ((p_modifiers & kMCPlatformModifierControl) != 0)
+	if ((p_modifiers & kOXTPlatformModifierControl) != 0)
 		t_modifiers |= MS_CONTROL;
-	if ((p_modifiers & kMCPlatformModifierAlt) != 0)
+	if ((p_modifiers & kOXTPlatformModifierAlt) != 0)
 		t_modifiers |= MS_MOD1;
-	if ((p_modifiers & kMCPlatformModifierMeta) != 0)
+	if ((p_modifiers & kOXTPlatformModifierMeta) != 0)
 		t_modifiers |= MS_MOD2;
-	if ((p_modifiers & kMCPlatformModifierCapsLock) != 0)
+	if ((p_modifiers & kOXTPlatformModifierCapsLock) != 0)
 		t_modifiers |= MS_CAPS_LOCK;
-	MCInputSetModifiers(t_modifiers);
+	OXTInputSetModifiers(t_modifiers);
 }
 
 // MW-2014-04-15: [[ Bug 12086 ]] This method is invoked to give us the last key
 //   code that was passed to an IME session. This allows us to correctly synthesize
 //   a keydown / keyup pair if a single character is produced.
-void MCPlatformHandleRawKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformHandleRawKeyDown(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
     // SN-2014-09-15: [[ Bug 13423 ]] Clear the key sequence if needed, then append
     // the new key typed.
@@ -162,16 +162,16 @@ void MCPlatformHandleRawKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode 
         s_pending_key_down . clear();
     
     // (without a field no text comes for it)
-    if (MCField::getactive() != nil)
+    if (OXTField::getactive() != nil)
         s_pending_key_down . push_back({p_key_code, p_mapped_codepoint, p_unmapped_codepoint, true});
 }
 
-void MCPlatformHandleKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformHandleKeyDown(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
-    MCKeyMessage t_key = {p_key_code, p_mapped_codepoint, p_unmapped_codepoint, true};
+    OXTKeyMessage t_key = {p_key_code, p_mapped_codepoint, p_unmapped_codepoint, true};
     
-    MCPlatformKeyCode t_mapped_key_code;
-    MCAutoStringRef t_mapped_char;
+    OXTPlatformKeyCode t_mapped_key_code;
+    OXTAutoStringRef t_mapped_char;
     map_key_to_engine(t_key, t_mapped_key_code, &t_mapped_char);
     
     // (this was the key, so no text comes for it)
@@ -182,18 +182,18 @@ void MCPlatformHandleKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_k
     // (before the message: the key can be let go while a handler of it waits)
     s_pending_key_up . push_back(t_key);
     
-    MCdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
+    OXTdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
 }
 
-void MCPlatformHandleKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
+void OXTPlatformHandleKeyUp(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
     // SN-2014-10-31: [[ Bug 13832 ]] We now output all the key messages that have been queued
-    //  (by either MCPlatformHandleKeyDown, or MCPlatformHandleTextInputInsertText)
+    //  (by either OXTPlatformHandleKeyDown, or OXTPlatformHandleTextInputInsertText)
     while (!s_pending_key_up . empty())
     {
         // (out of the queue before the message: while a handler of it waits, the next
         // key can be let go)
-        MCKeyMessage t_key;
+        OXTKeyMessage t_key;
         t_key = s_pending_key_up . front();
         s_pending_key_up . pop_front();
         
@@ -206,49 +206,49 @@ void MCPlatformHandleKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key
 // dispatcher as a key with no text, as Windows sends such a key
 // (w32dcw32.cpp, WM_KEYDOWN): the stack sends rawKeyDown or rawKeyUp with
 // the key's code. Straight to the dispatcher, not through the queue of key
-// releases that MCPlatformHandleKeyDown fills: any key's release empties
+// releases that OXTPlatformHandleKeyDown fills: any key's release empties
 // that queue, and would send the modifier's rawKeyUp while it is still held.
-void MCPlatformHandleModifierKey(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, bool p_is_down)
+void OXTPlatformHandleModifierKey(OXTPlatformWindowRef p_window, OXTPlatformKeyCode p_key_code, bool p_is_down)
 {
     if (p_is_down)
-        MCdispatcher -> wkdown(p_window, kMCEmptyString, p_key_code);
+        OXTdispatcher -> wkdown(p_window, kOXTEmptyString, p_key_code);
     else
-        MCdispatcher -> wkup(p_window, kMCEmptyString, p_key_code);
+        OXTdispatcher -> wkup(p_window, kOXTEmptyString, p_key_code);
 }
 
-void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRange& r_marked_range, MCRange& r_selected_range)
+void OXTPlatformHandleTextInputQueryTextRanges(OXTPlatformWindowRef p_window, OXTRange& r_marked_range, OXTRange& r_selected_range)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 	{
-		r_marked_range = MCRangeMake(UINDEX_MAX, 0);
-		r_selected_range = MCRangeMake(UINDEX_MAX, 0);
+		r_marked_range = OXTRangeMake(UINDEX_MAX, 0);
+		r_selected_range = OXTRangeMake(UINDEX_MAX, 0);
 		return;
 	}
 	
 	int4 si, ei;
 	t_field -> selectedmark(False, si, ei, False);
 	t_field -> unresolvechars(0, si, ei);
-	r_selected_range = MCRangeMakeMinMax(si, ei);
+	r_selected_range = OXTRangeMakeMinMax(si, ei);
 	if (t_field -> getcompositionrange(si, ei))
 	{
 		t_field -> unresolvechars(0, si, ei);
-		r_marked_range = MCRangeMakeMinMax(si, ei);
+		r_marked_range = OXTRangeMakeMinMax(si, ei);
 	}
 	else
-		r_marked_range = MCRangeMake(UINDEX_MAX, 0);
+		r_marked_range = OXTRangeMake(UINDEX_MAX, 0);
 }
 
-void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef p_window, MCPoint p_location, uindex_t& r_index)
+void OXTPlatformHandleTextInputQueryTextIndex(OXTPlatformWindowRef p_window, OXTPoint p_location, uindex_t& r_index)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 	{
 		r_index = 0;
 		return;
 	}
 	
-	MCPoint t_location;
+	OXTPoint t_location;
 	t_location = t_field -> getstack() -> windowtostackloc(p_location);
 	
 	int32_t si, ei;
@@ -260,13 +260,13 @@ void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef p_window, MCPoi
 	r_index = si;
 }
 
-void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRange p_range, MCRectangle& r_first_line_rect, MCRange& r_actual_range)
+void OXTPlatformHandleTextInputQueryTextRect(OXTPlatformWindowRef p_window, OXTRange p_range, OXTRectangle& r_first_line_rect, OXTRange& r_actual_range)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 	{
-		r_first_line_rect = MCRectangleMake(0, 0, 0, 0);
-		r_actual_range = MCRangeMake(UINDEX_MAX, 0);
+		r_first_line_rect = OXTRectangleMake(0, 0, 0, 0);
+		r_actual_range = OXTRangeMake(UINDEX_MAX, 0);
 		return;
 	}
 	
@@ -275,32 +275,32 @@ void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRang
 	t_ei = INT32_MAX;
 	t_field -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
 	
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = t_field -> firstRectForCharacterRange(t_si, t_ei);
 	
 	t_field -> unresolvechars(0, t_si, t_ei);
 	
-	MCPoint t_top_left, t_bottom_right;
-	t_top_left = t_field -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x, t_rect . y));
-	t_bottom_right = t_field -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x + t_rect . width, t_rect . y + t_rect . height));
+	OXTPoint t_top_left, t_bottom_right;
+	t_top_left = t_field -> getstack() -> stacktowindowloc(OXTPointMake(t_rect . x, t_rect . y));
+	t_bottom_right = t_field -> getstack() -> stacktowindowloc(OXTPointMake(t_rect . x + t_rect . width, t_rect . y + t_rect . height));
 	
-	r_first_line_rect = MCRectangleMake(t_top_left . x, t_top_left . y, t_bottom_right . x - t_top_left . x, t_bottom_right . y - t_top_left . y);
-	r_actual_range = MCRangeMakeMinMax(t_si, t_ei);
+	r_first_line_rect = OXTRectangleMake(t_top_left . x, t_top_left . y, t_bottom_right . x - t_top_left . x, t_bottom_right . y - t_top_left . y);
+	r_actual_range = OXTRangeMakeMinMax(t_si, t_ei);
 }
 
-void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range)
+void OXTPlatformHandleTextInputQueryText(OXTPlatformWindowRef p_window, OXTRange p_range, unichar_t*& r_chars, uindex_t& r_char_count, OXTRange& r_actual_range)
 {
-    MCField *t_field = MCField::getactive();
+    OXTField *t_field = OXTField::getactive();
     if (t_field == nil)
     {
         r_chars = nil;
         r_char_count = 0;
-        r_actual_range = MCRangeMake(p_range . offset, 0);
+        r_actual_range = OXTRangeMake(p_range . offset, 0);
         return;
     }
     
 	int32_t t_si, t_ei;
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
 	t_si = 0;
 	t_ei = INT32_MAX;
 	t_field -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
@@ -309,21 +309,21 @@ void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_
     
 	t_field -> unresolvechars(0, t_si, t_ei);
     
-    /* UNCHECKED */ MCStringConvertToUnicode(*t_text, r_chars, r_char_count);
-    r_actual_range = MCRangeMakeMinMax(t_si, t_ei);
+    /* UNCHECKED */ OXTStringConvertToUnicode(*t_text, r_chars, r_char_count);
+    r_actual_range = OXTRangeMakeMinMax(t_si, t_ei);
 }
 
-void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, MCRange p_replace_range, MCRange p_selection_range, bool p_mark)
+void OXTPlatformHandleTextInputInsertText(OXTPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, OXTRange p_replace_range, OXTRange p_selection_range, bool p_mark)
 {
 	// (a handler can close it, or give the keys to something else)
-	MCFieldHandle t_field;
-	t_field = MCField::getactive();
+	OXTFieldHandle t_field;
+	t_field = OXTField::getactive();
 	if (!t_field)
 		return;
 	
 	// OXT-Beyond: the Mac's unmarkText (mac-keyboard.mm) commits the marked
 	// text by sending no characters at all: p_chars is nil. Everything
-	// below reads p_chars[0] (MCUnicodeMapToNative, *p_chars), so it read
+	// below reads p_chars[0] (OXTUnicodeMapToNative, *p_chars), so it read
 	// address 0 and the engine crashed whenever macOS asked a focused
 	// field to commit, marked text or none. When macOS asks is up to the
 	// input source. (Found while tracing the crash on Apply after typing
@@ -339,8 +339,8 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 	}
 
     // SN-2014-12-04: [[ Bug 14152 ]] Locking the screen here doesn't allow the screen to refresh after
-    //  text input, inside an MCWait loop
-//	MCRedrawLockScreen();
+    //  text input, inside an OXTWait loop
+//	OXTRedrawLockScreen();
 	
 	int32_t t_r_si, t_r_ei;
 	t_r_si = 0;
@@ -358,9 +358,9 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 		if (t_field -> getcompositionrange(si, ei))
 		{
 			if (si < t_r_si)
-				t_r_si -= MCMin(t_r_si - si, ei - si);
+				t_r_si -= OXTMin(t_r_si - si, ei - si);
 			if (si < t_r_ei)
-				t_r_ei -= MCMin(t_r_ei - si, ei - si);
+				t_r_ei -= OXTMin(t_r_ei - si, ei - si);
 			
 			t_field -> stopcomposition(True, False);
             
@@ -381,7 +381,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 		if (!t_was_compositing &&
             !s_pending_key_down . empty() &&
             p_char_count == 1 &&
-			MCUnicodeMapToNative(p_chars, 1, t_char) &&
+			OXTUnicodeMapToNative(p_chars, 1, t_char) &&
 			p_selection_range . offset == p_replace_range . offset + 1 &&
 			p_selection_range . length == 0)
 		{
@@ -394,21 +394,21 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
                 // SN-2014-09-15: [[ Bug 13423 ]] Send the messages for all the characters typed
                 // (all of them out of the queue first: while a handler waits, the next
                 // key can be pressed)
-                std::deque<MCKeyMessage> t_typed;
+                std::deque<OXTKeyMessage> t_typed;
                 t_typed . swap(s_pending_key_down);
                 
-                for (const MCKeyMessage& t_key : t_typed)
+                for (const OXTKeyMessage& t_key : t_typed)
                 {
                     // MW-2014-04-15: [[ Bug 12086 ]] Pass the keycode from the last event that was
                     //   passed to the IME.
-                    MCAutoStringRef t_mapped_char;
-                    MCPlatformKeyCode t_mapped_key_code;
+                    OXTAutoStringRef t_mapped_char;
+                    OXTPlatformKeyCode t_mapped_key_code;
                     map_key_to_engine(t_key, t_mapped_key_code, &t_mapped_char);
                     
                     // SN-2014-11-03: [[ Bug 13832 ]] Enqueue the event, instead of firing it now (we are still in the NSApplication's keyDown).
                     s_pending_key_up . push_back(t_key);
                     
-                    MCdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
+                    OXTdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
                 }
 				return;
 			}
@@ -424,16 +424,16 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 			if (t_field -> getcompositionrange(si, ei))
 			{
 				if (si < t_r_si)
-					t_r_si -= MCMin(t_r_si - si, ei - si);
+					t_r_si -= OXTMin(t_r_si - si, ei - si);
 				if (si < t_r_ei)
-					t_r_ei -= MCMin(t_r_ei - si, ei - si);
+					t_r_ei -= OXTMin(t_r_ei - si, ei - si);
 				
 				t_field -> stopcomposition(True, False);
 			}
 		}
 	}
 	
-    // SN-2014-09-14: [[ Bug 13423 ]] MCPlatformHandleRawKeyDown gets the US mac layout key, without any modifier included.
+    // SN-2014-09-14: [[ Bug 13423 ]] OXTPlatformHandleRawKeyDown gets the US mac layout key, without any modifier included.
     // We need to update the elements:
     // if the key pressed leads to an actual char:
     //    this wrong key is replaced by this new 'combined' char
@@ -446,17 +446,17 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     // (An input method that takes text away sends none: then there is no char.)
     char_t t_char;
     bool t_is_native_char;
-    t_is_native_char = p_char_count != 0 && MCUnicodeMapToNative(p_chars, 1, t_char);
+    t_is_native_char = p_char_count != 0 && OXTUnicodeMapToNative(p_chars, 1, t_char);
     
     if (t_was_compositing && !s_pending_key_down . empty() && t_is_native_char)
     {
-        MCKeyMessage t_key = {t_char, t_char, t_char, true};
+        OXTKeyMessage t_key = {t_char, t_char, t_char, true};
         s_pending_key_down . front() = t_key;
         
         // SN-2015-05-18: [[ Bug 15385 ]] Enqueue the first char in the sequence
         //  here - that will be the same as keyDown.
         // SN-2015-06-23: [[ Bug 3537 ]] In this only case, we don't want this
-        //  nativised char to be mapped again in MCPlatformHandleKeyUp.
+        //  nativised char to be mapped again in OXTPlatformHandleKeyUp.
         t_key . needs_mapping = false;
         s_pending_key_up . push_back(t_key);
     }
@@ -471,7 +471,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     // [Raw]KeyDown/Up and remove the first character from the sequence of keys typed.
     // If the character successfully combined with the dead char before it in a native char, we don't use finsert
     // Otherwise, we have the dead char in p_chars, we need to remove the one stored first in the sequence
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     
     // SN-2015-01-20: [[ Bug 14406 ]] If we have a series of pending keys, we have two possibilities:
     //   - typing IME characters: the characters are native, so we use the finsertnew
@@ -479,14 +479,14 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     // SN-2015-04-13: [[ Bug 14205 ]] Ensure that s_pending_key_down is not nil
     if (t_is_native_char && *p_chars > 127 && s_pending_key_down . size() > 1)
     {
-        MCStringCreateWithNativeChars(&t_char, 1, &t_string);
+        OXTStringCreateWithNativeChars(&t_char, 1, &t_string);
         s_pending_key_down . pop_front();
         
-        MCdispatcher -> wkdown(p_window, *t_string, t_char);
+        OXTdispatcher -> wkdown(p_window, *t_string, t_char);
     }
     else
     {
-        MCStringCreateWithChars(p_chars, p_char_count, &t_string);
+        OXTStringCreateWithChars(p_chars, p_char_count, &t_string);
         
         // SN-2014-12-05: [[ Bug 14162 ]] In case the character is a Unicode alphanumeric char,
         // then that's not a combining char - and it deserves its (raw)Key(Down|Up) messages
@@ -496,7 +496,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
         //  nil before trying to use it, and use IME only if p_mark says so.
         if (p_char_count != 0 && !s_pending_key_down . empty() && !p_mark)
         {
-            MCKeyMessage t_key;
+            OXTKeyMessage t_key;
             t_key = s_pending_key_down . front();
             t_key . key_code = *p_chars;
             s_pending_key_down . pop_front();
@@ -507,16 +507,16 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
             if (!t_was_compositing)
                 s_pending_key_up . push_back(t_key);
             
-            MCdispatcher -> wkdown(p_window, *t_string, *p_chars);
+            OXTdispatcher -> wkdown(p_window, *t_string, *p_chars);
             
             if (t_was_compositing)
-                MCdispatcher -> wkup(p_window, *t_string, *p_chars);
+                OXTdispatcher -> wkup(p_window, *t_string, *p_chars);
         }
         else
             t_field -> finsertnew(FT_IMEINSERT, *t_string, True);
     }
 	
-	if (!t_field || !t_field . IsBoundTo(MCField::getactive()))
+	if (!t_field || !t_field . IsBoundTo(OXTField::getactive()))
 		return;
 	
 	// And update the selection range.
@@ -528,274 +528,274 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 	t_field -> seltext(t_s_si, t_s_ei, True);
 	
     // SN-2014-12-04: [[ Bug 14152 ]] Locking the screen here doesn't allow the screen to refresh after
-    //  text input, inside an MCWait loop
-//	MCRedrawUnlockScreen();
+    //  text input, inside an OXTWait loop
+//	OXTRedrawUnlockScreen();
 }
 
-static void synthesize_key_press(MCPlatformWindowRef p_window, char p_char, KeySym p_sym)
+static void synthesize_key_press(OXTPlatformWindowRef p_window, char p_char, KeySym p_sym)
 {
-    MCAutoStringRef t_key;
-    /* UNCHECKED */ MCStringCreateWithNativeChars((char_t*)&p_char, 1, &t_key);
-	MCdispatcher -> wkdown(p_window, *t_key, p_sym);
-	MCdispatcher -> wkup(p_window, *t_key, p_sym);
+    OXTAutoStringRef t_key;
+    /* UNCHECKED */ OXTStringCreateWithNativeChars((char_t*)&p_char, 1, &t_key);
+	OXTdispatcher -> wkdown(p_window, *t_key, p_sym);
+	OXTdispatcher -> wkup(p_window, *t_key, p_sym);
 }
 
-static void synthesize_move_with_shift(MCField *p_field, Field_translations p_action)
+static void synthesize_move_with_shift(OXTField *p_field, Field_translations p_action)
 {
 	uint2 t_modifier_state;
-	t_modifier_state = MCInputGetModifiers();
-	MCInputSetModifiers(MS_SHIFT);
+	t_modifier_state = OXTInputGetModifiers();
+	OXTInputSetModifiers(MS_SHIFT);
 	p_field -> fmove(p_action, nil, 0);
-	MCInputSetModifiers(t_modifier_state);
+	OXTInputSetModifiers(t_modifier_state);
 }
 
 // This is probably never called now as we catch keyDown's for IME input
 // and dispatch them rather than go through actions.
-void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTextInputAction p_action)
+void OXTPlatformHandleTextInputAction(OXTPlatformWindowRef p_window, OXTPlatformTextInputAction p_action)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 		return;
 	
 	switch(p_action)
 	{
-		case kMCPlatformTextInputActionCapitalizeWord:
+		case kOXTPlatformTextInputActionCapitalizeWord:
 			break;
-		case kMCPlatformTextInputActionChangeCaseOfLetter:
+		case kOXTPlatformTextInputActionChangeCaseOfLetter:
 			break;
-		case kMCPlatformTextInputActionDeleteBackward:
+		case kOXTPlatformTextInputActionDeleteBackward:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELBCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter:
+		case kOXTPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELBSUBCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteForward:
+		case kOXTPlatformTextInputActionDeleteForward:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELFCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteToBeginningOfLine:
+		case kOXTPlatformTextInputActionDeleteToBeginningOfLine:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELBOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteToBeginningOfParagraph:
+		case kOXTPlatformTextInputActionDeleteToBeginningOfParagraph:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELBOP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteToEndOfLine:
+		case kOXTPlatformTextInputActionDeleteToEndOfLine:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELEOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteToEndOfParagraph:
+		case kOXTPlatformTextInputActionDeleteToEndOfParagraph:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELEOP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteWordBackward:
+		case kOXTPlatformTextInputActionDeleteWordBackward:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELBWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionDeleteWordForward:
+		case kOXTPlatformTextInputActionDeleteWordForward:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fdel(FT_DELFWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionInsertBacktab:
+		case kOXTPlatformTextInputActionInsertBacktab:
 			break;
-		case kMCPlatformTextInputActionInsertContainerBreak:
+		case kOXTPlatformTextInputActionInsertContainerBreak:
 			break;
-		case kMCPlatformTextInputActionInsertLineBreak:
+		case kOXTPlatformTextInputActionInsertLineBreak:
 			synthesize_key_press(p_window, 11, 0);
 			break;
-		case kMCPlatformTextInputActionInsertNewline:
+		case kOXTPlatformTextInputActionInsertNewline:
 			synthesize_key_press(p_window, '\n', XK_Return);
 			break;
-		case kMCPlatformTextInputActionInsertParagraphSeparator:
+		case kOXTPlatformTextInputActionInsertParagraphSeparator:
 			synthesize_key_press(p_window, '\n', XK_Return);
 			break;
-		case kMCPlatformTextInputActionInsertTab:
+		case kOXTPlatformTextInputActionInsertTab:
 			synthesize_key_press(p_window, '\t', XK_Tab);
 			break;
-		case kMCPlatformTextInputActionLowercaseWord:
+		case kOXTPlatformTextInputActionLowercaseWord:
 			break;
-		case kMCPlatformTextInputActionMoveBackward:
+		case kOXTPlatformTextInputActionMoveBackward:
 			t_field -> fmove(FT_BACKCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveBackwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveBackwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_BACKCHAR);
 			break;
-		case kMCPlatformTextInputActionMoveParagraphForwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveParagraphForwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_FORWARDPARA);
 			break;
-		case kMCPlatformTextInputActionMoveParagraphBackwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveParagraphBackwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_BACKPARA);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_BOF);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfDocumentAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToEndOfDocumentAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_EOF);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfLineAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToBeginningOfLineAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_BOL);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfLineAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToEndOfLineAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_EOL);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_BOP);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfParagraphAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToEndOfParagraphAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_EOP);
 			break;
-		case kMCPlatformTextInputActionMoveToLeftEndOfLine:
+		case kOXTPlatformTextInputActionMoveToLeftEndOfLine:
 			t_field -> fmove(FT_BOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_BOL);
 			break;
-		case kMCPlatformTextInputActionMoveToRightEndOfLine:
+		case kOXTPlatformTextInputActionMoveToRightEndOfLine:
 			t_field -> fmove(FT_EOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToRightEndOfLineAndModfySelection:
+		case kOXTPlatformTextInputActionMoveToRightEndOfLineAndModfySelection:
 			synthesize_move_with_shift(t_field, FT_EOL);
 			break;
-		case kMCPlatformTextInputActionMoveDown:
+		case kOXTPlatformTextInputActionMoveDown:
 			t_field -> fmove(FT_DOWN, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveDownAndModifySelection:
+		case kOXTPlatformTextInputActionMoveDownAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_DOWN);
 			break;
-		case kMCPlatformTextInputActionMoveForward:
+		case kOXTPlatformTextInputActionMoveForward:
 			t_field -> fmove(FT_FORWARDCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveForwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveForwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_FORWARDCHAR);
 			break;
-		case kMCPlatformTextInputActionMoveLeft:
+		case kOXTPlatformTextInputActionMoveLeft:
 			t_field -> fmove(FT_LEFTCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveLeftAndModifySelection:
+		case kOXTPlatformTextInputActionMoveLeftAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_LEFTCHAR);
 			break;
-		case kMCPlatformTextInputActionMoveRight:
+		case kOXTPlatformTextInputActionMoveRight:
 			t_field -> fmove(FT_RIGHTCHAR, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveRightAndModifySelection:
+		case kOXTPlatformTextInputActionMoveRightAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_RIGHTCHAR);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfDocument:
+		case kOXTPlatformTextInputActionMoveToBeginningOfDocument:
 			t_field -> fmove(FT_BOF, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfLine:
+		case kOXTPlatformTextInputActionMoveToBeginningOfLine:
 			t_field -> fmove(FT_BOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToBeginningOfParagraph:
+		case kOXTPlatformTextInputActionMoveToBeginningOfParagraph:
 			t_field -> fmove(FT_BOP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfDocument:
+		case kOXTPlatformTextInputActionMoveToEndOfDocument:
 			t_field -> fmove(FT_EOF, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfLine:
+		case kOXTPlatformTextInputActionMoveToEndOfLine:
 			t_field -> fmove(FT_EOL, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveToEndOfParagraph:
+		case kOXTPlatformTextInputActionMoveToEndOfParagraph:
 			t_field -> fmove(FT_EOF, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveUp:
+		case kOXTPlatformTextInputActionMoveUp:
 			t_field -> fmove(FT_UP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveUpAndModifySelection:
+		case kOXTPlatformTextInputActionMoveUpAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_UP);
 			break;
-		case kMCPlatformTextInputActionMoveWordBackward:
+		case kOXTPlatformTextInputActionMoveWordBackward:
 			t_field -> fmove(FT_BACKWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveWordBackwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveWordBackwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_BACKWORD);
 			break;
-		case kMCPlatformTextInputActionMoveWordForward:
+		case kOXTPlatformTextInputActionMoveWordForward:
 			t_field -> fmove(FT_FORWARDWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveWordForwardAndModifySelection:
+		case kOXTPlatformTextInputActionMoveWordForwardAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_FORWARDWORD);
 			break;
-		case kMCPlatformTextInputActionMoveWordLeft:
+		case kOXTPlatformTextInputActionMoveWordLeft:
 			t_field -> fmove(FT_LEFTWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveWordLeftAndModifySelection:
+		case kOXTPlatformTextInputActionMoveWordLeftAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_LEFTWORD);
 			break;
-		case kMCPlatformTextInputActionMoveWordRight:
+		case kOXTPlatformTextInputActionMoveWordRight:
 			t_field -> fmove(FT_RIGHTWORD, nil, 0);
 			break;
-		case kMCPlatformTextInputActionMoveWordRightAndModifySelection:
+		case kOXTPlatformTextInputActionMoveWordRightAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_RIGHTWORD);
 			break;
-		case kMCPlatformTextInputActionPageUp:
+		case kOXTPlatformTextInputActionPageUp:
 			t_field -> fmove(FT_PAGEUP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionPageUpAndModifySelection:
+		case kOXTPlatformTextInputActionPageUpAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_PAGEUP);
 			break;
-		case kMCPlatformTextInputActionPageDown:
+		case kOXTPlatformTextInputActionPageDown:
 			t_field -> fmove(FT_PAGEDOWN, nil, 0);
 			break;
-		case kMCPlatformTextInputActionPageDownAndModifySelection:
+		case kOXTPlatformTextInputActionPageDownAndModifySelection:
 			synthesize_move_with_shift(t_field, FT_PAGEDOWN);
 			break;
-		case kMCPlatformTextInputActionScrollToBeginningOfDocument:
+		case kOXTPlatformTextInputActionScrollToBeginningOfDocument:
 			t_field -> fscroll(FT_SCROLLTOP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionScrollToEndOfDocument:
+		case kOXTPlatformTextInputActionScrollToEndOfDocument:
 			t_field -> fscroll(FT_SCROLLBOTTOM, nil, 0);
 			break;
-		case kMCPlatformTextInputActionScrollLineUp:
+		case kOXTPlatformTextInputActionScrollLineUp:
 			t_field -> fscroll(FT_SCROLLUP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionScrollLineDown:
+		case kOXTPlatformTextInputActionScrollLineDown:
 			t_field -> fscroll(FT_SCROLLDOWN, nil, 0);
 			break;
-		case kMCPlatformTextInputActionScrollPageUp:
+		case kOXTPlatformTextInputActionScrollPageUp:
 			t_field -> fscroll(FT_SCROLLPAGEUP, nil, 0);
 			break;
-		case kMCPlatformTextInputActionScrollPageDown:
+		case kOXTPlatformTextInputActionScrollPageDown:
 			t_field -> fscroll(FT_SCROLLPAGEDOWN, nil, 0);
 			break;
-		case kMCPlatformTextInputActionSelectAll:
+		case kOXTPlatformTextInputActionSelectAll:
 			break;
-		case kMCPlatformTextInputActionSelectLine:
+		case kOXTPlatformTextInputActionSelectLine:
 			break;
-		case kMCPlatformTextInputActionSelectParagraph:
+		case kOXTPlatformTextInputActionSelectParagraph:
 			break;
-		case kMCPlatformTextInputActionSelectWord:
+		case kOXTPlatformTextInputActionSelectWord:
 			break;
-		case kMCPlatformTextInputActionTranspose:
+		case kOXTPlatformTextInputActionTranspose:
 			break;
-		case kMCPlatformTextInputActionTransposeWords:
+		case kOXTPlatformTextInputActionTransposeWords:
 			break;
-		case kMCPlatformTextInputActionUppercaseWord:
+		case kOXTPlatformTextInputActionUppercaseWord:
 			break;
-		case kMCPlatformTextInputActionYank:
+		case kOXTPlatformTextInputActionYank:
 			break;
-		case kMCPlatformTextInputActionCut:
+		case kOXTPlatformTextInputActionCut:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fcut(FT_CUT, nil, 0);
 			break;
-		case kMCPlatformTextInputActionCopy:
+		case kOXTPlatformTextInputActionCopy:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fcopy(FT_COPY, nil, 0);
 			break;
-		case kMCPlatformTextInputActionPaste:
+		case kOXTPlatformTextInputActionPaste:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fpaste(FT_PASTE, nil, 0);
 			break;
-		case kMCPlatformTextInputActionUndo:
+		case kOXTPlatformTextInputActionUndo:
 			if (!t_field -> getflag(F_LOCK_TEXT))
 				t_field -> fundo(FT_UNDO, nil, 0);
 			break;
-		case kMCPlatformTextInputActionRedo:
+		case kOXTPlatformTextInputActionRedo:
 			break;
-		case kMCPlatformTextInputActionDelete:
+		case kOXTPlatformTextInputActionDelete:
 			t_field -> deleteselection(False);
 			break;
 	};

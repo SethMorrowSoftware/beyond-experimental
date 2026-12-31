@@ -45,11 +45,11 @@ enum
 //   captures what it did in PCRE 8.45, which was here before
 //   (thirdparty/libpcre2/ORIGIN); without it scripts would get other results.
 //   PCRE 1 also took \K in a lookahead and a lookbehind.
-static const uint32_t kMCRegexExtraOptions =
+static const uint32_t kOXTRegexExtraOptions =
 	PCRE2_EXTRA_PCRE1 | PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK;
 
 // A match leaves the memory it took to the next one, if it is no more than this
-static const size_t kMCRegexMemoryToKeep = 1024 * 1024;
+static const size_t kOXTRegexMemoryToKeep = 1024 * 1024;
 
 static pcre2_compile_context *s_compile_context = nil;
 static pcre2_match_data *s_match_data = nil;
@@ -61,20 +61,20 @@ static void regfree(regex_t *preg)
 
 // Compiles the pattern. Returns REG_OKAY, or what went wrong: then there is
 // nothing to free.
-static int regcomp(regex_t *preg, MCStringRef pattern, int cflags)
+static int regcomp(regex_t *preg, OXTStringRef pattern, int cflags)
 {
 	if (s_compile_context == nil)
 	{
 		s_compile_context = pcre2_compile_context_create(nil);
 		if (s_compile_context == nil)
 			return REG_ESPACE;
-		pcre2_set_compile_extra_options(s_compile_context, kMCRegexExtraOptions);
+		pcre2_set_compile_extra_options(s_compile_context, kOXTRegexExtraOptions);
 	}
 
 	// AL-2014-08-20: [[ Bug 13186 ]] Ensure pattern string doesn't get
 	// permanently converted to UTF-16
-	MCAutoStringRef t_temp;
-	if (!MCStringMutableCopy(pattern, &t_temp))
+	OXTAutoStringRef t_temp;
+	if (!OXTStringMutableCopy(pattern, &t_temp))
 		return REG_ESPACE;
 
 	uint32_t t_options = 0;
@@ -87,7 +87,7 @@ static int regcomp(regex_t *preg, MCStringRef pattern, int cflags)
 	//   could give 0, for no error, and then crash.
 	int t_error;
 	PCRE2_SIZE t_error_offset;
-	preg->re_code = pcre2_compile((PCRE2_SPTR)MCStringGetCharPtr(*t_temp),
+	preg->re_code = pcre2_compile((PCRE2_SPTR)OXTStringGetCharPtr(*t_temp),
 								  PCRE2_ZERO_TERMINATED,
 								  t_options,
 								  &t_error,
@@ -96,7 +96,7 @@ static int regcomp(regex_t *preg, MCStringRef pattern, int cflags)
 	if (preg->re_code == nil)
 		return t_error == PCRE2_ERROR_HEAP_FAILED ? REG_ESPACE : REG_BADPAT;
 
-	preg->re_pattern = MCValueRetain(pattern);
+	preg->re_pattern = OXTValueRetain(pattern);
 	preg->re_flags = cflags;
 
 	return REG_OKAY;
@@ -143,7 +143,7 @@ static int regexec(regex_t *preg, const unichar_t *string, uindex_t len,
 		}
 	}
 
-	if (pcre2_get_match_data_heapframes_size(s_match_data) > kMCRegexMemoryToKeep)
+	if (pcre2_get_match_data_heapframes_size(s_match_data) > kOXTRegexMemoryToKeep)
 	{
 		pcre2_match_data_free(s_match_data);
 		s_match_data = nil;
@@ -163,7 +163,7 @@ static int regexec(regex_t *preg, const unichar_t *string, uindex_t len,
 	}
 }
 
-static MCStringRef regexperror;
+static OXTStringRef regexperror;
 
 static void regerror(int errcode)
 {
@@ -181,26 +181,26 @@ static void regerror(int errcode)
 		break;
 	}
 
-	MCAutoStringRef t_error;
-	if (MCStringCreateWithCString(t_message, &t_error))
-		MCValueAssign(regexperror, *t_error);
+	OXTAutoStringRef t_error;
+	if (OXTStringCreateWithCString(t_message, &t_error))
+		OXTValueAssign(regexperror, *t_error);
 }
 
-void MCR_copyerror(MCStringRef &r_error)
+void OXTR_copyerror(OXTStringRef &r_error)
 {
     if (regexperror == nil)
-        r_error = MCValueRetain(kMCEmptyString);
+        r_error = OXTValueRetain(kOXTEmptyString);
     else
-        r_error = MCValueRetain(regexperror);
+        r_error = OXTValueRetain(regexperror);
 }
 
-regex_t *MCregexcache[PATTERN_CACHE_SIZE];
+regex_t *OXTregexcache[PATTERN_CACHE_SIZE];
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Updated to support case-sensitivity and caching.
 // MW-2013-07-01: [[ EnhancedFilter ]] Tweak to take 'const char *' and copy pattern as required.
 // MW-2013-07-01: [[ EnhancedFilter ]] Removed 'usecache' parameter as there's
 //   no reason not to use the cache.
-regexp *MCR_compile(MCStringRef exp, bool casesensitive)
+regexp *OXTR_compile(OXTStringRef exp, bool casesensitive)
 {
 	Boolean found = False;
 	regex_t *re = nil;
@@ -213,7 +213,7 @@ regexp *MCR_compile(MCStringRef exp, bool casesensitive)
 	int t_last_free = -1;
 	for (i = 0 ; i < PATTERN_CACHE_SIZE ; i++)
 	{
-		if (MCregexcache[i] == NULL)
+		if (OXTregexcache[i] == NULL)
 		{
 			t_last_free = i;
 		}
@@ -221,12 +221,12 @@ regexp *MCR_compile(MCStringRef exp, bool casesensitive)
 		// Notice we only do a pointer comparison here. So the cache will
 		// work if the same pattern valueref is used more than once, but
 		// not if a pattern has a different valueref but same content.
-		if (MCregexcache[i] &&
-			exp == MCregexcache[i]->re_pattern &&
-			flags == MCregexcache[i]->re_flags)
+		if (OXTregexcache[i] &&
+			exp == OXTregexcache[i]->re_pattern &&
+			flags == OXTregexcache[i]->re_flags)
 		{
 			found = True;
-			re = MCregexcache[i];
+			re = OXTregexcache[i];
 			break;
 		}
 	}
@@ -251,15 +251,15 @@ regexp *MCR_compile(MCStringRef exp, bool casesensitive)
 		// If we don't have a free slot, evict a randomish one.
 		if (t_last_free == -1)
 		{
-			t_last_free = MCHashPointer(exp) % PATTERN_CACHE_SIZE;
-			MCR_free(MCregexcache[t_last_free]);
+			t_last_free = OXTHashPointer(exp) % PATTERN_CACHE_SIZE;
+			OXTR_free(OXTregexcache[t_last_free]);
 		}
 		
 		// Make sure the new re is at position 0 in the cache.
 		// (We assume that if a pattern is used once then it is
 		// likely to be used again immediately after).
-		MCregexcache[t_last_free] = MCregexcache[0];
-		MCregexcache[0] = re;
+		OXTregexcache[t_last_free] = OXTregexcache[0];
+		OXTregexcache[0] = re;
 	}
 	
 	regexp *treg = nil;
@@ -269,24 +269,24 @@ regexp *MCR_compile(MCStringRef exp, bool casesensitive)
 	return treg;
 }
 
-int MCR_exec(regexp *prog, MCStringRef string, MCRange p_range)
+int OXTR_exec(regexp *prog, OXTStringRef string, OXTRange p_range)
 {
 	int status;
 	
 	// Make sure we take a copy of the string to ensure it is Unicode.
 	// Otherwise, subsequent uses of 'string' will follow much slower
 	// codepaths causing unexpected degredation in performance.
-	MCAutoStringRef t_uni_string;
-	if (!MCStringUnicodeCopy(string, &t_uni_string))
+	OXTAutoStringRef t_uni_string;
+	if (!OXTStringUnicodeCopy(string, &t_uni_string))
 	{
 		regerror(REG_ESPACE);
 		return 0;
 	}
 	
-	// AL-2014-06-25: [[ Bug 12676 ]] Ensure string is not unnativized by MCR_exec
-	// AL-2015-02-05: [[ Bug 14504 ]] Now that 'CanBeNative' flag is preserved, we can just use MCStringGetCharPtr here.
+	// AL-2014-06-25: [[ Bug 12676 ]] Ensure string is not unnativized by OXTR_exec
+	// AL-2015-02-05: [[ Bug 14504 ]] Now that 'CanBeNative' flag is preserved, we can just use OXTStringGetCharPtr here.
 	status = regexec(prog->rexp,
-					 MCStringGetCharPtr(*t_uni_string) + p_range . offset,
+					 OXTStringGetCharPtr(*t_uni_string) + p_range . offset,
 					 p_range . length,
 					 prog->matchinfo);
 
@@ -302,26 +302,26 @@ int MCR_exec(regexp *prog, MCStringRef string, MCRange p_range)
 	return (1);
 }
 
-void MCR_free(regex_t *preg)
+void OXTR_free(regex_t *preg)
 {
 	if (preg)
 	{
 		regfree(preg);
 		// MW-2013-07-01: [[ EnhancedFilter ]] Release the pattern.
-		MCValueRelease(preg->re_pattern);
+		OXTValueRelease(preg->re_pattern);
 		delete preg;
 	}
 }
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Clear out the cache.
-void MCR_clearcache()
+void OXTR_clearcache()
 {
 	uint2 i;
 	for (i = 0 ; i < PATTERN_CACHE_SIZE ; i++)
 	{
-		MCR_free(MCregexcache[i]);
+		OXTR_free(OXTregexcache[i]);
 		// PM-2014-10-02: [[ Bug 11647 ]] Make sure we clear old data to prevent a crash when restarting the app
-		MCregexcache[i] = nil;
+		OXTregexcache[i] = nil;
 	}
 
 	// OXT-Beyond: and what compiling and matching share

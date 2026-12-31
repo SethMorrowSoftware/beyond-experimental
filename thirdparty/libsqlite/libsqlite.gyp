@@ -116,7 +116,7 @@
 									# (util/emscripten-javascriptify.py)
 									'defines':
 									[
-										'fdatasync=MCEmscriptenStorageSync',
+										'fdatasync=OXTEmscriptenStorageSync',
 									],
 								},
 							],

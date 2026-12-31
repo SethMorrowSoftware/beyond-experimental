@@ -33,122 +33,122 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCSoundAudioCategoryElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTSoundAudioCategoryElementInfo[] =
 {
-    { "ambient", kMCSoundAudioCategoryAmbient, false},
-    { "solo ambient", kMCSoundAudioCategorySoloAmbient, false},
-    { "playback", kMCSoundAudioCategoryPlayback, false},
-    { "record", kMCSoundAudioCategoryRecord, false},
-    { "play and record", kMCSoundAudioCategoryPlayAndRecord, false},
-    { "audio processing", kMCSoundAudioCategoryAudioProcessing, false}
+    { "ambient", kOXTSoundAudioCategoryAmbient, false},
+    { "solo ambient", kOXTSoundAudioCategorySoloAmbient, false},
+    { "playback", kOXTSoundAudioCategoryPlayback, false},
+    { "record", kOXTSoundAudioCategoryRecord, false},
+    { "play and record", kOXTSoundAudioCategoryPlayAndRecord, false},
+    { "audio processing", kOXTSoundAudioCategoryAudioProcessing, false}
 };
 
-static MCExecEnumTypeInfo _kMCSoundAudioCategoryTypeInfo =
+static OXTExecEnumTypeInfo _kOXTSoundAudioCategoryTypeInfo =
 {
     "Sound.AudioCategory",
-    sizeof(_kMCSoundAudioCategoryElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCSoundAudioCategoryElementInfo
+    sizeof(_kOXTSoundAudioCategoryElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTSoundAudioCategoryElementInfo
 };
 
-MCExecEnumTypeInfo* kMCSoundAudioCategoryTypeInfo = &_kMCSoundAudioCategoryTypeInfo;
+OXTExecEnumTypeInfo* kOXTSoundAudioCategoryTypeInfo = &_kOXTSoundAudioCategoryTypeInfo;
 
-static MCExecEnumTypeElementInfo _kMCSoundChannelStatusElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTSoundChannelStatusElementInfo[] =
 {
-    { "stopped", kMCSoundChannelStatusStopped, false},
-    { "paused", kMCSoundChannelStatusPaused, false},
-    { "playing", kMCSoundChannelStatusPlaying, false}
+    { "stopped", kOXTSoundChannelStatusStopped, false},
+    { "paused", kOXTSoundChannelStatusPaused, false},
+    { "playing", kOXTSoundChannelStatusPlaying, false}
 };
 
-static MCExecEnumTypeInfo _kMCSoundChannelStatusTypeInfo =
+static OXTExecEnumTypeInfo _kOXTSoundChannelStatusTypeInfo =
 {
     "Sound.ChannelStatus",
-    sizeof(_kMCSoundChannelStatusElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCSoundChannelStatusElementInfo
+    sizeof(_kOXTSoundChannelStatusElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTSoundChannelStatusElementInfo
 };
 
-MCExecEnumTypeInfo* kMCSoundChannelStatusTypeInfo = &_kMCSoundChannelStatusTypeInfo;
+OXTExecEnumTypeInfo* kOXTSoundChannelStatusTypeInfo = &_kOXTSoundChannelStatusTypeInfo;
 
-static MCExecEnumTypeElementInfo _kMCSoundChannelPlayTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTSoundChannelPlayTypeElementInfo[] =
 {
-    { "play now", kMCSoundChannelPlayNow, false},
-    { "play next", kMCSoundChannelPlayNext, false},
-    { "play looping", kMCSoundChannelPlayLooping, false}
+    { "play now", kOXTSoundChannelPlayNow, false},
+    { "play next", kOXTSoundChannelPlayNext, false},
+    { "play looping", kOXTSoundChannelPlayLooping, false}
 };
 
-static MCExecEnumTypeInfo _kMCSoundChannelPlayTypeInfo =
+static OXTExecEnumTypeInfo _kOXTSoundChannelPlayTypeInfo =
 {
     "Sound.ChannelPlayType",
-    sizeof(_kMCSoundChannelPlayTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCSoundChannelPlayTypeElementInfo
+    sizeof(_kOXTSoundChannelPlayTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTSoundChannelPlayTypeElementInfo
 };
 
-MCExecEnumTypeInfo* kMCSoundChannelPlayType = &_kMCSoundChannelPlayTypeInfo;
+OXTExecEnumTypeInfo* kOXTSoundChannelPlayType = &_kOXTSoundChannelPlayTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSoundExecPlaySoundOnChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef p_file, intenum_t p_type)
+void OXTSoundExecPlaySoundOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef p_file, intenum_t p_type)
 {
     bool t_success;
 	t_success = true;
     
-    MCObjectHandle t_handle;
+    OXTObjectHandle t_handle;
     t_handle = nil;
     if (t_success)
         t_handle = ctxt.GetHandleOfCaller();
     
 	if (t_success)
-        t_success = MCSystemPlaySoundOnChannel(p_channel, p_file, (MCSoundChannelPlayType)p_type, t_handle);
+        t_success = OXTSystemPlaySoundOnChannel(p_channel, p_file, (OXTSoundChannelPlayType)p_type, t_handle);
 	if (!t_success)
     {
 		ctxt.SetTheResultToStaticCString("could not play sound");
     }
 }
 
-void MCSoundExecStopPlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel)
+void OXTSoundExecStopPlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemStopSoundChannel(p_channel);
+        t_success = OXTSystemStopSoundChannel(p_channel);
 	if (!t_success)
 		ctxt.SetTheResultToStaticCString("could not find channel");
 }
 
-void MCSoundExecPausePlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel)
+void OXTSoundExecPausePlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemPauseSoundChannel(p_channel);
+        t_success = OXTSystemPauseSoundChannel(p_channel);
 	if (!t_success)
 		ctxt.SetTheResultToStaticCString("could not find channel");
 }
 
-void MCSoundExecResumePlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel)
+void OXTSoundExecResumePlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemResumeSoundChannel(p_channel);
+        t_success = OXTSystemResumeSoundChannel(p_channel);
 	if (!t_success)
 		ctxt.SetTheResultToStaticCString("could not find channel");
 }
 
-void MCSoundExecDeleteSoundChannel(MCExecContext& ctxt, MCStringRef p_channel)
+void OXTSoundExecDeleteSoundChannel(OXTExecContext& ctxt, OXTStringRef p_channel)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemDeleteSoundChannel(p_channel);
+        t_success = OXTSystemDeleteSoundChannel(p_channel);
 	if (!t_success)
 		ctxt.SetTheResultToStaticCString("could not find channel");
 }
 
-void MCSoundSetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32_t p_volume)
+void OXTSoundSetVolumeOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, int32_t p_volume)
 {
     bool t_success;
 	t_success = true;
@@ -162,7 +162,7 @@ void MCSoundSetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32
     }
     
 	if (t_success)
-        t_success = MCSystemSetSoundChannelVolume(p_channel, p_volume);
+        t_success = OXTSystemSetSoundChannelVolume(p_channel, p_volume);
     
 	if (t_success)
         return;
@@ -171,13 +171,13 @@ void MCSoundSetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32
     ctxt.Throw();
 }
 
-void MCSoundGetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32_t& r_volume)
+void OXTSoundGetVolumeOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, int32_t& r_volume)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemSoundChannelVolume(p_channel, r_volume);
+        t_success = OXTSystemSoundChannelVolume(p_channel, r_volume);
     
 	if (t_success)
         return;
@@ -186,13 +186,13 @@ void MCSoundGetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32
     ctxt.Throw();
 }
 
-void MCSoundGetStatusOfChannel(MCExecContext& ctxt, MCStringRef p_channel, intenum_t& r_status)
+void OXTSoundGetStatusOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, intenum_t& r_status)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemSoundChannelStatus(p_channel, r_status);
+        t_success = OXTSystemSoundChannelStatus(p_channel, r_status);
     
 	if (t_success)
         return;
@@ -201,13 +201,13 @@ void MCSoundGetStatusOfChannel(MCExecContext& ctxt, MCStringRef p_channel, inten
     ctxt.Throw();
 }
 
-void MCSoundGetSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef &r_sound)
+void OXTSoundGetSoundOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef &r_sound)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemSoundOnChannel(p_channel, r_sound);
+        t_success = OXTSystemSoundOnChannel(p_channel, r_sound);
     
 	if (t_success)
         return;
@@ -216,13 +216,13 @@ void MCSoundGetSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStri
     ctxt.Throw();
 }
 
-void MCSoundGetNextSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef &r_sound)
+void OXTSoundGetNextSoundOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef &r_sound)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemNextSoundOnChannel(p_channel, r_sound);
+        t_success = OXTSystemNextSoundOnChannel(p_channel, r_sound);
     
 	if (t_success)
         return;
@@ -231,13 +231,13 @@ void MCSoundGetNextSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MC
     ctxt.Throw();
 }
 
-void MCSoundGetSoundChannels(MCExecContext& ctxt, MCStringRef &r_channels)
+void OXTSoundGetSoundChannels(OXTExecContext& ctxt, OXTStringRef &r_channels)
 {
     bool t_success;
 	t_success = true;
     
 	if (t_success)
-        t_success = MCSystemListSoundChannels(r_channels);
+        t_success = OXTSystemListSoundChannels(r_channels);
     
 	if (t_success)
         return;
@@ -247,9 +247,9 @@ void MCSoundGetSoundChannels(MCExecContext& ctxt, MCStringRef &r_channels)
 }
 
 // MM-2012-09-07: Added support for setting the category of the current audio session (how mute button is handled etc.
-void MCSoundSetAudioCategory(MCExecContext &ctxt, intenum_t p_category)
+void OXTSoundSetAudioCategory(OXTExecContext &ctxt, intenum_t p_category)
 {
-    if(MCSystemSetAudioCategory(p_category))
+    if(OXTSystemSetAudioCategory(p_category))
         return;
     
     ctxt.SetTheResultToStaticCString("unable to set audio category");

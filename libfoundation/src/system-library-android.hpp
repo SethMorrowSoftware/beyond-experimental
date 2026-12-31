@@ -15,6 +15,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "system-private.h"
 
 #include <foundation-auto.h>
@@ -70,11 +74,11 @@ dl_iterate_phdr(int (*)(struct dl_phdr_info *, size_t, void *),
                 void *);
 #endif
 
-class __MCSLibraryHandleAndroid: public __MCSLibraryHandlePosix
+class __OXTSLibraryHandleAndroid: public __OXTSLibraryHandlePosix
 {
 public:
     bool
-    CopyNativePath(MCStringRef& r_native_path) const
+    CopyNativePath(OXTStringRef& r_native_path) const
     {
         const char *t_sys_filename = nullptr;
         if (dl_iterate_phdr == nullptr)
@@ -88,34 +92,34 @@ public:
 
         if (t_sys_filename == nullptr)
         {
-            return __MCSLibraryThrowResolvePathFailed();
+            return __OXTSLibraryThrowResolvePathFailed();
         }
             
-        MCAutoStringRef t_filename;
-        if (!MCStringCreateWithSysString(t_sys_filename,
+        OXTAutoStringRef t_filename;
+        if (!OXTStringCreateWithSysString(t_sys_filename,
                                          &t_filename))
         {
             return false;
         }
     
-        MCAutoStringRef t_full_native_path;
-        if (!MCStringFormat(&t_full_native_path,
+        OXTAutoStringRef t_full_native_path;
+        if (!OXTStringFormat(&t_full_native_path,
                             "%@/%@",
-                            sMCSLibraryAndroidNativeLibPath,
+                            sOXTSLibraryAndroidNativeLibPath,
                             *t_filename))
         {
             return false;
         }
         
-        MCSFileType p_type = kMCSFileTypeUnsupported;
-        if (!MCSFileGetType(*t_full_native_path,
+        OXTSFileType p_type = kOXTSFileTypeUnsupported;
+        if (!OXTSFileGetType(*t_full_native_path,
                        true,
                        p_type))
         {
-            MCErrorReset();
+            OXTErrorReset();
         }
         
-        if (p_type == kMCSFileTypeRegular)
+        if (p_type == kOXTSFileTypeRegular)
         {
             r_native_path = t_full_native_path.Take();
         }
@@ -211,4 +215,4 @@ private:
     }
 };
 
-typedef class __MCSLibraryHandleAndroid __MCSLibraryHandle;
+typedef class __OXTSLibraryHandleAndroid __OXTSLibraryHandle;

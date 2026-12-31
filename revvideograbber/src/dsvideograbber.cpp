@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #undef UNICODE
 #undef _UNICODE
 
@@ -2173,8 +2177,8 @@ HRESULT CDirectXVideoGrabber::InitCaptureGraph( TCHAR * pFilename)
     
     // run the graph
     //
-    CComQIPtr< IMediaControl, &IID_IMediaControl > pMControl = m_pGraph;
-    hr = pMControl->Run( );
+    CComQIPtr< IMediaControl, &IID_IMediaControl > pOXTontrol = m_pGraph;
+    hr = pOXTontrol->Run( );
     if( FAILED( hr ) )    {
         Error( TEXT("Could not run graph"));
         return hr;

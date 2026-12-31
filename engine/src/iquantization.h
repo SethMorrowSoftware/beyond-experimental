@@ -18,29 +18,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_IQUANTIZATION_H__
-#define __MC_IQUANTIZATION_H__
+#ifndef __OXT_IQUANTIZATION_H__
+#define __OXT_IQUANTIZATION_H__
 
 
 template <class T>
-class MCPriorityQueue
+class OXTPriorityQueue
 {
-	typedef int32_t (*MCPQComparator)(T p_a, T p_b);
+	typedef int32_t (*OXTPQComparator)(T p_a, T p_b);
 
-	class MCPQNode
+	class OXTPQNode
 	{
 	public:
-		MCPQNode(T p_item, MCPQNode *p_next)
+		OXTPQNode(T p_item, OXTPQNode *p_next)
 		{
 			item = p_item;
 			next = p_next;
 		}
 
 		T item;
-		MCPQNode *next;
+		OXTPQNode *next;
 	};
 public:
-	MCPriorityQueue(MCPQComparator p_compare)
+	OXTPriorityQueue(OXTPQComparator p_compare)
 	{
 		item_count = 0;
 		head = NULL;
@@ -52,7 +52,7 @@ public:
 		T t_item;
 		if (head)
 		{
-			MCPQNode *t_head = head;
+			OXTPQNode *t_head = head;
 			t_item = head->item;
 			head = head->next;
 			delete t_head;
@@ -65,7 +65,7 @@ public:
 
 	void insert_sorted(T p_item)
 	{
-		MCPQNode *t_current, *t_prev;
+		OXTPQNode *t_current, *t_prev;
 		t_current = head;
 		t_prev = NULL;
 		while (t_current && compare(t_current->item, p_item) > 0)
@@ -75,9 +75,9 @@ public:
 		}
 
 		if (t_prev == NULL)
-			head = new (nothrow) MCPQNode(p_item, t_current);
+			head = new (nothrow) OXTPQNode(p_item, t_current);
 		else
-			t_prev->next = new (nothrow) MCPQNode(p_item, t_current);
+			t_prev->next = new (nothrow) OXTPQNode(p_item, t_current);
 
 		item_count++;
 	}
@@ -89,17 +89,17 @@ public:
 
 private:
 	uint32_t item_count;
-	MCPQNode *head;
-	MCPQComparator compare;
+	OXTPQNode *head;
+	OXTPQComparator compare;
 };
 
-extern bool MCImageParseColourList(MCStringRef p_input, uint32_t &r_ncolours, MCColor *&r_colours);
+extern bool OXTImageParseColourList(OXTStringRef p_input, uint32_t &r_ncolours, OXTColor *&r_colours);
 
-extern bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, uint32_t p_palette_size, MCColor *&r_colours);
-extern bool MCImageGenerateWebsafePalette(uint32_t &r_palette_size, MCColor *&r_colours);
+extern bool OXTImageGenerateOptimalPaletteWithWeightedPixels(OXTImageBitmap *p_bitmap, uint32_t p_palette_size, OXTColor *&r_colours);
+extern bool OXTImageGenerateWebsafePalette(uint32_t &r_palette_size, OXTColor *&r_colours);
 
 // The colors of a picture that has 256 and says no others, from 0: those that a screen of 256
 // had. Black for a number that is too large
-void MCImageGetStandardPaletteColor(uint4 n, MCColor& r_color);
+void OXTImageGetStandardPaletteColor(uint4 n, OXTColor& r_color);
 
 #endif

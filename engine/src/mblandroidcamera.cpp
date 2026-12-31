@@ -47,52 +47,52 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCCameraFeaturesType MCSystemGetSpecificCameraFeatures(MCCameraSourceType p_source)
+OXTCameraFeaturesType OXTSystemGetSpecificCameraFeatures(OXTCameraSourceType p_source)
 {
-    MCAutoStringRef t_camera_dir;
+    OXTAutoStringRef t_camera_dir;
 	uindex_t t_offset = 0;
     
-	MCAndroidEngineCall("getCameraDirections", "x", &(&t_camera_dir));
+	OXTAndroidEngineCall("getCameraDirections", "x", &(&t_camera_dir));
     
     bool t_cam_exists = false;
 
-    if (p_source == kMCCameraSourceTypeFront)
-        t_cam_exists = MCStringFirstIndexOfChar(*t_camera_dir, 'f', 0, kMCCompareCaseless, t_offset);
-    else if (p_source == kMCCameraSourceTypeRear)
-        t_cam_exists = MCStringFirstIndexOfChar(*t_camera_dir, 'b', 0, kMCCompareCaseless, t_offset);
+    if (p_source == kOXTCameraSourceTypeFront)
+        t_cam_exists = OXTStringFirstIndexOfChar(*t_camera_dir, 'f', 0, kOXTCompareCaseless, t_offset);
+    else if (p_source == kOXTCameraSourceTypeRear)
+        t_cam_exists = OXTStringFirstIndexOfChar(*t_camera_dir, 'b', 0, kOXTCompareCaseless, t_offset);
     
     if (t_cam_exists)
-        return kMCCameraFeaturePhoto;
+        return kOXTCameraFeaturePhoto;
     
     return 0;
 }
 
-MCCamerasFeaturesType MCSystemGetAllCameraFeatures()
+OXTCamerasFeaturesType OXTSystemGetAllCameraFeatures()
 {
-    MCAutoStringRef t_camera_dir;
+    OXTAutoStringRef t_camera_dir;
 	uindex_t t_offset = 0;
     
-	MCAndroidEngineCall("getCameraDirections", "x", &(&t_camera_dir));
+	OXTAndroidEngineCall("getCameraDirections", "x", &(&t_camera_dir));
     
     uint32_t t_features;
     t_features = 0;
     
-    if (MCStringFirstIndexOfChar(*t_camera_dir, 'f', 0, kMCCompareCaseless, t_offset))
-        t_features |= kMCCamerasFeatureFrontPhoto;
-    if (MCStringFirstIndexOfChar(*t_camera_dir, 'b', 0, kMCCompareCaseless, t_offset))
-        t_features |= kMCCamerasFeatureRearPhoto;
+    if (OXTStringFirstIndexOfChar(*t_camera_dir, 'f', 0, kOXTCompareCaseless, t_offset))
+        t_features |= kOXTCamerasFeatureFrontPhoto;
+    if (OXTStringFirstIndexOfChar(*t_camera_dir, 'b', 0, kOXTCompareCaseless, t_offset))
+        t_features |= kOXTCamerasFeatureRearPhoto;
     
     return t_features;
 }
 
-extern bool MCAndroidCheckRuntimePermission(MCStringRef p_permission);
-bool MCAndroidPickPhoto(const char *p_source, int32_t p_max_width, int32_t p_max_height)
+extern bool OXTAndroidCheckRuntimePermission(OXTStringRef p_permission);
+bool OXTAndroidPickPhoto(const char *p_source, int32_t p_max_width, int32_t p_max_height)
 {
-    if (!MCAndroidCheckRuntimePermission(MCSTR("android.permission.CAMERA")))
+    if (!OXTAndroidCheckRuntimePermission(OXTSTR("android.permission.CAMERA")))
         return false;
     
-    MCAndroidEngineCall("showPhotoPicker", "vsiii", nil, p_source, p_max_width, p_max_height, MCInterfaceFormatSettings() . jpeg_quality);
-    // SN-2014-09-03: [[ Bug 13329 ]] MCAndroidPickPhoto's return value is ignored in 6.x,
+    OXTAndroidEngineCall("showPhotoPicker", "vsiii", nil, p_source, p_max_width, p_max_height, OXTInterfaceFormatSettings() . jpeg_quality);
+    // SN-2014-09-03: [[ Bug 13329 ]] OXTAndroidPickPhoto's return value is ignored in 6.x,
     // but not in 7.0 - whence the failure in mobilePickPhoto
     return true;
 }
@@ -102,36 +102,36 @@ static uint32_t s_pick_photo_size = 0;
 static char *s_pick_photo_err = nil;
 static bool s_pick_photo_returned = false;
 
-static const char *MCPhotoSourceTypeToCString(MCPhotoSourceType p_source)
+static const char *OXTPhotoSourceTypeToCString(OXTPhotoSourceType p_source)
 {
     switch (p_source)
     {
-        case kMCPhotoSourceTypeLibrary:
+        case kOXTPhotoSourceTypeLibrary:
             return "library";
-        case kMCPhotoSourceTypeAlbum:
+        case kOXTPhotoSourceTypeAlbum:
             return "album";
-        case kMCPhotoSourceTypeCamera:
+        case kOXTPhotoSourceTypeCamera:
 			return "camera";
-		case kMCPhotoSourceTypeRearCamera:
+		case kOXTPhotoSourceTypeRearCamera:
             return "rear camera";
-		case kMCPhotoSourceTypeFrontCamera:
+		case kOXTPhotoSourceTypeFrontCamera:
 			return "front camera";
 		default:
-            MCUnreachableReturn("unknown");
+            OXTUnreachableReturn("unknown");
     }
 
 }
 
-bool MCSystemAcquirePhoto(MCPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height, void*& r_image_data, size_t& r_image_data_size, MCStringRef& r_result)
+bool OXTSystemAcquirePhoto(OXTPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height, void*& r_image_data, size_t& r_image_data_size, OXTStringRef& r_result)
 {
     // SN-2014-09-03: [[ Bug 13329 ]] We need to initialise the photo_returned variable
     s_pick_photo_returned = false;
     
-	if (!MCAndroidPickPhoto(MCPhotoSourceTypeToCString(p_source), p_max_width, p_max_height))
+	if (!OXTAndroidPickPhoto(OXTPhotoSourceTypeToCString(p_source), p_max_width, p_max_height))
         return false;
     
 	while (!s_pick_photo_returned)
-		MCscreen->wait(60.0, False, True);
+		OXTscreen->wait(60.0, False, True);
 
 	if (s_pick_photo_data != nil)
 	{
@@ -142,55 +142,55 @@ bool MCSystemAcquirePhoto(MCPhotoSourceType p_source, int32_t p_max_width, int32
 	{
         if (s_pick_photo_err != nil)
         {
-			/* UNCHECKED */ MCStringCreateWithCString(s_pick_photo_err, r_result);
-			MCCStringFree(s_pick_photo_err);
+			/* UNCHECKED */ OXTStringCreateWithCString(s_pick_photo_err, r_result);
+			OXTCStringFree(s_pick_photo_err);
 			s_pick_photo_err = nil;
         }
         else
-        /* UNCHECKED */MCStringCreateWithCString("cancel", r_result);
+        /* UNCHECKED */OXTStringCreateWithCString("cancel", r_result);
 	}
     
 	return true;
 }
 
-bool MCSystemCanAcquirePhoto(MCPhotoSourceType p_source)
+bool OXTSystemCanAcquirePhoto(OXTPhotoSourceType p_source)
 {
-    if (p_source == kMCPhotoSourceTypeUnknown)
+    if (p_source == kOXTPhotoSourceTypeUnknown)
         return false;
     
     return true;
 }
 
-void MCAndroidPhotoPickDone(const char *p_data, uint32_t p_size)
+void OXTAndroidPhotoPickDone(const char *p_data, uint32_t p_size)
 {
 	if (s_pick_photo_data != nil)
 	{
-		MCMemoryDeallocate(s_pick_photo_data);
+		OXTMemoryDeallocate(s_pick_photo_data);
 		s_pick_photo_data = nil;
 	}
     
 	if (p_data != nil)
 	{
-		MCMemoryAllocateCopy(p_data, p_size, (void*&)s_pick_photo_data);
+		OXTMemoryAllocateCopy(p_data, p_size, (void*&)s_pick_photo_data);
 		s_pick_photo_size = p_size;
 	}
 	s_pick_photo_returned = true;
 }
 
-void MCAndroidPhotoPickError(const char *p_error)
+void OXTAndroidPhotoPickError(const char *p_error)
 {
 	if (s_pick_photo_data != nil)
 	{
-		MCMemoryDeallocate(s_pick_photo_data);
+		OXTMemoryDeallocate(s_pick_photo_data);
 		s_pick_photo_data = nil;
 	}
 	if (s_pick_photo_err != nil)
-		MCCStringFree(s_pick_photo_err);
-	MCCStringClone(p_error, s_pick_photo_err);
+		OXTCStringFree(s_pick_photo_err);
+	OXTCStringClone(p_error, s_pick_photo_err);
 	s_pick_photo_returned = true;
 }
 
-void MCAndroidPhotoPickCanceled()
+void OXTAndroidPhotoPickCanceled()
 {
-	MCAndroidPhotoPickError("cancel");
+	OXTAndroidPhotoPickError("cancel");
 }

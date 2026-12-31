@@ -25,17 +25,17 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // (processtable.h). dskunxprocess.h is how they are started.
 
 // Notes each process that has ended: its ID is 0 then, and its exit code kept
-void MCUnixCheckProcesses(void);
+void OXTUnixCheckProcesses(void);
 
 // Closes the streams of a process, which stays in the table until it has ended
-void MCUnixCloseProcess(uindex_t p_index);
+void OXTUnixCloseProcess(uindex_t p_index);
 
 // Ends the processes that the engine still talks to, and forgets all of them
-void MCUnixKillAllProcesses(void);
+void OXTUnixKillAllProcesses(void);
 
 // The same for an engine that has crashed, whose memory may be damaged and
 // locked: it frees nothing
-void MCUnixKillProcessesAfterCrash(void);
+void OXTUnixKillProcessesAfterCrash(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

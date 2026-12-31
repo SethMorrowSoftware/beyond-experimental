@@ -18,51 +18,51 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_GRAPHICS__
-#define __MC_GRAPHICS__
+#ifndef __OXT_GRAPHICS__
+#define __OXT_GRAPHICS__
 
 #include "foundation.h"
 #include "foundation-auto.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCGContext *MCGContextRef;
-typedef struct __MCGPath *MCGPathRef;
-typedef struct __MCGImage *MCGImageRef;
-typedef struct __MCGMask *MCGMaskRef;
+typedef struct __OXTGContext *OXTGContextRef;
+typedef struct __OXTGPath *OXTGPathRef;
+typedef struct __OXTGImage *OXTGImageRef;
+typedef struct __OXTGMask *OXTGMaskRef;
 
-typedef struct __MCGDashes *MCGDashesRef;
-typedef struct __MCGRegion *MCGRegionRef;
+typedef struct __OXTGDashes *OXTGDashesRef;
+typedef struct __OXTGRegion *OXTGRegionRef;
 
-typedef class MCGPaint *MCGPaintRef;
+typedef class OXTGPaint *OXTGPaintRef;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Pixel format (32bit)
 
 // OrderRGB flag - true if colors are ordered RGB rather than BGR
-#define kMCGPixelOrderRGB (1 << 0)
+#define kOXTGPixelOrderRGB (1 << 0)
 // AlphaPositionFirst flag - true if alpha channel is in first byte rather than last
-#define kMCGPixelAlphaPositionFirst (1 << 1)
+#define kOXTGPixelAlphaPositionFirst (1 << 1)
 
 // Recognised pixel formats
-#define kMCGPixelFormatBGRA (0)
-#define kMCGPixelFormatRGBA (kMCGPixelOrderRGB)
-#define kMCGPixelFormatABGR (kMCGPixelAlphaPositionFirst)
-#define kMCGPixelFormatARGB (kMCGPixelAlphaPositionFirst | kMCGPixelOrderRGB)
+#define kOXTGPixelFormatBGRA (0)
+#define kOXTGPixelFormatRGBA (kOXTGPixelOrderRGB)
+#define kOXTGPixelFormatABGR (kOXTGPixelAlphaPositionFirst)
+#define kOXTGPixelFormatARGB (kOXTGPixelAlphaPositionFirst | kOXTGPixelOrderRGB)
 
-typedef uint32_t MCGPixelFormat;
+typedef uint32_t OXTGPixelFormat;
 
 #if defined(ANDROID) || defined(_LINUX) || defined(__EMSCRIPTEN__) || defined(__MAC__)
-#  define kMCGPixelFormatNative kMCGPixelFormatRGBA
+#  define kOXTGPixelFormatNative kOXTGPixelFormatRGBA
 #elif defined(WIN32)
-#  define kMCGPixelFormatNative kMCGPixelFormatBGRA
+#  define kOXTGPixelFormatNative kOXTGPixelFormatBGRA
 #else
 #  error "Unknown pixel format for this platform"
 #endif
 
 // IM-2013-11-01: [[ RefactorGraphics ]] Reverse component shift values on big-endian architectures
-static inline uint32_t __MCGPixelPackComponents(uint8_t p_1, uint8_t p_2, uint8_t p_3, uint8_t p_4)
+static inline uint32_t __OXTGPixelPackComponents(uint8_t p_1, uint8_t p_2, uint8_t p_3, uint8_t p_4)
 {
 #ifdef __LITTLE_ENDIAN__
 	return p_1 | (uint32_t(p_2) << 8) | (uint32_t(p_3) << 16) | (uint32_t(p_4) << 24);
@@ -71,33 +71,33 @@ static inline uint32_t __MCGPixelPackComponents(uint8_t p_1, uint8_t p_2, uint8_
 #endif
 }
 
-static inline uint32_t MCGPixelPack(MCGPixelFormat p_format, uint8_t p_red, uint8_t p_green, uint8_t p_blue, uint8_t p_alpha)
+static inline uint32_t OXTGPixelPack(OXTGPixelFormat p_format, uint8_t p_red, uint8_t p_green, uint8_t p_blue, uint8_t p_alpha)
 {
 	switch (p_format)
 	{
-		case kMCGPixelFormatRGBA:
-			return __MCGPixelPackComponents(p_red, p_green, p_blue, p_alpha);
+		case kOXTGPixelFormatRGBA:
+			return __OXTGPixelPackComponents(p_red, p_green, p_blue, p_alpha);
 			
-		case kMCGPixelFormatBGRA:
-			return __MCGPixelPackComponents(p_blue, p_green, p_red, p_alpha);
+		case kOXTGPixelFormatBGRA:
+			return __OXTGPixelPackComponents(p_blue, p_green, p_red, p_alpha);
 			
-		case kMCGPixelFormatABGR:
-			return __MCGPixelPackComponents(p_alpha, p_blue, p_green, p_red);
+		case kOXTGPixelFormatABGR:
+			return __OXTGPixelPackComponents(p_alpha, p_blue, p_green, p_red);
 			
-		case kMCGPixelFormatARGB:
-			return __MCGPixelPackComponents(p_alpha, p_red, p_green, p_blue);
+		case kOXTGPixelFormatARGB:
+			return __OXTGPixelPackComponents(p_alpha, p_red, p_green, p_blue);
         default:
-            MCUnreachableReturn(0);
+            OXTUnreachableReturn(0);
 	}
 }
 
-static inline uint32_t MCGPixelPackNative(uint8_t p_red, uint8_t p_green, uint8_t p_blue, uint8_t p_alpha)
+static inline uint32_t OXTGPixelPackNative(uint8_t p_red, uint8_t p_green, uint8_t p_blue, uint8_t p_alpha)
 {
-	return MCGPixelPack(kMCGPixelFormatNative, p_red, p_green, p_blue, p_alpha);
+	return OXTGPixelPack(kOXTGPixelFormatNative, p_red, p_green, p_blue, p_alpha);
 }
 
 // IM-2013-11-01: [[ RefactorGraphics ]] Reverse component shift values on big-endian architectures
-static inline void __MCGPixelUnpackComponents(uint32_t p_pixel, uint8_t &r_1, uint8_t &r_2, uint8_t &r_3, uint8_t &r_4)
+static inline void __OXTGPixelUnpackComponents(uint32_t p_pixel, uint8_t &r_1, uint8_t &r_2, uint8_t &r_3, uint8_t &r_4)
 {
 #ifdef __LITTLE_ENDIAN__
 	r_1 = (p_pixel >>  0) & 0xFF;
@@ -112,77 +112,77 @@ static inline void __MCGPixelUnpackComponents(uint32_t p_pixel, uint8_t &r_1, ui
 #endif
 }
 
-static inline void MCGPixelUnpack(MCGPixelFormat p_format, uint32_t p_pixel, uint8_t &r_red, uint8_t &r_green, uint8_t &r_blue, uint8_t &r_alpha)
+static inline void OXTGPixelUnpack(OXTGPixelFormat p_format, uint32_t p_pixel, uint8_t &r_red, uint8_t &r_green, uint8_t &r_blue, uint8_t &r_alpha)
 {
 	switch (p_format)
 	{
-		case kMCGPixelFormatRGBA:
-			__MCGPixelUnpackComponents(p_pixel, r_red, r_green, r_blue, r_alpha);
+		case kOXTGPixelFormatRGBA:
+			__OXTGPixelUnpackComponents(p_pixel, r_red, r_green, r_blue, r_alpha);
 			return;
 			
-		case kMCGPixelFormatBGRA:
-			__MCGPixelUnpackComponents(p_pixel, r_blue, r_green, r_red, r_alpha);
+		case kOXTGPixelFormatBGRA:
+			__OXTGPixelUnpackComponents(p_pixel, r_blue, r_green, r_red, r_alpha);
 			return;
 			
-		case kMCGPixelFormatABGR:
-			__MCGPixelUnpackComponents(p_pixel, r_alpha, r_blue, r_green, r_red);
+		case kOXTGPixelFormatABGR:
+			__OXTGPixelUnpackComponents(p_pixel, r_alpha, r_blue, r_green, r_red);
 			return;
 			
-		case kMCGPixelFormatARGB:
-			__MCGPixelUnpackComponents(p_pixel, r_alpha, r_red, r_green, r_blue);
+		case kOXTGPixelFormatARGB:
+			__OXTGPixelUnpackComponents(p_pixel, r_alpha, r_red, r_green, r_blue);
 			return;
 	}
 	r_red = r_green = r_blue = r_alpha = 0;
-	MCUnreachable();
+	OXTUnreachable();
 }
 
-static inline void MCGPixelUnpackNative(uint32_t p_pixel, uint8_t &r_red, uint8_t &r_green, uint8_t &r_blue, uint8_t &r_alpha)
+static inline void OXTGPixelUnpackNative(uint32_t p_pixel, uint8_t &r_red, uint8_t &r_green, uint8_t &r_blue, uint8_t &r_alpha)
 {
-	return MCGPixelUnpack(kMCGPixelFormatNative, p_pixel, r_red, r_green, r_blue, r_alpha);
-}
-
-// IM-2013-11-01: [[ RefactorGraphics ]] Reverse component shift values on big-endian architectures
-static inline uint8_t MCGPixelGetAlpha(MCGPixelFormat p_format, uint32_t p_pixel)
-{
-#ifdef __LITTLE_ENDIAN__
-	if (p_format & kMCGPixelAlphaPositionFirst)
-		return p_pixel & 0xFF;
-	else
-		return p_pixel >> 24;
-#else
-	if ((p_format & kMCGPixelAlphaPositionFirst) == 0)
-		return p_pixel & 0xFF;
-	else
-		return p_pixel >> 24;
-#endif
-}
-
-static inline uint32_t MCGPixelSetAlpha(MCGPixelFormat p_format, uint32_t p_pixel, uint8_t p_new_alpha)
-{
-#ifdef __LITTLE_ENDIAN__
-	if (p_format & kMCGPixelAlphaPositionFirst)
-		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
-	else
-		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
-#else
-	if ((p_format & kMCGPixelAlphaPositionFirst) == 0)
-		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
-	else
-		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
-#endif
+	return OXTGPixelUnpack(kOXTGPixelFormatNative, p_pixel, r_red, r_green, r_blue, r_alpha);
 }
 
 // IM-2013-11-01: [[ RefactorGraphics ]] Reverse component shift values on big-endian architectures
-static inline uint8_t MCGPixelGetNativeAlpha(uint32_t p_pixel)
+static inline uint8_t OXTGPixelGetAlpha(OXTGPixelFormat p_format, uint32_t p_pixel)
 {
 #ifdef __LITTLE_ENDIAN__
-	#if kMCGPixelFormatNative & kMCGPixelAlphaPositionFirst
+	if (p_format & kOXTGPixelAlphaPositionFirst)
+		return p_pixel & 0xFF;
+	else
+		return p_pixel >> 24;
+#else
+	if ((p_format & kOXTGPixelAlphaPositionFirst) == 0)
+		return p_pixel & 0xFF;
+	else
+		return p_pixel >> 24;
+#endif
+}
+
+static inline uint32_t OXTGPixelSetAlpha(OXTGPixelFormat p_format, uint32_t p_pixel, uint8_t p_new_alpha)
+{
+#ifdef __LITTLE_ENDIAN__
+	if (p_format & kOXTGPixelAlphaPositionFirst)
+		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
+	else
+		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
+#else
+	if ((p_format & kOXTGPixelAlphaPositionFirst) == 0)
+		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
+	else
+		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
+#endif
+}
+
+// IM-2013-11-01: [[ RefactorGraphics ]] Reverse component shift values on big-endian architectures
+static inline uint8_t OXTGPixelGetNativeAlpha(uint32_t p_pixel)
+{
+#ifdef __LITTLE_ENDIAN__
+	#if kOXTGPixelFormatNative & kOXTGPixelAlphaPositionFirst
 		return p_pixel & 0xFF;
 	#else
 		return p_pixel >> 24;
 	#endif
 #else
-	#if (kMCGPixelFormatNative & kMCGPixelAlphaPositionFirst) == 0
+	#if (kOXTGPixelFormatNative & kOXTGPixelAlphaPositionFirst) == 0
 		return p_pixel & 0xFF;
 	#else
 		return p_pixel >> 24;
@@ -190,16 +190,16 @@ static inline uint8_t MCGPixelGetNativeAlpha(uint32_t p_pixel)
 #endif
 }
 
-static inline uint32_t MCGPixelSetNativeAlpha(uint32_t p_pixel, uint8_t p_new_alpha)
+static inline uint32_t OXTGPixelSetNativeAlpha(uint32_t p_pixel, uint8_t p_new_alpha)
 {
 #ifdef __LITTLE_ENDIAN__
-	#if kMCGPixelFormatNative & kMCGPixelAlphaPositionFirst
+	#if kOXTGPixelFormatNative & kOXTGPixelAlphaPositionFirst
 		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
 	#else
 		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
 	#endif
 #else
-	#if (kMCGPixelFormatNative & kMCGPixelAlphaPositionFirst) == 0
+	#if (kOXTGPixelFormatNative & kOXTGPixelAlphaPositionFirst) == 0
 		return (p_pixel & 0xFFFFFF00) | p_new_alpha;
 	#else
 		return (p_pixel & 0x00FFFFFF) | (uint32_t(p_new_alpha) << 24);
@@ -207,20 +207,20 @@ static inline uint32_t MCGPixelSetNativeAlpha(uint32_t p_pixel, uint8_t p_new_al
 #endif
 }
 
-static inline uint32_t MCGPixelToNative(MCGPixelFormat p_src_format, uint32_t p_src_pixel)
+static inline uint32_t OXTGPixelToNative(OXTGPixelFormat p_src_format, uint32_t p_src_pixel)
 {
 	uint8_t r, g, b, a;
-	MCGPixelUnpack(p_src_format, p_src_pixel, r, g, b, a);
+	OXTGPixelUnpack(p_src_format, p_src_pixel, r, g, b, a);
 	
-	return MCGPixelPackNative(r, g, b, a);
+	return OXTGPixelPackNative(r, g, b, a);
 }
 
-static inline uint32_t MCGPixelFromNative(MCGPixelFormat p_dst_format, uint32_t p_native_pixel)
+static inline uint32_t OXTGPixelFromNative(OXTGPixelFormat p_dst_format, uint32_t p_native_pixel)
 {
 	uint8_t r, g, b, a;
-	MCGPixelUnpackNative(p_native_pixel, r, g, b, a);
+	OXTGPixelUnpackNative(p_native_pixel, r, g, b, a);
 	
-	return MCGPixelPack(p_dst_format, r, g, b, a);
+	return OXTGPixelPack(p_dst_format, r, g, b, a);
 }
 
 //////////
@@ -239,296 +239,296 @@ static inline uint32_t __mcgpixel_packed_scale_bounded(uint32_t x, uint8_t a)
 }
 
 // IM-2014-07-23: [[ Bug 12892 ]] Return the premultiplied pixel value assuming native pixel format
-static inline uint32_t MCGPixelPreMultiplyNative(uint32_t p_pixel)
+static inline uint32_t OXTGPixelPreMultiplyNative(uint32_t p_pixel)
 {
 	uint8_t t_alpha;
-	t_alpha = MCGPixelGetNativeAlpha(p_pixel);
+	t_alpha = OXTGPixelGetNativeAlpha(p_pixel);
 	
-	return MCGPixelSetNativeAlpha(__mcgpixel_packed_scale_bounded(p_pixel, t_alpha), t_alpha);
+	return OXTGPixelSetNativeAlpha(__mcgpixel_packed_scale_bounded(p_pixel, t_alpha), t_alpha);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef float MCGFloat;
-typedef uint32_t MCGColor;
+typedef float OXTGFloat;
+typedef uint32_t OXTGColor;
 
-struct MCGColor4f
+struct OXTGColor4f
 {
-    MCGFloat red;
-    MCGFloat green;
-    MCGFloat blue;
-    MCGFloat alpha;
+    OXTGFloat red;
+    OXTGFloat green;
+    OXTGFloat blue;
+    OXTGFloat alpha;
 };
 
-struct MCGPoint
+struct OXTGPoint
 {
     /* TODO[C++14] In C++11, aggregate initialisation of object types
      * with member variables that have static initialisers is
      * forbidden.  In C++14, this restriction is relaxed (so these
      * constructors can be removed). */
-    constexpr MCGPoint() = default;
-    constexpr MCGPoint(MCGFloat p_x, MCGFloat p_y) : x(p_x), y(p_y) {}
+    constexpr OXTGPoint() = default;
+    constexpr OXTGPoint(OXTGFloat p_x, OXTGFloat p_y) : x(p_x), y(p_y) {}
 
-    MCGFloat x = 0;
-    MCGFloat y = 0;
+    OXTGFloat x = 0;
+    OXTGFloat y = 0;
 };
 
-struct MCGSize
+struct OXTGSize
 {
     /* TODO[C++14] In C++11, aggregate initialisation of object types
      * with member variables that have static initialisers is
      * forbidden.  In C++14, this restriction is relaxed (so these
      * constructors can be removed). */
-    constexpr MCGSize() = default;
-    constexpr MCGSize(MCGFloat p_width, MCGFloat p_height)
+    constexpr OXTGSize() = default;
+    constexpr OXTGSize(OXTGFloat p_width, OXTGFloat p_height)
         : width(p_width), height(p_height) {}
 
-    MCGFloat width = 0;
-    MCGFloat height = 0;
+    OXTGFloat width = 0;
+    OXTGFloat height = 0;
 };
 
-struct MCGRectangle
+struct OXTGRectangle
 {
     /* TODO[C++14] In C++11, aggregate initialisation of object types
      * with member variables that have static initialisers is
      * forbidden.  In C++14, this restriction is relaxed (so these
      * constructors can be removed). */
-    constexpr MCGRectangle() = default;
-    constexpr MCGRectangle(MCGPoint p_origin, MCGSize p_size)
+    constexpr OXTGRectangle() = default;
+    constexpr OXTGRectangle(OXTGPoint p_origin, OXTGSize p_size)
         : origin(p_origin), size(p_size) {}
 
-    MCGPoint origin;
-    MCGSize size;
+    OXTGPoint origin;
+    OXTGSize size;
 };
 
-struct MCGAffineTransform
+struct OXTGAffineTransform
 {
-	MCGFloat a = 0;
-	MCGFloat b = 0;
-	MCGFloat c = 0;
-	MCGFloat d = 0;
-	MCGFloat tx = 0;
-	MCGFloat ty = 0;
+	OXTGFloat a = 0;
+	OXTGFloat b = 0;
+	OXTGFloat c = 0;
+	OXTGFloat d = 0;
+	OXTGFloat tx = 0;
+	OXTGFloat ty = 0;
 };
 
-struct MCGIntegerPoint
+struct OXTGIntegerPoint
 {
 	int32_t x = 0;
 	int32_t y = 0;
 };
 
-struct MCGIntegerSize
+struct OXTGIntegerSize
 {
 	uint32_t width = 0;
 	uint32_t height = 0;
 };
 
-struct MCGIntegerRectangle
+struct OXTGIntegerRectangle
 {
-	MCGIntegerPoint origin;
-	MCGIntegerSize size;
+	OXTGIntegerPoint origin;
+	OXTGIntegerSize size;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCGFillRule
+enum OXTGFillRule
 {
-	kMCGFillRuleNonZero,
-	kMCGFillRuleEvenOdd,
+	kOXTGFillRuleNonZero,
+	kOXTGFillRuleEvenOdd,
 };
 
-static const intenum_t kMCGFillRuleCount = 2;
+static const intenum_t kOXTGFillRuleCount = 2;
 
 
-enum MCGPaintStyle
+enum OXTGPaintStyle
 {
-	kMCGPaintStyleOpaque,
-	kMCGPaintStyleStippled,
+	kOXTGPaintStyleOpaque,
+	kOXTGPaintStyleStippled,
 };
 
-enum MCGBlendMode
+enum OXTGBlendMode
 {
-	kMCGBlendModeClear,
-	kMCGBlendModeCopy,
-	kMCGBlendModeSourceOver,
-	kMCGBlendModeSourceIn,
-	kMCGBlendModeSourceOut,
-	kMCGBlendModeSourceAtop,
-	kMCGBlendModeDestinationOver,
-	kMCGBlendModeDestinationIn,
-	kMCGBlendModeDestinationOut,
-	kMCGBlendModeDestinationAtop,
-	kMCGBlendModeXor,
-	kMCGBlendModePlusDarker,
-	kMCGBlendModePlusLighter,
-	kMCGBlendModeMultiply,
-	kMCGBlendModeScreen,
-	kMCGBlendModeOverlay,
-	kMCGBlendModeDarken,
-	kMCGBlendModeLighten,
-	kMCGBlendModeColorDodge,
-	kMCGBlendModeColorBurn,
-	kMCGBlendModeSoftLight,
-	kMCGBlendModeHardLight,
-	kMCGBlendModeDifference,
-	kMCGBlendModeExclusion,
-	kMCGBlendModeHue,
-	kMCGBlendModeSaturation,
-	kMCGBlendModeColor,
-	kMCGBlendModeLuminosity,
+	kOXTGBlendModeClear,
+	kOXTGBlendModeCopy,
+	kOXTGBlendModeSourceOver,
+	kOXTGBlendModeSourceIn,
+	kOXTGBlendModeSourceOut,
+	kOXTGBlendModeSourceAtop,
+	kOXTGBlendModeDestinationOver,
+	kOXTGBlendModeDestinationIn,
+	kOXTGBlendModeDestinationOut,
+	kOXTGBlendModeDestinationAtop,
+	kOXTGBlendModeXor,
+	kOXTGBlendModePlusDarker,
+	kOXTGBlendModePlusLighter,
+	kOXTGBlendModeMultiply,
+	kOXTGBlendModeScreen,
+	kOXTGBlendModeOverlay,
+	kOXTGBlendModeDarken,
+	kOXTGBlendModeLighten,
+	kOXTGBlendModeColorDodge,
+	kOXTGBlendModeColorBurn,
+	kOXTGBlendModeSoftLight,
+	kOXTGBlendModeHardLight,
+	kOXTGBlendModeDifference,
+	kOXTGBlendModeExclusion,
+	kOXTGBlendModeHue,
+	kOXTGBlendModeSaturation,
+	kOXTGBlendModeColor,
+	kOXTGBlendModeLuminosity,
 	
 	// legacy blend modes	
-	kMCGBlendModeLegacyClear,
-	kMCGBlendModeLegacyAnd,
-	kMCGBlendModeLegacyAndReverse,
-	kMCGBlendModeLegacyCopy,
-	kMCGBlendModeLegacyInverted,
-	kMCGBlendModeLegacyNoop,
-	kMCGBlendModeLegacyXor,
-	kMCGBlendModeLegacyOr,
-	kMCGBlendModeLegacyNor,
-	kMCGBlendModeLegacyEquiv,
-	kMCGBlendModeLegacyInvert,
-	kMCGBlendModeLegacyOrReverse,
-	kMCGBlendModeLegacyCopyInverted,
-	kMCGBlendModeLegacyOrInverted,
-	kMCGBlendModeLegacyNand,
-	kMCGBlendModeLegacySet,
-	kMCGBlendModeLegacyBlend,
-	kMCGBlendModeLegacyAddPin,
-	kMCGBlendModeLegacyAddOver,
-	kMCGBlendModeLegacySubPin,
-	kMCGBlendModeLegacyTransparent,
-	kMCGBlendModeLegacyAdMax,
-	kMCGBlendModeLegacySubOver,
-	kMCGBlendModeLegacyAdMin,
-	kMCGBlendModeLegacyBlendSource,
-	kMCGBlendModeLegacyBlendDestination,
+	kOXTGBlendModeLegacyClear,
+	kOXTGBlendModeLegacyAnd,
+	kOXTGBlendModeLegacyAndReverse,
+	kOXTGBlendModeLegacyCopy,
+	kOXTGBlendModeLegacyInverted,
+	kOXTGBlendModeLegacyNoop,
+	kOXTGBlendModeLegacyXor,
+	kOXTGBlendModeLegacyOr,
+	kOXTGBlendModeLegacyNor,
+	kOXTGBlendModeLegacyEquiv,
+	kOXTGBlendModeLegacyInvert,
+	kOXTGBlendModeLegacyOrReverse,
+	kOXTGBlendModeLegacyCopyInverted,
+	kOXTGBlendModeLegacyOrInverted,
+	kOXTGBlendModeLegacyNand,
+	kOXTGBlendModeLegacySet,
+	kOXTGBlendModeLegacyBlend,
+	kOXTGBlendModeLegacyAddPin,
+	kOXTGBlendModeLegacyAddOver,
+	kOXTGBlendModeLegacySubPin,
+	kOXTGBlendModeLegacyTransparent,
+	kOXTGBlendModeLegacyAdMax,
+	kOXTGBlendModeLegacySubOver,
+	kOXTGBlendModeLegacyAdMin,
+	kOXTGBlendModeLegacyBlendSource,
+	kOXTGBlendModeLegacyBlendDestination,
 };
 
-static const intenum_t kMCGBlendModeCount = 54;
+static const intenum_t kOXTGBlendModeCount = 54;
 
 
-enum MCGJoinStyle
+enum OXTGJoinStyle
 {
-	kMCGJoinStyleBevel,
-	kMCGJoinStyleRound,
-	kMCGJoinStyleMiter,
+	kOXTGJoinStyleBevel,
+	kOXTGJoinStyleRound,
+	kOXTGJoinStyleMiter,
 };
 
-static const intenum_t kMCGJoinStyleCount = 3;
+static const intenum_t kOXTGJoinStyleCount = 3;
 
 
-enum MCGCapStyle
+enum OXTGCapStyle
 {
-	kMCGCapStyleButt,
-	kMCGCapStyleRound,
-	kMCGCapStyleSquare,
+	kOXTGCapStyleButt,
+	kOXTGCapStyleRound,
+	kOXTGCapStyleSquare,
 };
 
-static const intenum_t kMCGCapStyleCount = 3;
+static const intenum_t kOXTGCapStyleCount = 3;
 
 
-enum MCGRasterFormat
+enum OXTGRasterFormat
 {
-	kMCGRasterFormat_xRGB, // no alpha channel
-	kMCGRasterFormat_ARGB, // premultiplied alpha channel
-	kMCGRasterFormat_U_ARGB, // Unpremultipled alpha channel
-	kMCGRasterFormat_A, // alpha mask
+	kOXTGRasterFormat_xRGB, // no alpha channel
+	kOXTGRasterFormat_ARGB, // premultiplied alpha channel
+	kOXTGRasterFormat_U_ARGB, // Unpremultipled alpha channel
+	kOXTGRasterFormat_A, // alpha mask
 };
 
 // MM-2014-01-09: [[ ImageFilterUpdate ]] Updated filters to use Skia's new filter levels.
-enum MCGImageFilter
+enum OXTGImageFilter
 {
-	kMCGImageFilterNone,
-	kMCGImageFilterLow,
-	kMCGImageFilterMedium,
-    kMCGImageFilterHigh,
+	kOXTGImageFilterNone,
+	kOXTGImageFilterLow,
+	kOXTGImageFilterMedium,
+    kOXTGImageFilterHigh,
 };
 
-static const intenum_t kMCGImageFilterCount = 4;
+static const intenum_t kOXTGImageFilterCount = 4;
 
 
-enum MCGGradientFunction
+enum OXTGGradientFunction
 {
-	kMCGGradientFunctionLinear,
-	kMCGGradientFunctionRadial,
-	kMCGGradientFunctionSweep,
+	kOXTGGradientFunctionLinear,
+	kOXTGGradientFunctionRadial,
+	kOXTGGradientFunctionSweep,
 	
-	kMCGLegacyGradientDiamond,
-	kMCGLegacyGradientSpiral,
-	kMCGLegacyGradientXY,
-	kMCGLegacyGradientSqrtXY,
+	kOXTGLegacyGradientDiamond,
+	kOXTGLegacyGradientSpiral,
+	kOXTGLegacyGradientXY,
+	kOXTGLegacyGradientSqrtXY,
 };
 
-static const intenum_t kMCGGradientFunctionCount = 7;
+static const intenum_t kOXTGGradientFunctionCount = 7;
 
 
-enum MCGGradientSpreadMethod
+enum OXTGGradientSpreadMethod
 {
-	kMCGGradientSpreadMethodPad,
-	kMCGGradientSpreadMethodReflect,
-	kMCGGradientSpreadMethodRepeat,
+	kOXTGGradientSpreadMethodPad,
+	kOXTGGradientSpreadMethodReflect,
+	kOXTGGradientSpreadMethodRepeat,
 };
 
-enum MCGMaskFormat
+enum OXTGMaskFormat
 {
-	kMCGMaskFormat_A1,
-	kMCGMaskFormat_A8,
-	kMCGMaskFormat_LCD32,
+	kOXTGMaskFormat_A1,
+	kOXTGMaskFormat_A8,
+	kOXTGMaskFormat_LCD32,
 };
 
-struct MCGRaster
+struct OXTGRaster
 {
-	MCGRasterFormat format = kMCGRasterFormat_xRGB;
+	OXTGRasterFormat format = kOXTGRasterFormat_xRGB;
 	uint32_t width = 0;
 	uint32_t height = 0;
 	uint32_t stride = 0;
 	void *pixels = nullptr;
 };
 
-struct MCGStrokeAttr
+struct OXTGStrokeAttr
 {
-	MCGFloat width = 0;
-	MCGJoinStyle join_style = kMCGJoinStyleBevel;
-	MCGCapStyle cap_style = kMCGCapStyleButt;
-	MCGFloat miter_limit = 0;
-	MCGDashesRef dashes = nullptr;
+	OXTGFloat width = 0;
+	OXTGJoinStyle join_style = kOXTGJoinStyleBevel;
+	OXTGCapStyle cap_style = kOXTGCapStyleButt;
+	OXTGFloat miter_limit = 0;
+	OXTGDashesRef dashes = nullptr;
 };
 
-struct MCGLayerEffect
+struct OXTGLayerEffect
 {
-	MCGColor color = 0;
-	MCGBlendMode blend_mode = kMCGBlendModeClear;
+	OXTGColor color = 0;
+	OXTGBlendMode blend_mode = kOXTGBlendModeClear;
 };
 
-struct MCGShadowEffect
+struct OXTGShadowEffect
 {
-	MCGColor color = 0;
-	MCGBlendMode blend_mode = kMCGBlendModeClear;
-	MCGFloat size = 0;
-	MCGFloat spread = 0;
-	MCGFloat x_offset = 0;
-	MCGFloat y_offset = 0;
+	OXTGColor color = 0;
+	OXTGBlendMode blend_mode = kOXTGBlendModeClear;
+	OXTGFloat size = 0;
+	OXTGFloat spread = 0;
+	OXTGFloat x_offset = 0;
+	OXTGFloat y_offset = 0;
 	bool knockout = false;
 };
 
-struct MCGGlowEffect
+struct OXTGGlowEffect
 {
-	MCGColor color = 9;
-	MCGBlendMode blend_mode = kMCGBlendModeClear;
-	MCGFloat size = 0;
-	MCGFloat spread = 0;
+	OXTGColor color = 9;
+	OXTGBlendMode blend_mode = kOXTGBlendModeClear;
+	OXTGFloat size = 0;
+	OXTGFloat spread = 0;
 	bool inverted = false;
 };
 
-struct MCGBitmapEffects
+struct OXTGBitmapEffects
 {
-	MCGLayerEffect color_overlay;
-	MCGGlowEffect inner_glow;
-	MCGShadowEffect inner_shadow;
-	MCGGlowEffect outer_glow;
-	MCGShadowEffect drop_shadow;
+	OXTGLayerEffect color_overlay;
+	OXTGGlowEffect inner_glow;
+	OXTGShadowEffect inner_shadow;
+	OXTGGlowEffect outer_glow;
+	OXTGShadowEffect drop_shadow;
 
 	bool has_color_overlay = false;
 	bool has_inner_glow = false;
@@ -539,9 +539,9 @@ struct MCGBitmapEffects
 	bool isolated = false;
 };
 
-struct MCGDeviceMaskInfo
+struct OXTGDeviceMaskInfo
 {
-	MCGMaskFormat format = kMCGMaskFormat_A1;
+	OXTGMaskFormat format = kOXTGMaskFormat_A1;
 	int32_t x = 0;
 	int32_t y = 0;
 	int32_t width = 0;
@@ -549,18 +549,18 @@ struct MCGDeviceMaskInfo
 	void *data = nullptr;
 };
 
-struct MCGFont
+struct OXTGFont
 {
 	void		*fid = nullptr;
 	uint16_t	size = 0;
 	uint16_t	fixed_advance = 0;
-	MCGFloat	m_ascent = 0;
-	MCGFloat	m_descent = 0;
-    MCGFloat    m_leading = 0;
+	OXTGFloat	m_ascent = 0;
+	OXTGFloat	m_descent = 0;
+    OXTGFloat    m_leading = 0;
     bool		ideal = false;
     /* OXT-Beyond: draw the text slanted, as an italic, because the
      * typeface (fid) is upright and italic was asked for. Only the web
-     * engine sets it (MCFontStructToMCGFont, from em-font.cpp): its
+     * engine sets it (OXTFontStructToOXTGFont, from em-font.cpp): its
      * default font, Droid Sans, has no italic face, so every italic was
      * drawn upright there. Only the drawing is slanted: the advances, so
      * the layout and the wrapping, are the upright face's. */
@@ -569,9 +569,9 @@ struct MCGFont
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCGFont MCGFontMake(void *fid, uint16_t size, uint16_t fixed_advance, MCGFloat ascent, MCGFloat descent, MCGFloat leading, bool ideal)
+inline OXTGFont OXTGFontMake(void *fid, uint16_t size, uint16_t fixed_advance, OXTGFloat ascent, OXTGFloat descent, OXTGFloat leading, bool ideal)
 {
-    MCGFont t_font;
+    OXTGFont t_font;
     t_font . fid = fid;
 	t_font . size = size;
 	t_font . fixed_advance = fixed_advance;
@@ -584,114 +584,114 @@ inline MCGFont MCGFontMake(void *fid, uint16_t size, uint16_t fixed_advance, MCG
 }
 
 // Make the font resources contained in the specified file available for use.
-bool MCGFontAddPlatformFileResource(MCStringRef p_file_resource_path);
-bool MCGFontRemovePlatformFileResource(MCStringRef p_file_resource_path);
+bool OXTGFontAddPlatformFileResource(OXTStringRef p_file_resource_path);
+bool OXTGFontRemovePlatformFileResource(OXTStringRef p_file_resource_path);
 
 // Get list of available font families
-bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts);
+bool OXTGFontGetPlatformFontList(OXTProperListRef &r_fonts);
 
 // OXT-Beyond: Windows only, font faces by name (directwrite-skia.cpp). Every family and
 // every face's names, unsorted; the face names of a family (or of the family
 // of the face a name names); and, for a name that is no family but a face's,
 // the GDI family, weight and slant that face has, for GDI's metrics of it.
-bool MCGFontGetPlatformFaceList(MCProperListRef &r_names);
-bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles);
-bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch);
+bool OXTGFontGetPlatformFaceList(OXTProperListRef &r_names);
+bool OXTGFontGetPlatformFaceStyles(OXTStringRef p_name, OXTProperListRef &r_styles);
+bool OXTGFontResolvePlatformFaceName(OXTStringRef p_name, int32_t p_weight, bool p_italic, OXTStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch);
 // The width (a DWRITE_FONT_STRETCH, 1 to 9) of the face an HFONT was made for,
 // which a LOGFONT cannot hold: where a face's GDI family is its DirectWrite
 // family too, the HFONT names the family alone. 5 (normal) forgets it; the
 // engine does so before it deletes the HFONT.
-void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch);
-// The width recorded for an HFONT by MCGFontSetPlatformFaceStretch, 5 (normal) if
+void OXTGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch);
+// The width recorded for an HFONT by OXTGFontSetPlatformFaceStretch, 5 (normal) if
 // none: for GDI's own drawing of the text (engine/src/w32printer.cpp).
-int32_t MCGFontGetPlatformFaceStretch(void *p_hfont);
+int32_t OXTGFontGetPlatformFaceStretch(void *p_hfont);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGGlyphInfo
+struct OXTGGlyphInfo
 {
 	uindex_t codepoint;
 	uindex_t cluster;
 
-	MCGFloat x_offset;
-	MCGFloat y_offset;
-	MCGFloat x_advance;
-	MCGFloat y_advance;
+	OXTGFloat x_offset;
+	OXTGFloat y_offset;
+	OXTGFloat x_advance;
+	OXTGFloat y_advance;
 };
 
-typedef bool (*MCGFontLayoutTextCallback)(void *context, const MCGFont &p_font, const MCGGlyphInfo *p_glyphs, uindex_t p_glyph_count, const unichar_t *p_chars, uindex_t p_char_count);
+typedef bool (*OXTGFontLayoutTextCallback)(void *context, const OXTGFont &p_font, const OXTGGlyphInfo *p_glyphs, uindex_t p_glyph_count, const unichar_t *p_chars, uindex_t p_char_count);
 
-bool MCGFontLayoutText(const MCGFont &p_font, const unichar_t *p_text, uindex_t p_char_count, bool p_rtl, MCGFontLayoutTextCallback p_callback, void *p_context);
+bool OXTGFontLayoutText(const OXTGFont &p_font, const unichar_t *p_text, uindex_t p_char_count, bool p_rtl, OXTGFontLayoutTextCallback p_callback, void *p_context);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline bool MCGPointIsEqual(const MCGPoint &p_a, const MCGPoint &p_b)
+inline bool OXTGPointIsEqual(const OXTGPoint &p_a, const OXTGPoint &p_b)
 {
 	return p_a.x == p_b.x && p_a.y == p_b.y;
 }
 
-inline bool MCGSizeIsEqual(const MCGSize &p_a, const MCGSize &p_b)
+inline bool OXTGSizeIsEqual(const OXTGSize &p_a, const OXTGSize &p_b)
 {
 	return p_a.width == p_b.width && p_a.height == p_b.height;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCGColor MCGColorComponentFromFloat(MCGFloat p_component)
+inline OXTGColor OXTGColorComponentFromFloat(OXTGFloat p_component)
 {
-    return MCGColor(MCClamp(p_component * UINT8_MAX, 0, UINT8_MAX));
+    return OXTGColor(OXTClamp(p_component * UINT8_MAX, 0, UINT8_MAX));
 }
 
-inline MCGFloat MCGColorComponentToFloat(MCGColor p_component)
+inline OXTGFloat OXTGColorComponentToFloat(OXTGColor p_component)
 {
-    return (p_component & UINT8_MAX) / MCGFloat(UINT8_MAX);
+    return (p_component & UINT8_MAX) / OXTGFloat(UINT8_MAX);
 }
 
-inline MCGColor MCGColorMakeRGBA(MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha)
+inline OXTGColor OXTGColorMakeRGBA(OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha)
 {
-    return ((MCGColorComponentFromFloat(p_alpha) << 24) |
-            (MCGColorComponentFromFloat(p_red)   << 16) |
-            (MCGColorComponentFromFloat(p_green) <<  8) |
-            (MCGColorComponentFromFloat(p_blue)  <<  0));
+    return ((OXTGColorComponentFromFloat(p_alpha) << 24) |
+            (OXTGColorComponentFromFloat(p_red)   << 16) |
+            (OXTGColorComponentFromFloat(p_green) <<  8) |
+            (OXTGColorComponentFromFloat(p_blue)  <<  0));
 }
 
-inline void MCGColorSetRed(MCGColor& x_color, MCGFloat p_red) {
-    x_color = (x_color & 0xFF00FFFF) | (MCGColorComponentFromFloat(p_red) << 16);
+inline void OXTGColorSetRed(OXTGColor& x_color, OXTGFloat p_red) {
+    x_color = (x_color & 0xFF00FFFF) | (OXTGColorComponentFromFloat(p_red) << 16);
 }
 
-inline void MCGColorSetGreen(MCGColor& x_color, MCGFloat p_green) {
-    x_color = (x_color & 0xFFFF00FF) | (MCGColorComponentFromFloat(p_green) << 8);
+inline void OXTGColorSetGreen(OXTGColor& x_color, OXTGFloat p_green) {
+    x_color = (x_color & 0xFFFF00FF) | (OXTGColorComponentFromFloat(p_green) << 8);
 }
 
-inline void MCGColorSetBlue(MCGColor& x_color, MCGFloat p_blue) {
-    x_color = (x_color & 0xFFFFFF00) | (MCGColorComponentFromFloat(p_blue) << 0);
+inline void OXTGColorSetBlue(OXTGColor& x_color, OXTGFloat p_blue) {
+    x_color = (x_color & 0xFFFFFF00) | (OXTGColorComponentFromFloat(p_blue) << 0);
 }
 
-inline void MCGColorSetAlpha(MCGColor& x_color, MCGFloat p_alpha) {
-    x_color = (x_color & 0x00FFFFFF) | (MCGColorComponentFromFloat(p_alpha) << 24);
+inline void OXTGColorSetAlpha(OXTGColor& x_color, OXTGFloat p_alpha) {
+    x_color = (x_color & 0x00FFFFFF) | (OXTGColorComponentFromFloat(p_alpha) << 24);
 }
 
-inline MCGFloat MCGColorGetRed(MCGColor p_color) {
-    return MCGColorComponentToFloat(p_color >> 16);
+inline OXTGFloat OXTGColorGetRed(OXTGColor p_color) {
+    return OXTGColorComponentToFloat(p_color >> 16);
 }
 
-inline MCGFloat MCGColorGetGreen(MCGColor p_color) {
-    return MCGColorComponentToFloat(p_color >> 8);
+inline OXTGFloat OXTGColorGetGreen(OXTGColor p_color) {
+    return OXTGColorComponentToFloat(p_color >> 8);
 }
 
-inline MCGFloat MCGColorGetBlue(MCGColor p_color) {
-    return MCGColorComponentToFloat(p_color >> 0);
+inline OXTGFloat OXTGColorGetBlue(OXTGColor p_color) {
+    return OXTGColorComponentToFloat(p_color >> 0);
 }
 
-inline MCGFloat MCGColorGetAlpha(MCGColor p_color) {
-    return MCGColorComponentToFloat(p_color >> 24);
+inline OXTGFloat OXTGColorGetAlpha(OXTGColor p_color) {
+    return OXTGColorComponentToFloat(p_color >> 24);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCGRectangle MCGRectangleMake(MCGFloat p_x, MCGFloat p_y, MCGFloat p_width, MCGFloat p_height)
+inline OXTGRectangle OXTGRectangleMake(OXTGFloat p_x, OXTGFloat p_y, OXTGFloat p_width, OXTGFloat p_height)
 {
-	MCGRectangle t_rect;
+	OXTGRectangle t_rect;
 	t_rect . origin . x = p_x;
 	t_rect . origin . y = p_y;
 	t_rect . size . width = p_width;
@@ -699,62 +699,62 @@ inline MCGRectangle MCGRectangleMake(MCGFloat p_x, MCGFloat p_y, MCGFloat p_widt
 	return t_rect;
 }
 
-inline MCGRectangle MCGRectangleTranslate(MCGRectangle p_rect, MCGFloat p_dx, MCGFloat p_dy)
+inline OXTGRectangle OXTGRectangleTranslate(OXTGRectangle p_rect, OXTGFloat p_dx, OXTGFloat p_dy)
 {
-	MCGRectangle t_rect = p_rect;
+	OXTGRectangle t_rect = p_rect;
 	t_rect.origin.x += p_dx;
 	t_rect.origin.y += p_dy;
 	
 	return t_rect;
 }
 
-inline MCGRectangle MCGRectangleScale(const MCGRectangle &p_rect, MCGFloat p_h_scale, MCGFloat p_v_scale)
+inline OXTGRectangle OXTGRectangleScale(const OXTGRectangle &p_rect, OXTGFloat p_h_scale, OXTGFloat p_v_scale)
 {
-	return MCGRectangleMake(p_rect.origin.x * p_h_scale, p_rect.origin.y * p_v_scale, p_rect.size.width * p_h_scale, p_rect.size.height * p_v_scale);
+	return OXTGRectangleMake(p_rect.origin.x * p_h_scale, p_rect.origin.y * p_v_scale, p_rect.size.width * p_h_scale, p_rect.size.height * p_v_scale);
 }
 
-inline MCGRectangle MCGRectangleScale(const MCGRectangle &p_rect, MCGFloat p_scale)
+inline OXTGRectangle OXTGRectangleScale(const OXTGRectangle &p_rect, OXTGFloat p_scale)
 {
-	return MCGRectangleScale(p_rect, p_scale, p_scale);
+	return OXTGRectangleScale(p_rect, p_scale, p_scale);
 }
 
-inline bool MCGRectangleIsEmpty(const MCGRectangle &p_rect)
+inline bool OXTGRectangleIsEmpty(const OXTGRectangle &p_rect)
 {
 	return p_rect.size.width == 0.0 || p_rect.size.height == 0.0;
 }
 
-inline bool MCGRectangleIsEqual(const MCGRectangle &p_a, const MCGRectangle &p_b)
+inline bool OXTGRectangleIsEqual(const OXTGRectangle &p_a, const OXTGRectangle &p_b)
 {
-	return MCGPointIsEqual(p_a.origin, p_b.origin) && MCGSizeIsEqual(p_a.size, p_b.size);
+	return OXTGPointIsEqual(p_a.origin, p_b.origin) && OXTGSizeIsEqual(p_a.size, p_b.size);
 }
 
-MCGRectangle MCGRectangleIntersection(const MCGRectangle &rect_1, const MCGRectangle &rect_2);
-MCGRectangle MCGRectangleUnion(const MCGRectangle &rect_1, const MCGRectangle &rect_2);
+OXTGRectangle OXTGRectangleIntersection(const OXTGRectangle &rect_1, const OXTGRectangle &rect_2);
+OXTGRectangle OXTGRectangleUnion(const OXTGRectangle &rect_1, const OXTGRectangle &rect_2);
 
-inline MCGPoint MCGPointMake(MCGFloat p_x, MCGFloat p_y)
+inline OXTGPoint OXTGPointMake(OXTGFloat p_x, OXTGFloat p_y)
 {
-	MCGPoint t_point;
+	OXTGPoint t_point;
 	t_point . x = p_x;
 	t_point . y = p_y;
 	return t_point;
 }
 
-inline MCGPoint MCGPointTranslate(const MCGPoint &p_point, MCGFloat p_dx, MCGFloat p_dy)
+inline OXTGPoint OXTGPointTranslate(const OXTGPoint &p_point, OXTGFloat p_dx, OXTGFloat p_dy)
 {
-	return MCGPointMake(p_point.x + p_dx, p_point.y + p_dy);
+	return OXTGPointMake(p_point.x + p_dx, p_point.y + p_dy);
 }
 
-inline MCGPoint MCGPointScale(const MCGPoint &p_point, MCGFloat p_h_scale, MCGFloat p_v_scale)
+inline OXTGPoint OXTGPointScale(const OXTGPoint &p_point, OXTGFloat p_h_scale, OXTGFloat p_v_scale)
 {
-	return MCGPointMake(p_point.x * p_h_scale, p_point.y * p_v_scale);
+	return OXTGPointMake(p_point.x * p_h_scale, p_point.y * p_v_scale);
 }
 
-inline MCGPoint MCGPointScale(const MCGPoint &p_point, MCGFloat p_scale)
+inline OXTGPoint OXTGPointScale(const OXTGPoint &p_point, OXTGFloat p_scale)
 {
-	return MCGPointScale(p_point, p_scale, p_scale);
+	return OXTGPointScale(p_point, p_scale, p_scale);
 }
 
-inline bool MCGPointInRectangle(MCGPoint p, MCGRectangle r)
+inline bool OXTGPointInRectangle(OXTGPoint p, OXTGRectangle r)
 {
     return p . x >= r . origin . x &&
             p . y >= r . origin . y &&
@@ -762,35 +762,35 @@ inline bool MCGPointInRectangle(MCGPoint p, MCGRectangle r)
               p . y < (r . origin . y + r . size . height);
 }
 
-inline MCGSize MCGSizeMake(MCGFloat p_w, MCGFloat p_h)
+inline OXTGSize OXTGSizeMake(OXTGFloat p_w, OXTGFloat p_h)
 {
-	MCGSize t_size;
+	OXTGSize t_size;
 	t_size . width = p_w;
 	t_size . height = p_h;
 	return t_size;
 }
 
-inline MCGIntegerPoint MCGIntegerPointMake(int32_t x, int32_t y)
+inline OXTGIntegerPoint OXTGIntegerPointMake(int32_t x, int32_t y)
 {
-	MCGIntegerPoint t_point;
+	OXTGIntegerPoint t_point;
 	t_point.x = x;
 	t_point.y = y;
 
 	return t_point;
 }
 
-inline MCGIntegerSize MCGIntegerSizeMake(uint32_t width, uint32_t height)
+inline OXTGIntegerSize OXTGIntegerSizeMake(uint32_t width, uint32_t height)
 {
-	MCGIntegerSize t_size;
+	OXTGIntegerSize t_size;
 	t_size.width = width;
 	t_size.height = height;
 
 	return t_size;
 }
 
-inline MCGIntegerRectangle MCGIntegerRectangleMake(int32_t x, int32_t y, uint32_t width, uint32_t height)
+inline OXTGIntegerRectangle OXTGIntegerRectangleMake(int32_t x, int32_t y, uint32_t width, uint32_t height)
 {
-	MCGIntegerRectangle t_rect;
+	OXTGIntegerRectangle t_rect;
 	t_rect.origin.x = x;
 	t_rect.origin.y = y;
 	t_rect.size.width = width;
@@ -800,256 +800,256 @@ inline MCGIntegerRectangle MCGIntegerRectangleMake(int32_t x, int32_t y, uint32_
 }
 
 // IM-2014-10-22: [[ Bug 13746 ]] Add convenience function to construct rectangle from left, top, right, bottom coords
-inline MCGIntegerRectangle MCGIntegerRectangleMakeLTRB(int32_t l, int32_t t, int32_t r, int32_t b)
+inline OXTGIntegerRectangle OXTGIntegerRectangleMakeLTRB(int32_t l, int32_t t, int32_t r, int32_t b)
 {
-	return MCGIntegerRectangleMake(l, t, uint32_t(r - l), uint32_t(b - t));
+	return OXTGIntegerRectangleMake(l, t, uint32_t(r - l), uint32_t(b - t));
 }
 
-inline bool MCGIntegerRectangleIsEmpty(const MCGIntegerRectangle &p_rect)
+inline bool OXTGIntegerRectangleIsEmpty(const OXTGIntegerRectangle &p_rect)
 {
 	return p_rect.size.width == 0 || p_rect.size.height == 0;
 }
 
-MCGIntegerRectangle MCGIntegerRectangleIntersection(const MCGIntegerRectangle &rect_1, const MCGIntegerRectangle &rect_2);
+OXTGIntegerRectangle OXTGIntegerRectangleIntersection(const OXTGIntegerRectangle &rect_1, const OXTGIntegerRectangle &rect_2);
 
-inline MCGRectangle MCGIntegerRectangleToMCGRectangle(const MCGIntegerRectangle &p_rect)
+inline OXTGRectangle OXTGIntegerRectangleToOXTGRectangle(const OXTGIntegerRectangle &p_rect)
 {
 	/* Possible loss of precision */
-	return MCGRectangleMake(MCGFloat(p_rect.origin.x),
-	                        MCGFloat(p_rect.origin.y),
-	                        MCGFloat(p_rect.size.width),
-	                        MCGFloat(p_rect.size.height));
+	return OXTGRectangleMake(OXTGFloat(p_rect.origin.x),
+	                        OXTGFloat(p_rect.origin.y),
+	                        OXTGFloat(p_rect.size.width),
+	                        OXTGFloat(p_rect.size.height));
 }
 
-MCGIntegerRectangle MCGRectangleGetBounds(const MCGRectangle &p_rect);
+OXTGIntegerRectangle OXTGRectangleGetBounds(const OXTGRectangle &p_rect);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsInitialize(void);
-void MCGraphicsFinalize(void);
-void MCGraphicsCompact(void);
+void OXTGraphicsInitialize(void);
+void OXTGraphicsFinalize(void);
+void OXTGraphicsCompact(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGPaintCreateWithNone(MCGPaintRef& r_paint);
-bool MCGPaintCreateWithSolidColor(MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha, MCGPaintRef& r_paint);
-bool MCGPaintCreateWithPattern(MCGImageRef p_image, MCGAffineTransform p_transform, MCGImageFilter p_filter, MCGPaintRef& r_paint);
-bool MCGPaintCreateWithGradient(MCGGradientFunction function, const MCGFloat* stops, const MCGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, MCGAffineTransform transform, MCGImageFilter filter, MCGPaintRef& r_paint);
+bool OXTGPaintCreateWithNone(OXTGPaintRef& r_paint);
+bool OXTGPaintCreateWithSolidColor(OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha, OXTGPaintRef& r_paint);
+bool OXTGPaintCreateWithPattern(OXTGImageRef p_image, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTGPaintRef& r_paint);
+bool OXTGPaintCreateWithGradient(OXTGGradientFunction function, const OXTGFloat* stops, const OXTGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, OXTGAffineTransform transform, OXTGImageFilter filter, OXTGPaintRef& r_paint);
 
-MCGPaintRef MCGPaintRetain(MCGPaintRef paint);
-void MCGPaintRelease(MCGPaintRef paint);
+OXTGPaintRef OXTGPaintRetain(OXTGPaintRef paint);
+void OXTGPaintRelease(OXTGPaintRef paint);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Create new image with pixel data copied from raster
-bool MCGImageCreateWithRaster(const MCGRaster& raster, MCGImageRef& r_image);
+bool OXTGImageCreateWithRaster(const OXTGRaster& raster, OXTGImageRef& r_image);
 
 // Create new image with pixel data provided by raster - raster retains ownership of pixel data
-bool MCGImageCreateWithRasterNoCopy(const MCGRaster &raster, MCGImageRef &r_image);
+bool OXTGImageCreateWithRasterNoCopy(const OXTGRaster &raster, OXTGImageRef &r_image);
 
 // Create new image with pixel data provided by raster - new image takes ownership of pixel data
-bool MCGImageCreateWithRasterAndRelease(const MCGRaster &raster, MCGImageRef &r_image);
+bool OXTGImageCreateWithRasterAndRelease(const OXTGRaster &raster, OXTGImageRef &r_image);
 
-bool MCGImageCreateWithData(const void *bytes, uindex_t byte_count, MCGImageRef& r_image);
-bool MCGImageCreateWithFilename(const char *filename, MCGImageRef& r_image);
+bool OXTGImageCreateWithData(const void *bytes, uindex_t byte_count, OXTGImageRef& r_image);
+bool OXTGImageCreateWithFilename(const char *filename, OXTGImageRef& r_image);
 
-bool MCGImageGetRaster(MCGImageRef image, MCGRaster &r_raster);
-bool MCGImageGetPixel(MCGImageRef image, uint32_t x, uint32_t y, uint32_t &r_pixel);
+bool OXTGImageGetRaster(OXTGImageRef image, OXTGRaster &r_raster);
+bool OXTGImageGetPixel(OXTGImageRef image, uint32_t x, uint32_t y, uint32_t &r_pixel);
 
-MCGImageRef MCGImageRetain(MCGImageRef image);
-void MCGImageRelease(MCGImageRef image);
+OXTGImageRef OXTGImageRetain(OXTGImageRef image);
+void OXTGImageRelease(OXTGImageRef image);
 
-bool MCGImageIsValid(MCGImageRef image);
+bool OXTGImageIsValid(OXTGImageRef image);
 
-int32_t MCGImageGetWidth(MCGImageRef image);
-int32_t MCGImageGetHeight(MCGImageRef image);
+int32_t OXTGImageGetWidth(OXTGImageRef image);
+int32_t OXTGImageGetHeight(OXTGImageRef image);
 
-MCGSize MCImageGetSize(MCGImageRef image);
+OXTGSize OXTImageGetSize(OXTGImageRef image);
 
-bool MCGImageIsOpaque(MCGImageRef image);
-bool MCGImageHasPartialTransparency(MCGImageRef image);
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCGMaskCreateWithInfoAndRelease(const MCGDeviceMaskInfo& info, MCGMaskRef& r_mask);
-void MCGMaskRelease(MCGMaskRef mask);
-MCGRectangle MCGMaskGetBounds(MCGMaskRef mask);
+bool OXTGImageIsOpaque(OXTGImageRef image);
+bool OXTGImageHasPartialTransparency(OXTGImageRef image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCGPathCommand
+bool OXTGMaskCreateWithInfoAndRelease(const OXTGDeviceMaskInfo& info, OXTGMaskRef& r_mask);
+void OXTGMaskRelease(OXTGMaskRef mask);
+OXTGRectangle OXTGMaskGetBounds(OXTGMaskRef mask);
+
+////////////////////////////////////////////////////////////////////////////////
+
+enum OXTGPathCommand
 {
-	kMCGPathCommandEnd,
-	kMCGPathCommandMoveTo,
-	kMCGPathCommandLineTo,
-	kMCGPathCommandCubicCurveTo,
-	kMCGPathCommandQuadCurveTo,
-	kMCGPathCommandCloseSubpath,
+	kOXTGPathCommandEnd,
+	kOXTGPathCommandMoveTo,
+	kOXTGPathCommandLineTo,
+	kOXTGPathCommandCubicCurveTo,
+	kOXTGPathCommandQuadCurveTo,
+	kOXTGPathCommandCloseSubpath,
 	
-	kMCGPathCommandCount
+	kOXTGPathCommandCount
 };
 
-bool MCGPathCreate(const MCGPathCommand *commands, const MCGFloat *parameters, MCGPathRef& r_path);
-bool MCGPathCreateMutable(MCGPathRef& r_path);
+bool OXTGPathCreate(const OXTGPathCommand *commands, const OXTGFloat *parameters, OXTGPathRef& r_path);
+bool OXTGPathCreateMutable(OXTGPathRef& r_path);
 
-MCGPathRef MCGPathRetain(MCGPathRef path);
-void MCGPathRelease(MCGPathRef path);
+OXTGPathRef OXTGPathRetain(OXTGPathRef path);
+void OXTGPathRelease(OXTGPathRef path);
 
-bool MCGPathIsValid(MCGPathRef path);
-bool MCGPathIsEmpty(MCGPathRef path);
-bool MCGPathIsEqualTo(MCGPathRef a, MCGPathRef b);
+bool OXTGPathIsValid(OXTGPathRef path);
+bool OXTGPathIsEmpty(OXTGPathRef path);
+bool OXTGPathIsEqualTo(OXTGPathRef a, OXTGPathRef b);
 
-void MCGPathCopy(MCGPathRef path, MCGPathRef& r_new_path);
-void MCGPathCopyAndRelease(MCGPathRef path, MCGPathRef& r_new_path);
-void MCGPathMutableCopy(MCGPathRef path, MCGPathRef& r_new_path);
-void MCGPathMutableCopyAndRelease(MCGPathRef path, MCGPathRef& r_new_path);
+void OXTGPathCopy(OXTGPathRef path, OXTGPathRef& r_new_path);
+void OXTGPathCopyAndRelease(OXTGPathRef path, OXTGPathRef& r_new_path);
+void OXTGPathMutableCopy(OXTGPathRef path, OXTGPathRef& r_new_path);
+void OXTGPathMutableCopyAndRelease(OXTGPathRef path, OXTGPathRef& r_new_path);
 
-bool MCGPathMutableCopySubpaths(MCGPathRef self, uint32_t p_first, uint32_t p_last, MCGPathRef &r_subpaths);
+bool OXTGPathMutableCopySubpaths(OXTGPathRef self, uint32_t p_first, uint32_t p_last, OXTGPathRef &r_subpaths);
 
-void MCGPathAddRectangle(MCGPathRef path, MCGRectangle bounds);
-void MCGPathAddRoundedRectangle(MCGPathRef path, MCGRectangle bounds, MCGSize corner_radii);
-void MCGPathAddEllipse(MCGPathRef path, MCGPoint center, MCGSize radii, MCGFloat rotation);
-void MCGPathAddArc(MCGPathRef path, MCGPoint center, MCGSize radii, MCGFloat rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGPathAddSector(MCGPathRef path, MCGPoint center, MCGSize radii, MCGFloat rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGPathAddSegment(MCGPathRef path, MCGPoint center, MCGSize radii, MCGFloat rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGPathAddLine(MCGPathRef path, MCGPoint start, MCGPoint finish);
-void MCGPathAddPolygon(MCGPathRef path, const MCGPoint *points, uindex_t arity);
-void MCGPathAddPolyline(MCGPathRef path, const MCGPoint *points, uindex_t arity);
-void MCGPathAddPath(MCGPathRef self, MCGPathRef path);
+void OXTGPathAddRectangle(OXTGPathRef path, OXTGRectangle bounds);
+void OXTGPathAddRoundedRectangle(OXTGPathRef path, OXTGRectangle bounds, OXTGSize corner_radii);
+void OXTGPathAddEllipse(OXTGPathRef path, OXTGPoint center, OXTGSize radii, OXTGFloat rotation);
+void OXTGPathAddArc(OXTGPathRef path, OXTGPoint center, OXTGSize radii, OXTGFloat rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGPathAddSector(OXTGPathRef path, OXTGPoint center, OXTGSize radii, OXTGFloat rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGPathAddSegment(OXTGPathRef path, OXTGPoint center, OXTGSize radii, OXTGFloat rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGPathAddLine(OXTGPathRef path, OXTGPoint start, OXTGPoint finish);
+void OXTGPathAddPolygon(OXTGPathRef path, const OXTGPoint *points, uindex_t arity);
+void OXTGPathAddPolyline(OXTGPathRef path, const OXTGPoint *points, uindex_t arity);
+void OXTGPathAddPath(OXTGPathRef self, OXTGPathRef path);
 
-void MCGPathMoveTo(MCGPathRef path, MCGPoint end_point);
-void MCGPathLineTo(MCGPathRef path, MCGPoint end_point);
-void MCGPathQuadraticTo(MCGPathRef path, MCGPoint control_point, MCGPoint end_point);
-void MCGPathCubicTo(MCGPathRef path, MCGPoint first_control_point, MCGPoint second_control_point, MCGPoint end_point);
-void MCGPathArcTo(MCGPathRef path, MCGSize radii, MCGFloat rotation, bool large_arc, bool sweep, MCGPoint end_point);
-void MCGPathArcToBestFit(MCGPathRef path, MCGSize p_radii, MCGFloat p_rotation, MCGPoint p_end_point);
-void MCGPathArcToTangent(MCGPathRef path, const MCGPoint &p_tangent, const MCGPoint &p_end, MCGFloat p_radius);
-void MCGPathCloseSubpath(MCGPathRef path);
+void OXTGPathMoveTo(OXTGPathRef path, OXTGPoint end_point);
+void OXTGPathLineTo(OXTGPathRef path, OXTGPoint end_point);
+void OXTGPathQuadraticTo(OXTGPathRef path, OXTGPoint control_point, OXTGPoint end_point);
+void OXTGPathCubicTo(OXTGPathRef path, OXTGPoint first_control_point, OXTGPoint second_control_point, OXTGPoint end_point);
+void OXTGPathArcTo(OXTGPathRef path, OXTGSize radii, OXTGFloat rotation, bool large_arc, bool sweep, OXTGPoint end_point);
+void OXTGPathArcToBestFit(OXTGPathRef path, OXTGSize p_radii, OXTGFloat p_rotation, OXTGPoint p_end_point);
+void OXTGPathArcToTangent(OXTGPathRef path, const OXTGPoint &p_tangent, const OXTGPoint &p_end, OXTGFloat p_radius);
+void OXTGPathCloseSubpath(OXTGPathRef path);
 
-void MCGPathThicken(MCGPathRef path, const MCGStrokeAttr& attr, MCGPathRef& r_thick_path);
-void MCGPathFlatten(MCGPathRef path, MCGFloat flatness, MCGPathRef& r_flat_path);
-void MCGPathSimplify(MCGPathRef path, MCGPathRef& r_simple_path);
+void OXTGPathThicken(OXTGPathRef path, const OXTGStrokeAttr& attr, OXTGPathRef& r_thick_path);
+void OXTGPathFlatten(OXTGPathRef path, OXTGFloat flatness, OXTGPathRef& r_flat_path);
+void OXTGPathSimplify(OXTGPathRef path, OXTGPathRef& r_simple_path);
 
-bool MCGPathTransform(MCGPathRef path, const MCGAffineTransform &p_transform);
+bool OXTGPathTransform(OXTGPathRef path, const OXTGAffineTransform &p_transform);
 
-bool MCGPathGetCurrentPoint(MCGPathRef self, MCGPoint &r_current);
-bool MCGPathGetPreviousPoint(MCGPathRef self, MCGPoint &r_last);
-bool MCGPathGetBoundingBox(MCGPathRef path, MCGRectangle &r_bounds);
+bool OXTGPathGetCurrentPoint(OXTGPathRef self, OXTGPoint &r_current);
+bool OXTGPathGetPreviousPoint(OXTGPathRef self, OXTGPoint &r_last);
+bool OXTGPathGetBoundingBox(OXTGPathRef path, OXTGRectangle &r_bounds);
 
-typedef bool (*MCGPathIterateCallback)(void *p_context, MCGPathCommand p_command, MCGPoint *p_points, uint32_t p_point_count);
-bool MCGPathIterate(MCGPathRef p_path, MCGPathIterateCallback p_callback, void *p_context);
+typedef bool (*OXTGPathIterateCallback)(void *p_context, OXTGPathCommand p_command, OXTGPoint *p_points, uint32_t p_point_count);
+bool OXTGPathIterate(OXTGPathRef p_path, OXTGPathIterateCallback p_callback, void *p_context);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" bool MCGContextCreate(uint32_t width, uint32_t height, bool alpha, MCGContextRef& r_context);
-bool MCGContextCreateWithPixels(uint32_t width, uint32_t height, uint32_t stride, void *pixels, bool alpha, MCGContextRef& r_context);
-bool MCGContextCreateWithRaster(const MCGRaster& raster, MCGContextRef& r_context);
+extern "C" bool OXTGContextCreate(uint32_t width, uint32_t height, bool alpha, OXTGContextRef& r_context);
+bool OXTGContextCreateWithPixels(uint32_t width, uint32_t height, uint32_t stride, void *pixels, bool alpha, OXTGContextRef& r_context);
+bool OXTGContextCreateWithRaster(const OXTGRaster& raster, OXTGContextRef& r_context);
 
-MCGContextRef MCGContextRetain(MCGContextRef context);
-void MCGContextRelease(MCGContextRef context);
+OXTGContextRef OXTGContextRetain(OXTGContextRef context);
+void OXTGContextRelease(OXTGContextRef context);
 
 // Return a pointer to the underlying pixel data
-void *MCGContextGetPixelPtr(MCGContextRef context);
+void *OXTGContextGetPixelPtr(OXTGContextRef context);
 
 // Return the width, and height.
-uint32_t MCGContextGetWidth(MCGContextRef context);
-uint32_t MCGContextGetHeight(MCGContextRef context);
+uint32_t OXTGContextGetWidth(OXTGContextRef context);
+uint32_t OXTGContextGetHeight(OXTGContextRef context);
 
 // Returns whether the current context context is valid. If an error
 // occurs when calling any method on a context context, it will become
 // invalid and all further operations will be no-ops.
-bool MCGContextIsValid(MCGContextRef context);
+bool OXTGContextIsValid(OXTGContextRef context);
 
 // Returns whether the current context layer is fully opaque or contains a transparency channel.
-bool MCGContextIsLayerOpaque(MCGContextRef context);
+bool OXTGContextIsLayerOpaque(OXTGContextRef context);
 
 // Graphics state operations
-void MCGContextSave(MCGContextRef context);
-void MCGContextRestore(MCGContextRef context);
+void OXTGContextSave(OXTGContextRef context);
+void OXTGContextRestore(OXTGContextRef context);
 
 // General attributes
-void MCGContextSetFlatness(MCGContextRef context, MCGFloat flatness);
-void MCGContextSetShouldAntialias(MCGContextRef context, bool should_antialias);
+void OXTGContextSetFlatness(OXTGContextRef context, OXTGFloat flatness);
+void OXTGContextSetShouldAntialias(OXTGContextRef context, bool should_antialias);
 
 // Transform attribute
-void MCGContextSetTransform(MCGContextRef context, MCGAffineTransform p_transform);
+void OXTGContextSetTransform(OXTGContextRef context, OXTGAffineTransform p_transform);
 
 // Layer attributes and manipulation - bitmap effect options would be added here also.
-void MCGContextSetOpacity(MCGContextRef context, MCGFloat opacity);
-void MCGContextSetBlendMode(MCGContextRef context, MCGBlendMode mode);
+void OXTGContextSetOpacity(OXTGContextRef context, OXTGFloat opacity);
+void OXTGContextSetBlendMode(OXTGContextRef context, OXTGBlendMode mode);
 
-void MCGContextBegin(MCGContextRef context, bool p_need_layer);
-void MCGContextBeginWithEffects(MCGContextRef context, MCGRectangle shape, const MCGBitmapEffects &effects);
-void MCGContextEnd(MCGContextRef context);
+void OXTGContextBegin(OXTGContextRef context, bool p_need_layer);
+void OXTGContextBeginWithEffects(OXTGContextRef context, OXTGRectangle shape, const OXTGBitmapEffects &effects);
+void OXTGContextEnd(OXTGContextRef context);
 
-void MCGContextClipToRect(MCGContextRef context, MCGRectangle rect);
-void MCGContextClipToPath(MCGContextRef context, MCGPathRef path);
-void MCGContextSetClipToRect(MCGContextRef context, MCGRectangle rect);
-MCGRectangle MCGContextGetClipBounds(MCGContextRef context);
-MCGRectangle MCGContextGetDeviceClipBounds(MCGContextRef context);
+void OXTGContextClipToRect(OXTGContextRef context, OXTGRectangle rect);
+void OXTGContextClipToPath(OXTGContextRef context, OXTGPathRef path);
+void OXTGContextSetClipToRect(OXTGContextRef context, OXTGRectangle rect);
+OXTGRectangle OXTGContextGetClipBounds(OXTGContextRef context);
+OXTGRectangle OXTGContextGetDeviceClipBounds(OXTGContextRef context);
 
-void MCGContextSetClipToDeviceRegion(MCGContextRef self, MCGRegionRef p_region);
-void MCGContextClipToDeviceRegion(MCGContextRef self, MCGRegionRef p_region);
-void MCGContextSetClipToRegion(MCGContextRef self, MCGRegionRef p_region);
-void MCGContextClipToRegion(MCGContextRef self, MCGRegionRef p_region);
+void OXTGContextSetClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region);
+void OXTGContextClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region);
+void OXTGContextSetClipToRegion(OXTGContextRef self, OXTGRegionRef p_region);
+void OXTGContextClipToRegion(OXTGContextRef self, OXTGRegionRef p_region);
 
 // Fill attributes
-void MCGContextSetFillRule(MCGContextRef context, MCGFillRule rule);
-void MCGContextSetFillOpacity(MCGContextRef context, MCGFloat opacity);
-void MCGContextSetFillPaint(MCGContextRef context, MCGPaintRef paint);
-void MCGContextSetFillNone(MCGContextRef context);
-void MCGContextSetFillRGBAColor(MCGContextRef context, MCGFloat red, MCGFloat green, MCGFloat blue, MCGFloat alpha);
-void MCGContextSetFillPattern(MCGContextRef context, MCGImageRef image, MCGAffineTransform transform, MCGImageFilter filter);
-void MCGContextSetFillGradient(MCGContextRef context, MCGGradientFunction function, const MCGFloat* stops, const MCGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, MCGAffineTransform transform, MCGImageFilter filter);
-void MCGContextSetFillPaintStyle(MCGContextRef context, MCGPaintStyle style);
+void OXTGContextSetFillRule(OXTGContextRef context, OXTGFillRule rule);
+void OXTGContextSetFillOpacity(OXTGContextRef context, OXTGFloat opacity);
+void OXTGContextSetFillPaint(OXTGContextRef context, OXTGPaintRef paint);
+void OXTGContextSetFillNone(OXTGContextRef context);
+void OXTGContextSetFillRGBAColor(OXTGContextRef context, OXTGFloat red, OXTGFloat green, OXTGFloat blue, OXTGFloat alpha);
+void OXTGContextSetFillPattern(OXTGContextRef context, OXTGImageRef image, OXTGAffineTransform transform, OXTGImageFilter filter);
+void OXTGContextSetFillGradient(OXTGContextRef context, OXTGGradientFunction function, const OXTGFloat* stops, const OXTGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, OXTGAffineTransform transform, OXTGImageFilter filter);
+void OXTGContextSetFillPaintStyle(OXTGContextRef context, OXTGPaintStyle style);
 
 // Stroke attributes
-void MCGContextSetStrokeOpacity(MCGContextRef context, MCGFloat opacity);
-void MCGContextSetStrokePaint(MCGContextRef context, MCGPaintRef paint);
-void MCGContextSetStrokeNone(MCGContextRef context);
-void MCGContextSetStrokeRGBAColor(MCGContextRef context, MCGFloat red, MCGFloat green, MCGFloat blue, MCGFloat alpha);
-void MCGContextSetStrokePattern(MCGContextRef context, MCGImageRef image, MCGAffineTransform transform, MCGImageFilter filter);
-void MCGContextSetStrokeGradient(MCGContextRef context, MCGGradientFunction function, const MCGFloat* stops, const MCGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, MCGAffineTransform transform, MCGImageFilter filter);
-void MCGContextSetStrokeWidth(MCGContextRef context, MCGFloat width);
-void MCGContextSetStrokeMiterLimit(MCGContextRef context, MCGFloat limit);
-void MCGContextSetStrokeJoinStyle(MCGContextRef context, MCGJoinStyle style);
-void MCGContextSetStrokeCapStyle(MCGContextRef context, MCGCapStyle style);
-void MCGContextSetStrokeDashOffset(MCGContextRef context, MCGFloat offset);
-void MCGContextSetStrokeDashArray(MCGContextRef context, const MCGFloat* lengths, uindex_t length_count);
-void MCGContextSetStrokeDashes(MCGContextRef context, MCGFloat phase, const MCGFloat *lengths, uindex_t arity);
-void MCGContextSetStrokePaintStyle(MCGContextRef context, MCGPaintStyle style);
+void OXTGContextSetStrokeOpacity(OXTGContextRef context, OXTGFloat opacity);
+void OXTGContextSetStrokePaint(OXTGContextRef context, OXTGPaintRef paint);
+void OXTGContextSetStrokeNone(OXTGContextRef context);
+void OXTGContextSetStrokeRGBAColor(OXTGContextRef context, OXTGFloat red, OXTGFloat green, OXTGFloat blue, OXTGFloat alpha);
+void OXTGContextSetStrokePattern(OXTGContextRef context, OXTGImageRef image, OXTGAffineTransform transform, OXTGImageFilter filter);
+void OXTGContextSetStrokeGradient(OXTGContextRef context, OXTGGradientFunction function, const OXTGFloat* stops, const OXTGColor* colors, uindex_t ramp_length, bool mirror, bool wrap, uint32_t repeats, OXTGAffineTransform transform, OXTGImageFilter filter);
+void OXTGContextSetStrokeWidth(OXTGContextRef context, OXTGFloat width);
+void OXTGContextSetStrokeMiterLimit(OXTGContextRef context, OXTGFloat limit);
+void OXTGContextSetStrokeJoinStyle(OXTGContextRef context, OXTGJoinStyle style);
+void OXTGContextSetStrokeCapStyle(OXTGContextRef context, OXTGCapStyle style);
+void OXTGContextSetStrokeDashOffset(OXTGContextRef context, OXTGFloat offset);
+void OXTGContextSetStrokeDashArray(OXTGContextRef context, const OXTGFloat* lengths, uindex_t length_count);
+void OXTGContextSetStrokeDashes(OXTGContextRef context, OXTGFloat phase, const OXTGFloat *lengths, uindex_t arity);
+void OXTGContextSetStrokePaintStyle(OXTGContextRef context, OXTGPaintStyle style);
 
 // Transforms - concatenated with the current CTM.
-void MCGContextConcatCTM(MCGContextRef context, MCGAffineTransform transform);
-void MCGContextRotateCTM(MCGContextRef context, MCGFloat angle);
-void MCGContextTranslateCTM(MCGContextRef context, MCGFloat xoffset, MCGFloat yoffset);
-void MCGContextScaleCTM(MCGContextRef context, MCGFloat xscale, MCGFloat yscale);
-void MCGContextResetCTM(MCGContextRef context);
-MCGAffineTransform MCGContextGetDeviceTransform(MCGContextRef context);
+void OXTGContextConcatCTM(OXTGContextRef context, OXTGAffineTransform transform);
+void OXTGContextRotateCTM(OXTGContextRef context, OXTGFloat angle);
+void OXTGContextTranslateCTM(OXTGContextRef context, OXTGFloat xoffset, OXTGFloat yoffset);
+void OXTGContextScaleCTM(OXTGContextRef context, OXTGFloat xscale, OXTGFloat yscale);
+void OXTGContextResetCTM(OXTGContextRef context);
+OXTGAffineTransform OXTGContextGetDeviceTransform(OXTGContextRef context);
 
 // Shape primitives - these add to the current path.
-void MCGContextAddRectangle(MCGContextRef context, MCGRectangle bounds);
-void MCGContextAddRoundedRectangle(MCGContextRef context, MCGRectangle bounds, MCGSize corner_radii);
-void MCGContextAddEllipse(MCGContextRef context, MCGPoint center, MCGSize radii, MCGFloat rotation);
-void MCGContextAddArc(MCGContextRef context, MCGPoint center, MCGSize radii, MCGFloat p_rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGContextAddSector(MCGContextRef context, MCGPoint center, MCGSize radii, MCGFloat rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGContextAddSegment(MCGContextRef context, MCGPoint center, MCGSize radii, MCGFloat rotation, MCGFloat start_angle, MCGFloat finish_angle);
-void MCGContextAddLine(MCGContextRef context, MCGPoint start, MCGPoint finish);
-void MCGContextAddPolygon(MCGContextRef context, const MCGPoint *points, uindex_t arity);
-void MCGContextAddPolyline(MCGContextRef context, const MCGPoint *points, uindex_t arity);
-void MCGContextAddRoundedPolygon(MCGContextRef context, const MCGPoint *points, uindex_t arity);
-void MCGContextAddRoundedPolyline(MCGContextRef context, const MCGPoint *points, uindex_t arity);
-void MCGContextAddDot(MCGContextRef context, MCGPoint location);
-void MCGContextAddPath(MCGContextRef context, MCGPathRef path);
+void OXTGContextAddRectangle(OXTGContextRef context, OXTGRectangle bounds);
+void OXTGContextAddRoundedRectangle(OXTGContextRef context, OXTGRectangle bounds, OXTGSize corner_radii);
+void OXTGContextAddEllipse(OXTGContextRef context, OXTGPoint center, OXTGSize radii, OXTGFloat rotation);
+void OXTGContextAddArc(OXTGContextRef context, OXTGPoint center, OXTGSize radii, OXTGFloat p_rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGContextAddSector(OXTGContextRef context, OXTGPoint center, OXTGSize radii, OXTGFloat rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGContextAddSegment(OXTGContextRef context, OXTGPoint center, OXTGSize radii, OXTGFloat rotation, OXTGFloat start_angle, OXTGFloat finish_angle);
+void OXTGContextAddLine(OXTGContextRef context, OXTGPoint start, OXTGPoint finish);
+void OXTGContextAddPolygon(OXTGContextRef context, const OXTGPoint *points, uindex_t arity);
+void OXTGContextAddPolyline(OXTGContextRef context, const OXTGPoint *points, uindex_t arity);
+void OXTGContextAddRoundedPolygon(OXTGContextRef context, const OXTGPoint *points, uindex_t arity);
+void OXTGContextAddRoundedPolyline(OXTGContextRef context, const OXTGPoint *points, uindex_t arity);
+void OXTGContextAddDot(OXTGContextRef context, OXTGPoint location);
+void OXTGContextAddPath(OXTGContextRef context, OXTGPathRef path);
 
 // Path primitives
-void MCGContextBeginPath(MCGContextRef context);
-void MCGContextMoveTo(MCGContextRef context, MCGPoint end_point);
-void MCGContextLineTo(MCGContextRef context, MCGPoint end_point);
-void MCGContextQuadraticTo(MCGContextRef context, MCGPoint control_point, MCGPoint end_point);
-void MCGContextCubicTo(MCGContextRef context, MCGPoint first_control_point, MCGPoint second_control_point, MCGPoint end_point);
-void MCGContextArcTo(MCGContextRef context, MCGSize radii, MCGFloat rotation, bool large_arc, bool sweep, MCGPoint end_point);
-void MCGContextCloseSubpath(MCGContextRef context);
+void OXTGContextBeginPath(OXTGContextRef context);
+void OXTGContextMoveTo(OXTGContextRef context, OXTGPoint end_point);
+void OXTGContextLineTo(OXTGContextRef context, OXTGPoint end_point);
+void OXTGContextQuadraticTo(OXTGContextRef context, OXTGPoint control_point, OXTGPoint end_point);
+void OXTGContextCubicTo(OXTGContextRef context, OXTGPoint first_control_point, OXTGPoint second_control_point, OXTGPoint end_point);
+void OXTGContextArcTo(OXTGContextRef context, OXTGSize radii, OXTGFloat rotation, bool large_arc, bool sweep, OXTGPoint end_point);
+void OXTGContextCloseSubpath(OXTGContextRef context);
 
 // Operations
 
@@ -1057,40 +1057,40 @@ void MCGContextCloseSubpath(MCGContextRef context);
 // the path could not be copied the (empty) error path is returned. Note that failure
 // to copy the path does *not* cause the context to become invalid, rather the returned
 // path is.
-void MCGContextCopyPath(MCGContextRef context, MCGPathRef& r_path);
+void OXTGContextCopyPath(OXTGContextRef context, OXTGPathRef& r_path);
 
 // Fill the current path using the current paint and fill rule. This discards the path.
-void MCGContextFill(MCGContextRef context);
+void OXTGContextFill(OXTGContextRef context);
 // Thicken the current path using the current stroke attributes and fill the resulting
 // path using the non-zero rule. This discards the path.
-void MCGContextStroke(MCGContextRef context);
+void OXTGContextStroke(OXTGContextRef context);
 // Fills the current path using the current paint and fill rule. Then thicken the current
 // path using the current stroke attributes and fill the resulting path using the non-zero
 // rule. This discards the path.
-void MCGContextFillAndStroke(MCGContextRef context);
+void OXTGContextFillAndStroke(OXTGContextRef context);
 // Intersects the current clipping path with the current path; the inside of the current
 // path is determined with the current fill rule. This discards the path.
-void MCGContextClip(MCGContextRef context);
+void OXTGContextClip(OXTGContextRef context);
 
-void MCGContextDrawPixels(MCGContextRef context, const MCGRaster& raster, MCGRectangle dst_rect, MCGImageFilter filter);
-void MCGContextDrawImage(MCGContextRef context, MCGImageRef image, MCGRectangle dst_rect, MCGImageFilter filter);
-void MCGContextDrawImageWithCenter(MCGContextRef context, MCGImageRef image, MCGRectangle image_center, MCGRectangle dst_rect, MCGImageFilter filter);
-void MCGContextDrawRectOfImage(MCGContextRef self, MCGImageRef p_image, MCGRectangle p_src, MCGRectangle p_dst, MCGImageFilter p_filter);
+void OXTGContextDrawPixels(OXTGContextRef context, const OXTGRaster& raster, OXTGRectangle dst_rect, OXTGImageFilter filter);
+void OXTGContextDrawImage(OXTGContextRef context, OXTGImageRef image, OXTGRectangle dst_rect, OXTGImageFilter filter);
+void OXTGContextDrawImageWithCenter(OXTGContextRef context, OXTGImageRef image, OXTGRectangle image_center, OXTGRectangle dst_rect, OXTGImageFilter filter);
+void OXTGContextDrawRectOfImage(OXTGContextRef self, OXTGImageRef p_image, OXTGRectangle p_src, OXTGRectangle p_dst, OXTGImageFilter p_filter);
 
-bool MCGContextCopyImage(MCGContextRef context, MCGImageRef &r_image);
+bool OXTGContextCopyImage(OXTGContextRef context, OXTGImageRef &r_image);
 
-void MCGContextDrawPlatformText(MCGContextRef context, const unichar_t *text, uindex_t length, MCGPoint location, const MCGFont &font, bool p_rtl);
+void OXTGContextDrawPlatformText(OXTGContextRef context, const unichar_t *text, uindex_t length, OXTGPoint location, const OXTGFont &font, bool p_rtl);
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
-MCGFloat MCGContextMeasurePlatformText(MCGContextRef context, const unichar_t *text, uindex_t length, const MCGFont &p_font, const MCGAffineTransform &p_transform);
-bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef context, const unichar_t *text, uindex_t length, const MCGFont &p_font, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds);
+OXTGFloat OXTGContextMeasurePlatformText(OXTGContextRef context, const unichar_t *text, uindex_t length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform);
+bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef context, const unichar_t *text, uindex_t length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds);
 
-void MCGContextPlaybackRectOfDrawing(MCGContextRef context, MCSpan<const byte_t> p_drawing, MCGRectangle p_src, MCGRectangle p_dst, MCGPaintRef p_current_color);
+void OXTGContextPlaybackRectOfDrawing(OXTGContextRef context, OXTSpan<const byte_t> p_drawing, OXTGRectangle p_src, OXTGRectangle p_dst, OXTGPaintRef p_current_color);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Transforms
 
-static inline void MCGAffineTransformSet(MCGAffineTransform &x_transform, MCGFloat a, MCGFloat b, MCGFloat c, MCGFloat d, MCGFloat tx, MCGFloat ty)
+static inline void OXTGAffineTransformSet(OXTGAffineTransform &x_transform, OXTGFloat a, OXTGFloat b, OXTGFloat c, OXTGFloat d, OXTGFloat tx, OXTGFloat ty)
 {
 	x_transform.a = a;
 	x_transform.b = b;
@@ -1100,116 +1100,116 @@ static inline void MCGAffineTransformSet(MCGAffineTransform &x_transform, MCGFlo
 	x_transform.ty = ty;
 }
 
-static inline MCGAffineTransform MCGAffineTransformMake(MCGFloat a, MCGFloat b, MCGFloat c, MCGFloat d, MCGFloat tx, MCGFloat ty)
+static inline OXTGAffineTransform OXTGAffineTransformMake(OXTGFloat a, OXTGFloat b, OXTGFloat c, OXTGFloat d, OXTGFloat tx, OXTGFloat ty)
 {
-	MCGAffineTransform t_transform;
-	MCGAffineTransformSet(t_transform, a, b, c, d, tx, ty);
+	OXTGAffineTransform t_transform;
+	OXTGAffineTransformSet(t_transform, a, b, c, d, tx, ty);
 	
 	return t_transform;
 }
 
-MCGAffineTransform MCGAffineTransformMakeIdentity(void);
-MCGAffineTransform MCGAffineTransformMakeRotation(MCGFloat p_angle);
-MCGAffineTransform MCGAffineTransformMakeTranslation(MCGFloat p_xoffset, MCGFloat p_yoffset);
-MCGAffineTransform MCGAffineTransformMakeScale(MCGFloat p_xscale, MCGFloat p_yscale);
-MCGAffineTransform MCGAffineTransformMakeSkew(MCGFloat p_xskew, MCGFloat p_yskew);
+OXTGAffineTransform OXTGAffineTransformMakeIdentity(void);
+OXTGAffineTransform OXTGAffineTransformMakeRotation(OXTGFloat p_angle);
+OXTGAffineTransform OXTGAffineTransformMakeTranslation(OXTGFloat p_xoffset, OXTGFloat p_yoffset);
+OXTGAffineTransform OXTGAffineTransformMakeScale(OXTGFloat p_xscale, OXTGFloat p_yscale);
+OXTGAffineTransform OXTGAffineTransformMakeSkew(OXTGFloat p_xskew, OXTGFloat p_yskew);
 
-MCGAffineTransform MCGAffineTransformConcat(const MCGAffineTransform& transform_1, const MCGAffineTransform& transform_2);
-MCGAffineTransform MCGAffineTransformPreRotate(const MCGAffineTransform& transform, MCGFloat angle);
-MCGAffineTransform MCGAffineTransformPostRotate(const MCGAffineTransform& transform, MCGFloat angle);
-MCGAffineTransform MCGAffineTransformPreTranslate(const MCGAffineTransform& transform, MCGFloat xoffset, MCGFloat yoffset);
-MCGAffineTransform MCGAffineTransformPostTranslate(const MCGAffineTransform& transform, MCGFloat xoffset, MCGFloat yoffset);
-MCGAffineTransform MCGAffineTransformPreScale(const MCGAffineTransform& transform, MCGFloat xscale, MCGFloat yscale);
-MCGAffineTransform MCGAffineTransformPostScale(const MCGAffineTransform& transform, MCGFloat xscale, MCGFloat yscale);
-MCGAffineTransform MCGAffineTransformPreSkew(const MCGAffineTransform &p_transform, MCGFloat p_xskew, MCGFloat p_yskew);
-MCGAffineTransform MCGAffineTransformPostSkew(const MCGAffineTransform &p_transform, MCGFloat p_xskew, MCGFloat p_yskew);
-MCGAffineTransform MCGAffineTransformInvert(const MCGAffineTransform& transform);
+OXTGAffineTransform OXTGAffineTransformConcat(const OXTGAffineTransform& transform_1, const OXTGAffineTransform& transform_2);
+OXTGAffineTransform OXTGAffineTransformPreRotate(const OXTGAffineTransform& transform, OXTGFloat angle);
+OXTGAffineTransform OXTGAffineTransformPostRotate(const OXTGAffineTransform& transform, OXTGFloat angle);
+OXTGAffineTransform OXTGAffineTransformPreTranslate(const OXTGAffineTransform& transform, OXTGFloat xoffset, OXTGFloat yoffset);
+OXTGAffineTransform OXTGAffineTransformPostTranslate(const OXTGAffineTransform& transform, OXTGFloat xoffset, OXTGFloat yoffset);
+OXTGAffineTransform OXTGAffineTransformPreScale(const OXTGAffineTransform& transform, OXTGFloat xscale, OXTGFloat yscale);
+OXTGAffineTransform OXTGAffineTransformPostScale(const OXTGAffineTransform& transform, OXTGFloat xscale, OXTGFloat yscale);
+OXTGAffineTransform OXTGAffineTransformPreSkew(const OXTGAffineTransform &p_transform, OXTGFloat p_xskew, OXTGFloat p_yskew);
+OXTGAffineTransform OXTGAffineTransformPostSkew(const OXTGAffineTransform &p_transform, OXTGFloat p_xskew, OXTGFloat p_yskew);
+OXTGAffineTransform OXTGAffineTransformInvert(const OXTGAffineTransform& transform);
 
 // IM-2014-06-11: [[ Bug 12557 ]] Returns transform that would convert rectangle a to rectangle b by scaling + translating
-MCGAffineTransform MCGAffineTransformFromRectangles(const MCGRectangle &p_a, const MCGRectangle &p_b);
-bool MCGAffineTransformFromPoints(const MCGPoint p_src[3], const MCGPoint p_dst[3], MCGAffineTransform &r_transform);
+OXTGAffineTransform OXTGAffineTransformFromRectangles(const OXTGRectangle &p_a, const OXTGRectangle &p_b);
+bool OXTGAffineTransformFromPoints(const OXTGPoint p_src[3], const OXTGPoint p_dst[3], OXTGAffineTransform &r_transform);
 
-MCGPoint MCGPointApplyAffineTransform(const MCGPoint& p_point, const MCGAffineTransform& p_transform);
-MCGRectangle MCGRectangleApplyAffineTransform(const MCGRectangle& p_rect, const MCGAffineTransform& p_transform);
-MCGSize MCGSizeApplyAffineTransform(const MCGSize& p_size, const MCGAffineTransform& p_transform);
+OXTGPoint OXTGPointApplyAffineTransform(const OXTGPoint& p_point, const OXTGAffineTransform& p_transform);
+OXTGRectangle OXTGRectangleApplyAffineTransform(const OXTGRectangle& p_rect, const OXTGAffineTransform& p_transform);
+OXTGSize OXTGSizeApplyAffineTransform(const OXTGSize& p_size, const OXTGAffineTransform& p_transform);
 
-static inline bool MCGAffineTransformHasTranslation(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformHasTranslation(const OXTGAffineTransform &p_transform)
 {
 	return p_transform.tx != 0.0 || p_transform.ty != 0.0;
 }
 
-static inline bool MCGAffineTransformHasScale(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformHasScale(const OXTGAffineTransform &p_transform)
 {
 	return p_transform.a != 1.0 || p_transform.d != 1.0;
 }
 
-static inline bool MCGAffineTransformHasSkew(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformHasSkew(const OXTGAffineTransform &p_transform)
 {
 	return p_transform.b != 0.0 || p_transform.c != 0.0;
 }
 
-static inline bool MCGAffineTransformHasTranslationOnly(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformHasTranslationOnly(const OXTGAffineTransform &p_transform)
 {
-	return !(MCGAffineTransformHasScale(p_transform) || MCGAffineTransformHasSkew(p_transform));
+	return !(OXTGAffineTransformHasScale(p_transform) || OXTGAffineTransformHasSkew(p_transform));
 }
 
 //////////
 
-static inline bool MCGAffineTransformIsEqual(const MCGAffineTransform &p_left, const MCGAffineTransform &p_right)
+static inline bool OXTGAffineTransformIsEqual(const OXTGAffineTransform &p_left, const OXTGAffineTransform &p_right)
 {
 	return p_left.a == p_right.a && p_left.b == p_right.b && p_left.c == p_right.c && p_left.d == p_right.d && p_left.tx == p_right.tx && p_left.ty == p_right.ty;
 }
 
-static inline bool MCGAffineTransformIsRectangular(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformIsRectangular(const OXTGAffineTransform &p_transform)
 {
-	return !MCGAffineTransformHasSkew(p_transform);
+	return !OXTGAffineTransformHasSkew(p_transform);
 }
 
-static inline bool MCGAffineTransformIsIdentity(const MCGAffineTransform &p_transform)
+static inline bool OXTGAffineTransformIsIdentity(const OXTGAffineTransform &p_transform)
 {
 	return p_transform.a == 1.0 && p_transform.b == 0.0 && p_transform.c == 0.0 && p_transform.d == 1.0 && p_transform.tx == 0.0 && p_transform.ty == 0.0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGIntegerRectangle MCGIntegerRectangleGetTransformedBounds(const MCGIntegerRectangle &p_rect, const MCGAffineTransform &p_transform);
+OXTGIntegerRectangle OXTGIntegerRectangleGetTransformedBounds(const OXTGIntegerRectangle &p_rect, const OXTGAffineTransform &p_transform);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Regions
 
-extern bool MCGRegionCreate(MCGRegionRef &r_region);
-extern void MCGRegionDestroy(MCGRegionRef p_region);
+extern bool OXTGRegionCreate(OXTGRegionRef &r_region);
+extern void OXTGRegionDestroy(OXTGRegionRef p_region);
 
-extern bool MCGRegionIsEmpty(MCGRegionRef p_region);
-extern bool MCGRegionIsRect(MCGRegionRef p_region);
-extern bool MCGRegionIsComplex(MCGRegionRef p_region);
+extern bool OXTGRegionIsEmpty(OXTGRegionRef p_region);
+extern bool OXTGRegionIsRect(OXTGRegionRef p_region);
+extern bool OXTGRegionIsComplex(OXTGRegionRef p_region);
 
-extern MCGIntegerRectangle MCGRegionGetBounds(MCGRegionRef p_region);
+extern OXTGIntegerRectangle OXTGRegionGetBounds(OXTGRegionRef p_region);
 
-extern bool MCGRegionSetEmpty(MCGRegionRef p_region);
-extern bool MCGRegionSetRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect);
-extern bool MCGRegionSetRegion(MCGRegionRef p_region, MCGRegionRef p_other);
+extern bool OXTGRegionSetEmpty(OXTGRegionRef p_region);
+extern bool OXTGRegionSetRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect);
+extern bool OXTGRegionSetRegion(OXTGRegionRef p_region, OXTGRegionRef p_other);
 
-extern bool MCGRegionIntersectsRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect);
-extern bool MCGRegionContainsRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect);
+extern bool OXTGRegionIntersectsRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect);
+extern bool OXTGRegionContainsRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect);
 
-extern bool MCGRegionIntersectsRegion(MCGRegionRef p_region, MCGRegionRef p_other);
-extern bool MCGRegionContainsRegion(MCGRegionRef p_region, MCGRegionRef p_other);
+extern bool OXTGRegionIntersectsRegion(OXTGRegionRef p_region, OXTGRegionRef p_other);
+extern bool OXTGRegionContainsRegion(OXTGRegionRef p_region, OXTGRegionRef p_other);
 
-extern bool MCGRegionAddRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect);
-extern bool MCGRegionAddRegion(MCGRegionRef p_region, MCGRegionRef p_other);
+extern bool OXTGRegionAddRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect);
+extern bool OXTGRegionAddRegion(OXTGRegionRef p_region, OXTGRegionRef p_other);
 
-extern bool MCGRegionIntersectRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect);
-extern bool MCGRegionIntersectRegion(MCGRegionRef p_region, MCGRegionRef p_other);
+extern bool OXTGRegionIntersectRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect);
+extern bool OXTGRegionIntersectRegion(OXTGRegionRef p_region, OXTGRegionRef p_other);
 
-extern bool MCGRegionTranslate(MCGRegionRef p_region, int32_t p_dx, int32_t p_dy);
+extern bool OXTGRegionTranslate(OXTGRegionRef p_region, int32_t p_dx, int32_t p_dy);
 
-typedef bool (*MCGRegionIterateCallback)(void *p_context, const MCGIntegerRectangle &p_rect);
-extern bool MCGRegionIterate(MCGRegionRef p_region, MCGRegionIterateCallback p_callback, void *p_context);
+typedef bool (*OXTGRegionIterateCallback)(void *p_context, const OXTGIntegerRectangle &p_rect);
+extern bool OXTGRegionIterate(OXTGRegionRef p_region, OXTGRegionIterateCallback p_callback, void *p_context);
 
-extern bool MCGRegionCopy(MCGRegionRef p_region, MCGRegionRef &r_copy);
-extern bool MCGRegionCopyWithTransform(MCGRegionRef p_region, const MCGAffineTransform &p_transform, MCGRegionRef &r_copy);
+extern bool OXTGRegionCopy(OXTGRegionRef p_region, OXTGRegionRef &r_copy);
+extern bool OXTGRegionCopyWithTransform(OXTGRegionRef p_region, const OXTGAffineTransform &p_transform, OXTGRegionRef &r_copy);
 
 ////////////////////////////////////////////////////////////////////////////////
 

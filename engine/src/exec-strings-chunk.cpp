@@ -35,17 +35,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCChunkCountState
+struct OXTChunkCountState
 {
-    MCStringRef string;
+    OXTStringRef string;
     Chunk_term chunk;
-    MCExecContext *ctxt;
+    OXTExecContext *ctxt;
 };
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunks to be counted in a given range, to prevent substring copying in text chunk resolution.
-void MCStringsCountChunksInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, MCStringRef p_string, MCRange p_range, uinteger_t& r_count)
+void OXTStringsCountChunksInRange(OXTExecContext& ctxt, Chunk_term p_chunk_type, OXTStringRef p_string, OXTRange p_range, uinteger_t& r_count)
 {
-    if (p_range . length == 0 || p_range . offset > MCStringGetLength(p_string))
+    if (p_range . length == 0 || p_range . offset > OXTStringGetLength(p_string))
     {
         r_count = 0;
         return;
@@ -55,49 +55,49 @@ void MCStringsCountChunksInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, M
     switch (p_chunk_type)
     {
         case CT_CHARACTER:
-            r_count = MCStringCountChars(p_string, kMCCharChunkTypeGrapheme, p_range);
+            r_count = OXTStringCountChars(p_string, kOXTCharChunkTypeGrapheme, p_range);
             return;
         case CT_CODEPOINT:
-            r_count = MCStringCountChars(p_string, kMCCharChunkTypeCodepoint, p_range);
+            r_count = OXTStringCountChars(p_string, kOXTCharChunkTypeCodepoint, p_range);
             return;
         case CT_CODEUNIT:
-            r_count = MCStringCountChars(p_string, kMCCharChunkTypeCodeunit, p_range);
+            r_count = OXTStringCountChars(p_string, kOXTCharChunkTypeCodeunit, p_range);
             return;
         default:
             break;
     }
 
-    MCAutoPointer<MCTextChunkIterator> tci;
-    tci = MCStringsTextChunkIteratorCreateWithRange(ctxt, p_string, p_range, p_chunk_type);
+    OXTAutoPointer<OXTTextChunkIterator> tci;
+    tci = OXTStringsTextChunkIteratorCreateWithRange(ctxt, p_string, p_range, p_chunk_type);
     
     r_count = tci -> CountChunks();
 }
 
-void MCStringsCountChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, MCStringRef p_string, uinteger_t& r_count)
+void OXTStringsCountChunks(OXTExecContext& ctxt, Chunk_term p_chunk_type, OXTStringRef p_string, uinteger_t& r_count)
 {
-    MCStringsCountChunksInRange(ctxt, p_chunk_type, p_string, MCRangeMake(0, MCStringGetLength(p_string)), r_count);
+    OXTStringsCountChunksInRange(ctxt, p_chunk_type, p_string, OXTRangeMake(0, OXTStringGetLength(p_string)), r_count);
 }
 
-uinteger_t MCStringsCountChunkCallback(void *context, MCRange *p_range)
+uinteger_t OXTStringsCountChunkCallback(void *context, OXTRange *p_range)
 {
-    MCChunkCountState *t_state = static_cast<MCChunkCountState *>(context);
+    OXTChunkCountState *t_state = static_cast<OXTChunkCountState *>(context);
     uinteger_t t_count;
     if (p_range != nil)
-        MCStringsCountChunksInRange(*t_state -> ctxt, t_state -> chunk, t_state -> string, *p_range, t_count);
+        OXTStringsCountChunksInRange(*t_state -> ctxt, t_state -> chunk, t_state -> string, *p_range, t_count);
     else
-        MCStringsCountChunks(*t_state -> ctxt, t_state -> chunk, t_state -> string, t_count);
+        OXTStringsCountChunks(*t_state -> ctxt, t_state -> chunk, t_state -> string, t_count);
     return t_count;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsSkipWord(MCExecContext& ctxt, MCStringRef p_string, bool p_skip_spaces, uindex_t& x_offset)
+void OXTStringsSkipWord(OXTExecContext& ctxt, OXTStringRef p_string, bool p_skip_spaces, uindex_t& x_offset)
 {
-    MCChunkSkipWord(p_string, ctxt . GetLineDelimiter(), ctxt . GetStringComparisonType(), p_skip_spaces, x_offset);
+    OXTChunkSkipWord(p_string, ctxt . GetLineDelimiter(), ctxt . GetStringComparisonType(), p_skip_spaces, x_offset);
 }
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk extents to be counted in a given range, to prevent substring copying in text chunk resolution.
-void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, MCValueRef p_string, MCRange *p_range, uinteger_t& r_first, uinteger_t& r_chunk_count)
+void OXTStringsGetExtentsByOrdinalInRange(OXTExecContext& ctxt, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, OXTValueRef p_string, OXTRange *p_range, uinteger_t& r_first, uinteger_t& r_chunk_count)
 {
     uinteger_t t_count = 0;
     switch (p_ordinal_type)
@@ -105,14 +105,14 @@ void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk
         case CT_ANY:
         case CT_LAST:
         case CT_MIDDLE:
-            if (MCValueGetTypeCode(p_string) == kMCValueTypeCodeData)
-                t_count = p_range != nil ? p_range -> length : MCDataGetLength((MCDataRef)p_string);
+            if (OXTValueGetTypeCode(p_string) == kOXTValueTypeCodeData)
+                t_count = p_range != nil ? p_range -> length : OXTDataGetLength((OXTDataRef)p_string);
             else
             {
                 if (p_range != nil)
-                    MCStringsCountChunksInRange(ctxt, p_chunk_type, (MCStringRef)p_string, *p_range, t_count);
+                    OXTStringsCountChunksInRange(ctxt, p_chunk_type, (OXTStringRef)p_string, *p_range, t_count);
                 else
-                    MCStringsCountChunks(ctxt, p_chunk_type, (MCStringRef)p_string, t_count);
+                    OXTStringsCountChunks(ctxt, p_chunk_type, (OXTStringRef)p_string, t_count);
             }
             
             // AL-2015-04-09: [[ Bug 15156 ]] Prevent underflow of r_first
@@ -124,7 +124,7 @@ void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk
             }
             
             if (p_ordinal_type == CT_ANY)
-                r_first = MCU_any(t_count);
+                r_first = OXTU_any(t_count);
             else if (p_ordinal_type == CT_LAST)
                 r_first = t_count - 1;
             else
@@ -145,7 +145,7 @@ void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk
         default:
             // SN-2014-12-15: [[ Bug 14211 ]] bad extents shoudl throw an error. It was returning
             //  a non-initialised value in 6.7.
-            fprintf(stderr, "MCChunk: ERROR bad extents\n");
+            fprintf(stderr, "OXTChunk: ERROR bad extents\n");
             ctxt . LegacyThrow(EE_CHUNK_BADEXTENTS);
             return;
 	}
@@ -154,26 +154,26 @@ void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk
 }
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk extents to be counted in a given range, to prevent substring copying in text chunk resolution.
-void MCStringsGetExtentsByRangeInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, MCValueRef p_string, MCRange *p_range, uinteger_t& r_first, uinteger_t& r_chunk_count)
+void OXTStringsGetExtentsByRangeInRange(OXTExecContext& ctxt, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, OXTValueRef p_string, OXTRange *p_range, uinteger_t& r_first, uinteger_t& r_chunk_count)
 {
-    if (MCValueGetTypeCode(p_string) == kMCValueTypeCodeData)
-        MCChunkGetExtentsOfByteChunkByRangeInRange((MCDataRef)p_string, p_range, p_first, p_last, false, false, false, r_first, r_chunk_count);
+    if (OXTValueGetTypeCode(p_string) == kOXTValueTypeCodeData)
+        OXTChunkGetExtentsOfByteChunkByRangeInRange((OXTDataRef)p_string, p_range, p_first, p_last, false, false, false, r_first, r_chunk_count);
     else if (p_chunk_type == CT_CODEUNIT)
-        MCChunkGetExtentsOfCodeunitChunkByRangeInRange((MCStringRef)p_string, p_range, p_first, p_last, false, false, false, r_first, r_chunk_count);
+        OXTChunkGetExtentsOfCodeunitChunkByRangeInRange((OXTStringRef)p_string, p_range, p_first, p_last, false, false, false, r_first, r_chunk_count);
     else
     {
-        MCChunkCountState t_state;
-        t_state . string = (MCStringRef)p_string;
+        OXTChunkCountState t_state;
+        t_state . string = (OXTStringRef)p_string;
         t_state . chunk = p_chunk_type;
         t_state . ctxt = &ctxt;
-        MCChunkGetExtentsByRangeInRange(false, false, false, p_first, p_last, MCStringsCountChunkCallback, &t_state, p_range, r_first, r_chunk_count);
+        OXTChunkGetExtentsByRangeInRange(false, false, false, p_first, p_last, OXTStringsCountChunkCallback, &t_state, p_range, r_first, r_chunk_count);
     }
 }
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk extents to be counted in a given range, to prevent substring copying in text chunk resolution.
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk marking in a given range, to prevent substring copying in text chunk resolution.
-void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MCRange p_range, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, integer_t& r_start, integer_t& r_end, bool p_whole_chunk, bool p_further_chunks, bool p_include_chars, integer_t& r_add)
+void OXTStringsMarkTextChunkInRange(OXTExecContext& ctxt, OXTStringRef p_string, OXTRange p_range, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, integer_t& r_start, integer_t& r_end, bool p_whole_chunk, bool p_further_chunks, bool p_include_chars, integer_t& r_add)
 {
     r_add = 0;
     if (p_count == 0 && p_chunk_type != CT_CHARACTER && p_chunk_type != CT_WORD)
@@ -184,7 +184,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
     }
     
     uindex_t t_string_length;
-    t_string_length = MCStringGetLength(p_string);
+    t_string_length = OXTStringGetLength(p_string);
     uindex_t t_length = p_range . offset + p_range . length > t_string_length ? t_string_length : p_range . offset + p_range . length;
     
     if (t_length == 0)
@@ -203,14 +203,14 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
         case CT_LINE:
         case CT_ITEM:
         {
-            MCStringRef t_line_delimiter = ctxt . GetLineDelimiter();
-            MCStringRef t_item_delimiter = ctxt . GetItemDelimiter();
+            OXTStringRef t_line_delimiter = ctxt . GetLineDelimiter();
+            OXTStringRef t_item_delimiter = ctxt . GetItemDelimiter();
             
-            MCStringRef t_delimiter = (p_chunk_type == CT_LINE) ? t_line_delimiter : t_item_delimiter;
-            MCRange t_found_range;
+            OXTStringRef t_delimiter = (p_chunk_type == CT_LINE) ? t_line_delimiter : t_item_delimiter;
+            OXTRange t_found_range;
             
             // calculate the start of the (p_first)th line or item
-            while (p_first && MCStringFind(p_string, MCRangeMakeMinMax(t_offset, t_length), t_delimiter, ctxt . GetStringComparisonType(), &t_found_range))
+            while (p_first && OXTStringFind(p_string, OXTRangeMakeMinMax(t_offset, t_length), t_delimiter, ctxt . GetStringComparisonType(), &t_found_range))
             {
                 p_first--;
                 t_offset = t_found_range . offset + t_found_range . length;
@@ -229,7 +229,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             // calculate the length of the next p_count lines / items
             while (p_count--)
             {
-                if (t_offset > t_end_index || !MCStringFind(p_string, MCRangeMakeMinMax(t_offset, t_length), t_delimiter, ctxt . GetStringComparisonType(), &t_found_range))
+                if (t_offset > t_end_index || !OXTStringFind(p_string, OXTRangeMakeMinMax(t_offset, t_length), t_delimiter, ctxt . GetStringComparisonType(), &t_found_range))
                 {
                     r_end = t_length;
                     break;
@@ -267,13 +267,13 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             while (p_first)
             {
                 t_pg_offset = t_offset;
-                t_newline_found = MCStringFirstIndexOfCharInRange(p_string, '\n', MCRangeMakeMinMax(t_offset, t_length), kMCCompareExact, t_offset);
+                t_newline_found = OXTStringFirstIndexOfCharInRange(p_string, '\n', OXTRangeMakeMinMax(t_offset, t_length), kOXTCompareExact, t_offset);
                 // AL-2014-07-21: [[ Bug 12162 ]] Ignore PS when calculating paragraph chunk.                
-                t_pg_found = false; /*MCStringFirstIndexOfChar(p_string, 0x2029, t_pg_offset, kMCCompareExact, t_pg_offset);*/
+                t_pg_found = false; /*OXTStringFirstIndexOfChar(p_string, 0x2029, t_pg_offset, kOXTCompareExact, t_pg_offset);*/
                 
                 if (!t_newline_found && !t_pg_found)
                     break;
-                t_offset = MCU_min(t_newline_found ? t_offset : UINDEX_MAX, t_pg_found ? t_pg_offset : UINDEX_MAX);
+                t_offset = OXTU_min(t_newline_found ? t_offset : UINDEX_MAX, t_pg_found ? t_pg_offset : UINDEX_MAX);
                 p_first--;
                 t_offset++;
             }
@@ -295,8 +295,8 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                 // AL-2014-05-26: [[ Bug 12527 ]] Make sure both newline and pg char are found if both present
                 if (t_offset <= t_end_index)
                 {
-                    t_newline_found = MCStringFirstIndexOfCharInRange(p_string, '\n', MCRangeMakeMinMax(t_offset, t_length), kMCCompareExact, t_offset);
-                    t_pg_found = MCStringFirstIndexOfCharInRange(p_string, 0x2029, MCRangeMakeMinMax(t_pg_offset, t_length), kMCCompareExact, t_pg_offset);
+                    t_newline_found = OXTStringFirstIndexOfCharInRange(p_string, '\n', OXTRangeMakeMinMax(t_offset, t_length), kOXTCompareExact, t_offset);
+                    t_pg_found = OXTStringFirstIndexOfCharInRange(p_string, 0x2029, OXTRangeMakeMinMax(t_pg_offset, t_length), kOXTCompareExact, t_pg_offset);
                 }
                 else
                 {
@@ -310,7 +310,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                     break;
                 }
                 
-                t_offset = MCU_min(t_newline_found ? t_offset : UINDEX_MAX, t_pg_found ? t_pg_offset : UINDEX_MAX);
+                t_offset = OXTU_min(t_newline_found ? t_offset : UINDEX_MAX, t_pg_found ? t_pg_offset : UINDEX_MAX);
                 
                 if (p_count == 0)
                     r_end = t_offset;
@@ -331,19 +331,19 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
         case CT_SENTENCE:
         case CT_TRUEWORD:
         {
-            MCAutoStringRef t_string;
-            if (t_offset > 0 || t_length < MCStringGetLength(p_string))
-                /* UNCHECKED */ MCStringCopySubstring(p_string, p_range, &t_string);
+            OXTAutoStringRef t_string;
+            if (t_offset > 0 || t_length < OXTStringGetLength(p_string))
+                /* UNCHECKED */ OXTStringCopySubstring(p_string, p_range, &t_string);
             else
                 t_string = p_string;
             
             // Resolve the indices
-            MCRange t_range, t_cu_range;
-            t_range = MCRangeMake(p_first, p_count);
+            OXTRange t_range, t_cu_range;
+            t_range = OXTRangeMake(p_first, p_count);
             if (p_chunk_type == CT_SENTENCE)
-                /* UNCHECKED */ MCStringMapSentenceIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
+                /* UNCHECKED */ OXTStringMapSentenceIndices(*t_string, kOXTLocaleBasic, t_range, t_cu_range);
             else
-                /* UNCHECKED */ MCStringMapTrueWordIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
+                /* UNCHECKED */ OXTStringMapTrueWordIndices(*t_string, kOXTLocaleBasic, t_range, t_cu_range);
                 
             r_start = t_offset + t_cu_range.offset;
             r_end = t_offset + t_cu_range.offset + t_cu_range.length;
@@ -354,56 +354,56 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
         {
 
             // if there are consecutive spaces at the beginning, skip them
-            while (MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, t_offset)))
+            while (OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, t_offset)))
                 t_offset++;
             
             // calculate the start of the (p_first)th word
             while (p_first-- && t_offset < t_length)
             {
-                MCStringsSkipWord(ctxt, p_string, true, t_offset);
+                OXTStringsSkipWord(ctxt, p_string, true, t_offset);
             }
             
             // AL-2015-03-05: [[ Bug 14812 ]] Make sure t_offset doesn't overrun t_length
-            r_start = MCMin(t_offset, t_length);
+            r_start = OXTMin(t_offset, t_length);
             
             while (p_count-- && t_offset < t_length)
             {
-                MCStringsSkipWord(ctxt, p_string, p_count != 0, t_offset);
+                OXTStringsSkipWord(ctxt, p_string, p_count != 0, t_offset);
             }
             
             // AL-2015-03-05: [[ Bug 14812 ]] Make sure t_offset doesn't overrun t_length
-            r_end = MCMin(t_offset, t_length);
+            r_end = OXTMin(t_offset, t_length);
             
             if (p_whole_chunk && !p_further_chunks)
             {
-	            while (r_end >= 0 && (uindex_t) r_end < t_length && MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, r_end)))
+	            while (r_end >= 0 && (uindex_t) r_end < t_length && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, r_end)))
                     r_end++;
                 // AL-2014-09-29: [[ Bug 13550 ]] Only delete preceding whitespace if wholechunks is true
                 //  and word chunk range goes to the end of the string. 
 	            if (r_end >= 0 && (uindex_t) r_end == t_length)
                 {
-                    while (r_start > p_range . offset && MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, r_start - 1)))
+                    while (r_start > p_range . offset && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, r_start - 1)))
                         r_start--;
                 }
                 return;
             }
             
             // ignore whitespace at the end
-            while (r_end > r_start && MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, r_end - 1)))
+            while (r_end > r_start && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, r_end - 1)))
                 r_end--;
         }
             break;
             
         case CT_TOKEN:
         {
-            MCAutoStringRef t_string;
-            if (t_offset > 0 || t_length < MCStringGetLength(p_string))
-            /* UNCHECKED */ MCStringCopySubstring(p_string, p_range, &t_string);
+            OXTAutoStringRef t_string;
+            if (t_offset > 0 || t_length < OXTStringGetLength(p_string))
+            /* UNCHECKED */ OXTStringCopySubstring(p_string, p_range, &t_string);
             else
                 t_string = p_string;
             
-            MCScriptPoint sp(*t_string);
-            MCErrorsLocked t_locked;
+            OXTScriptPoint sp(*t_string);
+            OXTErrorsLocked t_locked;
             
             Parse_stat ps = sp.nexttoken();
             
@@ -416,7 +416,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             while (--p_count && ps != PS_ERROR && ps != PS_EOF)
                 ps = sp.nexttoken();
             
-            r_end = sp . getindex() + MCStringGetLength(sp.gettoken_stringref()) + t_offset;
+            r_end = sp . getindex() + OXTStringGetLength(sp.gettoken_stringref()) + t_offset;
         }
             break;
             
@@ -424,16 +424,16 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
         case CT_CODEPOINT:
             if (p_include_chars)
             {
-                MCAutoStringRef t_string;
-                if (t_offset > 0 || t_length < MCStringGetLength(p_string))
-                /* UNCHECKED */ MCStringCopySubstring(p_string, p_range, &t_string);
+                OXTAutoStringRef t_string;
+                if (t_offset > 0 || t_length < OXTStringGetLength(p_string))
+                /* UNCHECKED */ OXTStringCopySubstring(p_string, p_range, &t_string);
                 else
                     t_string = p_string;
                 
                 // Resolve the indices
-                MCRange t_cp_range, t_cu_range;
-                t_cp_range = MCRangeMake(p_first, p_count);
-                MCStringMapIndices(*t_string, p_chunk_type == CT_CHARACTER ? kMCCharChunkTypeGrapheme : kMCCharChunkTypeCodepoint, t_cp_range, t_cu_range);
+                OXTRange t_cp_range, t_cu_range;
+                t_cp_range = OXTRangeMake(p_first, p_count);
+                OXTStringMapIndices(*t_string, p_chunk_type == CT_CHARACTER ? kOXTCharChunkTypeGrapheme : kOXTCharChunkTypeCodepoint, t_cp_range, t_cu_range);
         
                 r_start = t_offset + t_cu_range.offset;
                 r_end = t_offset + t_cu_range.offset + t_cu_range.length;
@@ -448,116 +448,116 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             }
             break;
         default:
-            MCAssert(false);
+            OXTAssert(false);
     }
     
     // Ensure the indices are in range
-    MCAssert(r_start >= 0 && r_end >= 0);
-    r_start = MCU_min(r_start, integer_t(t_length));
-    r_end = MCU_min(r_end, integer_t(t_length));
+    OXTAssert(r_start >= 0 && r_end >= 0);
+    r_start = OXTU_min(r_start, integer_t(t_length));
+    r_end = OXTU_min(r_end, integer_t(t_length));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsAddChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, uindex_t p_to_add, MCMarkedText& x_text)
+void OXTStringsAddChunks(OXTExecContext& ctxt, Chunk_term p_chunk_type, uindex_t p_to_add, OXTMarkedText& x_text)
 {
     if ((p_chunk_type != CT_ITEM && p_chunk_type != CT_LINE) || !p_to_add)
         return;
 
-    MCStringRef t_delimiter;
+    OXTStringRef t_delimiter;
     t_delimiter = p_chunk_type == CT_LINE ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter();
     
     // OXT-Beyond: all of them go in at once. One after the other, each moves
     // what is behind it again, and "put 1 into line 1000000 of tText" took ten
     // seconds.
-    MCAutoStringRef t_string;
-    if (!MCStringMutableCopy((MCStringRef)x_text . text, &t_string) ||
-        !MCStringPad(*t_string, x_text . finish, p_to_add, t_delimiter) ||
+    OXTAutoStringRef t_string;
+    if (!OXTStringMutableCopy((OXTStringRef)x_text . text, &t_string) ||
+        !OXTStringPad(*t_string, x_text . finish, p_to_add, t_delimiter) ||
         !t_string . MakeImmutable())
     {
         ctxt . Throw();
         return;
     }
     
-    MCValueAssign(x_text . text, (MCValueRef)*t_string);
+    OXTValueAssign(x_text . text, (OXTValueRef)*t_string);
     
     // SN-2014-09-03: [[ Bug 13314 ]] The line delimiter might be more than 1 character-long
-    x_text . start += MCStringGetLength(t_delimiter) * p_to_add;
-    x_text . finish += MCStringGetLength(t_delimiter) * p_to_add;
+    x_text . start += OXTStringGetLength(t_delimiter) * p_to_add;
+    x_text . finish += OXTStringGetLength(t_delimiter) * p_to_add;
     
     // the text has changed
-    // SN-2014-09-03: [[ Bug 13314 ]] MCMarkedText::changed updated to store the number of chars appended
+    // SN-2014-09-03: [[ Bug 13314 ]] OXTMarkedText::changed updated to store the number of chars appended
     // SN-2015-05-05: [[ Bug 15315 ]] put "hello" into item 2 of line 4 of ...
     //  will add twice chunk delimiters, and we want to keep the count
-    //  (see note for bug 15315 in MCInterfaceExecPutIntoField).
-    x_text . changed += p_to_add * MCStringGetLength(t_delimiter);
+    //  (see note for bug 15315 in OXTInterfaceExecPutIntoField).
+    x_text . changed += p_to_add * OXTStringGetLength(t_delimiter);
 }
 
-void MCStringsEvalTextChunk(MCExecContext& ctxt, MCMarkedText p_source, MCStringRef& r_string)
+void OXTStringsEvalTextChunk(OXTExecContext& ctxt, OXTMarkedText p_source, OXTStringRef& r_string)
 {
     if (p_source . text == nil)
         return;
 
     // The incoming indices are for codeunits
-    MCRange t_cu_range;
-    t_cu_range = MCRangeMakeMinMax(p_source . start, p_source . finish);
+    OXTRange t_cu_range;
+    t_cu_range = OXTRangeMakeMinMax(p_source . start, p_source . finish);
     
-    if (MCStringCopySubstring((MCStringRef)p_source . text, t_cu_range, r_string))
+    if (OXTStringCopySubstring((OXTStringRef)p_source . text, t_cu_range, r_string))
         return;
     
     ctxt . Throw();
 }
 
-void MCStringsEvalByteChunk(MCExecContext& ctxt, MCMarkedText p_source, MCDataRef& r_bytes)
+void OXTStringsEvalByteChunk(OXTExecContext& ctxt, OXTMarkedText p_source, OXTDataRef& r_bytes)
 {
     // If the text is not a data ref at this point, then something has gone wrong.
-    MCAssert(MCValueGetTypeCode(p_source . text) == kMCValueTypeCodeData);
+    OXTAssert(OXTValueGetTypeCode(p_source . text) == kOXTValueTypeCodeData);
 
     // MW-2014-04-11: [[ Bug 12179 ]] Use a subrange copy - previously clamping wasn't being
     //   performed.
-    if (MCDataCopyRange((MCDataRef)p_source . text, MCRangeMakeMinMax(p_source . start, p_source . finish), r_bytes))
+    if (OXTDataCopyRange((OXTDataRef)p_source . text, OXTRangeMakeMinMax(p_source . start, p_source . finish), r_bytes))
         return;
     
     ctxt . Throw();
 }
 
-void MCStringsMarkTextChunkByRange(MCExecContext& ctxt, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTextChunkByRange(OXTExecContext& ctxt, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
     // The incoming indices are for codeunits
-    MCRange t_cu_range;
-    t_cu_range = MCRangeMakeMinMax(x_mark . start, x_mark . finish);
+    OXTRange t_cu_range;
+    t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
 
     uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
+    OXTStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
 
     int4 t_add;
     int4 t_start, t_end;
-    MCStringsMarkTextChunkInRange(ctxt, (MCStringRef)x_mark . text, t_cu_range, p_chunk_type, t_first, t_chunk_count, t_start, t_end, p_whole_chunk, p_further_chunks, true, t_add);
+    OXTStringsMarkTextChunkInRange(ctxt, (OXTStringRef)x_mark . text, t_cu_range, p_chunk_type, t_first, t_chunk_count, t_start, t_end, p_whole_chunk, p_further_chunks, true, t_add);
     
     x_mark . start = t_start;
     x_mark . finish = t_end;
 
     if (p_force)
-        MCStringsAddChunks(ctxt, p_chunk_type, t_add, x_mark);
+        OXTStringsAddChunks(ctxt, p_chunk_type, t_add, x_mark);
 }
 
-void MCStringsMarkTextChunkByOrdinal(MCExecContext& ctxt, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTextChunkByOrdinal(OXTExecContext& ctxt, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
     // The incoming indices are for codeunits
-    MCRange t_cu_range;
-    t_cu_range = MCRangeMakeMinMax(x_mark . start, x_mark . finish);
+    OXTRange t_cu_range;
+    t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
     
     uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
+    OXTStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
-    // SN-2014-12-15: [[ Bug 14211 ]] MCStringsGetExtensByOrdinal may throw an error.
-    // The release of x_mark.text will be done in MCChunk::evalobjectchunk
+    // SN-2014-12-15: [[ Bug 14211 ]] OXTStringsGetExtensByOrdinal may throw an error.
+    // The release of x_mark.text will be done in OXTChunk::evalobjectchunk
     if (ctxt . HasError())
         return;
     
     int4 t_add;
     int4 t_start, t_end;
-    MCStringsMarkTextChunkInRange(ctxt, (MCStringRef)x_mark . text, t_cu_range, p_chunk_type, t_first, t_chunk_count, t_start, t_end, p_whole_chunk, p_further_chunks, true, t_add);
+    OXTStringsMarkTextChunkInRange(ctxt, (OXTStringRef)x_mark . text, t_cu_range, p_chunk_type, t_first, t_chunk_count, t_start, t_end, p_whole_chunk, p_further_chunks, true, t_add);
     
 
     // AL-2015-02-25: [[ Bug 14532 ]] Set the mark to the correct indices -
@@ -566,107 +566,107 @@ void MCStringsMarkTextChunkByOrdinal(MCExecContext& ctxt, Chunk_term p_chunk_typ
     x_mark . finish = t_end;
 
     if (p_force)
-        MCStringsAddChunks(ctxt, p_chunk_type, t_add, x_mark);
+        OXTStringsAddChunks(ctxt, p_chunk_type, t_add, x_mark);
 }
 
-void MCStringsMarkLinesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkLinesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_LINE, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_LINE, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkLinesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkLinesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_LINE, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_LINE, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkParagraphsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkParagraphsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_PARAGRAPH, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_PARAGRAPH, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkParagraphsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkParagraphsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_PARAGRAPH, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_PARAGRAPH, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkSentencesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkSentencesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_SENTENCE, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_SENTENCE, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkSentencesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkSentencesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_SENTENCE, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_SENTENCE, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkItemsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkItemsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_ITEM, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_ITEM, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkItemsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkItemsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_ITEM, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_ITEM, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkTrueWordsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTrueWordsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_TRUEWORD, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_TRUEWORD, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkTrueWordsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTrueWordsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_TRUEWORD, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_TRUEWORD, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkWordsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkWordsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_WORD, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_WORD, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkWordsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkWordsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_WORD, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_WORD, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkTokensOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTokensOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_TOKEN, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_TOKEN, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkTokensOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkTokensOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_TOKEN, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_TOKEN, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCharsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCharsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_CHARACTER, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_CHARACTER, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCharsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCharsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_CHARACTER, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_CHARACTER, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCodepointsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCodepointsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_CODEPOINT, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_CODEPOINT, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCodepointsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCodepointsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_CODEPOINT, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_CODEPOINT, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCodeunitsOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCodeunitsOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByRange(ctxt, CT_CODEUNIT, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByRange(ctxt, CT_CODEUNIT, p_first, p_last, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
-void MCStringsMarkCodeunitsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
+void OXTStringsMarkCodeunitsOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, OXTMarkedText& x_mark)
 {
-    MCStringsMarkTextChunkByOrdinal(ctxt, CT_CODEUNIT, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+    OXTStringsMarkTextChunkByOrdinal(ctxt, CT_CODEUNIT, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
 }
 
 // OXT-Beyond: "byte N of <a chunk of text>" read (not put into) is byte N
@@ -681,77 +681,77 @@ void MCStringsMarkCodeunitsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ord
 // whole. Text all of whose characters are native is one byte to a code
 // unit, and gives the bytes it gave before; so does data, and text with no
 // outer chunk (the mark is the whole text), which this leaves as they are.
-void MCStringsMarkTextOfChunkForBytes(MCExecContext& ctxt, MCMarkedText& x_mark)
+void OXTStringsMarkTextOfChunkForBytes(OXTExecContext& ctxt, OXTMarkedText& x_mark)
 {
-    if (MCValueGetTypeCode(x_mark . text) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(x_mark . text) == kOXTValueTypeCodeData)
         return;
 
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (!ctxt . ConvertToString(x_mark . text, &t_string))
         return;
 
     uindex_t t_length;
-    t_length = MCStringGetLength(*t_string);
+    t_length = OXTStringGetLength(*t_string);
     if (x_mark . start == 0 && x_mark . finish >= t_length)
         return;
 
     uindex_t t_start, t_finish;
-    t_start = MCMin(x_mark . start, t_length);
-    t_finish = MCMin(MCMax(x_mark . finish, t_start), t_length);
+    t_start = OXTMin(x_mark . start, t_length);
+    t_finish = OXTMin(OXTMax(x_mark . finish, t_start), t_length);
 
-    MCAutoStringRef t_chunk;
-    if (!MCStringCopySubstring(*t_string, MCRangeMakeMinMax(t_start, t_finish), &t_chunk))
+    OXTAutoStringRef t_chunk;
+    if (!OXTStringCopySubstring(*t_string, OXTRangeMakeMinMax(t_start, t_finish), &t_chunk))
         return;
 
-    MCValueRelease(x_mark . text);
-    x_mark . text = MCValueRetain(*t_chunk);
+    OXTValueRelease(x_mark . text);
+    x_mark . text = OXTValueRetain(*t_chunk);
     x_mark . start = 0;
-    x_mark . finish = MCStringGetLength(*t_chunk);
+    x_mark . finish = OXTStringGetLength(*t_chunk);
 }
 
-void MCStringsMarkBytesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, MCMarkedText& x_mark)
+void OXTStringsMarkBytesOfTextByRange(OXTExecContext& ctxt, integer_t p_first, integer_t p_last, OXTMarkedText& x_mark)
 {
     // The incoming indices are for codeunits
-    MCRange t_cu_range;
-    t_cu_range = MCRangeMakeMinMax(x_mark . start, x_mark . finish);
+    OXTRange t_cu_range;
+    t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
     
     // AL-2014-09-10: [[ Bug 13400 ]] Keep marked strings the correct type where possible
-    if (MCValueGetTypeCode(x_mark . text) != kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(x_mark . text) != kOXTValueTypeCodeData)
     {
         // Convert to data if it is not already data
-        MCAutoDataRef t_data;
-        ctxt . ConvertToData((MCStringRef)x_mark . text, &t_data);
+        OXTAutoDataRef t_data;
+        ctxt . ConvertToData((OXTStringRef)x_mark . text, &t_data);
         
-        MCValueRelease(x_mark . text);
-        x_mark . text = MCValueRetain(*t_data);
+        OXTValueRelease(x_mark . text);
+        x_mark . text = OXTValueRetain(*t_data);
     }
     
     uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByRangeInRange(ctxt, CT_BYTE, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
+    OXTStringsGetExtentsByRangeInRange(ctxt, CT_BYTE, p_first, p_last, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
     // adjust the byte indices
     x_mark . start = t_cu_range . offset + t_first;
     x_mark . finish = x_mark . start + t_chunk_count;
 }
 
-void MCStringsMarkBytesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, MCMarkedText& x_mark)
+void OXTStringsMarkBytesOfTextByOrdinal(OXTExecContext& ctxt, Chunk_term p_ordinal_type, OXTMarkedText& x_mark)
 {
     // The incoming indices are for codeunits
-    MCRange t_cu_range;
-    t_cu_range = MCRangeMakeMinMax(x_mark . start, x_mark . finish);
+    OXTRange t_cu_range;
+    t_cu_range = OXTRangeMakeMinMax(x_mark . start, x_mark . finish);
     
     // AL-2014-09-10: [[ Bug 13400 ]] Keep marked strings the correct type where possible
-    if (MCValueGetTypeCode(x_mark . text) != kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(x_mark . text) != kOXTValueTypeCodeData)
     {
-        MCAutoDataRef t_data;
-        ctxt . ConvertToData((MCStringRef)x_mark . text, &t_data);
+        OXTAutoDataRef t_data;
+        ctxt . ConvertToData((OXTStringRef)x_mark . text, &t_data);
         
-        MCValueRelease(x_mark . text);
-        x_mark . text = MCValueRetain(*t_data);
+        OXTValueRelease(x_mark . text);
+        x_mark . text = OXTValueRetain(*t_data);
     }
     
     uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByOrdinalInRange(ctxt, CT_BYTE, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
+    OXTStringsGetExtentsByOrdinalInRange(ctxt, CT_BYTE, p_ordinal_type, x_mark . text, &t_cu_range, t_first, t_chunk_count);
     
     // adjust the byte indices
     x_mark . start = t_cu_range . offset + t_first;
@@ -760,29 +760,29 @@ void MCStringsMarkBytesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Tokenized::MCTextChunkIterator_Tokenized(MCStringRef p_text, MCChunkType p_chunk_type) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Tokenized::OXTTextChunkIterator_Tokenized(OXTStringRef p_text, OXTChunkType p_chunk_type) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
-    m_sp = new (nothrow) MCScriptPoint(p_text);
+    m_sp = new (nothrow) OXTScriptPoint(p_text);
 }
 
-MCTextChunkIterator_Tokenized::MCTextChunkIterator_Tokenized(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_Tokenized::OXTTextChunkIterator_Tokenized(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
-    MCAutoStringRef t_substring;
-    MCStringCopySubstring(m_text, p_restriction, &t_substring);
-    MCValueAssign(m_text, *t_substring);
-    m_sp = new (nothrow) MCScriptPoint(m_text);
+    OXTAutoStringRef t_substring;
+    OXTStringCopySubstring(m_text, p_restriction, &t_substring);
+    OXTValueAssign(m_text, *t_substring);
+    m_sp = new (nothrow) OXTScriptPoint(m_text);
 }
 
-MCTextChunkIterator_Tokenized::~MCTextChunkIterator_Tokenized()
+OXTTextChunkIterator_Tokenized::~OXTTextChunkIterator_Tokenized()
 {
     delete m_sp;
 }
 
-bool MCTextChunkIterator_Tokenized::Next()
+bool OXTTextChunkIterator_Tokenized::Next()
 {
     Parse_stat ps;
     {
-        MCErrorsLocked t_locked;
+        OXTErrorsLocked t_locked;
         ps = m_sp -> nexttoken();
     }
     
@@ -793,7 +793,7 @@ bool MCTextChunkIterator_Tokenized::Next()
     if (t_found)
     {
         m_range . offset = m_sp -> getindex();
-        m_range . length = MCStringGetLength(m_sp -> gettoken_stringref());
+        m_range . length = OXTStringGetLength(m_sp -> gettoken_stringref());
     }
     
     return t_found;
@@ -801,69 +801,69 @@ bool MCTextChunkIterator_Tokenized::Next()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term)
+OXTChunkType OXTChunkTypeFromChunkTerm(Chunk_term p_chunk_term)
 {
     switch (p_chunk_term)
     {
         case CT_LINE:
-            return kMCChunkTypeLine;
+            return kOXTChunkTypeLine;
         case CT_PARAGRAPH:
-            return kMCChunkTypeParagraph;
+            return kOXTChunkTypeParagraph;
         case CT_SENTENCE:
-            return kMCChunkTypeSentence;
+            return kOXTChunkTypeSentence;
         case CT_ITEM:
-            return kMCChunkTypeItem;
+            return kOXTChunkTypeItem;
         case CT_TRUEWORD:
-            return kMCChunkTypeTrueWord;
+            return kOXTChunkTypeTrueWord;
         case CT_WORD:
-            return kMCChunkTypeWord;
+            return kOXTChunkTypeWord;
         case CT_TOKEN:
-            return kMCChunkTypeToken;
+            return kOXTChunkTypeToken;
         case CT_CHARACTER:
-            return kMCChunkTypeCharacter;
+            return kOXTChunkTypeCharacter;
         case CT_CODEPOINT:
-            return kMCChunkTypeCodepoint;
+            return kOXTChunkTypeCodepoint;
         case CT_CODEUNIT:
-            return kMCChunkTypeCodeunit;
+            return kOXTChunkTypeCodeunit;
         case CT_BYTE:
-            return kMCChunkTypeByte;
+            return kOXTChunkTypeByte;
         default:
-            MCUnreachableReturn(kMCChunkTypeLine);
+            OXTUnreachableReturn(kOXTChunkTypeLine);
     }
 }
 
-MCTextChunkIterator *MCStringsTextChunkIteratorCreate(MCExecContext& ctxt, MCStringRef p_text, Chunk_term p_chunk_type)
+OXTTextChunkIterator *OXTStringsTextChunkIteratorCreate(OXTExecContext& ctxt, OXTStringRef p_text, Chunk_term p_chunk_type)
 {
     if (p_chunk_type == CT_TOKEN)
     {
-        return new (nothrow) MCTextChunkIterator_Tokenized(p_text, MCChunkTypeFromChunkTerm(p_chunk_type));
+        return new (nothrow) OXTTextChunkIterator_Tokenized(p_text, OXTChunkTypeFromChunkTerm(p_chunk_type));
     }
     
-    return MCChunkCreateTextChunkIterator(p_text, nil, MCChunkTypeFromChunkTerm(p_chunk_type), ctxt . GetLineDelimiter(), ctxt . GetItemDelimiter(), ctxt . GetStringComparisonType());
+    return OXTChunkCreateTextChunkIterator(p_text, nil, OXTChunkTypeFromChunkTerm(p_chunk_type), ctxt . GetLineDelimiter(), ctxt . GetItemDelimiter(), ctxt . GetStringComparisonType());
 }
 
-MCTextChunkIterator *MCStringsTextChunkIteratorCreateWithRange(MCExecContext& ctxt, MCStringRef p_text, MCRange p_range, Chunk_term p_chunk_type)
+OXTTextChunkIterator *OXTStringsTextChunkIteratorCreateWithRange(OXTExecContext& ctxt, OXTStringRef p_text, OXTRange p_range, Chunk_term p_chunk_type)
 {
     if (p_chunk_type == CT_TOKEN)
     {
-        return new (nothrow) MCTextChunkIterator_Tokenized(p_text, MCChunkTypeFromChunkTerm(p_chunk_type), p_range);
+        return new (nothrow) OXTTextChunkIterator_Tokenized(p_text, OXTChunkTypeFromChunkTerm(p_chunk_type), p_range);
     }
     
-    return MCChunkCreateTextChunkIterator(p_text, &p_range, MCChunkTypeFromChunkTerm(p_chunk_type), ctxt . GetLineDelimiter(), ctxt . GetItemDelimiter(), ctxt . GetStringComparisonType());
+    return OXTChunkCreateTextChunkIterator(p_text, &p_range, OXTChunkTypeFromChunkTerm(p_chunk_type), ctxt . GetLineDelimiter(), ctxt . GetItemDelimiter(), ctxt . GetStringComparisonType());
 }
 
-bool MCStringsTextChunkIteratorNext(MCExecContext& ctxt, MCTextChunkIterator *tci)
+bool OXTStringsTextChunkIteratorNext(OXTExecContext& ctxt, OXTTextChunkIterator *tci)
 {
     tci -> SetOptions(ctxt . GetStringComparisonType());
     
-    MCChunkType t_type;
+    OXTChunkType t_type;
     t_type = tci -> GetType();
     
-    if (t_type == kMCChunkTypeLine || t_type == kMCChunkTypeItem)
+    if (t_type == kOXTChunkTypeLine || t_type == kOXTChunkTypeItem)
     {
-        MCStringRef t_delimiter;
-        t_delimiter = t_type == kMCChunkTypeLine ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter();
-        reinterpret_cast<MCTextChunkIterator_Delimited *>(tci) -> SetDelimiter(t_delimiter);
+        OXTStringRef t_delimiter;
+        t_delimiter = t_type == kOXTChunkTypeLine ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter();
+        reinterpret_cast<OXTTextChunkIterator_Delimited *>(tci) -> SetDelimiter(t_delimiter);
     }
     
     return tci -> Next();

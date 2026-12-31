@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SYSDEFS__
-#define __MC_SYSDEFS__
+#ifndef __OXT_SYSDEFS__
+#define __OXT_SYSDEFS__
 
 
 #include "platformdefs.h"
@@ -37,7 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define PLATFORM_STRING "Win32"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_TASKBAR_ICON
 #define FEATURE_PLATFORM_PLAYER
 #define FEATURE_RELAUNCH_SUPPORT
@@ -47,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define PLATFORM_STRING "MacOS"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_TASKBAR_ICON
 #define FEATURE_PLATFORM_APPLICATION
 #define FEATURE_PLATFORM_PLAYER
@@ -58,7 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define PLATFORM_STRING "Linux"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_MPLAYER
 #define FEATURE_NOTIFY 1
 
@@ -66,26 +66,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define PLATFORM_STRING "Win32"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_NOTIFY 1
 
 #elif defined(_MAC_SERVER)
 
 #define PLATFORM_STRING "MacOS"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_NOTIFY 1
 
 #elif defined(_LINUX_SERVER) || defined(_DARWIN_SERVER)
 
 #define PLATFORM_STRING "Linux"
 
-#define MCSSL
+#define OXTSSL
 #define FEATURE_NOTIFY 1
 
 #elif defined(_ANDROID_MOBILE)
 
-#define MCSSL
+#define OXTSSL
 #define __ISO_8859_1__
 #define __LF__
 #define PLATFORM_STRING "android"
@@ -101,8 +101,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // OXT-Beyond: the web engine has OpenSSL's ciphers, for encrypt, decrypt,
 // the cipherNames and RSA (mcssl.cpp), but no sockets for SSL to secure,
-// which MCSSL would build (opensslsocket.cpp)
-#define MCSSL_CRYPTO
+// which OXTSSL would build (opensslsocket.cpp)
+#define OXTSSL_CRYPTO
 
 #endif
 
@@ -156,7 +156,7 @@ static_assert(sizeof(bool) <= 1, "Bool size is not at most 1 byte");
 //  LEGACY INCLUDES AND DEFINES
 //
 
-class MCString;
+class OXTString;
 #include "typedefs.h"
 #include "foundation-legacy.h"
 #include "rawarray.h"
@@ -181,25 +181,25 @@ class MCString;
 // structures use one of these types. They have to be manually cast
 // to the actual type when used.
 //
-typedef struct __MCSysModuleHandle *MCSysModuleHandle;
-typedef struct __MCSysBitmapHandle *MCSysBitmapHandle;
-typedef struct __MCSysWindowHandle *MCSysWindowHandle;
-typedef struct __MCSysFontHandle *MCSysFontHandle;
-typedef struct __MCSysContextHandle *MCSysContextHandle;
+typedef struct __OXTSysModuleHandle *OXTSysModuleHandle;
+typedef struct __OXTSysBitmapHandle *OXTSysBitmapHandle;
+typedef struct __OXTSysWindowHandle *OXTSysWindowHandle;
+typedef struct __OXTSysFontHandle *OXTSysFontHandle;
+typedef struct __OXTSysContextHandle *OXTSysContextHandle;
 
-typedef class MCPlatformWindow *MCPlatformWindowRef;
-typedef class MCPlatformSurface *MCPlatformSurfaceRef;
-typedef class MCPlatformCursor *MCPlatformCursorRef;
-typedef class MCPlatformPasteboard *MCPlatformPasteboardRef;
-typedef class MCPlatformMenu *MCPlatformMenuRef;
-typedef class MCPlatformPlayer *MCPlatformPlayerRef;
+typedef class OXTPlatformWindow *OXTPlatformWindowRef;
+typedef class OXTPlatformSurface *OXTPlatformSurfaceRef;
+typedef class OXTPlatformCursor *OXTPlatformCursorRef;
+typedef class OXTPlatformPasteboard *OXTPlatformPasteboardRef;
+typedef class OXTPlatformMenu *OXTPlatformMenuRef;
+typedef class OXTPlatformPlayer *OXTPlatformPlayerRef;
 
-typedef void *MCColorTransformRef;
+typedef void *OXTColorTransformRef;
 
 #if defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
-typedef MCPlatformCursorRef MCCursorRef;
+typedef OXTPlatformCursorRef OXTCursorRef;
 #else
-typedef struct MCCursor *MCCursorRef;
+typedef struct OXTCursor *OXTCursorRef;
 #endif
 
 //////////////////////////////////////////////////////////////////////
@@ -207,20 +207,20 @@ typedef struct MCCursor *MCCursorRef;
 //  SYSTEM OS VERSION FUNCTIONS
 //
 
-inline uint32_t MCOSVersionMake(uint8_t p_major, uint8_t p_minor, uint8_t p_bugfix)
+inline uint32_t OXTOSVersionMake(uint8_t p_major, uint8_t p_minor, uint8_t p_bugfix)
 {
 	return (p_major << 16) | (p_minor << 8) | p_bugfix;
 }
 
-inline uint8_t MCOSVersionGetMajor(uint32_t p_version)
+inline uint8_t OXTOSVersionGetMajor(uint32_t p_version)
 {
 	return (p_version >> 16) & 0xFF;
 }
-inline uint8_t MCOSVersionGetMinor(uint32_t p_version)
+inline uint8_t OXTOSVersionGetMinor(uint32_t p_version)
 {
 	return (p_version >> 8) & 0xFF;
 }
-inline uint8_t MCOSVersionGetBugfix(uint32_t p_version)
+inline uint8_t OXTOSVersionGetBugfix(uint32_t p_version)
 {
 	return p_version & 0xFF;
 }
@@ -228,9 +228,9 @@ inline uint8_t MCOSVersionGetBugfix(uint32_t p_version)
 // The version of Windows or macOS that the engine runs on. The system finds it out when
 // it starts; no other system has one here
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER) || defined(_MACOSX)
-uint32_t MCOSVersionGetCurrent(void);
+uint32_t OXTOSVersionGetCurrent(void);
 #else
-inline uint32_t MCOSVersionGetCurrent(void)
+inline uint32_t OXTOSVersionGetCurrent(void)
 {
 	return 0;
 }
@@ -264,8 +264,8 @@ inline uint32_t MCOSVersionGetCurrent(void)
 // Replace tolower() and toupper() with versions that by-pass any thread
 // issues - not doing this has a serious performance impact on string
 // comparisons.
-inline uint1 MCS_tolower(uint1 p_char) {return _isupper_l(p_char, NULL) ? _tolower_l(p_char, NULL) : p_char;}
-inline uint1 MCS_toupper(uint1 p_char) {return _toupper_l(p_char, NULL);}
+inline uint1 OXTS_tolower(uint1 p_char) {return _isupper_l(p_char, NULL) ? _tolower_l(p_char, NULL) : p_char;}
+inline uint1 OXTS_toupper(uint1 p_char) {return _toupper_l(p_char, NULL);}
 
 // Although less of an issue than tolower/toupper, redefining these
 // is for the best, as it ensures best performance.
@@ -290,14 +290,14 @@ inline uint1 MCS_toupper(uint1 p_char) {return _toupper_l(p_char, NULL);}
 class CDropTarget;
 
 #define fixmaskrop(a) ((a == GXand || a == GXor)?(a == GXand?GXor:GXand):(a == GXandInverted?GXorInverted:GXandInverted))//DEBUG
-#define fixmaskcolor(a) (MCColorGetPixel(a) == 0 ? MCscreen->white_pixel : MCscreen->zero_pixel)//DEBUG
+#define fixmaskcolor(a) (OXTColorGetPixel(a) == 0 ? OXTscreen->white_pixel : OXTscreen->zero_pixel)//DEBUG
 
-typedef uintptr_t MCSocketHandle;
+typedef uintptr_t OXTSocketHandle;
 
-typedef struct __MCWinSysHandle *MCWinSysHandle;
-typedef struct __MCWinSysIconHandle *MCWinSysIconHandle;
-typedef struct __MCWinSysMetafileHandle *MCWinSysMetafileHandle;
-typedef struct __MCWinSysEnhMetafileHandle *MCWinSysEnhMetafileHandle;
+typedef struct __OXTWinSysHandle *OXTWinSysHandle;
+typedef struct __OXTWinSysIconHandle *OXTWinSysIconHandle;
+typedef struct __OXTWinSysMetafileHandle *OXTWinSysMetafileHandle;
+typedef struct __OXTWinSysEnhMetafileHandle *OXTWinSysEnhMetafileHandle;
 
 #if defined(_DEBUG)
 
@@ -320,8 +320,8 @@ inline void *operator new(size_t, void *p, const char *, long)
 #define free(b) _free_dbg(b, _NORMAL_BLOCK)
 #define realloc(b, size) _realloc_dbg(b, size, _NORMAL_BLOCK, __FILE__, __LINE__)
 
-extern void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l);
-#define MCU_realloc(a, b, c, d) _dbg_MCU_realloc(a, b, c, d, __FILE__, __LINE__)
+extern void _dbg_OXTU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l);
+#define OXTU_realloc(a, b, c, d) _dbg_OXTU_realloc(a, b, c, d, __FILE__, __LINE__)
 
 #endif
 
@@ -343,37 +343,37 @@ inline float roundf(float f) { return f >= 0.0f ? floorf(f + 0.5f) : ceilf(f - 0
 #include <math.h>
 #include <assert.h>*/
 
-typedef int MCSocketHandle;
+typedef int OXTSocketHandle;
 
-typedef struct __MCMacSysHandle *MCMacSysHandle;
-typedef struct __MCMacSysMenuHandle *MCMacSysMenuHandle;
-typedef struct __MCMacSysPictHandle *MCMacSysPictHandle;
-typedef struct __MCMacSysPixMapHandle *MCMacSysPixMapHandle;
-typedef struct __MCMacSysBitMapHandle *MCMacSysBitMapHandle;
-typedef struct __MCMacSysBitMapHandle *MCMacSysPortHandle;
+typedef struct __OXTMacSysHandle *OXTMacSysHandle;
+typedef struct __OXTMacSysMenuHandle *OXTMacSysMenuHandle;
+typedef struct __OXTMacSysPictHandle *OXTMacSysPictHandle;
+typedef struct __OXTMacSysPixMapHandle *OXTMacSysPixMapHandle;
+typedef struct __OXTMacSysBitMapHandle *OXTMacSysBitMapHandle;
+typedef struct __OXTMacSysBitMapHandle *OXTMacSysPortHandle;
 
 typedef struct CGImage *CGImageRef;
 typedef struct __CFSocket * CFSocketRef;
 typedef struct __CFRunLoopSource * CFRunLoopSourceRef;
 
-typedef struct Rect MCMacSysRect;
+typedef struct Rect OXTMacSysRect;
 
-struct MCMacProcessSerialNumber
+struct OXTMacProcessSerialNumber
 {
 	uint32_t highLongOfPSN;
 	uint32_t lowLongOfPSN;
 };
 
-extern uint1 *MClowercasingtable;
-inline uint1 MCS_tolower(uint1 p_char)
+extern uint1 *OXTlowercasingtable;
+inline uint1 OXTS_tolower(uint1 p_char)
 {
-	return MClowercasingtable[p_char];
+	return OXTlowercasingtable[p_char];
 }
 
-extern uint1 *MCuppercasingtable;
-inline uint1 MCS_toupper(uint1 p_char)
+extern uint1 *OXTuppercasingtable;
+inline uint1 OXTS_toupper(uint1 p_char)
 {
-	return MCuppercasingtable[p_char];
+	return OXTuppercasingtable[p_char];
 }
 
 #define fixmaskrop(a) (a)
@@ -406,32 +406,32 @@ inline uint1 MCS_toupper(uint1 p_char)
 
 #define SIGBOGUS 100
 
-typedef int MCSocketHandle;
+typedef int OXTSocketHandle;
 
-extern uint1 MClowercasingtable[];
-inline uint1 MCS_tolower(uint1 p_char)
+extern uint1 OXTlowercasingtable[];
+inline uint1 OXTS_tolower(uint1 p_char)
 {
-	return MClowercasingtable[p_char];
+	return OXTlowercasingtable[p_char];
 }
 
-extern uint1 MCuppercasingtable[];
-inline uint1 MCS_toupper(uint1 p_char)
+extern uint1 OXTuppercasingtable[];
+inline uint1 OXTS_toupper(uint1 p_char)
 {
-	return MCuppercasingtable[p_char];
+	return OXTuppercasingtable[p_char];
 }
 
-extern uint2 MCctypetable[];
+extern uint2 OXTctypetable[];
 // OXT-Beyond: the table has the first 256 characters only, and the engine
 // asks it about any character of a string (date parsing asks whether a
 // Unicode character is a digit), which read past its end: a character
 // over 255 had the classes of whatever the memory after the table held.
 // It has none now, as with the character classes of the C libraries of
 // macOS and Windows. A function, so that x is evaluated once.
-static inline bool MCctypeHas(unsigned int p_char, int p_class)
+static inline bool OXTctypeHas(unsigned int p_char, int p_class)
 {
-	return p_char < 256 && (MCctypetable[p_char] & (1 << p_class)) != 0;
+	return p_char < 256 && (OXTctypetable[p_char] & (1 << p_class)) != 0;
 }
-#define _ctype(x, y) (MCctypeHas((unsigned int) (x), (y)))
+#define _ctype(x, y) (OXTctypeHas((unsigned int) (x), (y)))
 #define isalpha(x) (_ctype(x, 0))
 #define isupper(x) (_ctype(x, 1))
 #define islower(x) (_ctype(x, 2))
@@ -462,24 +462,24 @@ static inline bool MCctypeHas(unsigned int p_char, int p_class)
 #include <math.h>
 #include <assert.h>
 
-struct MCMacProcessSerialNumber
+struct OXTMacProcessSerialNumber
 {
 	uint32_t highLongOfPSN;
 	uint32_t lowLongOfPSN;
 };
 
-typedef int MCSocketHandle;
+typedef int OXTSocketHandle;
 
-extern uint1 *MClowercasingtable;
-inline uint1 MCS_tolower(uint1 p_char)
+extern uint1 *OXTlowercasingtable;
+inline uint1 OXTS_tolower(uint1 p_char)
 {
-	return MClowercasingtable[p_char];
+	return OXTlowercasingtable[p_char];
 }
 
-extern uint1 *MCuppercasingtable;
-inline uint1 MCS_toupper(uint1 p_char)
+extern uint1 *OXTuppercasingtable;
+inline uint1 OXTS_toupper(uint1 p_char)
 {
-	return MCuppercasingtable[p_char];
+	return OXTuppercasingtable[p_char];
 }
 
 #define fixmaskrop(a) (a)
@@ -501,18 +501,18 @@ inline uint1 MCS_toupper(uint1 p_char)
 #include <signal.h>
 #include <assert.h>
 
-typedef int MCSocketHandle;
+typedef int OXTSocketHandle;
 
-extern uint1 *MClowercasingtable;
-inline uint1 MCS_tolower(uint1 p_char)
+extern uint1 *OXTlowercasingtable;
+inline uint1 OXTS_tolower(uint1 p_char)
 {
-	return MClowercasingtable[p_char];
+	return OXTlowercasingtable[p_char];
 }
 
-extern uint1 *MCuppercasingtable;
-inline uint1 MCS_toupper(uint1 p_char)
+extern uint1 *OXTuppercasingtable;
+inline uint1 OXTS_toupper(uint1 p_char)
 {
-	return MCuppercasingtable[p_char];
+	return OXTuppercasingtable[p_char];
 }
 
 #define fixmaskrop(a) (a)
@@ -529,13 +529,13 @@ inline uint1 MCS_toupper(uint1 p_char)
 //
 
 // A font that the system has made (systemfonts.h), and how high its lines are
-struct MCFontStruct
+struct OXTFontStruct
 {
 	// What the system knows it by: a PangoFontDescription on Linux, an HFONT on Windows,
-	// a CTFontRef on the Mac, an MCSkiaFont with Android and in a web page
-	MCSysFontHandle fid = nullptr;
-	// What its text is drawn with (the fid of an MCGFont): the same, but with Android and
-	// in a web page the typeface of the MCSkiaFont
+	// a CTFontRef on the Mac, an OXTSkiaFont with Android and in a web page
+	OXTSysFontHandle fid = nullptr;
+	// What its text is drawn with (the fid of an OXTGFont): the same, but with Android and
+	// in a web page the typeface of the OXTSkiaFont
 	void *typeface = nullptr;
 	// Whether its letters are drawn slanted because its typeface has no italic ones
 	bool synthetic_italic = false;
@@ -586,7 +586,7 @@ struct MCFontStruct
 #endif
 
 #define BAD_NUMERIC DBL_MAX
-#define MC_EPSILON  (DBL_EPSILON * 10.0)
+#define OXT_EPSILON  (DBL_EPSILON * 10.0)
 
 //////////////////////////////////////////////////////////////////////
 
@@ -594,7 +594,7 @@ struct MCFontStruct
 #define DoGreen              0x2
 #define DoBlue               0x4
 
-struct MCColor
+struct OXTColor
 {
 	uint2 red, green, blue;
 };
@@ -604,30 +604,30 @@ struct MCColor
 //  GRAPHICS STRUCTURES AND DEFINITIONS
 //
 
-struct MCLineSegment
+struct OXTLineSegment
 {
 	int2 x1, y1, x2, y2;
 };
 
-struct MCPoint
+struct OXTPoint
 {
 	int2 x, y;
 };
 
-struct MCRectangle
+struct OXTRectangle
 {
 	int2 x, y;
 	uint2 width, height;
 };
 
-const MCRectangle kMCEmptyRectangle = {0, 0, 0, 0};
+const OXTRectangle kOXTEmptyRectangle = {0, 0, 0, 0};
 
-struct MCPoint32
+struct OXTPoint32
 {
 	int32_t x, y;
 };
 
-struct MCRectangle32
+struct OXTRectangle32
 {
 	int32_t x, y;
 	int32_t width, height;
@@ -635,9 +635,9 @@ struct MCRectangle32
 
 ////////////////////////////////////////
 
-// MW-2011-09-13: [[ Masks ]] Used to be 'MCAlphaData' but slightly adjusting to
+// MW-2011-09-13: [[ Masks ]] Used to be 'OXTAlphaData' but slightly adjusting to
 //   make more specific.
-struct MCWindowShape
+struct OXTWindowShape
 {
 	// The width and height of the shape.
 	int32_t width;
@@ -658,7 +658,7 @@ struct MCWindowShape
 ////////////////////////////////////////
 
 #if !defined(_LINUX_DESKTOP) && !defined(_LINUX_SERVER)
-struct MCBitmap
+struct OXTBitmap
 {
 	uint2 width, height;
 	uint2 format;
@@ -673,12 +673,12 @@ struct MCBitmap
 	uint4 red_mask;
 	uint4 green_mask;
 	uint4 blue_mask;
-	MCSysBitmapHandle bm;
+	OXTSysBitmapHandle bm;
 };
 #else
 // FG-2014-05-15: [[ GDK ]] We no longer use an XImage for bitmaps
-typedef struct _GdkPixbuf MCBitmap;
-//struct MCBitmap
+typedef struct _GdkPixbuf OXTBitmap;
+//struct OXTBitmap
 //{
 //    int width, height;          /* size of image */
 //    int xoffset;                /* number of pixels offset in X direction */
@@ -711,8 +711,8 @@ typedef struct _GdkPixbuf MCBitmap;
 
 #if defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
 
-typedef MCPlatformWindowRef Window;
-typedef MCSysWindowHandle Drawable;
+typedef OXTPlatformWindowRef Window;
+typedef OXTSysWindowHandle Drawable;
 
 #elif defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 
@@ -753,15 +753,15 @@ typedef struct drawable
 	uint4 type;
 	union
 	{
-		MCSysWindowHandle window;
-		MCSysBitmapHandle pixmap;
+		OXTSysWindowHandle window;
+		OXTSysBitmapHandle pixmap;
 	} handle;
 }
 _Drawable;
 
 struct _ExtendedDrawable: public _Drawable
 {
-	MCSysContextHandle hdc;
+	OXTSysContextHandle hdc;
 };
 
 typedef  _Drawable *        Window;
@@ -1142,114 +1142,114 @@ typedef struct ssl_st SSL;
 struct ssl_ctx_st;
 typedef struct ssl_ctx_st SSL_CTX;
 
-class MCContext;
-typedef class MCContext MCDC;
-struct MCPattern;
-typedef MCPattern *MCPatternRef;
+class OXTContext;
+typedef class OXTContext OXTDC;
+struct OXTPattern;
+typedef OXTPattern *OXTPatternRef;
 
-struct MCPickleContext;
+struct OXTPickleContext;
 
-class MCUIDC;
-class MCTransferlist;
-class MCIdlelist;
-class MCCardlist;
-class MCDispatch;
-class MCStack;
-class MCTooltip;
-class MCAudioClip;
-class MCVideoClip;
-class MCGroup;
-class MCCard;
-class MCButton;
-class MCGraphic;
-class MCEPS;
-class MCScrollbar;
-class MCPlayer;
-class MCImage;
-class MCField;
-class MCObject;
-class MCObjectList;
-class MCMagnify;
-class MCPrinter;
-class MCPrinterDevice;
-class MCPrinterSetupDialog;
-class MCPageSetupDialog;
-class MCSocket;
-class MCTheme;
-class MCWidget;
-class MCScriptEnvironment;
-class MCDragData;
-class MCClipboardData;
-class MCSelectionData;
-class MCPasteboard;
-class MCFontlist;
-struct MCWidgetInfo;
-class MCExecPoint;
-class MCParameter;
-class MCStack;
-class MCExecContext;
+class OXTUIDC;
+class OXTTransferlist;
+class OXTIdlelist;
+class OXTCardlist;
+class OXTDispatch;
+class OXTStack;
+class OXTTooltip;
+class OXTAudioClip;
+class OXTVideoClip;
+class OXTGroup;
+class OXTCard;
+class OXTButton;
+class OXTGraphic;
+class OXTEPS;
+class OXTScrollbar;
+class OXTPlayer;
+class OXTImage;
+class OXTField;
+class OXTObject;
+class OXTObjectList;
+class OXTMagnify;
+class OXTPrinter;
+class OXTPrinterDevice;
+class OXTPrinterSetupDialog;
+class OXTPageSetupDialog;
+class OXTSocket;
+class OXTTheme;
+class OXTWidget;
+class OXTScriptEnvironment;
+class OXTDragData;
+class OXTClipboardData;
+class OXTSelectionData;
+class OXTPasteboard;
+class OXTFontlist;
+struct OXTWidgetInfo;
+class OXTExecPoint;
+class OXTParameter;
+class OXTStack;
+class OXTExecContext;
 
-typedef uint32_t MCDragAction;
-typedef uint32_t MCDragActionSet;
+typedef uint32_t OXTDragAction;
+typedef uint32_t OXTDragActionSet;
 
 typedef struct _Streamnode Streamnode;
 typedef struct _Linkatts Linkatts;
 
-struct MCThemeDrawInfo;
+struct OXTThemeDrawInfo;
 
-struct MCDateTime;
-struct MCDateTimeLocale;
+struct OXTDateTime;
+struct OXTDateTimeLocale;
 
 class MPlayer;
 
-class MCObjectInputStream;
-class MCObjectOutputStream;
-class MCStatement;
-class MCScriptPoint;
-class MCVarref;
+class OXTObjectInputStream;
+class OXTObjectOutputStream;
+class OXTStatement;
+class OXTScriptPoint;
+class OXTVarref;
 
-class MCBlock;
+class OXTBlock;
 struct Ustruct;
-class MCControl;
-class MCParagraph;
-class MCHandlerlist;
-class MCHandler;
-class MCParentScript;
-class MCParentScriptUse;
-class MCVariable;
-class MCExpression;
-class MCContainer;
-struct MCPickleContext;
+class OXTControl;
+class OXTParagraph;
+class OXTHandlerlist;
+class OXTHandler;
+class OXTParentScript;
+class OXTParentScriptUse;
+class OXTVariable;
+class OXTExpression;
+class OXTContainer;
+struct OXTPickleContext;
 
-class MCExternal;
-class MCExternalHandlerList;
+class OXTExternal;
+class OXTExternalHandlerList;
 
-class MCObjptr;
+class OXTObjptr;
 
-typedef struct __MCRegion *MCRegionRef;
-typedef struct MCTileCache *MCTileCacheRef;
-class MCStackSurface;
+typedef struct __OXTRegion *OXTRegionRef;
+typedef struct OXTTileCache *OXTTileCacheRef;
+class OXTStackSurface;
 
-class MCObjectPropertySet;
-class MCGo;
-class MCVisualEffect;
-class MCCRef;
-class MCProperty;
-class MCChunk;
-struct MCObjectRef;
+class OXTObjectPropertySet;
+class OXTGo;
+class OXTVisualEffect;
+class OXTCRef;
+class OXTProperty;
+class OXTChunk;
+struct OXTObjectRef;
 
-typedef struct MCBitmapEffects *MCBitmapEffectsRef;
-class MCCdata;
-class MCLine;
-struct MCTextBlock;
-struct MCTextParagraph;
+typedef struct OXTBitmapEffects *OXTBitmapEffectsRef;
+class OXTCdata;
+class OXTLine;
+struct OXTTextBlock;
+struct OXTTextParagraph;
 
-class MCEffectList;
-class MCError;
+class OXTEffectList;
+class OXTError;
 
-class MCStyledText;
+class OXTStyledText;
 
-typedef struct MCFont *MCFontRef;
+typedef struct OXTFont *OXTFontRef;
 
 //////////////////////////////////////////////////////////////////////
 
@@ -1299,7 +1299,7 @@ enum Chunk_term {
     CT_POPUP,
     CT_OPTION,
 
-	// The name table used for MCU_matchname *must* be updated if any
+	// The name table used for OXTU_matchname *must* be updated if any
 	// chunk terms are added between CT_STACK and CT_LAST_CONTROL here
     CT_STACK,
     CT_TOOLTIP,
@@ -1343,21 +1343,21 @@ enum Chunk_term {
 	CT_KEY
 };
 
-struct MCObjectPtr
+struct OXTObjectPtr
 {
-    /* TODO[C++11] MCObject *object = nullptr; */
+    /* TODO[C++11] OXTObject *object = nullptr; */
     /* TODO[C++11] uint32_t part_id = 0; */
-	MCObject *object;
+	OXTObject *object;
 	uint32_t part_id;
 
-    /* TODO[C++11] constexpr MCObjectPtr() = default; */
-    MCObjectPtr() : object(nullptr), part_id(0) {}
+    /* TODO[C++11] constexpr OXTObjectPtr() = default; */
+    OXTObjectPtr() : object(nullptr), part_id(0) {}
     /* TODO[C++11] constexpr */
-    MCObjectPtr(MCObject *p_object, uint32_t p_part_id)
+    OXTObjectPtr(OXTObject *p_object, uint32_t p_part_id)
         : object(p_object), part_id(p_part_id)
     {}
 
-    MCObjectPtr& operator = (const MCObjectPtr& p_obj_ptr)
+    OXTObjectPtr& operator = (const OXTObjectPtr& p_obj_ptr)
     {
         object = p_obj_ptr . object;
         part_id = p_obj_ptr . part_id;
@@ -1367,50 +1367,50 @@ struct MCObjectPtr
 
 // NOTE: the indices in this structure are UTF-16 code unit indices if the value is a stringref,
 //  and byte indices if it is a dataref.
-struct MCMarkedText
+struct OXTMarkedText
 {
-    MCValueRef text;
+    OXTValueRef text;
     uint32_t start, finish;
-    // SN-2014-09-03: [[ Bug 13314 ]] MCMarkedText::changed updated to store the number of chars appended
+    // SN-2014-09-03: [[ Bug 13314 ]] OXTMarkedText::changed updated to store the number of chars appended
     uindex_t changed;
 };
 
-struct MCObjectChunkPtr
+struct OXTObjectChunkPtr
 {
-	MCObject *object;
+	OXTObject *object;
 	uint32_t part_id;
 	Chunk_term chunk;
-    MCMarkedText mark;
+    OXTMarkedText mark;
 };
 
-struct MCVariableChunkPtr
+struct OXTVariableChunkPtr
 {
-	MCVarref *variable;
+	OXTVarref *variable;
 	Chunk_term chunk;
-    MCMarkedText mark;
+    OXTMarkedText mark;
 };
 
-struct MCUrlChunkPtr
+struct OXTUrlChunkPtr
 {
-	MCStringRef url;
+	OXTStringRef url;
 	Chunk_term chunk;
-    MCMarkedText mark;
+    OXTMarkedText mark;
 };
 
-struct MCObjectIndexPtr
+struct OXTObjectIndexPtr
 {
-    MCObject *object;
+    OXTObject *object;
     uint32_t part_id;
-    MCNameRef index;
+    OXTNameRef index;
 };
 
-struct MCObjectChunkIndexPtr
+struct OXTObjectChunkIndexPtr
 {
-	MCObject *object;
+	OXTObject *object;
 	uint32_t part_id;
 	Chunk_term chunk;
-	MCMarkedText mark;
-    MCNameRef index;
+	OXTMarkedText mark;
+    OXTNameRef index;
 };
 
 //////////////////////////////////////////////////////////////////////

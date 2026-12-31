@@ -14,91 +14,91 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_PLATFORM_HOST__
-#define __MC_PLATFORM_HOST__
+#ifndef __OXT_PLATFORM_HOST__
+#define __OXT_PLATFORM_HOST__
 
 #include "platform.h"
 
 // What the system tells the engine about the application, its windows and its menus, on the Mac.
 // platform.cpp passes on what the code for Cocoa has (mac-window.mm, mac-mouse.mm). Windows has
 // only the colours of the system from here. The engine's own is in platform-host.cpp: each of
-// these is the function with that name there, MCPlatformHandleMouseDown() for MouseDown()
+// these is the function with that name there, OXTPlatformHandleMouseDown() for MouseDown()
 // (desktop.cpp, desktop-keyboard.cpp, desktop-menu.cpp and desktop-screens.cpp).
-class MCPlatformHost
+class OXTPlatformHost
 {
 public:
 	// The colours of the system have changed, between light and dark
 	virtual void SystemAppearanceChanged(void) = 0;
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
-	virtual void ApplicationStartup(int p_argc, MCStringRef *p_argv, MCStringRef *p_envp, int& r_error_code, MCStringRef& r_error_message) = 0;
+	virtual void ApplicationStartup(int p_argc, OXTStringRef *p_argv, OXTStringRef *p_envp, int& r_error_code, OXTStringRef& r_error_message) = 0;
 	virtual void ApplicationShutdown(int& r_exit_code) = 0;
 	virtual void ApplicationShutdownRequest(bool& r_terminate) = 0;
 	virtual void ApplicationSuspend(void) = 0;
 	virtual void ApplicationResume(void) = 0;
-	virtual void ApplicationOpenDocument(MCStringRef path) = 0;
+	virtual void ApplicationOpenDocument(OXTStringRef path) = 0;
 	virtual void ApplicationRun(bool& r_continue) = 0;
 	virtual void ScreenParametersChanged(void) = 0;
 #endif
 
 #if defined(FEATURE_PLATFORM_WINDOW)
-	virtual void WindowCloseRequest(MCPlatformWindowRef window) = 0;
-	virtual void WindowClose(MCPlatformWindowRef window) = 0;
-	virtual void WindowCancel(MCPlatformWindowRef window) = 0;
-	virtual void WindowIconify(MCPlatformWindowRef window) = 0;
-	virtual void WindowUniconify(MCPlatformWindowRef window) = 0;
-	virtual void WindowReshape(MCPlatformWindowRef window) = 0;
-	virtual void WindowFocus(MCPlatformWindowRef window) = 0;
-	virtual void WindowUnfocus(MCPlatformWindowRef window) = 0;
-	virtual void WindowRedraw(MCPlatformWindowRef window, MCPlatformSurfaceRef surface, MCGRegionRef dirty_rgn) = 0;
-	virtual void WindowConstrain(MCPlatformWindowRef window, MCPoint proposed_size, MCPoint& r_wanted_size) = 0;
+	virtual void WindowCloseRequest(OXTPlatformWindowRef window) = 0;
+	virtual void WindowClose(OXTPlatformWindowRef window) = 0;
+	virtual void WindowCancel(OXTPlatformWindowRef window) = 0;
+	virtual void WindowIconify(OXTPlatformWindowRef window) = 0;
+	virtual void WindowUniconify(OXTPlatformWindowRef window) = 0;
+	virtual void WindowReshape(OXTPlatformWindowRef window) = 0;
+	virtual void WindowFocus(OXTPlatformWindowRef window) = 0;
+	virtual void WindowUnfocus(OXTPlatformWindowRef window) = 0;
+	virtual void WindowRedraw(OXTPlatformWindowRef window, OXTPlatformSurfaceRef surface, OXTGRegionRef dirty_rgn) = 0;
+	virtual void WindowConstrain(OXTPlatformWindowRef window, OXTPoint proposed_size, OXTPoint& r_wanted_size) = 0;
 
-	virtual void ModifiersChanged(MCPlatformModifiers modifiers) = 0;
-	virtual void RawKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
-	virtual void KeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
-	virtual void KeyUp(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
-	virtual void ModifierKey(MCPlatformWindowRef window, MCPlatformKeyCode key_code, bool is_down) = 0;
+	virtual void ModifiersChanged(OXTPlatformModifiers modifiers) = 0;
+	virtual void RawKeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
+	virtual void KeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
+	virtual void KeyUp(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) = 0;
+	virtual void ModifierKey(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, bool is_down) = 0;
 
 	// What an input method asks and does while someone types with it
-	virtual void TextInputQueryTextRanges(MCPlatformWindowRef window, MCRange& r_marked_range, MCRange& r_selected_range) = 0;
-	virtual void TextInputQueryTextIndex(MCPlatformWindowRef window, MCPoint location, uindex_t& r_index) = 0;
-	virtual void TextInputQueryTextRect(MCPlatformWindowRef window, MCRange range, MCRectangle& first_line_rect, MCRange& r_actual_range) = 0;
-	virtual void TextInputQueryText(MCPlatformWindowRef window, MCRange range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range) = 0;
-	virtual void TextInputInsertText(MCPlatformWindowRef window, unichar_t *chars, uindex_t char_count, MCRange replace_range, MCRange selection_range, bool mark) = 0;
-	virtual void TextInputAction(MCPlatformWindowRef window, MCPlatformTextInputAction action) = 0;
+	virtual void TextInputQueryTextRanges(OXTPlatformWindowRef window, OXTRange& r_marked_range, OXTRange& r_selected_range) = 0;
+	virtual void TextInputQueryTextIndex(OXTPlatformWindowRef window, OXTPoint location, uindex_t& r_index) = 0;
+	virtual void TextInputQueryTextRect(OXTPlatformWindowRef window, OXTRange range, OXTRectangle& first_line_rect, OXTRange& r_actual_range) = 0;
+	virtual void TextInputQueryText(OXTPlatformWindowRef window, OXTRange range, unichar_t*& r_chars, uindex_t& r_char_count, OXTRange& r_actual_range) = 0;
+	virtual void TextInputInsertText(OXTPlatformWindowRef window, unichar_t *chars, uindex_t char_count, OXTRange replace_range, OXTRange selection_range, bool mark) = 0;
+	virtual void TextInputAction(OXTPlatformWindowRef window, OXTPlatformTextInputAction action) = 0;
 
-	virtual void MouseEnter(MCPlatformWindowRef window) = 0;
-	virtual void MouseLeave(MCPlatformWindowRef window) = 0;
-	virtual void MouseDown(MCPlatformWindowRef window, uint32_t button, uint32_t count) = 0;
-	virtual void MouseUp(MCPlatformWindowRef window, uint32_t button, uint32_t count) = 0;
-	virtual void MouseDrag(MCPlatformWindowRef window, uint32_t button) = 0;
-	virtual void MouseRelease(MCPlatformWindowRef window, uint32_t button, bool was_menu) = 0;
-	virtual void MouseMove(MCPlatformWindowRef window, MCPoint location) = 0;
-	virtual void MouseScroll(MCPlatformWindowRef window, int dx, int dy) = 0;
+	virtual void MouseEnter(OXTPlatformWindowRef window) = 0;
+	virtual void MouseLeave(OXTPlatformWindowRef window) = 0;
+	virtual void MouseDown(OXTPlatformWindowRef window, uint32_t button, uint32_t count) = 0;
+	virtual void MouseUp(OXTPlatformWindowRef window, uint32_t button, uint32_t count) = 0;
+	virtual void MouseDrag(OXTPlatformWindowRef window, uint32_t button) = 0;
+	virtual void MouseRelease(OXTPlatformWindowRef window, uint32_t button, bool was_menu) = 0;
+	virtual void MouseMove(OXTPlatformWindowRef window, OXTPoint location) = 0;
+	virtual void MouseScroll(OXTPlatformWindowRef window, int dx, int dy) = 0;
 
-	virtual void DragEnter(MCPlatformWindowRef window, class MCRawClipboard* p_clipboard, MCPlatformDragOperation& r_operation) = 0;
-	virtual void DragMove(MCPlatformWindowRef window, MCPoint location, MCPlatformDragOperation& r_operation) = 0;
-	virtual void DragLeave(MCPlatformWindowRef window) = 0;
-	virtual void DragDrop(MCPlatformWindowRef window, bool& r_accepted) = 0;
+	virtual void DragEnter(OXTPlatformWindowRef window, class OXTRawClipboard* p_clipboard, OXTPlatformDragOperation& r_operation) = 0;
+	virtual void DragMove(OXTPlatformWindowRef window, OXTPoint location, OXTPlatformDragOperation& r_operation) = 0;
+	virtual void DragLeave(OXTPlatformWindowRef window) = 0;
+	virtual void DragDrop(OXTPlatformWindowRef window, bool& r_accepted) = 0;
 
-	virtual void MenuUpdate(MCPlatformMenuRef menu) = 0;
-	virtual void MenuSelect(MCPlatformMenuRef menu, uindex_t index) = 0;
+	virtual void MenuUpdate(OXTPlatformMenuRef menu) = 0;
+	virtual void MenuSelect(OXTPlatformMenuRef menu, uindex_t index) = 0;
 
 	// The view of a window that has the keyboard is another one now: that of the stack (0) or one
 	// of the system's own that is in it
-	virtual void ViewFocusSwitched(MCPlatformWindowRef window, uint32_t id) = 0;
+	virtual void ViewFocusSwitched(OXTPlatformWindowRef window, uint32_t id) = 0;
 #endif
 
 protected:
 	// (nobody deletes one)
-	~MCPlatformHost(void) = default;
+	~OXTPlatformHost(void) = default;
 };
 
-void MCPlatformSetHost(MCPlatformHost *p_host);
-MCPlatformHost *MCPlatformGetHost(void);
+void OXTPlatformSetHost(OXTPlatformHost *p_host);
+OXTPlatformHost *OXTPlatformGetHost(void);
 
 // The engine puts its own there. platform_main calls this on the Mac, as the system may tell
 // something before the engine starts, and X_clear_globals everywhere
-void MCEngineConnectPlatform(void);
+void OXTEngineConnectPlatform(void);
 
 #endif

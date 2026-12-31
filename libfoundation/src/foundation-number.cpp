@@ -30,17 +30,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Forward declarations of internal utility functions
 
-static bool __MCNumberParseNativeString(const char *p_string, uindex_t p_length, bool p_full_string, bool p_integer_only, uindex_t &r_length_used, MCNumberRef &r_number);
-static bool __MCNumberParseOffset(MCStringRef p_string, uindex_t offset, uindex_t char_count, bool p_integer_only, MCNumberRef &r_number);
-static bool __MCNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, bool p_integer_only, MCNumberRef& r_number);
+static bool __OXTNumberParseNativeString(const char *p_string, uindex_t p_length, bool p_full_string, bool p_integer_only, uindex_t &r_length_used, OXTNumberRef &r_number);
+static bool __OXTNumberParseOffset(OXTStringRef p_string, uindex_t offset, uindex_t char_count, bool p_integer_only, OXTNumberRef &r_number);
+static bool __OXTNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, bool p_integer_only, OXTNumberRef& r_number);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCNumberCreateWithInteger(integer_t p_value, MCNumberRef& r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberCreateWithInteger(integer_t p_value, OXTNumberRef& r_number)
 {
-	__MCNumber *self;
-	if (!__MCValueCreate(kMCValueTypeCodeNumber, self))
+	__OXTNumber *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeNumber, self))
 		return false;
 
 	self -> integer = p_value;
@@ -50,11 +50,11 @@ bool MCNumberCreateWithInteger(integer_t p_value, MCNumberRef& r_number)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberCreateWithReal(real64_t p_value, MCNumberRef& r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberCreateWithReal(real64_t p_value, OXTNumberRef& r_number)
 {
-	__MCNumber *self;
-	if (!__MCValueCreate(kMCValueTypeCodeNumber, self))
+	__OXTNumber *self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeNumber, self))
 		return false;
 
 	self -> real = p_value;
@@ -65,60 +65,60 @@ bool MCNumberCreateWithReal(real64_t p_value, MCNumberRef& r_number)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberCreateWithUnsignedInteger(uinteger_t p_value, MCNumberRef& r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberCreateWithUnsignedInteger(uinteger_t p_value, OXTNumberRef& r_number)
 {
     if (p_value <= INTEGER_MAX)
-        return MCNumberCreateWithInteger((integer_t)p_value, r_number);
+        return OXTNumberCreateWithInteger((integer_t)p_value, r_number);
     
-    return MCNumberCreateWithReal((real64_t)p_value, r_number);
+    return OXTNumberCreateWithReal((real64_t)p_value, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberIsInteger(MCNumberRef self)
+OXT_DLLEXPORT_DEF
+bool OXTNumberIsInteger(OXTNumberRef self)
 {
-	__MCAssertIsNumber(self);
-	return (self -> flags & kMCNumberFlagIsReal) == 0;
+	__OXTAssertIsNumber(self);
+	return (self -> flags & kOXTNumberFlagIsReal) == 0;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberIsReal(MCNumberRef self)
+OXT_DLLEXPORT_DEF
+bool OXTNumberIsReal(OXTNumberRef self)
 {
-	__MCAssertIsNumber(self);
-	return (self -> flags & kMCNumberFlagIsReal) != 0;
+	__OXTAssertIsNumber(self);
+	return (self -> flags & kOXTNumberFlagIsReal) != 0;
 }
 
-MC_DLLEXPORT_DEF
-real64_t MCNumberFetchAsReal(MCNumberRef self)
+OXT_DLLEXPORT_DEF
+real64_t OXTNumberFetchAsReal(OXTNumberRef self)
 {
-	if (MCNumberIsReal(self))
+	if (OXTNumberIsReal(self))
 		return self -> real;
 	return (real64_t)self -> integer;
 }
 
-MC_DLLEXPORT_DEF
-integer_t MCNumberFetchAsInteger(MCNumberRef self)
+OXT_DLLEXPORT_DEF
+integer_t OXTNumberFetchAsInteger(OXTNumberRef self)
 {
-	if (MCNumberIsInteger(self))
+	if (OXTNumberIsInteger(self))
 		return self -> integer;
 	return self -> real < 0.0 ? (integer_t)(self -> real - 0.5) : (integer_t)(self -> real + 0.5);
 }
 
-MC_DLLEXPORT_DEF
-uinteger_t MCNumberFetchAsUnsignedInteger(MCNumberRef self)
+OXT_DLLEXPORT_DEF
+uinteger_t OXTNumberFetchAsUnsignedInteger(OXTNumberRef self)
 {
-	if (MCNumberIsInteger(self))
+	if (OXTNumberIsInteger(self))
 		return self -> integer >= 0 ? self -> integer : 0;
 	return self -> real >= 0.0 ? (uinteger_t)(self -> real + 0.5) : (uinteger_t)0.0;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberStrictFetchAsIndex(MCNumberRef self,
+OXT_DLLEXPORT_DEF
+bool OXTNumberStrictFetchAsIndex(OXTNumberRef self,
                                 index_t& r_index)
 {
     static_assert(sizeof(index_t) == sizeof(integer_t), "index_t is not the same size as integer_t");
     
-    if (MCNumberIsInteger(self))
+    if (OXTNumberIsInteger(self))
     {
         r_index = self->integer;
         return true;
@@ -147,12 +147,12 @@ bool MCNumberStrictFetchAsIndex(MCNumberRef self,
     return true;
 }
 
-compare_t MCNumberCompareTo(MCNumberRef self, MCNumberRef p_other_self)
+compare_t OXTNumberCompareTo(OXTNumberRef self, OXTNumberRef p_other_self)
 {
 	// First determine the storage types of both numbers.
 	bool t_self_is_integer, t_other_self_is_integer;
-	t_self_is_integer = MCNumberIsInteger(self);
-	t_other_self_is_integer = MCNumberIsInteger(p_other_self);
+	t_self_is_integer = OXTNumberIsInteger(self);
+	t_other_self_is_integer = OXTNumberIsInteger(p_other_self);
 	
 	// If both are stored as integers then compare.
 	// (Not by subtracting them, which overflows for numbers far apart.)
@@ -193,32 +193,32 @@ compare_t MCNumberCompareTo(MCNumberRef self, MCNumberRef p_other_self)
 
 /////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCNumberParseOffset(MCStringRef p_string, uindex_t offset, uindex_t char_count, MCNumberRef &r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberParseOffset(OXTStringRef p_string, uindex_t offset, uindex_t char_count, OXTNumberRef &r_number)
 {
-    return __MCNumberParseOffset(p_string, offset, char_count, false, r_number);
+    return __OXTNumberParseOffset(p_string, offset, char_count, false, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberParse(MCStringRef p_string, MCNumberRef &r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberParse(OXTStringRef p_string, OXTNumberRef &r_number)
 {
-    return __MCNumberParseOffset(p_string, 0, MCStringGetLength(p_string), false, r_number);
+    return __OXTNumberParseOffset(p_string, 0, OXTStringGetLength(p_string), false, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberParseInteger(MCStringRef p_string, MCNumberRef &r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberParseInteger(OXTStringRef p_string, OXTNumberRef &r_number)
 {
-    return __MCNumberParseOffset(p_string, 0, MCStringGetLength(p_string), true, r_number);
+    return __OXTNumberParseOffset(p_string, 0, OXTStringGetLength(p_string), true, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, MCNumberRef& r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, OXTNumberRef& r_number)
 {
-    return __MCNumberParseUnicodeChars(p_chars, p_char_count, false, r_number);
+    return __OXTNumberParseUnicodeChars(p_chars, p_char_count, false, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNumberParseOffsetPartial(MCStringRef p_string, uindex_t offset, uindex_t &r_chars_used, MCNumberRef &r_number)
+OXT_DLLEXPORT_DEF
+bool OXTNumberParseOffsetPartial(OXTStringRef p_string, uindex_t offset, uindex_t &r_chars_used, OXTNumberRef &r_number)
 {
 	bool t_success;
 	t_success = true;
@@ -230,40 +230,40 @@ bool MCNumberParseOffsetPartial(MCStringRef p_string, uindex_t offset, uindex_t 
 	t_native_string = nil;
 	
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	
 	if (offset > t_length)
 		offset = t_length;
 	
-	if (MCStringIsNative(p_string))
-		t_native_string = (const char*)MCStringGetNativeCharPtr(p_string) + offset;
+	if (OXTStringIsNative(p_string))
+		t_native_string = (const char*)OXTStringGetNativeCharPtr(p_string) + offset;
 	else
 	{
-		t_success = MCMemoryNewArray(t_length - offset + 1, t_buffer);
+		t_success = OXTMemoryNewArray(t_length - offset + 1, t_buffer);
 		
 		uindex_t t_native_char_count;
 		if (t_success)
-			t_success = MCUnicodeCharsMapToNative(MCStringGetCharPtr(p_string) + offset, t_length - offset, (char_t*)t_buffer, t_native_char_count, '?');
+			t_success = OXTUnicodeCharsMapToNative(OXTStringGetCharPtr(p_string) + offset, t_length - offset, (char_t*)t_buffer, t_native_char_count, '?');
 
 		t_native_string = t_buffer;
 	}
 	
 	if (t_success)
-		t_success = __MCNumberParseNativeString(t_native_string, t_length - offset, false, false, r_chars_used, r_number);
+		t_success = __OXTNumberParseNativeString(t_native_string, t_length - offset, false, false, r_chars_used, r_number);
 	
-	MCMemoryDeleteArray(t_buffer);
+	OXTMemoryDeleteArray(t_buffer);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCNumberParseNativeString(const char *p_string, uindex_t p_length, bool p_full_string, bool p_integer_only, uindex_t &r_length_used, MCNumberRef &r_number)
+static bool __OXTNumberParseNativeString(const char *p_string, uindex_t p_length, bool p_full_string, bool p_integer_only, uindex_t &r_length_used, OXTNumberRef &r_number)
 {
     bool t_success;
     t_success = true;
     
-    MCNumberRef t_number;
+    OXTNumberRef t_number;
     t_number = nil;
     
     uinteger_t t_base;
@@ -306,7 +306,7 @@ static bool __MCNumberParseNativeString(const char *p_string, uindex_t p_length,
         return false;
     
     if (t_success)
-        t_success = MCNumberCreateWithInteger(t_integer, t_number);
+        t_success = OXTNumberCreateWithInteger(t_integer, t_number);
     // If parsing as base 10 unsigned integer failed, try to parse as real.
     else if (t_base == 10)
     {
@@ -318,7 +318,7 @@ static bool __MCNumberParseNativeString(const char *p_string, uindex_t p_length,
         // SN-2014-10-06: [[ Bug 13594 ]] check that no error was encountered
         t_success = (errno != ERANGE) && (p_full_string ? (t_end - p_string == (ptrdiff_t)p_length) : (t_end != t_string));
         if (t_success)
-            t_success = MCNumberCreateWithReal(t_real, t_number);
+            t_success = OXTNumberCreateWithReal(t_real, t_number);
     }
     
     if (t_success)
@@ -330,47 +330,47 @@ static bool __MCNumberParseNativeString(const char *p_string, uindex_t p_length,
     return t_success;
 }
 
-static bool __MCNumberParseOffset(MCStringRef p_string, uindex_t offset, uindex_t char_count, bool p_integer_only, MCNumberRef &r_number)
+static bool __OXTNumberParseOffset(OXTStringRef p_string, uindex_t offset, uindex_t char_count, bool p_integer_only, OXTNumberRef &r_number)
 {
-    uindex_t length = MCStringGetLength(p_string);
+    uindex_t length = OXTStringGetLength(p_string);
     if (offset > length)
         offset = length;
     
     if (char_count > length - offset)
         char_count = length - offset;
     
-    if (!MCStringIsNative(p_string))
-        return __MCNumberParseUnicodeChars(MCStringGetCharPtr(p_string) + offset, char_count, p_integer_only, r_number);
+    if (!OXTStringIsNative(p_string))
+        return __OXTNumberParseUnicodeChars(OXTStringGetCharPtr(p_string) + offset, char_count, p_integer_only, r_number);
     
     const char *t_chars;
-    t_chars = (const char*)MCStringGetNativeCharPtr(p_string) + offset;
+    t_chars = (const char*)OXTStringGetNativeCharPtr(p_string) + offset;
     
     // OXT-Beyond: the C library's functions read on for as long as there is
     // something of a number, so what comes after the range must not be there
     // for them: the first two characters of "123" were no number.
-    MCAutoArray<char> t_range;
+    OXTAutoArray<char> t_range;
     if (char_count < length - offset)
     {
         if (!t_range . New(char_count + 1))
             return false;
-        MCMemoryCopy(t_range . Ptr(), t_chars, char_count);
+        OXTMemoryCopy(t_range . Ptr(), t_chars, char_count);
         t_chars = t_range . Ptr();
     }
     
     uindex_t t_length_used;
     t_length_used = 0;
     
-    return __MCNumberParseNativeString(t_chars, char_count, true, p_integer_only, t_length_used, r_number);
+    return __OXTNumberParseNativeString(t_chars, char_count, true, p_integer_only, t_length_used, r_number);
 }
 
-static bool __MCNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, bool p_integer_only, MCNumberRef& r_number)
+static bool __OXTNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_char_count, bool p_integer_only, OXTNumberRef& r_number)
 {
     char *t_native_chars;
-    if (!MCMemoryNewArray(p_char_count + 1, t_native_chars))
+    if (!OXTMemoryNewArray(p_char_count + 1, t_native_chars))
         return false;
     
     uindex_t t_native_char_count;
-    MCUnicodeCharsMapToNative(p_chars, p_char_count, (char_t *)t_native_chars, t_native_char_count, '?');
+    OXTUnicodeCharsMapToNative(p_chars, p_char_count, (char_t *)t_native_chars, t_native_char_count, '?');
     
     bool t_success;
     t_success = false;
@@ -378,59 +378,59 @@ static bool __MCNumberParseUnicodeChars(const unichar_t *p_chars, uindex_t p_cha
     uindex_t t_length_used;
     t_length_used = 0;
     
-    t_success = __MCNumberParseNativeString(t_native_chars, p_char_count, true, p_integer_only, t_length_used, r_number);
+    t_success = __OXTNumberParseNativeString(t_native_chars, p_char_count, true, p_integer_only, t_length_used, r_number);
     
-    MCMemoryDeleteArray(t_native_chars);
+    OXTMemoryDeleteArray(t_native_chars);
     
     return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
-bool __MCNumberCopyDescription(__MCNumber *self, MCStringRef& r_string)
+bool __OXTNumberCopyDescription(__OXTNumber *self, OXTStringRef& r_string)
 {
-	if (MCNumberIsInteger(self))
-		return MCStringFormat(r_string, "%d", self -> integer);
-	return MCStringFormat(r_string, "%lf", self -> real);
+	if (OXTNumberIsInteger(self))
+		return OXTStringFormat(r_string, "%d", self -> integer);
+	return OXTStringFormat(r_string, "%lf", self -> real);
 }
 
-hash_t __MCNumberHash(__MCNumber *self)
+hash_t __OXTNumberHash(__OXTNumber *self)
 {
-	if (MCNumberIsInteger(self))
-		return MCHashInteger(self -> integer);
-	return MCHashDouble(self -> real);
+	if (OXTNumberIsInteger(self))
+		return OXTHashInteger(self -> integer);
+	return OXTHashDouble(self -> real);
 }
 
-bool __MCNumberIsEqualTo(__MCNumber *self, __MCNumber *p_other_self)
+bool __OXTNumberIsEqualTo(__OXTNumber *self, __OXTNumber *p_other_self)
 {
-	return MCNumberCompareTo(self, p_other_self) == 0;
+	return OXTNumberCompareTo(self, p_other_self) == 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCNumberRef kMCZero;
-MC_DLLEXPORT_DEF MCNumberRef kMCOne;
-MC_DLLEXPORT_DEF MCNumberRef kMCMinusOne;
+OXT_DLLEXPORT_DEF OXTNumberRef kOXTZero;
+OXT_DLLEXPORT_DEF OXTNumberRef kOXTOne;
+OXT_DLLEXPORT_DEF OXTNumberRef kOXTMinusOne;
 
-bool __MCNumberInitialize(void)
+bool __OXTNumberInitialize(void)
 {
-    if (!MCNumberCreateWithInteger(0, kMCZero))
+    if (!OXTNumberCreateWithInteger(0, kOXTZero))
         return false;
     
-    if (!MCNumberCreateWithInteger(1, kMCOne))
+    if (!OXTNumberCreateWithInteger(1, kOXTOne))
         return false;
 		
-    if (!MCNumberCreateWithInteger(-1, kMCMinusOne))
+    if (!OXTNumberCreateWithInteger(-1, kOXTMinusOne))
         return false;
 		
     return true;
 }
 
-void __MCNumberFinalize(void)
+void __OXTNumberFinalize(void)
 {
-    MCValueRelease(kMCZero);
-    MCValueRelease(kMCOne);
-    MCValueRelease(kMCMinusOne);
+    OXTValueRelease(kOXTZero);
+    OXTValueRelease(kOXTOne);
+    OXTValueRelease(kOXTMinusOne);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

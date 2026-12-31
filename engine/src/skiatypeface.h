@@ -18,28 +18,28 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SKIA_TYPEFACE__
-#define __MC_SKIA_TYPEFACE__
+#ifndef __OXT_SKIA_TYPEFACE__
+#define __OXT_SKIA_TYPEFACE__
 
-struct __MCSkiaTypeface;
-typedef __MCSkiaTypeface *MCSkiaTypefaceRef;
+struct __OXTSkiaTypeface;
+typedef __OXTSkiaTypeface *OXTSkiaTypefaceRef;
 
-struct MCSkiaFont
+struct OXTSkiaFont
 {
 	uint32_t size;
-	MCSkiaTypefaceRef typeface;
+	OXTSkiaTypefaceRef typeface;
 	/* OXT-Beyond: italic was asked for and the typeface is upright, so the
-	 * text is drawn slanted (MCGFont's synthetic_italic). Set by the web
+	 * text is drawn slanted (OXTGFont's synthetic_italic). Set by the web
 	 * engine only (em-font.cpp). */
 	bool synthetic_italic = false;
 };
 
-bool MCSkiaTypefaceCreateWithData(MCDataRef p_data, MCSkiaTypefaceRef &r_typeface);
-bool MCSkiaTypefaceCreateWithName(MCStringRef p_name, bool p_bold, bool p_italic, MCSkiaTypefaceRef &r_typeface);
-void MCSkiaTypefaceRelease(MCSkiaTypefaceRef p_typeface);
+bool OXTSkiaTypefaceCreateWithData(OXTDataRef p_data, OXTSkiaTypefaceRef &r_typeface);
+bool OXTSkiaTypefaceCreateWithName(OXTStringRef p_name, bool p_bold, bool p_italic, OXTSkiaTypefaceRef &r_typeface);
+void OXTSkiaTypefaceRelease(OXTSkiaTypefaceRef p_typeface);
 /* OXT-Beyond: whether the typeface is an italic or oblique face */
-bool MCSkiaTypefaceIsItalic(MCSkiaTypefaceRef p_typeface);
-bool MCSkiaTypefaceGetMetrics(MCSkiaTypefaceRef p_typeface, uint32_t p_size, float &r_ascent, float &r_descent, float& r_leading, float& r_xheight);
-bool MCSkiaTypefaceMeasureText(MCSkiaTypefaceRef p_typeface, uint32_t p_size, const char *p_text, uint32_t p_text_length, bool p_utf16, float &r_length);
+bool OXTSkiaTypefaceIsItalic(OXTSkiaTypefaceRef p_typeface);
+bool OXTSkiaTypefaceGetMetrics(OXTSkiaTypefaceRef p_typeface, uint32_t p_size, float &r_ascent, float &r_descent, float& r_leading, float& r_xheight);
+bool OXTSkiaTypefaceMeasureText(OXTSkiaTypefaceRef p_typeface, uint32_t p_size, const char *p_text, uint32_t p_text_length, bool p_utf16, float &r_length);
 
 #endif

@@ -64,7 +64,7 @@ protected:
 		m_wanted.events = POLLIN;
 		m_wanted.revents = 0x7f;
 		Clock::time_point t_start = Clock::now();
-		r_came = MCUnixWait(p_seconds, &m_wanted, 1);
+		r_came = OXTUnixWait(p_seconds, &m_wanted, 1);
 		return std::chrono::duration<double>(Clock::now() - t_start).count();
 	}
 
@@ -78,7 +78,7 @@ protected:
 		EXPECT_EQ(write(m_pipe.GetWriteEnd(), "x", 1), 1);
 	}
 
-	MCUnixPipe m_pipe;
+	OXTUnixPipe m_pipe;
 	struct pollfd m_wanted;
 
 private:
@@ -129,7 +129,7 @@ TEST_F(unix_wait, ends_when_the_other_end_of_a_pipe_is_closed)
 
 TEST_F(unix_wait, looks_at_several_and_says_which)
 {
-	MCUnixPipe t_others[2];
+	OXTUnixPipe t_others[2];
 	ASSERT_TRUE(t_others[0].Open());
 	ASSERT_TRUE(t_others[1].Open());
 	struct pollfd t_wanted[4];
@@ -141,7 +141,7 @@ TEST_F(unix_wait, looks_at_several_and_says_which)
 		t_wanted[i].events = i == 3 ? POLLOUT : POLLIN;
 
 	put();
-	EXPECT_TRUE(MCUnixWait(kLongWait, t_wanted, 4));
+	EXPECT_TRUE(OXTUnixWait(kLongWait, t_wanted, 4));
 	EXPECT_EQ(t_wanted[0].revents, 0);
 	EXPECT_EQ(t_wanted[1].revents, 0);
 	EXPECT_EQ(t_wanted[2].revents, POLLIN);
@@ -154,14 +154,14 @@ TEST_F(unix_wait, can_be_for_nothing_but_the_time)
 	EXPECT_GE(wait(0.1, t_came, -1), 0.099);
 	EXPECT_FALSE(t_came);
 	EXPECT_EQ(m_wanted.revents, 0);
-	EXPECT_FALSE(MCUnixWait(0, nullptr, 0));
+	EXPECT_FALSE(OXTUnixWait(0, nullptr, 0));
 }
 
 // shell() waits for what the command writes
 TEST_F(unix_wait, ends_with_what_a_shell_command_writes)
 {
 	bool t_came;
-	MCUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
+	OXTUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
 	EXPECT_GE(wait(0.1, t_came, -1), 0.099);
 	EXPECT_FALSE(t_came);
 	put();
@@ -175,11 +175,11 @@ TEST_F(unix_wait, a_shell_command_during_another_one)
 	bool t_came;
 	put();
 	{
-		MCUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
+		OXTUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
 		{
-			MCUnixPipe t_other;
+			OXTUnixPipe t_other;
 			ASSERT_TRUE(t_other.Open());
-			MCUnixWaitAlsoFor t_other_shell(t_other.GetReadEnd());
+			OXTUnixWaitAlsoFor t_other_shell(t_other.GetReadEnd());
 			EXPECT_GE(wait(0.1, t_came, -1), 0.099);
 			EXPECT_FALSE(t_came);
 		}
@@ -215,7 +215,7 @@ TEST_F(unix_wait, any_number_of_files_can_be_open)
 	EXPECT_EQ(m_wanted.revents, POLLIN);
 
 	{
-		MCUnixWaitAlsoFor t_shell(kHigh);
+		OXTUnixWaitAlsoFor t_shell(kHigh);
 		EXPECT_LT(wait(kLongWait, t_came, -1), kLongWait / 2);
 		EXPECT_TRUE(t_came);
 	}

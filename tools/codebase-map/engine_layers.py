@@ -121,9 +121,9 @@ LAYERS = [
      'fonts, colors, drawing, the pixels and files of pictures, and small files that each keep one thing the engine has to '
      'remember, such as which stack is the defaultStack.'),
     ('object.cpp', 'What all objects derive from',
-     'MCObject: names and ids, properties, scripts and messages, and how an object is written into a stack file.'),
+     'OXTObject: names and ids, properties, scripts and messages, and how an object is written into a stack file.'),
     ('control.cpp', 'What all controls share',
-     'MCControl: where a control is, how it is moved, resized and drawn, and its scrollbars.'),
+     'OXTControl: where a control is, how it is moved, resized and drawn, and its scrollbars.'),
     ('field.cpp', 'Fields and their text',
      'Fields, paragraphs, lines and blocks: layout, painting, selecting and typing, styled text, HTML and RTF, and the clipboard.'),
     ('image.cpp', 'Images, graphics, players, clips',
@@ -134,7 +134,7 @@ LAYERS = [
      'Stacks, their windows on the screen, going from card to card, redrawing, and tooltips.'),
     ('widget.cpp', 'Widgets', 'Controls that are written in xTalk Builder, as objects of a card.'),
     ('dispatch.cpp', 'The dispatcher',
-     'MCDispatch, the root that all open stacks belong to: it passes on to a stack what happens to its window, and is the last '
+     'OXTDispatch, the root that all open stacks belong to: it passes on to a stack what happens to its window, and is the last '
      'place a message comes to.'),
     ('stackfile.cpp', 'Stack files',
      'Reads and writes whole stack files, with what this kind of engine (standalone, IDE, installer or server) does at its start.'),
@@ -207,7 +207,7 @@ def layers(uses, said=print):
 
 
 def without_arguments(name):
-    """MCStack::close of MCStack::close(), and of a class's table of virtual
+    """OXTStack::close of OXTStack::close(), and of a class's table of virtual
     functions, the class."""
     name = re.sub(r'^(vtable|typeinfo( name)?|VTT|guard variable) for ', '', name)
     depth, out = 0, []

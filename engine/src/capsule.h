@@ -14,8 +14,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CAPSULE__
-#define __MC_CAPSULE__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_CAPSULE__
+#define __OXT_CAPSULE__
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -53,70 +57,70 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // loaded separately.
 
 // The types of the currently defined capsule sections are defined by the
-// MCCapsuleSectionType enum:
-enum MCCapsuleSectionType
+// OXTCapsuleSectionType enum:
+enum OXTCapsuleSectionType
 {
 	// The epilogue section marks the end of the capsule stream. Any data
 	// present beyond this is an error. (Note that this is *before* prologue
 	// in the enum because it should have id 0 which matches the fact it is
 	// of zero size).
-	kMCCapsuleSectionTypeEpilogue,
+	kOXTCapsuleSectionTypeEpilogue,
 
 	// The prologue section contains information pertaining to the capsule as
 	// a whole.
-	kMCCapsuleSectionTypePrologue,
+	kOXTCapsuleSectionTypePrologue,
 
 	// A digest section contains the md5 digest of all data up to but not
 	// including the digest section tag.
-	kMCCapsuleSectionTypeDigest,
+	kOXTCapsuleSectionTypeDigest,
 
 	// The stack section contains the principal (binary) stackfile to be loaded on
 	// startup.
-	kMCCapsuleSectionTypeMainStack,
+	kOXTCapsuleSectionTypeMainStack,
 
     // The stack section contains the principal (script-only) stackfile to be loaded on
     // startup.
-    kMCCapsuleSectionTypeScriptOnlyMainStack,
+    kOXTCapsuleSectionTypeScriptOnlyMainStack,
     
 	// An external section contains a external that should be loaded into the
 	// environment on startup;.
-	kMCCapsuleSectionTypeExternal,
+	kOXTCapsuleSectionTypeExternal,
     
     // Module to be loaded on startup.
-    kMCCapsuleSectionTypeModule,
+    kOXTCapsuleSectionTypeModule,
 
     // Auxiliary stack sections contain other mainstacks that should be loaded
 	// alongside the mainstack (but not opened initially).
-	kMCCapsuleSectionTypeAuxiliaryStack,
+	kOXTCapsuleSectionTypeAuxiliaryStack,
     
     // Script-only auxiliary stack sections contain other (script-only) mainstacks that should be loaded
     // alongside the mainstack (but not opened initially).
-    kMCCapsuleSectionTypeScriptOnlyAuxiliaryStack,
+    kOXTCapsuleSectionTypeScriptOnlyAuxiliaryStack,
 	
 	// Simulator redirect sections contain mappings from engine relative
 	// paths to absolute paths on the host system.
-	kMCCapsuleSectionTypeRedirect,
+	kOXTCapsuleSectionTypeRedirect,
 	
 	// Startup script to be executed after all stacks have loaded but before
 	// the main stack is opened.
-	kMCCapsuleSectionTypeStartupScript,
+	kOXTCapsuleSectionTypeStartupScript,
     
     // Font mapping sections contain a mapping from a font name to another font
     // name (usually PostScript name). Whenever a font name is looked up it is
     // indirected through the font map first (and only once - not iteratively).
-    kMCCapsuleSectionTypeFontmap,
+    kOXTCapsuleSectionTypeFontmap,
 
     // AL-2015-02-10: [[ Standalone Inclusions ]] Library consists of the mappings from universal names
     //  of resources to their platform-specific paths relative to the executable.
-    kMCCapsuleSectionTypeLibrary,
+    kOXTCapsuleSectionTypeLibrary,
     
     // MW-2016-02-17: [[ LicenseChecks ]] License consists of the array-encoded
     //   'revLicenseInfo' array in use at the point the standalone was built.
-    kMCCapsuleSectionTypeLicense,
+    kOXTCapsuleSectionTypeLicense,
 	
 	// MW-2016-02-17: [[ Trial ]] If a banner is present, it is serialized as a
 	//   stackfile in this section.
-	kMCCapsuleSectionTypeBanner,
+	kOXTCapsuleSectionTypeBanner,
 };
 
 // Each section begins with a header that defines its type and length. This is
@@ -136,52 +140,52 @@ enum MCCapsuleSectionType
 ////////////////////
 
 // The Epilogue section is currently empty:
-struct MCCapsuleEpilogueSection
+struct OXTCapsuleEpilogueSection
 {
 };
 
 ////////////////////
 
 // The Prologue section is defined by the following structure:
-struct MCCapsulePrologueSection
+struct OXTCapsulePrologueSection
 {
 	uint32_t banner_timeout;
 	uint32_t program_timeout;
 };
 
-IO_stat MCCapsulePrologueSectionRead(IO_handle p_stream, MCCapsulePrologueSection& r_prologue);
+IO_stat OXTCapsulePrologueSectionRead(IO_handle p_stream, OXTCapsulePrologueSection& r_prologue);
 
 ////////////////////
 
 // A Digest section consists of an md5-digest of all data up to but not including
 // the digest section's tag. There can be as many digest sections as desired, and
 // if the digest fails to match at any point, it is an error.
-struct MCCapsuleDigestSection
+struct OXTCapsuleDigestSection
 {
 	uint8_t digest[16];
 };
 
 // The Stack section contains the stackfile data for the principal stack.
-struct MCCapsuleStackSection
+struct OXTCapsuleStackSection
 {
 	// uint8_t data[]
 };
 
 // The Stack section contains the stackfile data for an auxiliary stack.
-struct MCCapsuleAuxiliaryStackSection
+struct OXTCapsuleAuxiliaryStackSection
 {
 	// uint8_t data[]
 };
 
 // The External section contains the name of an external to load on startup
-struct MCCapsuleExternalSection
+struct OXTCapsuleExternalSection
 {
 	// char name[];
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The MCCapsuleRef opaque type represents a capsule while it is being loaded/
+// The OXTCapsuleRef opaque type represents a capsule while it is being loaded/
 // processed. It is used by the standalone and runtime engines to launch an
 // application. In order to support streaming, capsule loading follows a fill/
 // process model - the caller provides data to the capsule via the Fill method
@@ -199,75 +203,75 @@ struct MCCapsuleExternalSection
 // will be processed until all data is available.
 
 // The opaque type definition
-typedef struct MCCapsule *MCCapsuleRef;
+typedef struct OXTCapsule *OXTCapsuleRef;
 
 // The capsule callback definition.
-typedef bool (*MCCapsuleCallback)(void *state, const uint8_t *digest, MCCapsuleSectionType type, uint32_t length, IO_handle stream);
+typedef bool (*OXTCapsuleCallback)(void *state, const uint8_t *digest, OXTCapsuleSectionType type, uint32_t length, IO_handle stream);
 
 // This method opens a capsule making it ready to receive data via Fill. When
 // sections are processed, they will invoke the specified callback
-bool MCCapsuleOpen(MCCapsuleCallback callback, void *callback_state, MCCapsuleRef& r_self);
+bool OXTCapsuleOpen(OXTCapsuleCallback callback, void *callback_state, OXTCapsuleRef& r_self);
 
 // This method closes a capsule freeing any data it has associated with it.
-void MCCapsuleClose(MCCapsuleRef self);
+void OXTCapsuleClose(OXTCapsuleRef self);
 
 // This method returns true if the capsule is currently blocked because the
 // size of an intermediate buffer has overflown the internal limit. In this
 // case, the caller must wait until all data is available before continuing.
-bool MCCapsuleBlocked(MCCapsuleRef self);
+bool OXTCapsuleBlocked(OXTCapsuleRef self);
 
 // This method provides data to the capsule from the given buffer. The capsule
 // takes a copy and stores the data ready for processing. If the finished flag
 // is true, it means there is no more data to come.
-bool MCCapsuleFill(MCCapsuleRef self, const void *data, uint32_t data_length, bool finished);
-bool MCCapsuleFillNoCopy(MCCapsuleRef self, const void *data, uint32_t data_length, bool finished);
+bool OXTCapsuleFill(OXTCapsuleRef self, const void *data, uint32_t data_length, bool finished);
+bool OXTCapsuleFillNoCopy(OXTCapsuleRef self, const void *data, uint32_t data_length, bool finished);
 
 // This method provides data to the capsule from the given file. The capsule
 // will open the file at this point, but not read any data until required. It
 // will close the file as soon as it is finished with it. It will start reading
 // data at the given offset and for the given number of bytes.
-bool MCCapsuleFillFromFile(MCCapsuleRef self, MCStringRef path, uint32_t offset, bool finished);
+bool OXTCapsuleFillFromFile(OXTCapsuleRef self, OXTStringRef path, uint32_t offset, bool finished);
 
 // The process method attempts to parse as many sections as it can, invoking the
 // callback for each one. Note that a section cannot be processed until the capsule
 // has access to all its data.
-bool MCCapsuleProcess(MCCapsuleRef self);
+bool OXTCapsuleProcess(OXTCapsuleRef self);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The MCDeployCapsule opaque type represents a capsule currently under
+// The OXTDeployCapsule opaque type represents a capsule currently under
 // construction. It is used by the 'deploy' module to generate capsules when
 // building standalones and revlets. Methods that can throw errors have
 // a 'bool' return type. The error codes are shared with the deploy modules.
 
 // The opaque type definition.
-typedef struct MCDeployCapsule *MCDeployCapsuleRef;
+typedef struct OXTDeployCapsule *OXTDeployCapsuleRef;
 
 // This method creates a deploy capsule, it initially contains no sections.
-bool MCDeployCapsuleCreate(MCDeployCapsuleRef& r_self);
+bool OXTDeployCapsuleCreate(OXTDeployCapsuleRef& r_self);
 
 // This method destroys the deploy capsule, freeing all data it currently holds.
 // (Note that this has no effect on any capsules that have been written).
-void MCDeployCapsuleDestroy(MCDeployCapsuleRef self);
+void OXTDeployCapsuleDestroy(OXTDeployCapsuleRef self);
 
 // This method appends a new section of the given type containing the
 // specified data.
-bool MCDeployCapsuleDefine(MCDeployCapsuleRef self, MCCapsuleSectionType type, const void *data, uint32_t data_size);
-bool MCDeployCapsuleDefineString(MCDeployCapsuleRef self, MCCapsuleSectionType type, MCStringRef p_string);
+bool OXTDeployCapsuleDefine(OXTDeployCapsuleRef self, OXTCapsuleSectionType type, const void *data, uint32_t data_size);
+bool OXTDeployCapsuleDefineString(OXTDeployCapsuleRef self, OXTCapsuleSectionType type, OXTStringRef p_string);
 
 // This method appends a new section of the given type contining the data
 // held in the given file - the caller is responsible for managing the lifetime
 // of the file.
-bool MCDeployCapsuleDefineFromFile(MCDeployCapsuleRef self, MCCapsuleSectionType type, MCDeployFileRef file);
+bool OXTDeployCapsuleDefineFromFile(OXTDeployCapsuleRef self, OXTCapsuleSectionType type, OXTDeployFileRef file);
 
 // This method appends a digest section to the given capsule.
-bool MCDeployCapsuleChecksum(MCDeployCapsuleRef self);
+bool OXTDeployCapsuleChecksum(OXTDeployCapsuleRef self);
 
 // This method writes out the capsule data to the given file, starting at byte
 // x_offset, and returning the resulting offset. The stream can be optionally
 // compressed and/or masked. If split_file is not nil, all but 4K of the data
 // (the middle part) will be output to that file.
-bool MCDeployCapsuleGenerate(MCDeployCapsuleRef self, MCDeployFileRef file, MCDeployFileRef split_file, uint32_t& x_offset);
+bool OXTDeployCapsuleGenerate(OXTDeployCapsuleRef self, OXTDeployFileRef file, OXTDeployFileRef split_file, uint32_t& x_offset);
 
 ////////////////////////////////////////////////////////////////////////////////
 

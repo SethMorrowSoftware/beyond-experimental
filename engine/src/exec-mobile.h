@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_MOBILE__
-#define __MC_EXEC_MOBILE__
+#ifndef __OXT_EXEC_MOBILE__
+#define __OXT_EXEC_MOBILE__
 
 // What only phones have: text messages, mail, contacts and the calendar, the store
 // and adverts, native controls, sensors, photos, notifications, sounds on channels,
@@ -31,289 +31,289 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTextMessagingGetCanComposeTextMessage(MCExecContext& ctxt, bool& r_result);
-void MCTextMessagingExecComposeTextMessage(MCExecContext& ctxt, MCStringRef p_recipients, MCStringRef p_body);
+void OXTTextMessagingGetCanComposeTextMessage(OXTExecContext& ctxt, bool& r_result);
+void OXTTextMessagingExecComposeTextMessage(OXTExecContext& ctxt, OXTStringRef p_recipients, OXTStringRef p_body);
 
 ///////////
 
-void MCIdleTimerExecLockIdleTimer(MCExecContext& ctxt);
-void MCIdleTimerExecUnlockIdleTimer(MCExecContext& ctxt);
-void MCIdleTimerGetIdleTimerLocked(MCExecContext& ctxt, bool& r_result);
+void OXTIdleTimerExecLockIdleTimer(OXTExecContext& ctxt);
+void OXTIdleTimerExecUnlockIdleTimer(OXTExecContext& ctxt);
+void OXTIdleTimerGetIdleTimerLocked(OXTExecContext& ctxt, bool& r_result);
 
 //////////
 
-void MCStoreGetCanMakePurchase(MCExecContext& ctxt, bool& r_result);
-void MCStoreExecEnablePurchaseUpdates(MCExecContext& ctxt);
-void MCStoreExecDisablePurchaseUpdates(MCExecContext& ctxt);
-void MCStoreExecRestorePurchases(MCExecContext& ctxt);
-void MCStoreGetPurchaseList(MCExecContext& ctxt, MCStringRef& r_list);
-void MCStoreExecCreatePurchase(MCExecContext& ctxt, MCStringRef p_product_id, uint32_t& r_id);
-void MCStoreGetPurchaseState(MCExecContext& ctxt, int p_id, MCStringRef& r_state);
-void MCStoreGetPurchaseError(MCExecContext& ctxt, int p_id, MCStringRef& r_error);
-void MCStoreGetPurchaseProperty(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_prop_name, MCStringRef& r_property_value);
-void MCStoreSetPurchaseProperty(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_prop_name, MCStringRef p_value);
-void MCStoreExecSendPurchaseRequest(MCExecContext& ctxt, uint32_t p_id);
-void MCStoreExecConfirmPurchaseDelivery(MCExecContext& ctxt, uint32_t p_id);
-void MCStoreExecRequestProductDetails(MCExecContext& ctxt, MCStringRef p_product_id);
-void MCStoreExecPurchaseVerify(MCExecContext& ctxt, uint32_t p_id, bool p_verified);
-void MCStoreExecConfirmPurchase(MCExecContext& ctxt, MCStringRef p_product_id);
-void MCStoreExecMakePurchase(MCExecContext& ctxt, MCStringRef p_product_id, MCStringRef p_quantity, MCStringRef p_payload);
-void MCStoreExecReceiveProductDetails(MCExecContext &ctxt, MCStringRef p_product_id, MCStringRef &r_details);
-void MCStoreExecConsumePurchase(MCExecContext &ctxt, MCStringRef p_product_id);
-void MCStoreExecProductSetType(MCExecContext &ctxt, MCStringRef p_product_id, MCStringRef p_product_type);
+void OXTStoreGetCanMakePurchase(OXTExecContext& ctxt, bool& r_result);
+void OXTStoreExecEnablePurchaseUpdates(OXTExecContext& ctxt);
+void OXTStoreExecDisablePurchaseUpdates(OXTExecContext& ctxt);
+void OXTStoreExecRestorePurchases(OXTExecContext& ctxt);
+void OXTStoreGetPurchaseList(OXTExecContext& ctxt, OXTStringRef& r_list);
+void OXTStoreExecCreatePurchase(OXTExecContext& ctxt, OXTStringRef p_product_id, uint32_t& r_id);
+void OXTStoreGetPurchaseState(OXTExecContext& ctxt, int p_id, OXTStringRef& r_state);
+void OXTStoreGetPurchaseError(OXTExecContext& ctxt, int p_id, OXTStringRef& r_error);
+void OXTStoreGetPurchaseProperty(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_prop_name, OXTStringRef& r_property_value);
+void OXTStoreSetPurchaseProperty(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_prop_name, OXTStringRef p_value);
+void OXTStoreExecSendPurchaseRequest(OXTExecContext& ctxt, uint32_t p_id);
+void OXTStoreExecConfirmPurchaseDelivery(OXTExecContext& ctxt, uint32_t p_id);
+void OXTStoreExecRequestProductDetails(OXTExecContext& ctxt, OXTStringRef p_product_id);
+void OXTStoreExecPurchaseVerify(OXTExecContext& ctxt, uint32_t p_id, bool p_verified);
+void OXTStoreExecConfirmPurchase(OXTExecContext& ctxt, OXTStringRef p_product_id);
+void OXTStoreExecMakePurchase(OXTExecContext& ctxt, OXTStringRef p_product_id, OXTStringRef p_quantity, OXTStringRef p_payload);
+void OXTStoreExecReceiveProductDetails(OXTExecContext &ctxt, OXTStringRef p_product_id, OXTStringRef &r_details);
+void OXTStoreExecConsumePurchase(OXTExecContext &ctxt, OXTStringRef p_product_id);
+void OXTStoreExecProductSetType(OXTExecContext &ctxt, OXTStringRef p_product_id, OXTStringRef p_product_type);
 
 ///////////
 
-extern MCExecSetTypeInfo *kMCOrientationOrientationsTypeInfo;
-extern MCExecEnumTypeInfo *kMCOrientationOrientationTypeInfo;
+extern OXTExecSetTypeInfo *kOXTOrientationOrientationsTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTOrientationOrientationTypeInfo;
 
-void MCOrientationGetDeviceOrientation(MCExecContext& ctxt, intenum_t& r_orientation);
-void MCOrientationGetOrientation(MCExecContext& ctxt, intenum_t& r_orientation);
-void MCOrientationGetAllowedOrientations(MCExecContext& ctxt, intset_t& r_orientation);
-void MCOrientationSetAllowedOrientations(MCExecContext& ctxt, intset_t p_orientations);
-void MCOrientationGetOrientationLocked(MCExecContext& ctxt, bool& r_locked);
-void MCOrientationExecLockOrientation(MCExecContext& ctxt);
-void MCOrientationExecUnlockOrientation(MCExecContext& ctxt);
-void MCOrientationSetRectForOrientations(MCExecContext& ctxt, intset_t p_orientations, MCRectangle *p_rect);
-bool MCOrientationGetRectForOrientation(intenum_t p_orientation, MCRectangle& r_rect);
-
-///////////
-
-void MCMailExecSendEmail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_subject, MCStringRef p_body);
-void MCMailExecComposeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments);
-void MCMailExecComposeUnicodeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments);
-void MCMailExecComposeHtmlMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments);
-void MCMailGetCanSendMail(MCExecContext& ctxt, bool& r_result);
+void OXTOrientationGetDeviceOrientation(OXTExecContext& ctxt, intenum_t& r_orientation);
+void OXTOrientationGetOrientation(OXTExecContext& ctxt, intenum_t& r_orientation);
+void OXTOrientationGetAllowedOrientations(OXTExecContext& ctxt, intset_t& r_orientation);
+void OXTOrientationSetAllowedOrientations(OXTExecContext& ctxt, intset_t p_orientations);
+void OXTOrientationGetOrientationLocked(OXTExecContext& ctxt, bool& r_locked);
+void OXTOrientationExecLockOrientation(OXTExecContext& ctxt);
+void OXTOrientationExecUnlockOrientation(OXTExecContext& ctxt);
+void OXTOrientationSetRectForOrientations(OXTExecContext& ctxt, intset_t p_orientations, OXTRectangle *p_rect);
+bool OXTOrientationGetRectForOrientation(intenum_t p_orientation, OXTRectangle& r_rect);
 
 ///////////
 
-void MCAddressBookExecPickContact(MCExecContext& ctxt);
-void MCAddressBookExecShowContact(MCExecContext& ctxt, int32_t p_contact_id);
-void MCAddressBookExecCreateContact(MCExecContext& ctxt);
-void MCAddressBookExecUpdateContact(MCExecContext& ctxt, MCArrayRef p_contact, MCStringRef p_title, MCStringRef p_message, MCStringRef p_alternate_name);
-void MCAddressBookGetContactData(MCExecContext& ctxt, int32_t p_contact_id, MCArrayRef& r_contact_data);
-void MCAddressBookExecRemoveContact(MCExecContext& ctxt, int32_t p_contact_id);
-void MCAddressBookExecAddContact(MCExecContext &ctxt, MCArrayRef p_contact);
-void MCAddressBookExecFindContact(MCExecContext& ctxt, MCStringRef p_contact_name);
+void OXTMailExecSendEmail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_subject, OXTStringRef p_body);
+void OXTMailExecComposeMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments);
+void OXTMailExecComposeUnicodeMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments);
+void OXTMailExecComposeHtmlMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments);
+void OXTMailGetCanSendMail(OXTExecContext& ctxt, bool& r_result);
 
 ///////////
 
-struct MCAdTopLeft;
-
-extern MCExecCustomTypeInfo* kMCAdTopLeftTypeInfo;
-
-void MCAdExecRegisterWithInneractive(MCExecContext& ctxt, MCStringRef p_key);
-void MCAdExecCreateAd(MCExecContext& ctxt, MCStringRef p_name, MCStringRef p_type, MCAdTopLeft p_topleft, MCArrayRef p_metadata);
-void MCAdExecDeleteAd(MCExecContext& ctxt, MCStringRef p_name);
-void MCAdSetVisibleOfAd(MCExecContext& ctxt, MCStringRef p_name, bool p_visible);
-void MCAdGetVisibleOfAd(MCExecContext& ctxt, MCStringRef p_name, bool& r_visible);
-void MCAdGetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, MCAdTopLeft& r_topleft);
-void MCAdSetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, const MCAdTopLeft& p_topleft);
-void MCAdGetAds(MCExecContext& ctxt, MCStringRef& r_ads);
+void OXTAddressBookExecPickContact(OXTExecContext& ctxt);
+void OXTAddressBookExecShowContact(OXTExecContext& ctxt, int32_t p_contact_id);
+void OXTAddressBookExecCreateContact(OXTExecContext& ctxt);
+void OXTAddressBookExecUpdateContact(OXTExecContext& ctxt, OXTArrayRef p_contact, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_alternate_name);
+void OXTAddressBookGetContactData(OXTExecContext& ctxt, int32_t p_contact_id, OXTArrayRef& r_contact_data);
+void OXTAddressBookExecRemoveContact(OXTExecContext& ctxt, int32_t p_contact_id);
+void OXTAddressBookExecAddContact(OXTExecContext &ctxt, OXTArrayRef p_contact);
+void OXTAddressBookExecFindContact(OXTExecContext& ctxt, OXTStringRef p_contact_name);
 
 ///////////
 
-struct MCNativeControlIdentifier;
+struct OXTAdTopLeft;
 
-extern MCExecCustomTypeInfo *kMCNativeControlColorTypeInfo;
-extern MCExecCustomTypeInfo *kMCNativeControlRangeTypeInfo;
-extern MCExecCustomTypeInfo *kMCNativeControlIdentifierTypeInfo;
-extern MCExecCustomTypeInfo *kMCNativeControlDecelerationRateTypeInfo;
-extern MCExecCustomTypeInfo *kMCNativeControlIndicatorInsetsTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlIndicatorStyleTypeInfo;
+extern OXTExecCustomTypeInfo* kOXTAdTopLeftTypeInfo;
 
-extern MCExecEnumTypeInfo *kMCNativeControlPlaybackStateTypeInfo;
-extern MCExecSetTypeInfo *kMCNativeControlLoadStateTypeInfo;
+void OXTAdExecRegisterWithInneractive(OXTExecContext& ctxt, OXTStringRef p_key);
+void OXTAdExecCreateAd(OXTExecContext& ctxt, OXTStringRef p_name, OXTStringRef p_type, OXTAdTopLeft p_topleft, OXTArrayRef p_metadata);
+void OXTAdExecDeleteAd(OXTExecContext& ctxt, OXTStringRef p_name);
+void OXTAdSetVisibleOfAd(OXTExecContext& ctxt, OXTStringRef p_name, bool p_visible);
+void OXTAdGetVisibleOfAd(OXTExecContext& ctxt, OXTStringRef p_name, bool& r_visible);
+void OXTAdGetTopLeftOfAd(OXTExecContext& ctxt, OXTStringRef p_name, OXTAdTopLeft& r_topleft);
+void OXTAdSetTopLeftOfAd(OXTExecContext& ctxt, OXTStringRef p_name, const OXTAdTopLeft& p_topleft);
+void OXTAdGetAds(OXTExecContext& ctxt, OXTStringRef& r_ads);
 
-extern MCExecEnumTypeInfo *kMCNativeControlInputCapitalizationTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputAutocorrectionTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputKeyboardTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputKeyboardStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputReturnKeyTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputContentTypeTypeInfo;
-extern MCExecSetTypeInfo *kMCNativeControlInputDataDetectorTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputTextAlignTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlInputVerticalAlignTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlClearButtonModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCNativeControlBorderStyleTypeInfo;
+///////////
 
-void MCNativeControlExecCreateControl(MCExecContext& ctxt, MCStringRef p_type_name, MCStringRef p_control_name);
-void MCNativeControlExecDeleteControl(MCExecContext& ctxt, MCStringRef p_control_name);
-void MCNativeControlExecGet(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_property_name, MCValueRef& r_result);
-void MCNativeControlExecSet(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_property_name, MCValueRef p_value);
-void MCNativeControlExecDo(MCExecContext& ctxt, MCStringRef p_control_name, MCStringRef p_action_name, MCValueRef *p_arguments, uindex_t p_argument_count);
-void MCNativeControlGetTarget(MCExecContext& ctxt, MCNativeControlIdentifier& r_target);
-void MCNativeControlGetControlList(MCExecContext& ctxt, MCStringRef& r_list);
+struct OXTNativeControlIdentifier;
+
+extern OXTExecCustomTypeInfo *kOXTNativeControlColorTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTNativeControlRangeTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTNativeControlIdentifierTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTNativeControlDecelerationRateTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTNativeControlIndicatorInsetsTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlIndicatorStyleTypeInfo;
+
+extern OXTExecEnumTypeInfo *kOXTNativeControlPlaybackStateTypeInfo;
+extern OXTExecSetTypeInfo *kOXTNativeControlLoadStateTypeInfo;
+
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputCapitalizationTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputAutocorrectionTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputKeyboardTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputKeyboardStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputReturnKeyTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputContentTypeTypeInfo;
+extern OXTExecSetTypeInfo *kOXTNativeControlInputDataDetectorTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputTextAlignTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlInputVerticalAlignTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlClearButtonModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTNativeControlBorderStyleTypeInfo;
+
+void OXTNativeControlExecCreateControl(OXTExecContext& ctxt, OXTStringRef p_type_name, OXTStringRef p_control_name);
+void OXTNativeControlExecDeleteControl(OXTExecContext& ctxt, OXTStringRef p_control_name);
+void OXTNativeControlExecGet(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_property_name, OXTValueRef& r_result);
+void OXTNativeControlExecSet(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_property_name, OXTValueRef p_value);
+void OXTNativeControlExecDo(OXTExecContext& ctxt, OXTStringRef p_control_name, OXTStringRef p_action_name, OXTValueRef *p_arguments, uindex_t p_argument_count);
+void OXTNativeControlGetTarget(OXTExecContext& ctxt, OXTNativeControlIdentifier& r_target);
+void OXTNativeControlGetControlList(OXTExecContext& ctxt, OXTStringRef& r_list);
 
 //////////
 
-extern MCExecEnumTypeInfo *kMCSensorTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTSensorTypeTypeInfo;
 
-void MCSensorExecStartTrackingSensor(MCExecContext& ctxt, intenum_t p_sensor, bool p_loosely);
-void MCSensorExecStopTrackingSensor(MCExecContext& ctxt, intenum_t p_sensor);
-void MCSensorGetSensorAvailable(MCExecContext& ctxt, intenum_t p_sensor, bool& r_available);
-void MCSensorAllowBackgroundLocationUpdates(MCExecContext& ctxt, bool p_allow);
+void OXTSensorExecStartTrackingSensor(OXTExecContext& ctxt, intenum_t p_sensor, bool p_loosely);
+void OXTSensorExecStopTrackingSensor(OXTExecContext& ctxt, intenum_t p_sensor);
+void OXTSensorGetSensorAvailable(OXTExecContext& ctxt, intenum_t p_sensor, bool& r_available);
+void OXTSensorAllowBackgroundLocationUpdates(OXTExecContext& ctxt, bool p_allow);
 
-void MCSensorGetDetailedLocationOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_location);
-void MCSensorGetLocationOfDevice(MCExecContext& ctxt, MCStringRef &r_location);
-void MCSensorGetLocationHistoryOfDevice(MCExecContext& ctxt, MCArrayRef& r_location_history);
+void OXTSensorGetDetailedLocationOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_location);
+void OXTSensorGetLocationOfDevice(OXTExecContext& ctxt, OXTStringRef &r_location);
+void OXTSensorGetLocationHistoryOfDevice(OXTExecContext& ctxt, OXTArrayRef& r_location_history);
 
-void MCSensorGetDetailedHeadingOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_heading);
-void MCSensorGetHeadingOfDevice(MCExecContext& ctxt, MCStringRef &r_heading);
+void OXTSensorGetDetailedHeadingOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_heading);
+void OXTSensorGetHeadingOfDevice(OXTExecContext& ctxt, OXTStringRef &r_heading);
 
-void MCSensorGetDetailedAccelerationOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_acceleration);
-void MCSensorGetAccelerationOfDevice(MCExecContext& ctxt, MCStringRef &r_acceleration);
+void OXTSensorGetDetailedAccelerationOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_acceleration);
+void OXTSensorGetAccelerationOfDevice(OXTExecContext& ctxt, OXTStringRef &r_acceleration);
 
-void MCSensorGetDetailedRotationRateOfDevice(MCExecContext& ctxt, MCArrayRef &r_detailed_rotation_rate);
-void MCSensorGetRotationRateOfDevice(MCExecContext& ctxt, MCStringRef &r_rotation_rate);
+void OXTSensorGetDetailedRotationRateOfDevice(OXTExecContext& ctxt, OXTArrayRef &r_detailed_rotation_rate);
+void OXTSensorGetRotationRateOfDevice(OXTExecContext& ctxt, OXTStringRef &r_rotation_rate);
 
-void MCSensorSetLocationCalibrationTimeout(MCExecContext& ctxt, int32_t p_timeout);
-void MCSensorGetLocationCalibrationTimeout(MCExecContext& ctxt, int32_t& r_timeout);
+void OXTSensorSetLocationCalibrationTimeout(OXTExecContext& ctxt, int32_t p_timeout);
+void OXTSensorGetLocationCalibrationTimeout(OXTExecContext& ctxt, int32_t& r_timeout);
 // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-void MCSensorGetLocationAuthorizationStatus(MCExecContext& ctxt, MCStringRef &r_status);
+void OXTSensorGetLocationAuthorizationStatus(OXTExecContext& ctxt, OXTStringRef &r_status);
 
 //////////
 
-extern MCExecEnumTypeInfo *kMCPickButtonTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCPickCameraSourceTypeTypeInfo;
-extern MCExecSetTypeInfo *kMCPickCameraFeaturesTypeInfo;
-extern MCExecSetTypeInfo *kMCPickCamerasFeaturesTypeInfo;
-extern MCExecSetTypeInfo *kMCPickMediaTypesTypeInfo;
-extern MCExecEnumTypeInfo *kMCPickPhotoSourceTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPickButtonTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPickCameraSourceTypeTypeInfo;
+extern OXTExecSetTypeInfo *kOXTPickCameraFeaturesTypeInfo;
+extern OXTExecSetTypeInfo *kOXTPickCamerasFeaturesTypeInfo;
+extern OXTExecSetTypeInfo *kOXTPickMediaTypesTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPickPhotoSourceTypeTypeInfo;
 
-void MCPickExecPickDate(MCExecContext& ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, intenum_t p_buttons, MCRectangle p_button_rect);
-void MCPickExecPickTime(MCExecContext &ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, int32_t *p_step, intenum_t p_buttons, MCRectangle p_button_rect);
-void MCPickExecPickDateAndTime(MCExecContext &ctxt, MCStringRef p_current, MCStringRef p_start, MCStringRef p_end, int32_t *p_step, intenum_t p_buttons, MCRectangle p_button_rect);
-void MCPickExecPickOptionByIndex(MCExecContext &ctxt, int p_chunk_type, MCStringRef *p_option_lists, uindex_t p_option_list_count, uindex_t *p_initial_indices, uindex_t p_indices_count, bool p_use_hilite_type, bool p_use_picker, bool p_use_cancel, bool p_use_done, MCRectangle p_button_rect);
-void MCPickGetSpecificCameraFeatures(MCExecContext& ctxt, intenum_t p_source, intset_t& r_features);
-void MCPickGetCameraFeatures(MCExecContext& ctxt, intset_t& r_features);
-void MCPickExecPickMedia(MCExecContext &ctxt, intset_t p_allowed_types, bool p_multiple);
-void MCPickExecPickPhotoAndResize(MCExecContext& ctxt, intenum_t p_source, uinteger_t p_width, uinteger_t p_height);
-void MCPickExecPickPhoto(MCExecContext& ctxt, intenum_t p_source);
-
-///////////
-
-void MCCalendarExecShowEvent(MCExecContext& ctxt, MCStringRef p_id);
-void MCCalendarGetEventData(MCExecContext& ctxt, MCStringRef p_id, MCArrayRef& r_data);
-void MCCalendarExecCreateEvent(MCExecContext& ctxt);
-void MCCalendarExecUpdateEvent(MCExecContext& ctxt, MCStringRef p_id);
-void MCCalendarExecRemoveEvent(MCExecContext& ctxt, MCStringRef p_id);
-void MCCalendarExecAddEvent(MCExecContext& ctxt, MCArrayRef p_data);
-void MCCalendarGetCalendars(MCExecContext& ctxt);
-void MCCalendarExecFindEvent(MCExecContext& ctxt, MCStringRef p_id, bool& r_found);
+void OXTPickExecPickDate(OXTExecContext& ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, intenum_t p_buttons, OXTRectangle p_button_rect);
+void OXTPickExecPickTime(OXTExecContext &ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, int32_t *p_step, intenum_t p_buttons, OXTRectangle p_button_rect);
+void OXTPickExecPickDateAndTime(OXTExecContext &ctxt, OXTStringRef p_current, OXTStringRef p_start, OXTStringRef p_end, int32_t *p_step, intenum_t p_buttons, OXTRectangle p_button_rect);
+void OXTPickExecPickOptionByIndex(OXTExecContext &ctxt, int p_chunk_type, OXTStringRef *p_option_lists, uindex_t p_option_list_count, uindex_t *p_initial_indices, uindex_t p_indices_count, bool p_use_hilite_type, bool p_use_picker, bool p_use_cancel, bool p_use_done, OXTRectangle p_button_rect);
+void OXTPickGetSpecificCameraFeatures(OXTExecContext& ctxt, intenum_t p_source, intset_t& r_features);
+void OXTPickGetCameraFeatures(OXTExecContext& ctxt, intset_t& r_features);
+void OXTPickExecPickMedia(OXTExecContext &ctxt, intset_t p_allowed_types, bool p_multiple);
+void OXTPickExecPickPhotoAndResize(OXTExecContext& ctxt, intenum_t p_source, uinteger_t p_width, uinteger_t p_height);
+void OXTPickExecPickPhoto(OXTExecContext& ctxt, intenum_t p_source);
 
 ///////////
 
-extern MCExecEnumTypeInfo* kMCStorePurchasePropertyTypeInfo;
-
-void MCNotificationExecCreateLocalNotification(MCExecContext& ctxt, MCStringRef p_alert_body, MCStringRef p_alert_action, MCStringRef p_user_info, MCDateTime p_date, bool p_play_sound, int32_t p_badge_value);
-void MCNotificationGetRegisteredNotifications(MCExecContext& ctxt);
-void MCNotificationGetDetails(MCExecContext& ctxt, int32_t p_id, MCArrayRef& r_details);
-void MCNotificationExecCancelLocalNotification(MCExecContext& ctxt, int32_t p_id);
-void MCNotificationExecCancelAllLocalNotifications(MCExecContext& ctxt);
-void MCNotificationGetNotificationBadgeValue(MCExecContext& ctxt);
-void MCNotificationSetNotificationBadgeValue(MCExecContext& ctxt, uint32_t p_badge_value);
+void OXTCalendarExecShowEvent(OXTExecContext& ctxt, OXTStringRef p_id);
+void OXTCalendarGetEventData(OXTExecContext& ctxt, OXTStringRef p_id, OXTArrayRef& r_data);
+void OXTCalendarExecCreateEvent(OXTExecContext& ctxt);
+void OXTCalendarExecUpdateEvent(OXTExecContext& ctxt, OXTStringRef p_id);
+void OXTCalendarExecRemoveEvent(OXTExecContext& ctxt, OXTStringRef p_id);
+void OXTCalendarExecAddEvent(OXTExecContext& ctxt, OXTArrayRef p_data);
+void OXTCalendarGetCalendars(OXTExecContext& ctxt);
+void OXTCalendarExecFindEvent(OXTExecContext& ctxt, OXTStringRef p_id, bool& r_found);
 
 ///////////
 
-extern MCExecEnumTypeInfo* kMCBusyIndicatorTypeInfo;
-extern MCExecEnumTypeInfo* kMCActivityIndicatorTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTStorePurchasePropertyTypeInfo;
 
-void MCBusyIndicatorExecStartActivityIndicator(MCExecContext& ctxt, intenum_t p_indicator, integer_t* p_location_x, integer_t* p_location_y);
-void MCBusyIndicatorExecStopActivityIndicator(MCExecContext& ctxt);
-void MCBusyIndicatorExecStartBusyIndicator(MCExecContext& ctxt, intenum_t p_indicator, MCStringRef p_label, int32_t p_opacity);
-void MCBusyIndicatorExecStopBusyIndicator(MCExecContext& ctxt);
+void OXTNotificationExecCreateLocalNotification(OXTExecContext& ctxt, OXTStringRef p_alert_body, OXTStringRef p_alert_action, OXTStringRef p_user_info, OXTDateTime p_date, bool p_play_sound, int32_t p_badge_value);
+void OXTNotificationGetRegisteredNotifications(OXTExecContext& ctxt);
+void OXTNotificationGetDetails(OXTExecContext& ctxt, int32_t p_id, OXTArrayRef& r_details);
+void OXTNotificationExecCancelLocalNotification(OXTExecContext& ctxt, int32_t p_id);
+void OXTNotificationExecCancelAllLocalNotifications(OXTExecContext& ctxt);
+void OXTNotificationGetNotificationBadgeValue(OXTExecContext& ctxt);
+void OXTNotificationSetNotificationBadgeValue(OXTExecContext& ctxt, uint32_t p_badge_value);
+
+///////////
+
+extern OXTExecEnumTypeInfo* kOXTBusyIndicatorTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTActivityIndicatorTypeInfo;
+
+void OXTBusyIndicatorExecStartActivityIndicator(OXTExecContext& ctxt, intenum_t p_indicator, integer_t* p_location_x, integer_t* p_location_y);
+void OXTBusyIndicatorExecStopActivityIndicator(OXTExecContext& ctxt);
+void OXTBusyIndicatorExecStartBusyIndicator(OXTExecContext& ctxt, intenum_t p_indicator, OXTStringRef p_label, int32_t p_opacity);
+void OXTBusyIndicatorExecStopBusyIndicator(OXTExecContext& ctxt);
 
 ////////////
 
-extern MCExecEnumTypeInfo* kMCSoundAudioCategoryTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTSoundAudioCategoryTypeInfo;
 
-void MCSoundExecPlaySoundOnChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef p_file, intenum_t p_type);
-void MCSoundExecStopPlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel);
-void MCSoundExecPausePlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel);
-void MCSoundExecResumePlayingOnChannel(MCExecContext& ctxt, MCStringRef p_channel);
-void MCSoundExecDeleteSoundChannel(MCExecContext& ctxt, MCStringRef p_channel);
-void MCSoundSetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32_t p_volume);
-void MCSoundGetVolumeOfChannel(MCExecContext& ctxt, MCStringRef p_channel, int32_t& r_volume);
-void MCSoundGetStatusOfChannel(MCExecContext& ctxt, MCStringRef p_channel, intenum_t& r_status);
-void MCSoundGetSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef &r_sound);
-void MCSoundGetNextSoundOfChannel(MCExecContext& ctxt, MCStringRef p_channel, MCStringRef &r_sound);
-void MCSoundGetSoundChannels(MCExecContext& ctxt, MCStringRef &r_channels);
-void MCSoundSetAudioCategory(MCExecContext &ctxt, intenum_t p_category);
+void OXTSoundExecPlaySoundOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef p_file, intenum_t p_type);
+void OXTSoundExecStopPlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel);
+void OXTSoundExecPausePlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel);
+void OXTSoundExecResumePlayingOnChannel(OXTExecContext& ctxt, OXTStringRef p_channel);
+void OXTSoundExecDeleteSoundChannel(OXTExecContext& ctxt, OXTStringRef p_channel);
+void OXTSoundSetVolumeOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, int32_t p_volume);
+void OXTSoundGetVolumeOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, int32_t& r_volume);
+void OXTSoundGetStatusOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, intenum_t& r_status);
+void OXTSoundGetSoundOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef &r_sound);
+void OXTSoundGetNextSoundOfChannel(OXTExecContext& ctxt, OXTStringRef p_channel, OXTStringRef &r_sound);
+void OXTSoundGetSoundChannels(OXTExecContext& ctxt, OXTStringRef &r_channels);
+void OXTSoundSetAudioCategory(OXTExecContext &ctxt, intenum_t p_category);
 
 /////////////
 
-extern MCExecEnumTypeInfo* kMCMiscStatusBarStyleTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTMiscStatusBarStyleTypeInfo;
 
-void MCMiscGetTrackingAuthorizationStatus(MCExecContext& ctxt, MCStringRef &r_status);
+void OXTMiscGetTrackingAuthorizationStatus(OXTExecContext& ctxt, OXTStringRef &r_status);
 
-void MCMiscGetDeviceToken(MCExecContext& ctxt, MCStringRef& r_token);
-void MCMiscGetLaunchUrl(MCExecContext& ctxt, MCStringRef& r_url);
+void OXTMiscGetDeviceToken(OXTExecContext& ctxt, OXTStringRef& r_token);
+void OXTMiscGetLaunchUrl(OXTExecContext& ctxt, OXTStringRef& r_url);
 
-void MCMiscGetLaunchData(MCExecContext &ctxt, MCArrayRef &r_data);
+void OXTMiscGetLaunchData(OXTExecContext &ctxt, OXTArrayRef &r_data);
 
-void MCMiscExecBeep(MCExecContext& ctxt, int32_t* p_number_of_times);
-void MCMiscExecVibrate(MCExecContext& ctxt, int32_t* p_number_of_times);
+void OXTMiscExecBeep(OXTExecContext& ctxt, int32_t* p_number_of_times);
+void OXTMiscExecVibrate(OXTExecContext& ctxt, int32_t* p_number_of_times);
 
-void MCMiscGetDeviceModel(MCExecContext& ctxt, MCStringRef& r_model);
-void MCMiscGetDeviceResolution(MCExecContext& ctxt, MCStringRef& r_resolution);
-void MCMiscSetUseDeviceResolution(MCExecContext& ctxt, bool p_use_device_res, bool p_use_control_device_res);
-void MCMiscGetDeviceScale(MCExecContext& ctxt, real64_t& r_scale);
-void MCMiscGetPixelDensity(MCExecContext& ctxt, real64_t& r_density);
+void OXTMiscGetDeviceModel(OXTExecContext& ctxt, OXTStringRef& r_model);
+void OXTMiscGetDeviceResolution(OXTExecContext& ctxt, OXTStringRef& r_resolution);
+void OXTMiscSetUseDeviceResolution(OXTExecContext& ctxt, bool p_use_device_res, bool p_use_control_device_res);
+void OXTMiscGetDeviceScale(OXTExecContext& ctxt, real64_t& r_scale);
+void OXTMiscGetPixelDensity(OXTExecContext& ctxt, real64_t& r_density);
 
-void MCMiscSetStatusBarStyle(MCExecContext& ctxt, intenum_t p_style);
-void MCMiscExecShowStatusBar(MCExecContext& ctxt);
-void MCMiscExecHideStatusBar(MCExecContext& ctxt);
+void OXTMiscSetStatusBarStyle(OXTExecContext& ctxt, intenum_t p_style);
+void OXTMiscExecShowStatusBar(OXTExecContext& ctxt);
+void OXTMiscExecHideStatusBar(OXTExecContext& ctxt);
 
-void MCMiscSetKeyboardType(MCExecContext& ctxt, intenum_t p_keyboard_type);
-void MCMiscSetKeyboardReturnKey(MCExecContext& ctxt, intenum_t p_keyboard_return_key);
-void MCMiscExecSetKeyboardDisplay(MCExecContext& ctxt, intenum_t p_mode);
-void MCMiscExecGetKeyboardDisplay(MCExecContext& ctxt, intenum_t& r_mode);
+void OXTMiscSetKeyboardType(OXTExecContext& ctxt, intenum_t p_keyboard_type);
+void OXTMiscSetKeyboardReturnKey(OXTExecContext& ctxt, intenum_t p_keyboard_return_key);
+void OXTMiscExecSetKeyboardDisplay(OXTExecContext& ctxt, intenum_t p_mode);
+void OXTMiscExecGetKeyboardDisplay(OXTExecContext& ctxt, intenum_t& r_mode);
 
-void MCMiscGetPreferredLanguages(MCExecContext& ctxt, MCStringRef& r_preferred_languages);
-void MCMiscGetCurrentLocale(MCExecContext& ctxt, MCStringRef& r_current_locale);
+void OXTMiscGetPreferredLanguages(OXTExecContext& ctxt, OXTStringRef& r_preferred_languages);
+void OXTMiscGetCurrentLocale(OXTExecContext& ctxt, OXTStringRef& r_current_locale);
 
-void MCMiscExecClearTouches(MCExecContext& ctxt);
+void OXTMiscExecClearTouches(OXTExecContext& ctxt);
 
-void MCMiscGetSystemIdentifier(MCExecContext& ctxt, MCStringRef& r_identifier);
-void MCMiscGetApplicationIdentifier(MCExecContext& ctxt, MCStringRef& r_identifier);
-void MCMiscGetIdentifierForVendor(MCExecContext& ctxt, MCStringRef& r_identifier);
+void OXTMiscGetSystemIdentifier(OXTExecContext& ctxt, OXTStringRef& r_identifier);
+void OXTMiscGetApplicationIdentifier(OXTExecContext& ctxt, OXTStringRef& r_identifier);
+void OXTMiscGetIdentifierForVendor(OXTExecContext& ctxt, OXTStringRef& r_identifier);
 
-void MCMiscSetReachabilityTarget(MCExecContext& ctxt, MCStringRef p_hostname);
-void MCMiscGetReachabilityTarget(MCExecContext& ctxt, MCStringRef& r_hostname);
+void OXTMiscSetReachabilityTarget(OXTExecContext& ctxt, OXTStringRef p_hostname);
+void OXTMiscGetReachabilityTarget(OXTExecContext& ctxt, OXTStringRef& r_hostname);
 
-void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data, MCStringRef p_file_name);
+void OXTMiscExecExportImageToAlbum(OXTExecContext& ctxt, OXTStringRef p_data, OXTStringRef p_file_name);
 
-void MCMiscSetRedrawInterval(MCExecContext& ctxt, int32_t p_interval);
-void MCMiscSetAnimateAutorotation(MCExecContext& ctxt, bool p_enabled);
+void OXTMiscSetRedrawInterval(OXTExecContext& ctxt, int32_t p_interval);
+void OXTMiscSetAnimateAutorotation(OXTExecContext& ctxt, bool p_enabled);
 
-void MCMiscGetDoNotBackupFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_no_backup);
-void MCMiscSetDoNotBackupFile(MCExecContext& ctxt, MCStringRef p_path, bool p_no_backup);
-void MCMiscGetFileDataProtection(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& p_protection_string);
-void MCMiscSetFileDataProtection(MCExecContext& ctxt, MCStringRef p_path, MCStringRef p_protection_string);
+void OXTMiscGetDoNotBackupFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_no_backup);
+void OXTMiscSetDoNotBackupFile(OXTExecContext& ctxt, OXTStringRef p_path, bool p_no_backup);
+void OXTMiscGetFileDataProtection(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& p_protection_string);
+void OXTMiscSetFileDataProtection(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef p_protection_string);
 
-void MCMiscExecLibUrlDownloadToFile(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_filename);
-void MCMiscExecLibUrlSetSSLVerification(MCExecContext& ctxt, bool p_enabled);
+void OXTMiscExecLibUrlDownloadToFile(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_filename);
+void OXTMiscExecLibUrlSetSSLVerification(OXTExecContext& ctxt, bool p_enabled);
 
-void MCMiscGetBuildInfo(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_value);
-void MCMiscExecRequestPermission(MCExecContext& ctxt, MCStringRef p_permission, bool& r_granted);
-void MCMiscExecPermissionExists(MCExecContext& ctxt, MCStringRef p_permission, bool& r_exists);
-void MCMiscExecHasPermission(MCExecContext& ctxt, MCStringRef p_permission, bool& r_permission_granted);
+void OXTMiscGetBuildInfo(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& r_value);
+void OXTMiscExecRequestPermission(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_granted);
+void OXTMiscExecPermissionExists(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_exists);
+void OXTMiscExecHasPermission(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_permission_granted);
 
-void MCMiscExecEnableRemoteControl(MCExecContext& ctxt);
-void MCMiscExecDisableRemoteControl(MCExecContext& ctxt);
-void MCMiscGetRemoteControlEnabled(MCExecContext& ctxt, bool& r_enabled);
-void MCMiscSetRemoteControlDisplayProperties(MCExecContext& ctxt, MCArrayRef p_props);
+void OXTMiscExecEnableRemoteControl(OXTExecContext& ctxt);
+void OXTMiscExecDisableRemoteControl(OXTExecContext& ctxt);
+void OXTMiscGetRemoteControlEnabled(OXTExecContext& ctxt, bool& r_enabled);
+void OXTMiscSetRemoteControlDisplayProperties(OXTExecContext& ctxt, OXTArrayRef p_props);
 
-void MCMiscGetIsVoiceOverRunning(MCExecContext& ctxt, bool& r_is_vo_running);
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCNFCGetIsNFCAvailable(MCExecContext& ctxt);
-void MCNFCGetIsNFCEnabled(MCExecContext& ctxt);
-void MCNFCExecEnableNFCDispatch(MCExecContext& ctxt);
-void MCNFCExecDisableNFCDispatch(MCExecContext& ctxt);
+void OXTMiscGetIsVoiceOverRunning(OXTExecContext& ctxt, bool& r_is_vo_running);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_MOBILE__
+void OXTNFCGetIsNFCAvailable(OXTExecContext& ctxt);
+void OXTNFCGetIsNFCEnabled(OXTExecContext& ctxt);
+void OXTNFCExecEnableNFCDispatch(OXTExecContext& ctxt);
+void OXTNFCExecDisableNFCDispatch(OXTExecContext& ctxt);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#endif // __OXT_EXEC_MOBILE__

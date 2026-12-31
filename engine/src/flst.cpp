@@ -27,26 +27,26 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCFontlist::Entry
+struct OXTFontlist::Entry
 {
-	MCNewAutoNameRef name;
+	OXTNewAutoNameRef name;
 	uint2 size = 0;
 	uint2 style = 0;
 	bool printer = false;
 	// The system gave it, so it is not found by its name, and not unmade
 	bool adopted = false;
 
-	MCFontStruct font;
+	OXTFontStruct font;
 
 	Entry *next = nullptr;
 };
 
-MCFontlist::MCFontlist(MCSystemFonts *p_system)
+OXTFontlist::OXTFontlist(OXTSystemFonts *p_system)
 	: m_system(p_system), m_first(nullptr), m_last(nullptr)
 {
 }
 
-MCFontlist::~MCFontlist(void)
+OXTFontlist::~OXTFontlist(void)
 {
 	while (m_first != nullptr)
 	{
@@ -60,7 +60,7 @@ MCFontlist::~MCFontlist(void)
 }
 
 // A new one, the last
-MCFontlist::Entry *MCFontlist::add(void)
+OXTFontlist::Entry *OXTFontlist::add(void)
 {
 	Entry *t_entry = new (nothrow) Entry;
 	if (m_last == nullptr)
@@ -73,20 +73,20 @@ MCFontlist::Entry *MCFontlist::add(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCFontStruct *MCFontlist::getfont(MCNameRef p_name, uint2 p_size, uint2 p_style, Boolean p_printer)
+OXTFontStruct *OXTFontlist::getfont(OXTNameRef p_name, uint2 p_size, uint2 p_style, Boolean p_printer)
 {
 	if (m_system == nullptr)
 		return nullptr;
 
 	bool t_printer = p_printer && m_system -> hasprinterfonts();
-	MCSystemFonts::NoSize t_nosize = p_size == 0 ? m_system -> nosize() : MCSystemFonts::kNoSizeIsASize;
+	OXTSystemFonts::NoSize t_nosize = p_size == 0 ? m_system -> nosize() : OXTSystemFonts::kNoSizeIsASize;
 
 	for (Entry *t_entry = m_first; t_entry != nullptr; t_entry = t_entry -> next)
 		if (!t_entry -> adopted &&
 			t_entry -> printer == t_printer &&
-			(t_entry -> size == p_size || t_nosize != MCSystemFonts::kNoSizeIsASize) &&
-			(t_entry -> style == p_style || t_nosize == MCSystemFonts::kNoSizeIsAnyOfTheName) &&
-			MCNameIsEqualToCaseless(p_name, *t_entry -> name))
+			(t_entry -> size == p_size || t_nosize != OXTSystemFonts::kNoSizeIsASize) &&
+			(t_entry -> style == p_style || t_nosize == OXTSystemFonts::kNoSizeIsAnyOfTheName) &&
+			OXTNameIsEqualToCaseless(p_name, *t_entry -> name))
 			return &t_entry -> font;
 
 	Entry *t_entry = add();
@@ -100,7 +100,7 @@ MCFontStruct *MCFontlist::getfont(MCNameRef p_name, uint2 p_size, uint2 p_style,
 	return &t_entry -> font;
 }
 
-MCFontStruct *MCFontlist::getfontbyhandle(MCSysFontHandle p_handle, MCNameRef p_name)
+OXTFontStruct *OXTFontlist::getfontbyhandle(OXTSysFontHandle p_handle, OXTNameRef p_name)
 {
 	if (m_system == nullptr)
 		return nullptr;
@@ -109,9 +109,9 @@ MCFontStruct *MCFontlist::getfontbyhandle(MCSysFontHandle p_handle, MCNameRef p_
 		if (t_entry -> font . fid == p_handle)
 			return &t_entry -> font;
 
-	MCNewAutoNameRef t_name;
+	OXTNewAutoNameRef t_name;
 	uint2 t_size, t_style;
-	MCFontStruct t_font;
+	OXTFontStruct t_font;
 	if (!m_system -> adopt(p_handle, p_name, t_name, t_size, t_style, t_font))
 		return nullptr;
 
@@ -124,7 +124,7 @@ MCFontStruct *MCFontlist::getfontbyhandle(MCSysFontHandle p_handle, MCNameRef p_
 	return &t_entry -> font;
 }
 
-bool MCFontlist::getfontstructinfo(MCNameRef& r_name, uint2& r_size, uint2& r_style, Boolean& r_printer, const MCFontStruct *p_font) const
+bool OXTFontlist::getfontstructinfo(OXTNameRef& r_name, uint2& r_size, uint2& r_style, Boolean& r_printer, const OXTFontStruct *p_font) const
 {
 	for (Entry *t_entry = m_first; t_entry != nullptr; t_entry = t_entry -> next)
 		if (&t_entry -> font == p_font)
@@ -140,41 +140,41 @@ bool MCFontlist::getfontstructinfo(MCNameRef& r_name, uint2& r_size, uint2& r_st
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFontlist::getfontnames(MCStringRef p_type, MCListRef& r_names)
+bool OXTFontlist::getfontnames(OXTStringRef p_type, OXTListRef& r_names)
 {
 	return m_system != nullptr && m_system -> listnames(p_type, r_names);
 }
 
-bool MCFontlist::getfontsizes(MCStringRef p_name, MCListRef& r_sizes)
+bool OXTFontlist::getfontsizes(OXTStringRef p_name, OXTListRef& r_sizes)
 {
 	return m_system != nullptr && m_system -> listsizes(p_name, r_sizes);
 }
 
-bool MCFontlist::getfontstyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles)
+bool OXTFontlist::getfontstyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles)
 {
 	return m_system != nullptr && m_system -> liststyles(p_name, p_size, r_styles);
 }
 
-bool MCFontlist::getfontfaces(MCStringRef p_name, MCListRef& r_faces)
+bool OXTFontlist::getfontfaces(OXTStringRef p_name, OXTListRef& r_faces)
 {
 	return m_system != nullptr && m_system -> listfaces(p_name, r_faces);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFontNameWithoutEncoding(MCNameRef p_name, MCStringRef& r_name)
+bool OXTFontNameWithoutEncoding(OXTNameRef p_name, OXTStringRef& r_name)
 {
-	MCStringRef t_name = MCNameGetString(p_name);
+	OXTStringRef t_name = OXTNameGetString(p_name);
 	uindex_t t_comma;
-	if (!MCStringFirstIndexOfChar(t_name, ',', 0, kMCStringOptionCompareExact, t_comma))
-		return MCStringCopy(t_name, r_name);
-	return MCStringCopySubstring(t_name, MCRangeMake(0, t_comma), r_name);
+	if (!OXTStringFirstIndexOfChar(t_name, ',', 0, kOXTStringOptionCompareExact, t_comma))
+		return OXTStringCopy(t_name, r_name);
+	return OXTStringCopySubstring(t_name, OXTRangeMake(0, t_comma), r_name);
 }
 
-bool MCFontListAnySize(MCListRef& r_sizes)
+bool OXTFontListAnySize(OXTListRef& r_sizes)
 {
-	MCAutoListRef t_list;
-	return MCListCreateMutable('\n', &t_list) &&
-		MCListAppendInteger(*t_list, 0) &&
-		MCListCopy(*t_list, r_sizes);
+	OXTAutoListRef t_list;
+	return OXTListCreateMutable('\n', &t_list) &&
+		OXTListAppendInteger(*t_list, 0) &&
+		OXTListCopy(*t_list, r_sizes);
 }

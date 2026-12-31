@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,311 +70,311 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCVariable *MCVariableRef;
-typedef struct __MCVariableIterator *MCVariableIteratorRef;
-typedef struct __MCObject *MCObjectRef;
+typedef struct __OXTVariable *OXTVariableRef;
+typedef struct __OXTVariableIterator *OXTVariableIteratorRef;
+typedef struct __OXTObject *OXTObjectRef;
 
-typedef enum MCError
+typedef enum OXTError
 {
-	kMCErrorNone = 0,
-	kMCErrorOutOfMemory = 1,
-	kMCErrorNotImplemented = 2,
-	kMCErrorNoVariable = 3,
-	kMCErrorNoValue = 4,
-	kMCErrorNoIterator = 5,
-	kMCErrorNoBuffer = 6,
-	kMCErrorNotAnExternalTemporary = 7,
-	kMCErrorInvalidValueType = 8,
-	kMCErrorNotABoolean = 9,
-	kMCErrorNotANumber = 10,
-	kMCErrorNotAnInteger = 11,
-	kMCErrorNotAString = 12,
-	kMCErrorNotACString = 13,
-	kMCErrorNotAnArray = 14,
-	kMCErrorDstNotAString = 15,
-	kMCErrorNumericOverflow = 16,
-	kMCErrorInvalidCovertOctalsOption = 17,
-	kMCErrorInvalidCaseSensitiveOption = 18,
-	kMCErrorInvalidVariableQuery = 19,
-	kMCErrorInvalidContextQuery = 20,
-	kMCErrorVariableNoLongerExists = 21,
-	kMCErrorVariableInvalidEdit = 22,
-	kMCErrorNoObject = 23,
-	kMCErrorNoObjectId = 24,
-	kMCErrorNoObjectMessage = 25,
-	kMCErrorNoObjectArguments = 26,
-	kMCErrorMalformedObjectChunk = 27,
-	kMCErrorCouldNotResolveObject = 28,
-	kMCErrorObjectDoesNotExist = 29,
-	kMCErrorNoDefaultStack = 30,
-	kMCErrorAborted = 31,
-	kMCErrorFailed = 32,
-	kMCErrorExited = 33,
-	kMCErrorNoObjectProperty = 34,
-	kMCErrorNoObjectPropertyValue = 35,
-	kMCErrorInvalidInterfaceQuery = 36,
-    kMCErrorNotSupported = 37,
-    kMCErrorUnlicensed = 42,
-} MCError;
+	kOXTErrorNone = 0,
+	kOXTErrorOutOfMemory = 1,
+	kOXTErrorNotImplemented = 2,
+	kOXTErrorNoVariable = 3,
+	kOXTErrorNoValue = 4,
+	kOXTErrorNoIterator = 5,
+	kOXTErrorNoBuffer = 6,
+	kOXTErrorNotAnExternalTemporary = 7,
+	kOXTErrorInvalidValueType = 8,
+	kOXTErrorNotABoolean = 9,
+	kOXTErrorNotANumber = 10,
+	kOXTErrorNotAnInteger = 11,
+	kOXTErrorNotAString = 12,
+	kOXTErrorNotACString = 13,
+	kOXTErrorNotAnArray = 14,
+	kOXTErrorDstNotAString = 15,
+	kOXTErrorNumericOverflow = 16,
+	kOXTErrorInvalidCovertOctalsOption = 17,
+	kOXTErrorInvalidCaseSensitiveOption = 18,
+	kOXTErrorInvalidVariableQuery = 19,
+	kOXTErrorInvalidContextQuery = 20,
+	kOXTErrorVariableNoLongerExists = 21,
+	kOXTErrorVariableInvalidEdit = 22,
+	kOXTErrorNoObject = 23,
+	kOXTErrorNoObjectId = 24,
+	kOXTErrorNoObjectMessage = 25,
+	kOXTErrorNoObjectArguments = 26,
+	kOXTErrorMalformedObjectChunk = 27,
+	kOXTErrorCouldNotResolveObject = 28,
+	kOXTErrorObjectDoesNotExist = 29,
+	kOXTErrorNoDefaultStack = 30,
+	kOXTErrorAborted = 31,
+	kOXTErrorFailed = 32,
+	kOXTErrorExited = 33,
+	kOXTErrorNoObjectProperty = 34,
+	kOXTErrorNoObjectPropertyValue = 35,
+	kOXTErrorInvalidInterfaceQuery = 36,
+    kOXTErrorNotSupported = 37,
+    kOXTErrorUnlicensed = 42,
+} OXTError;
 
-typedef uint32_t MCValueOptions;
+typedef uint32_t OXTValueOptions;
 enum
 {
-	kMCOptionAsVariable = 0,
-	kMCOptionAsBoolean = 1,
-	kMCOptionAsInteger = 2,
-	kMCOptionAsCardinal = 3,
-	kMCOptionAsReal = 4,
-	kMCOptionAsString = 5,
-	kMCOptionAsCString = 6,
+	kOXTOptionAsVariable = 0,
+	kOXTOptionAsBoolean = 1,
+	kOXTOptionAsInteger = 2,
+	kOXTOptionAsCardinal = 3,
+	kOXTOptionAsReal = 4,
+	kOXTOptionAsString = 5,
+	kOXTOptionAsCString = 6,
     
     // SN-2014-07-01: [[ ExternalsApiV6 ]] New encoding for the strings
     // and addition of the possibility to handle Obj-C parameter
-    kMCOptionAsUTF8String = 7,
-    kMCOptionAsUTF8CString = 8,
-    kMCOptionAsUTF16String = 9,
-    kMCOptionAsUTF16CString = 10,
+    kOXTOptionAsUTF8String = 7,
+    kOXTOptionAsUTF8CString = 8,
+    kOXTOptionAsUTF16String = 9,
+    kOXTOptionAsUTF16CString = 10,
     
     // SN-2014-07-16: [[ ExternalsApiV6 ]] Update the numbering of the enum
     //  to match the enum in externalv1.cpp
     // SN-2015-01-19: [[ Bug 14057 ]] Do not modify the enum in Support.mm,
     //  to avoid breaking backward-compatibility.
-	kMCOptionAsObjcNumber = 17,
-    kMCOptionAsObjcString = 18,
-    kMCOptionAsObjcData = 19,
-    kMCOptionAsObjcArray = 20,
-    kMCOptionAsObjcDictionary = 21,
+	kOXTOptionAsObjcNumber = 17,
+    kOXTOptionAsObjcString = 18,
+    kOXTOptionAsObjcData = 19,
+    kOXTOptionAsObjcArray = 20,
+    kOXTOptionAsObjcDictionary = 21,
     
     // SN-2015-02-13: [[ Bug 14057 ]] Added forgotten C-char type
-    kMCOptionAsCChar = 22,
+    kOXTOptionAsCChar = 22,
     
     // SN-2015-02-13:[[ Bug 14057 ]] Added CF-types (non-releasing)
-    kMCOptionAsCFNumber = 23,
-    kMCOptionAsCFString = 24,
-    kMCOptionAsCFData = 25,
-    kMCOptionAsCFArray = 26,
-    kMCOptionAsCFDictionary = 27,
+    kOXTOptionAsCFNumber = 23,
+    kOXTOptionAsCFString = 24,
+    kOXTOptionAsCFData = 25,
+    kOXTOptionAsCFArray = 26,
+    kOXTOptionAsCFDictionary = 27,
     
-    kMCOptionAsNothing = 28,
+    kOXTOptionAsNothing = 28,
     
-	kMCOptionNumberFormatDefault = 0 << 26,
-	kMCOptionNumberFormatDecimal = 1 << 26,
-	kMCOptionNumberFormatScientific = 2 << 26,
-	kMCOptionNumberFormatGeneral = 3 << 26,
-	kMCOptionConvertOctalsDefault = 0 << 28,
-	kMCOptionConvertOctalsTrue = 1 << 28,
-	kMCOptionConvertOctalsFalse = 2 << 28,
-	kMCOptionCaseSensitiveDefault = 0 << 30,
-	kMCOptionCaseSensitiveTrue = 1 << 30,
-	kMCOptionCaseSensitiveFalse = 2 << 30
+	kOXTOptionNumberFormatDefault = 0 << 26,
+	kOXTOptionNumberFormatDecimal = 1 << 26,
+	kOXTOptionNumberFormatScientific = 2 << 26,
+	kOXTOptionNumberFormatGeneral = 3 << 26,
+	kOXTOptionConvertOctalsDefault = 0 << 28,
+	kOXTOptionConvertOctalsTrue = 1 << 28,
+	kOXTOptionConvertOctalsFalse = 2 << 28,
+	kOXTOptionCaseSensitiveDefault = 0 << 30,
+	kOXTOptionCaseSensitiveTrue = 1 << 30,
+	kOXTOptionCaseSensitiveFalse = 2 << 30
 };
 
-typedef enum MCDispatchType
+typedef enum OXTDispatchType
 {
-	kMCDispatchTypeCommand = 0,
-	kMCDispatchTypeFunction = 1
-} MCDispatchType;
+	kOXTDispatchTypeCommand = 0,
+	kOXTDispatchTypeFunction = 1
+} OXTDispatchType;
 
-typedef enum MCDispatchStatus
+typedef enum OXTDispatchStatus
 {
-	kMCDispatchStatusHandled = 0,
-	kMCDispatchStatusNotHandled = 1,
-	kMCDispatchStatusPassed = 2,
-	kMCDispatchStatusError = 3,
-	kMCDispatchStatusExit = 4,
-	kMCDispatchStatusAbort = 5,
-} MCDispatchStatus;
+	kOXTDispatchStatusHandled = 0,
+	kOXTDispatchStatusNotHandled = 1,
+	kOXTDispatchStatusPassed = 2,
+	kOXTDispatchStatusError = 3,
+	kOXTDispatchStatusExit = 4,
+	kOXTDispatchStatusAbort = 5,
+} OXTDispatchStatus;
 
 enum
 {
-	kMCRunOnMainThreadSend = 0 << 0,
-	kMCRunOnMainThreadPost = 1 << 0,
-	kMCRunOnMainThreadOptional = 0 << 1,
-	kMCRunOnMainThreadRequired = 1 << 1,
-	kMCRunOnMainThreadSafe = 0 << 2,
-	kMCRunOnMainThreadUnsafe = 1 << 2,
-	kMCRunOnMainThreadImmediate = 0 << 3,
-	kMCRunOnMainThreadDeferred = 1 << 3,
-	kMCRunOnMainThreadJumpToUI = 1 << 4,
-	kMCRunOnMainThreadJumpToEngine = 2 << 4,
+	kOXTRunOnMainThreadSend = 0 << 0,
+	kOXTRunOnMainThreadPost = 1 << 0,
+	kOXTRunOnMainThreadOptional = 0 << 1,
+	kOXTRunOnMainThreadRequired = 1 << 1,
+	kOXTRunOnMainThreadSafe = 0 << 2,
+	kOXTRunOnMainThreadUnsafe = 1 << 2,
+	kOXTRunOnMainThreadImmediate = 0 << 3,
+	kOXTRunOnMainThreadDeferred = 1 << 3,
+	kOXTRunOnMainThreadJumpToUI = 1 << 4,
+	kOXTRunOnMainThreadJumpToEngine = 2 << 4,
 };
 
-typedef struct MCExternalHandler
+typedef struct OXTExternalHandler
 {
 	uint32_t type;
 	const char *name;
-	bool (*function)(MCVariableRef *, uint32_t, MCVariableRef);
-} MCExternalHandler;
+	bool (*function)(OXTVariableRef *, uint32_t, OXTVariableRef);
+} OXTExternalHandler;
 
-typedef enum MCExternalContextVar
+typedef enum OXTExternalContextVar
 {
-	kMCExternalContextVarMe = 1,
-	kMCExternalContextVarTarget = 2,
-	kMCExternalContextVarResult = 3,
-	kMCExternalContextVarIt = 4,
-	kMCExternalContextVarCaseSensitive = 5,
-	kMCExternalContextVarConvertOctals = 6,
-	kMCExternalContextVarNumberFormat = 7,
-	kMCExternalContextVarItemDelimiter = 8,
-	kMCExternalContextVarLineDelimiter = 9,
-	kMCExternalContextVarColumnDelimiter = 10,
-	kMCExternalContextVarRowDelimiter = 11,
-	kMCExternalContextVarDefaultStack = 12,
-	kMCExternalContextVarDefaultCard = 13,
-	kMCExternalContextVarWholeMatches = 14,
+	kOXTExternalContextVarMe = 1,
+	kOXTExternalContextVarTarget = 2,
+	kOXTExternalContextVarResult = 3,
+	kOXTExternalContextVarIt = 4,
+	kOXTExternalContextVarCaseSensitive = 5,
+	kOXTExternalContextVarConvertOctals = 6,
+	kOXTExternalContextVarNumberFormat = 7,
+	kOXTExternalContextVarItemDelimiter = 8,
+	kOXTExternalContextVarLineDelimiter = 9,
+	kOXTExternalContextVarColumnDelimiter = 10,
+	kOXTExternalContextVarRowDelimiter = 11,
+	kOXTExternalContextVarDefaultStack = 12,
+	kOXTExternalContextVarDefaultCard = 13,
+	kOXTExternalContextVarWholeMatches = 14,
     
     // SN-2015-01-19: [[ Bug 14057 ]] Add the enum for the
     // unicode delimiters.
-    kMCExternalContextVarUnicodeItemDelimiter = 15,
-    kMCExternalContextVarUnicodeLineDelimiter = 16,
-    kMCExternalContextVarUnicodeColumnDelimiter = 17,
-    kMCExternalContextVarUnicodeRowDelimiter = 18,
+    kOXTExternalContextVarUnicodeItemDelimiter = 15,
+    kOXTExternalContextVarUnicodeLineDelimiter = 16,
+    kOXTExternalContextVarUnicodeColumnDelimiter = 17,
+    kOXTExternalContextVarUnicodeRowDelimiter = 18,
 	
-	kMCExternalContextVarHasLicenseCheck = 19,
-} MCExternalContextVar;
+	kOXTExternalContextVarHasLicenseCheck = 19,
+} OXTExternalContextVar;
 
-typedef enum MCExternalVariableQuery
+typedef enum OXTExternalVariableQuery
 {
-	kMCExternalVariableQueryIsTemporary = 1,
-	kMCExternalVariableQueryIsTransient = 2,
-	kMCExternalVariableQueryFormat = 3,
-	kMCExternalVariableQueryRetention = 4,
-	kMCExternalVariableQueryIsAnArray = 5,
-	kMCExternalVariableQueryIsASequence = 6,
-	kMCExternalVariableQueryIsEmpty = 7,
-} MCExternalVariableQuery;
+	kOXTExternalVariableQueryIsTemporary = 1,
+	kOXTExternalVariableQueryIsTransient = 2,
+	kOXTExternalVariableQueryFormat = 3,
+	kOXTExternalVariableQueryRetention = 4,
+	kOXTExternalVariableQueryIsAnArray = 5,
+	kOXTExternalVariableQueryIsASequence = 6,
+	kOXTExternalVariableQueryIsEmpty = 7,
+} OXTExternalVariableQuery;
 
-typedef enum MCExternalInterfaceQuery
+typedef enum OXTExternalInterfaceQuery
 {
-	kMCExternalInterfaceQueryView = 1,
-	kMCExternalInterfaceQueryViewScale = 2,
-	kMCExternalInterfaceQueryViewController = 3,
-	kMCExternalInterfaceQueryActivity = 4,
-	kMCExternalInterfaceQueryContainer = 5,
-	kMCExternalInterfaceQueryScriptJavaEnv = 6,
-	kMCExternalInterfaceQuerySystemJavaEnv = 7,
-	kMCExternalInterfaceQueryEngine = 8,
-} MCExternalInterfaceQuery;
+	kOXTExternalInterfaceQueryView = 1,
+	kOXTExternalInterfaceQueryViewScale = 2,
+	kOXTExternalInterfaceQueryViewController = 3,
+	kOXTExternalInterfaceQueryActivity = 4,
+	kOXTExternalInterfaceQueryContainer = 5,
+	kOXTExternalInterfaceQueryScriptJavaEnv = 6,
+	kOXTExternalInterfaceQuerySystemJavaEnv = 7,
+	kOXTExternalInterfaceQueryEngine = 8,
+} OXTExternalInterfaceQuery;
 
 enum
 {
-	kMCExternalObjectUpdateOptionRect = 1 << 0,
+	kOXTExternalObjectUpdateOptionRect = 1 << 0,
 };
 
-typedef struct MCExternalInterface
+typedef struct OXTExternalInterface
 {
 	uint32_t version;
-	MCError (*engine_run_on_main_thread)(void *callback, void *callback_state, uint32_t options);
+	OXTError (*engine_run_on_main_thread)(void *callback, void *callback_state, uint32_t options);
     // SN-2015-01-26: [[ Bug 14057 ]] Former context query set as legacy function
-	MCError (*context_query_legacy)(MCExternalContextVar op, void *result);
-	MCError (*variable_create)(MCVariableRef* var);
-	MCError (*variable_retain)(MCVariableRef var);
-	MCError (*variable_release)(MCVariableRef var);
-	MCError (*variable_query)(MCVariableRef var, MCExternalVariableQuery query, void *result);
-	MCError (*variable_clear)(MCVariableRef var);
-	MCError (*variable_exchange)(MCVariableRef var_a, MCVariableRef var_b);
-	MCError (*variable_store)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_fetch)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_append)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_prepend)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_edit)(MCVariableRef var, MCValueOptions options, uint32_t reserve_length, void **r_buffer, uint32_t *r_current_length);
-	MCError (*variable_count_keys)(MCVariableRef var, uint32_t* r_count);
-	MCError (*variable_iterate_keys)(MCVariableRef var, MCVariableIteratorRef *iterator, MCValueOptions options, void *key, MCVariableRef *r_value);
-	MCError (*variable_remove_key)(MCVariableRef var, MCValueOptions options, void *key);
-	MCError (*variable_lookup_key)(MCVariableRef var, MCValueOptions options, void *key, bool p_ensure, MCVariableRef *r_var);
-	MCError (*object_resolve)(const char *chunk, MCObjectRef* r_object);
-	MCError (*object_exists)(MCObjectRef object, bool *r_exists);
-	MCError (*object_retain)(MCObjectRef object);
-	MCError (*object_release)(MCObjectRef object);
-	MCError (*object_dispatch)(MCObjectRef object, MCDispatchType type, const char *message, MCVariableRef *argv, uint32_t argc, MCDispatchStatus *r_status);
-	MCError (*wait_run)(void *unused, unsigned int options);
-	MCError (*wait_break)(void *unused, unsigned int options);
-	MCError (*object_get)(MCObjectRef object, unsigned int options, const char *name, const char *key, MCVariableRef value);
-	MCError (*object_set)(MCObjectRef object, unsigned int options, const char *name, const char *key, MCVariableRef value);
-	MCError (*interface_query)(MCExternalInterfaceQuery query, void *result);
-	MCError (*object_update)(MCObjectRef object, unsigned int options, void *region);
+	OXTError (*context_query_legacy)(OXTExternalContextVar op, void *result);
+	OXTError (*variable_create)(OXTVariableRef* var);
+	OXTError (*variable_retain)(OXTVariableRef var);
+	OXTError (*variable_release)(OXTVariableRef var);
+	OXTError (*variable_query)(OXTVariableRef var, OXTExternalVariableQuery query, void *result);
+	OXTError (*variable_clear)(OXTVariableRef var);
+	OXTError (*variable_exchange)(OXTVariableRef var_a, OXTVariableRef var_b);
+	OXTError (*variable_store)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_fetch)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_append)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_prepend)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_edit)(OXTVariableRef var, OXTValueOptions options, uint32_t reserve_length, void **r_buffer, uint32_t *r_current_length);
+	OXTError (*variable_count_keys)(OXTVariableRef var, uint32_t* r_count);
+	OXTError (*variable_iterate_keys)(OXTVariableRef var, OXTVariableIteratorRef *iterator, OXTValueOptions options, void *key, OXTVariableRef *r_value);
+	OXTError (*variable_remove_key)(OXTVariableRef var, OXTValueOptions options, void *key);
+	OXTError (*variable_lookup_key)(OXTVariableRef var, OXTValueOptions options, void *key, bool p_ensure, OXTVariableRef *r_var);
+	OXTError (*object_resolve)(const char *chunk, OXTObjectRef* r_object);
+	OXTError (*object_exists)(OXTObjectRef object, bool *r_exists);
+	OXTError (*object_retain)(OXTObjectRef object);
+	OXTError (*object_release)(OXTObjectRef object);
+	OXTError (*object_dispatch)(OXTObjectRef object, OXTDispatchType type, const char *message, OXTVariableRef *argv, uint32_t argc, OXTDispatchStatus *r_status);
+	OXTError (*wait_run)(void *unused, unsigned int options);
+	OXTError (*wait_break)(void *unused, unsigned int options);
+	OXTError (*object_get)(OXTObjectRef object, unsigned int options, const char *name, const char *key, OXTVariableRef value);
+	OXTError (*object_set)(OXTObjectRef object, unsigned int options, const char *name, const char *key, OXTVariableRef value);
+	OXTError (*interface_query)(OXTExternalInterfaceQuery query, void *result);
+	OXTError (*object_update)(OXTObjectRef object, unsigned int options, void *region);
 	
 	// MW-2013-06-14: [[ ExternalsApiV5 ]] New context methods for script execution.
-	MCError (*context_evaluate)(const char *p_expression, unsigned int options, MCVariableRef *binds, unsigned int bind_count, MCVariableRef result);
-	MCError (*context_execute)(const char *p_expression, unsigned int options, MCVariableRef *binds, unsigned int bind_count);
+	OXTError (*context_evaluate)(const char *p_expression, unsigned int options, OXTVariableRef *binds, unsigned int bind_count, OXTVariableRef result);
+	OXTError (*context_execute)(const char *p_expression, unsigned int options, OXTVariableRef *binds, unsigned int bind_count);
     
     // SN-2015-01-26: [[ Bug 14057 ]] Added new function in the API v6, to allow the users to choose their return type (for the delimiters)
-    MCError (*context_query)(MCExternalContextVar op, MCValueOptions p_options, void *result);
+    OXTError (*context_query)(OXTExternalContextVar op, OXTValueOptions p_options, void *result);
     
     // MW-2016-02-17: [[ LicenseCheck ]] Method to check the engine's license
-    MCError (*license_check_edition)(unsigned int options, unsigned int min_edition);
-} MCExternalInterface;
+    OXTError (*license_check_edition)(unsigned int options, unsigned int min_edition);
+} OXTExternalInterface;
 
-typedef struct MCExternalInfo
+typedef struct OXTExternalInfo
 {
 	uint32_t version;
 	uint32_t flags;
 	const char *name;
-	MCExternalHandler *handlers;
-} MCExternalInfo;
+	OXTExternalHandler *handlers;
+} OXTExternalInfo;
 
-typedef struct MCExternalLibraryExport
+typedef struct OXTExternalLibraryExport
 {
 	const char *name;
 	void *address;
-} MCExternalLibraryExport;
+} OXTExternalLibraryExport;
 
-typedef struct MCExternalLibraryInfo
+typedef struct OXTExternalLibraryInfo
 {
 	const char **name;
-	struct MCExternalLibraryExport *exports;
-} MCExternalLibraryInfo;
+	struct OXTExternalLibraryExport *exports;
+} OXTExternalLibraryInfo;
 
-static MCExternalInterface *s_interface = 0;
+static OXTExternalInterface *s_interface = 0;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCError MCVariableCreate(MCVariableRef *r_var)
+static OXTError OXTVariableCreate(OXTVariableRef *r_var)
 {
 	return s_interface -> variable_create(r_var);
 }
 
-static MCError MCVariableRetain(MCVariableRef var)
+static OXTError OXTVariableRetain(OXTVariableRef var)
 {
 	return s_interface -> variable_retain(var);
 }
 
-static MCError MCVariableRelease(MCVariableRef var)
+static OXTError OXTVariableRelease(OXTVariableRef var)
 {
 	return s_interface -> variable_release(var);
 }
 
-static MCError MCVariableClear(MCVariableRef var)
+static OXTError OXTVariableClear(OXTVariableRef var)
 {
 	return s_interface -> variable_clear(var);
 }
 
-static MCError MCVariableIsTransient(MCVariableRef var, bool *r_transient)
+static OXTError OXTVariableIsTransient(OXTVariableRef var, bool *r_transient)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsTransient, r_transient);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsTransient, r_transient);
 }
 
-static MCError MCVariableIsEmpty(MCVariableRef var, bool *r_empty)
+static OXTError OXTVariableIsEmpty(OXTVariableRef var, bool *r_empty)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsEmpty, r_empty);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsEmpty, r_empty);
 }
 
-static MCError MCVariableIsAnArray(MCVariableRef var, bool *r_array)
+static OXTError OXTVariableIsAnArray(OXTVariableRef var, bool *r_array)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsAnArray, r_array);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsAnArray, r_array);
 }
 
-static MCError MCVariableIsASequence(MCVariableRef var, bool *r_sequence)
+static OXTError OXTVariableIsASequence(OXTVariableRef var, bool *r_sequence)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsASequence, r_sequence);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsASequence, r_sequence);
 }
 
-static MCError MCVariableStore(MCVariableRef var, MCValueOptions options, void *value)
+static OXTError OXTVariableStore(OXTVariableRef var, OXTValueOptions options, void *value)
 {
 	return s_interface -> variable_store(var, options, value);
 }
 
-static MCError MCVariableFetch(MCVariableRef var, MCValueOptions options, void *value)
+static OXTError OXTVariableFetch(OXTVariableRef var, OXTValueOptions options, void *value)
 {
 	return s_interface -> variable_fetch(var, options, value);
 }
@@ -383,8 +387,8 @@ BEGIN_EXTERN_C
 
 // MW-2013-06-14: [[ ExternalsApiV5 ]] New methods to convert to/from an internal
 //   variable.
-static LCError LCValueFetch(MCVariableRef var, unsigned int options, void *r_value);
-static LCError LCValueStore(MCVariableRef var, unsigned int options, void *r_value);
+static LCError LCValueFetch(OXTVariableRef var, unsigned int options, void *r_value);
+static LCError LCValueStore(OXTVariableRef var, unsigned int options, void *r_value);
 
 
 // SN-2014-07-01: [[ ExternalsApiV6 ]] Keep the pre-7.0 way to build arrays in case
@@ -393,56 +397,56 @@ static LCError LCValueStore(MCVariableRef var, unsigned int options, void *r_val
 
 // MW-2013-06-14: [[ ExternalsApiV5 ]] New methods to convert to/from objc-arrays
 //   and dictionaries.
-static LCError LCValueArrayToObjcArray(MCVariableRef src, NSArray*& r_dst);
-static LCError LCValueArrayFromObjcArray(MCVariableRef src, NSArray* r_dst);
-static LCError LCValueArrayToObjcDictionary(MCVariableRef src, NSDictionary*& r_dst);
-static LCError LCValueArrayFromObjcDictionary(MCVariableRef src, NSDictionary* r_dst);
+static LCError LCValueArrayToObjcArray(OXTVariableRef src, NSArray*& r_dst);
+static LCError LCValueArrayFromObjcArray(OXTVariableRef src, NSArray* r_dst);
+static LCError LCValueArrayToObjcDictionary(OXTVariableRef src, NSDictionary*& r_dst);
+static LCError LCValueArrayFromObjcDictionary(OXTVariableRef src, NSDictionary* r_dst);
 
 // Convert a LiveCode value into an element of an Objc Array/Dictionary. This
 // converts all non-array values to strings, arrays which are sequences to
 // NSArray, and arrays which are maps to NSDictionary.
-static LCError LCValueArrayValueToObjcValue(MCVariableRef var, id& r_dst)
+static LCError LCValueArrayValueToObjcValue(OXTVariableRef var, id& r_dst)
 {
-	MCError t_error;
-	t_error = kMCErrorNone;
+	OXTError t_error;
+	t_error = kOXTErrorNone;
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		bool t_is_empty;
-		t_error = MCVariableIsEmpty(var, &t_is_empty);
-		if (t_error == kMCErrorNone && t_is_empty)
+		t_error = OXTVariableIsEmpty(var, &t_is_empty);
+		if (t_error == kOXTErrorNone && t_is_empty)
 		{
 			r_dst = @"";
 			return kLCErrorNone;
 		}
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		bool t_is_array;
-		t_error = MCVariableIsAnArray(var, &t_is_array);
-		if (t_error == kMCErrorNone && !t_is_array)
+		t_error = OXTVariableIsAnArray(var, &t_is_array);
+		if (t_error == kOXTErrorNone && !t_is_array)
 			return LCValueFetch(var, kLCValueOptionAsObjcString, &r_dst);
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		bool t_is_sequence;
-		t_error = MCVariableIsASequence(var, &t_is_sequence);
-		if (t_error == kMCErrorNone && t_is_sequence)
+		t_error = OXTVariableIsASequence(var, &t_is_sequence);
+		if (t_error == kOXTErrorNone && t_is_sequence)
 			return LCValueArrayToObjcArray(var, (NSArray*&)r_dst);
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 		return LCValueArrayToObjcDictionary(var, (NSDictionary*&)r_dst);
 	
 	return (LCError)t_error;
 }
 
-static LCError LCValueArrayValueFromObjcValue(MCVariableRef var, id src)
+static LCError LCValueArrayValueFromObjcValue(OXTVariableRef var, id src)
 {
 	if ([src isKindOfClass: [NSNull class]])
-		return (LCError)MCVariableClear(var);
+		return (LCError)OXTVariableClear(var);
 	
 	if ((CFBooleanRef)src == kCFBooleanTrue || (CFBooleanRef)src == kCFBooleanFalse)
 	{
@@ -472,7 +476,7 @@ static LCError LCValueArrayValueFromObjcValue(MCVariableRef var, id src)
 }
 
 // Convert a LiveCode array into an NSArray. The returned NSArray is alloc'd.
-static LCError LCValueArrayToObjcArray(MCVariableRef src, NSArray*& r_dst)
+static LCError LCValueArrayToObjcArray(OXTVariableRef src, NSArray*& r_dst)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -480,7 +484,7 @@ static LCError LCValueArrayToObjcArray(MCVariableRef src, NSArray*& r_dst)
 	if (t_error == kLCErrorNone)
 	{
 		bool t_is_sequence;
-		t_error = (LCError)MCVariableIsASequence(src, &t_is_sequence);
+		t_error = (LCError)OXTVariableIsASequence(src, &t_is_sequence);
 		if (t_error == kLCErrorNone && !t_is_sequence)
 			t_error = kLCErrorNotASequence;
 	}
@@ -499,15 +503,15 @@ static LCError LCValueArrayToObjcArray(MCVariableRef src, NSArray*& r_dst)
 			t_error = kLCErrorOutOfMemory;
 	}
 	
-	MCVariableIteratorRef t_iterator;
+	OXTVariableIteratorRef t_iterator;
 	t_iterator = nil;
 	for(uint32_t i = 0; i < t_count && t_error == kLCErrorNone; i++)
 	{
 		// Fetch the key and value.
 		const char *t_key;
-		MCVariableRef t_value;
+		OXTVariableRef t_value;
 		if (t_error == kLCErrorNone)
-			t_error = (LCError)s_interface -> variable_iterate_keys(src, &t_iterator, kMCOptionAsCString, &t_key, &t_value);
+			t_error = (LCError)s_interface -> variable_iterate_keys(src, &t_iterator, kOXTOptionAsCString, &t_key, &t_value);
 		
 		// Now convert the value - remembering that LC sequences are 1 based, and
 		// Objc arrays are 0 based. Note that we don't have to validate the key as
@@ -537,7 +541,7 @@ static LCError LCValueArrayToObjcArray(MCVariableRef src, NSArray*& r_dst)
 	return t_error;
 }
 
-static LCError LCValueArrayFromObjcArray(MCVariableRef var, NSArray *src)
+static LCError LCValueArrayFromObjcArray(OXTVariableRef var, NSArray *src)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -554,9 +558,9 @@ static LCError LCValueArrayFromObjcArray(MCVariableRef var, NSArray *src)
 		if (t_error == kLCErrorNone)
 			sprintf(t_key, "%u", t_index + 1);
 		
-		MCVariableRef t_value;
+		OXTVariableRef t_value;
 		if (t_error == kLCErrorNone)
-			t_error = (LCError)s_interface -> variable_lookup_key(var, kMCOptionAsCString, (void*)&t_key_ptr, true, &t_value);
+			t_error = (LCError)s_interface -> variable_lookup_key(var, kOXTOptionAsCString, (void*)&t_key_ptr, true, &t_value);
         
 		if (t_error == kLCErrorNone)
 			t_error = LCValueArrayValueFromObjcValue(t_value, [src objectAtIndex: t_index]);
@@ -565,7 +569,7 @@ static LCError LCValueArrayFromObjcArray(MCVariableRef var, NSArray *src)
 	return t_error;
 }
 
-static LCError LCValueArrayToObjcDictionary(MCVariableRef src, NSDictionary*& r_dst)
+static LCError LCValueArrayToObjcDictionary(OXTVariableRef src, NSDictionary*& r_dst)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -585,15 +589,15 @@ static LCError LCValueArrayToObjcDictionary(MCVariableRef src, NSDictionary*& r_
 			t_error = kLCErrorOutOfMemory;
 	}
 	
-	MCVariableIteratorRef t_iterator;
+	OXTVariableIteratorRef t_iterator;
 	t_iterator = nil;
 	for(uint32_t i = 0; i < t_count && t_error == kLCErrorNone; i++)
 	{
 		// Fetch the key and value.
 		const char *t_key;
-		MCVariableRef t_value;
+		OXTVariableRef t_value;
 		if (t_error == kLCErrorNone)
-			t_error = (LCError)s_interface -> variable_iterate_keys(src, &t_iterator, kMCOptionAsCString, &t_key, &t_value);
+			t_error = (LCError)s_interface -> variable_iterate_keys(src, &t_iterator, kOXTOptionAsCString, &t_key, &t_value);
 		
 		// Convert the key.
 		if (t_error == kLCErrorNone)
@@ -631,7 +635,7 @@ static LCError LCValueArrayToObjcDictionary(MCVariableRef src, NSDictionary*& r_
 	return t_error;
 }
 
-static LCError LCValueArrayFromObjcDictionary(MCVariableRef var, NSDictionary *p_src)
+static LCError LCValueArrayFromObjcDictionary(OXTVariableRef var, NSDictionary *p_src)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -662,9 +666,9 @@ static LCError LCValueArrayFromObjcDictionary(MCVariableRef var, NSDictionary *p
 				t_error = kLCErrorCannotEncodeCString;
 		}
 		
-		MCVariableRef t_value;
+		OXTVariableRef t_value;
 		if (t_error == kLCErrorNone)
-			t_error = (LCError)s_interface -> variable_lookup_key(var, kMCOptionAsCString, (void *)&t_key_cstring, true, &t_value);
+			t_error = (LCError)s_interface -> variable_lookup_key(var, kOXTOptionAsCString, (void *)&t_key_cstring, true, &t_value);
 		
 		if (t_error == kLCErrorNone)
 			t_error = LCValueArrayValueFromObjcValue(t_value, [p_src objectForKey: t_key]);
@@ -679,7 +683,7 @@ static LCError LCValueArrayFromObjcDictionary(MCVariableRef var, NSDictionary *p
 static unsigned int LCValueOptionsGetCaseSensitive(unsigned int p_options)
 {
 	if ((p_options & kLCValueOptionMaskCaseSensitive) == 0)
-		return kMCOptionCaseSensitiveFalse;
+		return kOXTOptionCaseSensitiveFalse;
 	
 	return ((p_options & kLCValueOptionMaskCaseSensitive) + (1 << 30)) & kLCValueOptionMaskCaseSensitive;
 }
@@ -700,7 +704,7 @@ static unsigned int LCValueOptionsGetNumberFormat(unsigned int p_options)
 	return ((p_options & kLCValueOptionMaskNumberFormat) + (1 << 26)) & kLCValueOptionMaskNumberFormat;
 }
 
-static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r_value)
+static LCError LCValueFetch(OXTVariableRef p_var, unsigned int p_options, void *r_value)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -712,44 +716,44 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 		double t_number_value;
 		LCBytes t_cdata_value;
 		char *t_cstring_value;
-		MCVariableRef t_array_value;
+		OXTVariableRef t_array_value;
 	};
 	if (t_error == kLCErrorNone)
 	{
 		switch(p_options & kLCValueOptionMaskAs)
 		{
 			case kLCValueOptionAsBoolean:
-				t_options_to_use = kMCOptionAsBoolean;
+				t_options_to_use = kOXTOptionAsBoolean;
 				t_value_to_use = r_value;
 				break;
 			case kLCValueOptionAsInteger:
-				t_options_to_use = kMCOptionAsInteger;
+				t_options_to_use = kOXTOptionAsInteger;
 				t_options_to_use |= LCValueOptionsGetConvertOctals(p_options);
 				t_value_to_use = r_value;
 				break;
 			case kLCValueOptionAsReal:
-				t_options_to_use = kMCOptionAsReal;
+				t_options_to_use = kOXTOptionAsReal;
 				t_options_to_use |= LCValueOptionsGetConvertOctals(p_options);
 				t_value_to_use = r_value;
 				break;
 			case kLCValueOptionAsCData:
-				t_options_to_use = kMCOptionAsString;
+				t_options_to_use = kOXTOptionAsString;
 				t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
 				t_value_to_use = &t_cdata_value;
 				break;
 			case kLCValueOptionAsCString:
-				t_options_to_use = kMCOptionAsCString;
+				t_options_to_use = kOXTOptionAsCString;
 				t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
 				t_value_to_use = &t_cstring_value;
 				break;
 			case kLCValueOptionAsCChar:
-				t_options_to_use = kMCOptionAsString;
+				t_options_to_use = kOXTOptionAsString;
 				t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
 				t_value_to_use = &t_cdata_value;
 				break;
 			case kLCValueOptionAsLCArray:
-				t_options_to_use = kMCOptionAsVariable;
-				t_error = (LCError)MCVariableCreate(&t_array_value);
+				t_options_to_use = kOXTOptionAsVariable;
+				t_error = (LCError)OXTVariableCreate(&t_array_value);
 				t_value_to_use = t_array_value;
 				break;
                 
@@ -757,22 +761,22 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
             //  There is no need to duplicate the strings fetched from the variable
             //  since the Unicode strings are already user-free'd
             case kLCValueOptionAsUTF8CData:
-                t_options_to_use = kMCOptionAsUTF8String;
+                t_options_to_use = kOXTOptionAsUTF8String;
                 t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                 t_value_to_use = r_value;
                 break;
             case kLCValueOptionAsUTF8CString:
-                t_options_to_use = kMCOptionAsUTF8CString;
+                t_options_to_use = kOXTOptionAsUTF8CString;
                 t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                 t_value_to_use = r_value;
                 break;
             case kLCValueOptionAsUTF16CData:
-                t_options_to_use = kMCOptionAsUTF16String;
+                t_options_to_use = kOXTOptionAsUTF16String;
                 t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                 t_value_to_use = r_value;
                 break;
             case kLCValueOptionAsUTF16CString:
-                t_options_to_use = kMCOptionAsUTF16CString;
+                t_options_to_use = kOXTOptionAsUTF16CString;
                 t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                 t_value_to_use = r_value;
                 break;
@@ -783,12 +787,12 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 			case kLCValueOptionAsObjcNumber:
                 if (s_interface -> version < 6)
                 {
-                    t_options_to_use = kMCOptionAsReal;
+                    t_options_to_use = kOXTOptionAsReal;
                     t_value_to_use = &t_number_value;
                 }
                 else
                 {
-                    t_options_to_use = kMCOptionAsObjcNumber;
+                    t_options_to_use = kOXTOptionAsObjcNumber;
                     t_options_to_use |= LCValueOptionsGetConvertOctals(p_options);
                     t_value_to_use = r_value;
                 }
@@ -796,12 +800,12 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 			case kLCValueOptionAsObjcString:
                 if (s_interface -> version < 6)
                 {
-                    t_options_to_use = kMCOptionAsCString;
+                    t_options_to_use = kOXTOptionAsCString;
                     t_value_to_use = &t_cstring_value;
                 }
                 else
                 {
-                    t_options_to_use = kMCOptionAsObjcString;
+                    t_options_to_use = kOXTOptionAsObjcString;
                     t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                     t_value_to_use = r_value;
                 }
@@ -809,12 +813,12 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 			case kLCValueOptionAsObjcData:
                 if (s_interface -> version < 6)
                 {
-                    t_options_to_use = kMCOptionAsString;
+                    t_options_to_use = kOXTOptionAsString;
                     t_value_to_use = &t_cdata_value;
                 }
                 else
                 {
-                    t_options_to_use = kMCOptionAsObjcData;
+                    t_options_to_use = kOXTOptionAsObjcData;
                     t_options_to_use |= LCValueOptionsGetNumberFormat(p_options);
                     t_value_to_use = r_value;
                 }
@@ -822,26 +826,26 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 			case kLCValueOptionAsObjcArray:
                 if (s_interface -> version < 6)
                 {
-                    t_options_to_use = kMCOptionAsVariable;
-                    t_error = (LCError)MCVariableCreate(&t_array_value);
+                    t_options_to_use = kOXTOptionAsVariable;
+                    t_error = (LCError)OXTVariableCreate(&t_array_value);
                     t_value_to_use = t_array_value;
                 }
                 else
                 {
-                    t_options_to_use = kMCOptionAsObjcArray;
+                    t_options_to_use = kOXTOptionAsObjcArray;
                     t_value_to_use = r_value;
                 }
                 break;
             case kLCValueOptionAsObjcDictionary:
                 if (s_interface -> version < 6)
                 {
-                    t_options_to_use = kMCOptionAsVariable;
-                    t_error = (LCError)MCVariableCreate(&t_array_value);
+                    t_options_to_use = kOXTOptionAsVariable;
+                    t_error = (LCError)OXTVariableCreate(&t_array_value);
                     t_value_to_use = t_array_value;
                 }
                 else
                 {
-                    t_options_to_use = kMCOptionAsObjcDictionary;
+                    t_options_to_use = kOXTOptionAsObjcDictionary;
                     t_value_to_use = r_value;
                 }
 				break;
@@ -898,24 +902,24 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 				bool t_is_array;
 				t_is_array = false;
 				if (t_error == kLCErrorNone)
-					t_error = (LCError)MCVariableIsAnArray(t_array_value, &t_is_array);
+					t_error = (LCError)OXTVariableIsAnArray(t_array_value, &t_is_array);
 				if (t_error == kLCErrorNone && !t_is_array)
 					t_error = kLCErrorNotAnArray;
 				
 				// Now clone the array.
-				MCVariableRef t_var_copy;
+				OXTVariableRef t_var_copy;
 				t_var_copy = nil;
 				if (t_error == kLCErrorNone)
-					t_error = (LCError)MCVariableCreate(&t_var_copy);
+					t_error = (LCError)OXTVariableCreate(&t_var_copy);
 				if (t_error == kLCErrorNone)
-					t_error = (LCError)MCVariableStore(t_var_copy, kMCOptionAsVariable, t_array_value);
+					t_error = (LCError)OXTVariableStore(t_var_copy, kOXTOptionAsVariable, t_array_value);
 				if (t_error == kLCErrorNone)
 					*(LCArrayRef *)r_value = (LCArrayRef)t_array_value;
 				else
 				{
 					// Make sure we free the array if there's a problem.
 					if (t_var_copy != nil)
-						MCVariableRelease(t_var_copy);
+						OXTVariableRelease(t_var_copy);
 				}
 			}
 			break;
@@ -955,7 +959,7 @@ static LCError LCValueFetch(MCVariableRef p_var, unsigned int p_options, void *r
 	return t_error;
 }	
 
-static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p_value)
+static LCError LCValueStore(OXTVariableRef p_var, unsigned int p_options, void *p_value)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -986,13 +990,13 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
 			t_value_to_use = p_value;
 			break;
 		case kLCValueOptionAsCChar:
-			t_options_to_use = kMCOptionAsString;
+			t_options_to_use = kOXTOptionAsString;
 			t_value_to_use = &t_cdata_value;
 			t_cdata_value . buffer = p_value;
 			t_cdata_value . length = 1;
 			break;
 		case kLCValueOptionAsLCArray:
-			t_options_to_use = kMCOptionAsVariable;
+			t_options_to_use = kOXTOptionAsVariable;
 			t_value_to_use = *(void **)p_value;
             break;
 #ifdef __OBJC__
@@ -1004,7 +1008,7 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
             }
             else
             {
-                t_options_to_use = kMCOptionAsReal;
+                t_options_to_use = kOXTOptionAsReal;
                 t_number_value = [*(NSNumber **)p_value doubleValue];
                 t_value_to_use = &t_number_value;
             }
@@ -1017,7 +1021,7 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
             }
             else
             {
-                t_options_to_use = kMCOptionAsCString;
+                t_options_to_use = kOXTOptionAsCString;
                 t_cstring_value = [*(NSString **)p_value cStringUsingEncoding: NSMacOSRomanStringEncoding];
                 if (t_cstring_value != nil)
                     t_value_to_use = &t_cstring_value;
@@ -1033,7 +1037,7 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
             }
             else
             {
-                t_options_to_use = kMCOptionAsString;
+                t_options_to_use = kOXTOptionAsString;
                 t_cdata_value . buffer = (char *)[*(NSData **)p_value bytes];
                 t_cdata_value . length = [*(NSData **)p_value length];
                 t_value_to_use = &t_cdata_value;
@@ -1048,16 +1052,16 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
             else
             {
                 // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-                MCVariableRef t_tmp_array;
+                OXTVariableRef t_tmp_array;
                 t_tmp_array = nil;
                 if (t_error == kLCErrorNone)
-                    t_error = (LCError)MCVariableCreate(&t_tmp_array);
+                    t_error = (LCError)OXTVariableCreate(&t_tmp_array);
                 if (t_error == kLCErrorNone)
                     t_error = LCValueArrayFromObjcArray(t_tmp_array, *(NSArray **)p_value);
                 if (t_error == kLCErrorNone)
                     t_error = (LCError)s_interface -> variable_exchange(p_var, t_tmp_array);
                 if (t_tmp_array != nil)
-                    MCVariableRelease(t_tmp_array);
+                    OXTVariableRelease(t_tmp_array);
                 return t_error;
             }
             break;
@@ -1070,16 +1074,16 @@ static LCError LCValueStore(MCVariableRef p_var, unsigned int p_options, void *p
             else
             {
                 // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-                MCVariableRef t_tmp_array;
+                OXTVariableRef t_tmp_array;
                 t_tmp_array = nil;
                 if (t_error == kLCErrorNone)
-                    t_error = (LCError)MCVariableCreate(&t_tmp_array);
+                    t_error = (LCError)OXTVariableCreate(&t_tmp_array);
                 if (t_error == kLCErrorNone)
                     t_error = LCValueArrayFromObjcDictionary(t_tmp_array, *(NSDictionary **)p_value);
                 if (t_error == kLCErrorNone)
                     t_error = (LCError)s_interface -> variable_exchange(p_var, t_tmp_array);
                 if (t_tmp_array != nil)
-                    MCVariableRelease(t_tmp_array);
+                    OXTVariableRelease(t_tmp_array);
                 return t_error;
             }
             break;
@@ -1102,19 +1106,19 @@ static LCError LCValueConvert(unsigned int p_in_options, void *p_in_value, unsig
 	LCError t_error;
 	t_error = kLCErrorNone;
 	
-	MCVariableRef t_temp_var;
+	OXTVariableRef t_temp_var;
 	t_temp_var = nil;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableCreate(&t_temp_var);
+		t_error = (LCError)OXTVariableCreate(&t_temp_var);
 	
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableStore(t_temp_var, p_in_options, p_in_value);
+		t_error = (LCError)OXTVariableStore(t_temp_var, p_in_options, p_in_value);
 		
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableFetch(t_temp_var, p_out_options, r_out_value);
+		t_error = (LCError)OXTVariableFetch(t_temp_var, p_out_options, r_out_value);
 		
 	if (t_temp_var != nil)
-		MCVariableRelease(t_temp_var);
+		OXTVariableRelease(t_temp_var);
 		
 	return t_error;
 }
@@ -1123,39 +1127,39 @@ static LCError LCValueConvert(unsigned int p_in_options, void *p_in_value, unsig
 
 LCError LCArrayCreate(unsigned int p_options, LCArrayRef* r_array)
 {
-	return (LCError)s_interface -> variable_create((MCVariableRef *)r_array);
+	return (LCError)s_interface -> variable_create((OXTVariableRef *)r_array);
 }
 
 LCError LCArrayRetain(LCArrayRef p_array)
 {
-	return (LCError)s_interface -> variable_retain((MCVariableRef)p_array);
+	return (LCError)s_interface -> variable_retain((OXTVariableRef)p_array);
 }
 
 LCError LCArrayRelease(LCArrayRef p_array)
 {
-	return (LCError)s_interface -> variable_release((MCVariableRef)p_array);
+	return (LCError)s_interface -> variable_release((OXTVariableRef)p_array);
 }
 
 //////////
 
-static LCError LCArrayResolvePath(LCArrayRef p_array, unsigned int p_options, const char **p_path, unsigned int p_path_length, const char *p_key, MCVariableRef& r_var)
+static LCError LCArrayResolvePath(LCArrayRef p_array, unsigned int p_options, const char **p_path, unsigned int p_path_length, const char *p_key, OXTVariableRef& r_var)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
 	
-	MCVariableRef t_key;
-	t_key = (MCVariableRef)p_array;
+	OXTVariableRef t_key;
+	t_key = (OXTVariableRef)p_array;
     
     // SN-2015-01-15: [[ Bug 14057 ]] Use the UTF8 string if possible.
     uint32_t t_option;
     if (s_interface -> version < 6)
-        t_option = kMCOptionAsCString;
+        t_option = kOXTOptionAsCString;
     else
-        t_option = kMCOptionAsUTF8CString;
+        t_option = kOXTOptionAsUTF8CString;
     
 	for(unsigned int i = 0; i <= p_path_length; i++)
 	{
-		t_error = (LCError)s_interface -> variable_lookup_key((MCVariableRef)t_key, LCValueOptionsGetCaseSensitive(p_options) | t_option, i < p_path_length ? (void *)&p_path[i] : (void *)&p_key, false, &t_key);
+		t_error = (LCError)s_interface -> variable_lookup_key((OXTVariableRef)t_key, LCValueOptionsGetCaseSensitive(p_options) | t_option, i < p_path_length ? (void *)&p_path[i] : (void *)&p_key, false, &t_key);
 		if (t_error != kLCErrorNone || t_key == nil)
 			break;
 	}
@@ -1176,14 +1180,14 @@ LCError LCArrayCountKeysOnPath(LCArrayRef p_array, unsigned int p_options, const
 	if (p_options != 0)
 		t_error = kLCErrorBadValueOptions;
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 	{
 		if (p_path_length != 0)
 			t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length - 1, p_path[p_path_length - 1], t_var);
 		else
-			t_var = (MCVariableRef)p_array;
+			t_var = (OXTVariableRef)p_array;
 	}
 	
 	if (t_error == kLCErrorNone)
@@ -1195,7 +1199,7 @@ LCError LCArrayCountKeysOnPath(LCArrayRef p_array, unsigned int p_options, const
         
         // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
         if (s_interface -> version >= 6)
-            MCVariableRelease(t_var);
+            OXTVariableRelease(t_var);
 	}
 	
 	return (LCError)t_error;
@@ -1209,7 +1213,7 @@ LCError LCArrayListKeysOnPath(LCArrayRef p_array, unsigned int p_options, const 
 	if (p_options != 0)
 		t_error = kLCErrorBadValueOptions;
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 	{
@@ -1217,15 +1221,15 @@ LCError LCArrayListKeysOnPath(LCArrayRef p_array, unsigned int p_options, const 
 			t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length - 1, p_path[p_path_length - 1], t_var);
 		else
         {
-			t_var = (MCVariableRef)p_array;
-            MCVariableRetain(t_var);
+			t_var = (OXTVariableRef)p_array;
+            OXTVariableRetain(t_var);
         }
 	}
 	
 	unsigned int t_key_count;
 	t_key_count = 0;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)s_interface -> variable_count_keys((MCVariableRef)p_array, &t_key_count);
+		t_error = (LCError)s_interface -> variable_count_keys((OXTVariableRef)p_array, &t_key_count);
 	
 	if (t_error == kLCErrorNone && t_key_count > p_key_buffer_size)
 		t_error = kLCErrorArrayBufferTooSmall;
@@ -1239,16 +1243,16 @@ LCError LCArrayListKeysOnPath(LCArrayRef p_array, unsigned int p_options, const 
 			t_error = (LCError)kLCErrorOutOfMemory;
 	}
 	
-	MCVariableIteratorRef t_iterator;
+	OXTVariableIteratorRef t_iterator;
 	t_iterator = nil;
 	for(unsigned int i = 0; i < t_key_count && t_error == kLCErrorNone; i++)
 	{
-		MCVariableRef t_key_var;
+		OXTVariableRef t_key_var;
         // SN-2015-01-14: [[ Bug 14057 ]] Only return a UTF-8 string if the interface version allows it
         if (s_interface -> version < 6)
-            t_error = (LCError)s_interface -> variable_iterate_keys(t_var, &t_iterator, kMCOptionAsCString, &t_keys[i], &t_key_var);
+            t_error = (LCError)s_interface -> variable_iterate_keys(t_var, &t_iterator, kOXTOptionAsCString, &t_keys[i], &t_key_var);
         else
-            t_error = (LCError)s_interface -> variable_iterate_keys(t_var, &t_iterator, kMCOptionAsUTF8String, &t_keys[i], &t_key_var);
+            t_error = (LCError)s_interface -> variable_iterate_keys(t_var, &t_iterator, kOXTOptionAsUTF8String, &t_keys[i], &t_key_var);
         
 		if (t_error == kLCErrorNone)
 		{
@@ -1260,7 +1264,7 @@ LCError LCArrayListKeysOnPath(LCArrayRef p_array, unsigned int p_options, const 
                     t_error = kLCErrorOutOfMemory;
             }
             else
-                MCVariableRelease(t_key_var);
+                OXTVariableRelease(t_key_var);
 		}
 	}
 	
@@ -1278,7 +1282,7 @@ LCError LCArrayListKeysOnPath(LCArrayRef p_array, unsigned int p_options, const 
     
     // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
     if (s_interface -> version >= 6 && t_var != nil)
-        MCVariableRelease(t_var);
+        OXTVariableRelease(t_var);
     
 	free(t_keys);
 	
@@ -1294,7 +1298,7 @@ LCError LCArrayRemoveKeysOnPath(LCArrayRef p_array, unsigned int p_options, cons
 		t_error = kLCErrorBadValueOptions;
 	
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 	{
@@ -1302,8 +1306,8 @@ LCError LCArrayRemoveKeysOnPath(LCArrayRef p_array, unsigned int p_options, cons
 			t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length - 1, p_path[p_path_length - 1], t_var);
 		else
         {
-			t_var = (MCVariableRef)p_array;
-            MCVariableRetain(t_var);
+			t_var = (OXTVariableRef)p_array;
+            OXTVariableRetain(t_var);
         }
 	}
 	
@@ -1312,7 +1316,7 @@ LCError LCArrayRemoveKeysOnPath(LCArrayRef p_array, unsigned int p_options, cons
     
     // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
     if (s_interface -> version >= 6 && t_var != nil)
-        MCVariableRelease(t_var);
+        OXTVariableRelease(t_var);
 	
 	return (LCError)t_error;
 }
@@ -1325,7 +1329,7 @@ LCError LCArrayHasKeyOnPath(LCArrayRef p_array, unsigned int p_options, const ch
 	if ((p_options & ~kLCValueOptionMaskCaseSensitive) != 0)
 		t_error = kLCErrorBadValueOptions;
 
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 		t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length, p_key, t_var);
@@ -1335,7 +1339,7 @@ LCError LCArrayHasKeyOnPath(LCArrayRef p_array, unsigned int p_options, const ch
     
     // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
     if (s_interface -> version >= 6 && t_var != nil)
-        MCVariableRelease(t_var);
+        OXTVariableRelease(t_var);
 	
 	return (LCError)t_error;
 }
@@ -1353,7 +1357,7 @@ LCError LCArrayLookupKeyOnPath(LCArrayRef p_array, unsigned int p_options, const
 	LCError t_error;
 	t_error = kLCErrorNone;
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 		t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length, p_key, t_var);
@@ -1408,7 +1412,7 @@ LCError LCArrayLookupKeyOnPath(LCArrayRef p_array, unsigned int p_options, const
     
     // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
     if (s_interface -> version >= 6 && t_var != nil)
-        MCVariableRelease(t_var);
+        OXTVariableRelease(t_var);
 	
 	return (LCError)t_error;
 }
@@ -1439,20 +1443,20 @@ LCError LCArrayStoreKeyOnPath(LCArrayRef p_array, unsigned int p_options, const 
 	t_error = kLCErrorNone;
 
 	unsigned int t_path_index;
-	MCVariableRef t_previous_key, t_key;
-    t_key = (MCVariableRef)p_array;
+	OXTVariableRef t_previous_key, t_key;
+    t_key = (OXTVariableRef)p_array;
     
     // SN-2015-01-15: [[ Bug 14057 ]] Use the UTF8 string if possible.
     uint32_t t_option;
     if (s_interface -> version < 6)
-        t_option = kMCOptionAsCString;
+        t_option = kOXTOptionAsCString;
     else
-        t_option = kMCOptionAsUTF8CString;
+        t_option = kOXTOptionAsUTF8CString;
     
 	for(t_path_index = 0; t_path_index <= p_path_length; t_path_index++)
 	{
 		t_previous_key = t_key;
-		t_error = (LCError)s_interface -> variable_lookup_key((MCVariableRef)t_key, LCValueOptionsGetCaseSensitive(p_options) | t_option, t_path_index < p_path_length ? (void *)&p_path[t_path_index] : (void *)&p_key, false, &t_key);
+		t_error = (LCError)s_interface -> variable_lookup_key((OXTVariableRef)t_key, LCValueOptionsGetCaseSensitive(p_options) | t_option, t_path_index < p_path_length ? (void *)&p_path[t_path_index] : (void *)&p_key, false, &t_key);
 		if (t_error != kLCErrorNone || t_key == nil)
 			break;
 	}
@@ -1466,21 +1470,21 @@ LCError LCArrayStoreKeyOnPath(LCArrayRef p_array, unsigned int p_options, const 
 	if (t_error == kLCErrorNone && t_path_index == p_path_length + 1)
 		return kLCErrorNone;
 	
-	MCVariableRef t_parent_key;
+	OXTVariableRef t_parent_key;
 	t_parent_key = nil;
 	if (t_error == kLCErrorNone && t_path_index < p_path_length)
 		t_error = (LCError)s_interface -> variable_create(&t_parent_key);
 	
 	for(unsigned int i = p_path_length + 1; i > t_path_index && t_error == kLCErrorNone; i--)
 	{
-		MCVariableRef t_key_value;
+		OXTVariableRef t_key_value;
 		if (t_error == kLCErrorNone)
 			t_error = (LCError)s_interface -> variable_lookup_key(i - 1 == t_path_index ? t_previous_key : t_parent_key, LCValueOptionsGetCaseSensitive(p_options) | t_option, i <= p_path_length ? (void *)&p_path[i - 1] : (void *)&p_key, true, &t_key_value);
 		if (t_error == kLCErrorNone)
 			t_error = (LCError)s_interface -> variable_exchange(t_key_value, t_key);
 		if (t_error == kLCErrorNone)
 		{
-			MCVariableRef t;
+			OXTVariableRef t;
 			t = t_parent_key;
 			t_parent_key = t_key;
 			t_key = t;
@@ -1512,7 +1516,7 @@ LCError LCArrayRemoveKeyOnPath(LCArrayRef p_array, unsigned int p_options, const
 	if ((p_options & ~kLCValueOptionMaskCaseSensitive) != 0)
 		t_error = kLCErrorBadValueOptions;
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
 	{
@@ -1520,17 +1524,17 @@ LCError LCArrayRemoveKeyOnPath(LCArrayRef p_array, unsigned int p_options, const
 			t_error = LCArrayResolvePath(p_array, p_options, p_path, p_path_length - 1, p_path[p_path_length - 1], t_var);
 		else
         {
-			t_var = (MCVariableRef)p_array;
-            MCVariableRetain(t_var);
+			t_var = (OXTVariableRef)p_array;
+            OXTVariableRetain(t_var);
         }
 	}
 	
 	if (t_error == kLCErrorNone && t_var != nil)
-		t_error = (LCError)s_interface -> variable_remove_key(t_var, LCValueOptionsGetCaseSensitive(p_options) | kMCOptionAsCString, (void *)&p_key);
+		t_error = (LCError)s_interface -> variable_remove_key(t_var, LCValueOptionsGetCaseSensitive(p_options) | kOXTOptionAsCString, (void *)&p_key);
     
     // SN-2015-01-15: [[ Bug 14057 ]] ResolvePath now return a caller-free VariableRef
     if (s_interface -> version >= 6 && t_var != nil)
-        MCVariableRelease(t_var);
+        OXTVariableRelease(t_var);
 		
 	return (LCError)t_error;
 }
@@ -1598,46 +1602,46 @@ typedef struct __LCWait *LCWaitRef;
 
 LCError LCContextMe(LCObjectRef *r_object)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarMe, r_object);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarMe, r_object);
 }
 
 LCError LCContextTarget(LCObjectRef *r_target)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarTarget, r_target);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarTarget, r_target);
 }
 
 LCError LCContextDefaultStack(LCObjectRef *r_object)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarDefaultStack, r_object);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarDefaultStack, r_object);
 }
 
 LCError LCContextDefaultCard(LCObjectRef *r_object)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarDefaultCard, r_object);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarDefaultCard, r_object);
 }
 
 //////////
 
 LCError LCContextCaseSensitive(bool *r_case_sensitive)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarCaseSensitive, r_case_sensitive);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarCaseSensitive, r_case_sensitive);
 }
 
 LCError LCContextConvertOctals(bool *r_convert_octals)
 {
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarConvertOctals, r_convert_octals);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarConvertOctals, r_convert_octals);
 }
 
 LCError LCContextWholeMatches(bool *r_whole_matches)
 {
 	if (s_interface -> version < 5)
 		return kLCErrorNotImplemented;
-	return (LCError)s_interface -> context_query_legacy(kMCExternalContextVarWholeMatches, r_whole_matches);
+	return (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarWholeMatches, r_whole_matches);
 }
 
 //////////
 
-static LCError LCContextQueryDelimiter(MCExternalContextVar p_var, unsigned int p_options, void *r_value)
+static LCError LCContextQueryDelimiter(OXTExternalContextVar p_var, unsigned int p_options, void *r_value)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
@@ -1672,36 +1676,36 @@ static LCError LCContextQueryDelimiter(MCExternalContextVar p_var, unsigned int 
 
 LCError LCContextItemDelimiter(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryDelimiter(kMCExternalContextVarItemDelimiter, p_options, r_value);
+	return LCContextQueryDelimiter(kOXTExternalContextVarItemDelimiter, p_options, r_value);
 }
 
 LCError LCContextLineDelimiter(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryDelimiter(kMCExternalContextVarLineDelimiter, p_options, r_value);
+	return LCContextQueryDelimiter(kOXTExternalContextVarLineDelimiter, p_options, r_value);
 }
 
 LCError LCContextRowDelimiter(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryDelimiter(kMCExternalContextVarRowDelimiter, p_options, r_value);
+	return LCContextQueryDelimiter(kOXTExternalContextVarRowDelimiter, p_options, r_value);
 }
 
 LCError LCContextColumnDelimiter(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryDelimiter(kMCExternalContextVarColumnDelimiter, p_options, r_value);
+	return LCContextQueryDelimiter(kOXTExternalContextVarColumnDelimiter, p_options, r_value);
 }
 
 //////////
 
-static LCError LCContextQueryVariable(MCExternalContextVar p_var, unsigned int p_options, void *r_value)
+static LCError LCContextQueryVariable(OXTExternalContextVar p_var, unsigned int p_options, void *r_value)
 {
 	LCError t_error;
 	t_error = kLCErrorNone;
 
 	// Request (direct) access to the variable.
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)s_interface -> context_query_legacy(kMCExternalContextVarIt, &t_var);
+		t_error = (LCError)s_interface -> context_query_legacy(kOXTExternalContextVarIt, &t_var);
 	
 	// Fetch the value in the format requested.
 	if (t_error == kLCErrorNone)
@@ -1709,19 +1713,19 @@ static LCError LCContextQueryVariable(MCExternalContextVar p_var, unsigned int p
 		
 	// Release the variable.
 	if (t_var != nil)
-		MCVariableRelease(t_var);
+		OXTVariableRelease(t_var);
 		
 	return t_error;
 }
 
 LCError LCContextIt(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryVariable(kMCExternalContextVarIt, p_options, r_value);
+	return LCContextQueryVariable(kOXTExternalContextVarIt, p_options, r_value);
 }
 
 LCError LCContextResult(unsigned int p_options, void *r_value)
 {
-	return LCContextQueryVariable(kMCExternalContextVarResult, p_options, r_value);
+	return LCContextQueryVariable(kOXTExternalContextVarResult, p_options, r_value);
 }
 
 //////////
@@ -1736,10 +1740,10 @@ LCError LCContextEvaluate(const char *p_expression, unsigned int p_options, void
 	LCError t_error;
 	t_error = kLCErrorNone;
 
-	MCVariableRef t_value_var;
+	OXTVariableRef t_value_var;
 	t_value_var = nil;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableCreate(&t_value_var);
+		t_error = (LCError)OXTVariableCreate(&t_value_var);
 		
 	if (t_error == kLCErrorNone)
 		t_error = (LCError)s_interface -> context_evaluate(p_expression, 0, nil, 0, t_value_var);
@@ -1748,7 +1752,7 @@ LCError LCContextEvaluate(const char *p_expression, unsigned int p_options, void
 		t_error = LCValueFetch(t_value_var, p_options, r_value);
 		
 	if (t_value_var != nil)
-		MCVariableRelease(t_value_var);
+		OXTVariableRelease(t_value_var);
 		
 	return t_error;
 }
@@ -1765,48 +1769,48 @@ LCError LCContextExecute(const char *p_commands, unsigned int p_options)
 
 LCError LCObjectResolve(const char *chunk, LCObjectRef *r_object)
 {
-	return (LCError)s_interface -> object_resolve(chunk, (MCObjectRef *)r_object);
+	return (LCError)s_interface -> object_resolve(chunk, (OXTObjectRef *)r_object);
 }
 
 LCError LCObjectRetain(LCObjectRef object)
 {
-	return (LCError)s_interface -> object_retain((MCObjectRef)object);
+	return (LCError)s_interface -> object_retain((OXTObjectRef)object);
 }
 
 LCError LCObjectRelease(LCObjectRef object)
 {
-	return (LCError)s_interface -> object_release((MCObjectRef)object);
+	return (LCError)s_interface -> object_release((OXTObjectRef)object);
 }
 
 LCError LCObjectExists(LCObjectRef object, bool *r_exists)
 {
-	return (LCError)s_interface -> object_exists((MCObjectRef)object, r_exists);
+	return (LCError)s_interface -> object_exists((OXTObjectRef)object, r_exists);
 }
 
-static void LCArgumentsDestroy(MCVariableRef *p_argv, uint32_t p_argc)
+static void LCArgumentsDestroy(OXTVariableRef *p_argv, uint32_t p_argc)
 {
 	for(uint32_t i = 0; i < p_argc; i++)
 		if (p_argv[i] != nil)
-			MCVariableRelease(p_argv[i]);
+			OXTVariableRelease(p_argv[i]);
 	free(p_argv);
 }
 	
-static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVariableRef*& r_argv, uint32_t& r_argc)
+static OXTError LCArgumentsCreateV(const char *p_signature, va_list p_args, OXTVariableRef*& r_argv, uint32_t& r_argc)
 {
 	uint32_t t_argc;
 	t_argc = strlen(p_signature);
 	
-	MCVariableRef *t_argv;
-	t_argv = (MCVariableRef *)calloc(t_argc, sizeof(MCVariableRef));
+	OXTVariableRef *t_argv;
+	t_argv = (OXTVariableRef *)calloc(t_argc, sizeof(OXTVariableRef));
 	if (t_argv == nil)
-		return kMCErrorOutOfMemory;
+		return kOXTErrorOutOfMemory;
 	
-	MCError t_error;
-	t_error = kMCErrorNone;
+	OXTError t_error;
+	t_error = kOXTErrorNone;
 	for(uint32_t i = 0; i < t_argc; i++)
 	{
-		t_error = MCVariableCreate(&t_argv[i]);
-		if (t_error != kMCErrorNone)
+		t_error = OXTVariableCreate(&t_argv[i]);
+		if (t_error != kOXTErrorNone)
 			break;
 		
 		switch(p_signature[i])
@@ -1815,7 +1819,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				bool t_boolean;
 				t_boolean = va_arg(p_args, int) != 0;
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsBoolean, &t_boolean);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsBoolean, &t_boolean);
 			}
 			break;
 
@@ -1823,7 +1827,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				int t_integer;
 				t_integer = va_arg(p_args, int);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsInteger, &t_integer);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsInteger, &t_integer);
 			}
 			break;
 				
@@ -1831,7 +1835,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				double t_real;
 				t_real = va_arg(p_args, double);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsReal, &t_real);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsReal, &t_real);
 			}
 			break;
 				
@@ -1839,7 +1843,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				char t_char;
 				t_char = (char)va_arg(p_args, int);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsCChar, &t_char);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsCChar, &t_char);
 			}
 			break;
 				
@@ -1847,7 +1851,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				const char *t_cstring;
 				t_cstring = va_arg(p_args, const char *);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsCString, &t_cstring);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsCString, &t_cstring);
 			}
 			break;
 				
@@ -1855,7 +1859,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 const char *t_cstring;
                 t_cstring = va_arg(p_args, const char *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsUTF8CString, &t_cstring);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsUTF8CString, &t_cstring);
             }
             break;
                 
@@ -1863,7 +1867,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 const uint16_t *t_cstring;
                 t_cstring = va_arg(p_args, const uint16_t *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsUTF16CString, &t_cstring);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsUTF16CString, &t_cstring);
             }
             break;
                 
@@ -1871,7 +1875,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				const LCBytes *t_bytes;
 				t_bytes = va_arg(p_args, const LCBytes *);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsCData, (void *)t_bytes);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsCData, (void *)t_bytes);
 			}
 			break;
                 
@@ -1879,7 +1883,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 const LCBytes *t_bytes;
                 t_bytes = va_arg(p_args, const LCBytes *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsUTF8CData, &t_bytes);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsUTF8CData, &t_bytes);
             }
 				break;
                 
@@ -1887,7 +1891,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 const LCBytes *t_bytes;
                 t_bytes = va_arg(p_args, const LCBytes *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsUTF16CData, &t_bytes);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsUTF16CData, &t_bytes);
             }
 				break;
 #ifdef __OBJC__
@@ -1895,7 +1899,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				NSNumber* t_number;
                 t_number = va_arg(p_args, NSNumber *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsObjcNumber, &t_number);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsObjcNumber, &t_number);
 			}
 			break;
 				
@@ -1903,7 +1907,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				NSString *t_string;
 				t_string = va_arg(p_args, NSString *);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsObjcString, &t_string);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsObjcString, &t_string);
 			}
 			break;
 				
@@ -1911,7 +1915,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 			{
 				NSData *t_data;
 				t_data = va_arg(p_args, NSData *);
-				t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsObjcData, &t_data);
+				t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsObjcData, &t_data);
 			}
 			break;
                 
@@ -1919,7 +1923,7 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 NSArray * t_array;
                 t_array = va_arg(p_args, NSArray *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsObjcArray, &t_array);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsObjcArray, &t_array);
             }
                 break;
                 
@@ -1927,14 +1931,14 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
             {
                 NSDictionary * t_dictionary;
                 t_dictionary = va_arg(p_args, NSDictionary *);
-                t_error = (MCError) LCValueStore(t_argv[i], kLCValueOptionAsObjcDictionary, &t_dictionary);
+                t_error = (OXTError) LCValueStore(t_argv[i], kLCValueOptionAsObjcDictionary, &t_dictionary);
             }
                 break;
 #endif
 		}
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		r_argv = t_argv;
 		r_argc = t_argc;
@@ -1947,15 +1951,15 @@ static MCError LCArgumentsCreateV(const char *p_signature, va_list p_args, MCVar
 	
 struct LCObjectPostV_event
 {
-	MCObjectRef object;
+	OXTObjectRef object;
 	char *message;
-	MCVariableRef *argv;
+	OXTVariableRef *argv;
 	uint32_t argc;
 };
 
 struct LCObjectPostV_context
 {
-	MCObjectRef object;
+	OXTObjectRef object;
 	const char *message;
 	const char *signature;
 	va_list args;
@@ -1968,8 +1972,8 @@ static void LCObjectPostV_dispatch(void *p_context, int p_flags)
 	event = (LCObjectPostV_event *)p_context;
 	if ((p_flags & 1) == 0)
 	{
-		MCDispatchStatus t_status;
-		s_interface -> object_dispatch(event -> object, kMCDispatchTypeCommand, event -> message, event -> argv, event -> argc, &t_status);
+		OXTDispatchStatus t_status;
+		s_interface -> object_dispatch(event -> object, kOXTDispatchTypeCommand, event -> message, event -> argv, event -> argc, &t_status);
 	}
 	
 	s_interface -> object_release(event -> object);
@@ -1983,47 +1987,47 @@ static void LCObjectPostV_perform(void *p_context)
 	LCObjectPostV_context *context;
 	context = (LCObjectPostV_context *)p_context;
 	
-	MCError t_error;
-	t_error = kMCErrorNone;
+	OXTError t_error;
+	t_error = kOXTErrorNone;
 	
-	MCVariableRef *t_argv;
+	OXTVariableRef *t_argv;
 	uint32_t t_argc;
 	t_argv = nil;
 	t_argc = 0;
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 		t_error = LCArgumentsCreateV(context -> signature, context -> args, t_argv, t_argc);
 	
 	struct LCObjectPostV_event *t_event;
 	t_event = nil;
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		t_event = (LCObjectPostV_event *)calloc(1, sizeof(LCObjectPostV_event));
 		if (t_event == nil)
-			t_error = kMCErrorOutOfMemory;
+			t_error = kOXTErrorOutOfMemory;
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		t_error = s_interface -> object_retain(context -> object);
-		if (t_error == kMCErrorNone)
+		if (t_error == kOXTErrorNone)
 			t_event -> object = context -> object;
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		t_event -> message = strdup(context -> message);
 		if (t_event -> message == nil)
-			t_error = kMCErrorOutOfMemory;
+			t_error = kOXTErrorOutOfMemory;
 	}
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
 		t_event -> argc = t_argc;
 		t_event -> argv = t_argv;
-		t_error = s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_dispatch, t_event, kMCRunOnMainThreadPost | kMCRunOnMainThreadRequired | kMCRunOnMainThreadSafe | kMCRunOnMainThreadDeferred);
+		t_error = s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_dispatch, t_event, kOXTRunOnMainThreadPost | kOXTRunOnMainThreadRequired | kOXTRunOnMainThreadSafe | kOXTRunOnMainThreadDeferred);
 	}
 	
-	if (t_error != kMCErrorNone)
+	if (t_error != kOXTErrorNone)
 	{
 		if (t_event -> object != nil)
 			s_interface -> object_release(t_event -> object);
@@ -2038,13 +2042,13 @@ static void LCObjectPostV_perform(void *p_context)
 LCError LCObjectPostV(LCObjectRef p_object, const char *p_message, const char *p_signature, va_list p_args)
 {
 	LCObjectPostV_context t_context;
-	t_context . object = (MCObjectRef)p_object;
+	t_context . object = (OXTObjectRef)p_object;
 	t_context . message = p_message;
 	t_context . signature = p_signature;
     // SN-2015-01-28: [[ Bug 13781 ]] Use va_copy instead of assigning.
     va_copy(t_context . args, p_args);
     
-	s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_perform, &t_context, kMCRunOnMainThreadSend | kMCRunOnMainThreadOptional | kMCRunOnMainThreadUnsafe | kMCRunOnMainThreadImmediate);
+	s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_perform, &t_context, kOXTRunOnMainThreadSend | kOXTRunOnMainThreadOptional | kOXTRunOnMainThreadUnsafe | kOXTRunOnMainThreadImmediate);
     
     va_end(t_context . args);
 	return t_context . result;
@@ -2064,32 +2068,32 @@ LCError LCObjectPost(LCObjectRef p_object, const char *p_message, const char *p_
 
 LCError LCObjectSendV(LCObjectRef p_object, const char *p_message, const char *p_signature, va_list p_args)
 {
-	MCError t_error;
-	t_error = kMCErrorNone;
+	OXTError t_error;
+	t_error = kOXTErrorNone;
 	
-	MCVariableRef *t_argv;
+	OXTVariableRef *t_argv;
 	uint32_t t_argc;
 	t_argv = nil;
 	t_argc = 0;
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 		t_error = LCArgumentsCreateV(p_signature, p_args, t_argv, t_argc);
 	
-	if (t_error == kMCErrorNone)
+	if (t_error == kOXTErrorNone)
 	{
-		MCDispatchStatus t_status;
-		t_error = s_interface -> object_dispatch((MCObjectRef)p_object, kMCDispatchTypeCommand, p_message, t_argv, t_argc, &t_status);
-		if (t_error == kMCErrorNone)
+		OXTDispatchStatus t_status;
+		t_error = s_interface -> object_dispatch((OXTObjectRef)p_object, kOXTDispatchTypeCommand, p_message, t_argv, t_argc, &t_status);
+		if (t_error == kOXTErrorNone)
 		{
 			switch(t_status)
 			{
-				case kMCDispatchStatusError:
-					t_error = kMCErrorFailed;
+				case kOXTDispatchStatusError:
+					t_error = kOXTErrorFailed;
 					break;
-				case kMCDispatchStatusExit:
-					t_error = kMCErrorExited;
+				case kOXTDispatchStatusExit:
+					t_error = kOXTErrorExited;
 					break;
-				case kMCDispatchStatusAbort:
-					t_error = kMCErrorAborted;
+				case kOXTDispatchStatusAbort:
+					t_error = kOXTErrorAborted;
 					break;
 				default:
 					break;
@@ -2120,19 +2124,19 @@ LCError LCObjectGet(LCObjectRef p_object, unsigned int p_options, const char *p_
 	LCError t_error;
 	t_error = kLCErrorNone;
 	
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableCreate(&t_var);
+		t_error = (LCError)OXTVariableCreate(&t_var);
 	
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)s_interface -> object_get((MCObjectRef)p_object, p_options, p_name, p_key, t_var);
+		t_error = (LCError)s_interface -> object_get((OXTObjectRef)p_object, p_options, p_name, p_key, t_var);
 	
 	if (t_error == kLCErrorNone)
 		t_error = LCValueFetch(t_var, p_options, r_value);
 	
 	if (t_var != nil)
-		MCVariableRelease(t_var);
+		OXTVariableRelease(t_var);
 	
 	return t_error;
 }
@@ -2142,19 +2146,19 @@ LCError LCObjectSet(LCObjectRef p_object, unsigned int p_options, const char *p_
 	LCError t_error;
 	t_error = kLCErrorNone;
 		
-	MCVariableRef t_var;
+	OXTVariableRef t_var;
 	t_var = nil;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)MCVariableCreate(&t_var);
+		t_error = (LCError)OXTVariableCreate(&t_var);
 	
 	if (t_error == kLCErrorNone)
 		t_error = LCValueStore(t_var, p_options, p_value);
 	
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)s_interface -> object_set((MCObjectRef)p_object, p_options, p_name, p_key, t_var);
+		t_error = (LCError)s_interface -> object_set((OXTObjectRef)p_object, p_options, p_name, p_key, t_var);
 	
 	if (t_var != nil)
-		MCVariableRelease(t_var);
+		OXTVariableRelease(t_var);
 	
 	return t_error;
 }
@@ -2197,7 +2201,7 @@ LCError LCWaitCreate(unsigned int p_options, LCWaitRef* r_wait)
 	LCWaitRef t_wait;
 	t_wait = (LCWaitRef)malloc(sizeof(struct __LCWait));
 	if (t_wait == nil)
-		return (LCError)kMCErrorOutOfMemory;
+		return (LCError)kOXTErrorOutOfMemory;
 	
 	t_wait -> references = 1;
 	t_wait -> options = p_options;
@@ -2211,7 +2215,7 @@ LCError LCWaitCreate(unsigned int p_options, LCWaitRef* r_wait)
 	
 	*r_wait = t_wait;
 	
-	return (LCError)kMCErrorNone;
+	return (LCError)kOXTErrorNone;
 }
 
 static void LCWaitDestroy(LCWaitRef p_wait)
@@ -2275,8 +2279,8 @@ LCError LCWaitRun(LCWaitRef p_wait)
 	
 	p_wait -> running = true;
 
-	MCError t_error;
-	t_error = kMCErrorNone;
+	OXTError t_error;
+	t_error = kOXTErrorNone;
 	for(;;)
 	{
 		if (p_wait -> broken)
@@ -2288,7 +2292,7 @@ LCError LCWaitRun(LCWaitRef p_wait)
 		
 		LCWaitLock(p_wait);
 		
-		if (t_error != kMCErrorNone)
+		if (t_error != kOXTErrorNone)
 			break;
 	}	
 
@@ -2332,7 +2336,7 @@ LCError LCWaitReset(LCWaitRef p_wait)
 	p_wait -> broken = false;
 	LCWaitUnlock(p_wait);
 	
-	return (LCError)kMCErrorNone;
+	return (LCError)kOXTErrorNone;
 }
 	
 /////////
@@ -2568,7 +2572,7 @@ LCError LCImageUpdate(LCImageRef p_image)
 	if (p_image == nil)
 		return kLCErrorNoImage;
 	
-	return (LCError)s_interface -> object_update((MCObjectRef)p_image -> object, 0, nil);
+	return (LCError)s_interface -> object_update((OXTObjectRef)p_image -> object, 0, nil);
 }
 
 LCError LCImageUpdateRect(LCImageRef p_image, int p_left, int p_top, int p_right, int p_bottom)
@@ -2582,7 +2586,7 @@ LCError LCImageUpdateRect(LCImageRef p_image, int p_left, int p_top, int p_right
 	t_rect[2] = p_right;
 	t_rect[3] = p_bottom;
 	
-	return (LCError)s_interface -> object_update((MCObjectRef)p_image -> object, kMCExternalObjectUpdateOptionRect, t_rect);
+	return (LCError)s_interface -> object_update((OXTObjectRef)p_image -> object, kOXTExternalObjectUpdateOptionRect, t_rect);
 }
 */
 
@@ -2591,7 +2595,7 @@ LCError LCImageUpdateRect(LCImageRef p_image, int p_left, int p_top, int p_right
 LCError LCRunOnSystemThread(LCRunOnSystemThreadCallback p_callback, void *p_context)
 {
 	if (s_interface -> version >= 4)
-		return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, kMCRunOnMainThreadJumpToUI);
+		return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, kOXTRunOnMainThreadJumpToUI);
 	
 	p_callback(p_context);
 	
@@ -2600,12 +2604,12 @@ LCError LCRunOnSystemThread(LCRunOnSystemThreadCallback p_callback, void *p_cont
 
 LCError LCRunOnMainThread(unsigned int p_options, LCRunOnMainThreadCallback p_callback, void *p_context)
 {
-	return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, p_options | kMCRunOnMainThreadOptional | kMCRunOnMainThreadUnsafe | kMCRunOnMainThreadImmediate);
+	return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, p_options | kOXTRunOnMainThreadOptional | kOXTRunOnMainThreadUnsafe | kOXTRunOnMainThreadImmediate);
 }
 
 LCError LCPostOnMainThread(unsigned int p_options, LCPostOnMainThreadCallback p_callback, void *p_context)
 {
-	return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, kMCRunOnMainThreadPost | kMCRunOnMainThreadRequired | kMCRunOnMainThreadSafe | kMCRunOnMainThreadDeferred);
+	return (LCError)s_interface -> engine_run_on_main_thread((void *)p_callback, p_context, kOXTRunOnMainThreadPost | kOXTRunOnMainThreadRequired | kOXTRunOnMainThreadSafe | kOXTRunOnMainThreadDeferred);
 }
 
 #if defined(__OBJC__) && defined(__BLOCKS__)
@@ -2618,7 +2622,7 @@ static void LCRunBlockOnSystemThreadCallback(void *p_context)
 LCError LCRunBlockOnSystemThread(void (^p_callback)(void))
 {
 	if (s_interface -> version >= 4)
-		return (LCError)s_interface -> engine_run_on_main_thread((void *)LCRunBlockOnSystemThreadCallback, p_callback, kMCRunOnMainThreadJumpToUI);
+		return (LCError)s_interface -> engine_run_on_main_thread((void *)LCRunBlockOnSystemThreadCallback, p_callback, kOXTRunOnMainThreadJumpToUI);
 		
 	p_callback();
 	
@@ -2630,7 +2634,7 @@ LCError LCRunBlockOnSystemThread(void (^p_callback)(void))
     
 LCError LCInterfaceQueryViewScale(double* r_scale)
 {
-    return (LCError)s_interface -> interface_query(kMCExternalInterfaceQueryViewScale, r_scale);
+    return (LCError)s_interface -> interface_query(kOXTExternalInterfaceQueryViewScale, r_scale);
 }
     
 #if TARGET_OS_IPHONE
@@ -2639,12 +2643,12 @@ LCError LCInterfaceQueryViewScale(double* r_scale)
 
 LCError LCInterfaceQueryView(UIView** r_view)
 {
-	return (LCError)s_interface -> interface_query(kMCExternalInterfaceQueryView, r_view);
+	return (LCError)s_interface -> interface_query(kOXTExternalInterfaceQueryView, r_view);
 }
 
 LCError LCInterfaceQueryViewController(UIViewController** r_controller)
 {
-	return (LCError)s_interface -> interface_query(kMCExternalInterfaceQueryViewController, r_controller);
+	return (LCError)s_interface -> interface_query(kOXTExternalInterfaceQueryViewController, r_controller);
 }
 	
 LCError LCInterfacePresentModalViewController(UIViewController *p_controller, bool p_animated)
@@ -2718,7 +2722,7 @@ LCError LCLicenseCheckEdition(unsigned int p_min_version)
         // Make sure we use the legacy context query API as older engines
         // don't have the new one.
 		bool t_has_license_check;
-		if (s_interface -> context_query_legacy(kMCExternalContextVarHasLicenseCheck, &t_has_license_check) != kMCErrorNone ||
+		if (s_interface -> context_query_legacy(kOXTExternalContextVarHasLicenseCheck, &t_has_license_check) != kOXTErrorNone ||
 			t_has_license_check == false)
 			return kLCErrorUnlicensed;
 	}
@@ -2831,30 +2835,30 @@ static bool error__bad_api_call(LCError err)
 	return false;
 }
 
-static bool error__report(MCVariableRef result)
+static bool error__report(OXTVariableRef result)
 {
 	const char *error;
 	if (s_error != nil)
 		error = s_error;
 	else
 		error = "unknown error";
-	MCVariableStore(result, kMCOptionAsCString, &error);
+	OXTVariableStore(result, kOXTOptionAsCString, &error);
 	free(s_error);
 	s_error = nil;
 	return false;
 }
 
-static bool error__report_bad_parameter_count(MCVariableRef result)
+static bool error__report_bad_parameter_count(OXTVariableRef result)
 {
 	const char *msg = "invalid number of parameters";
-	MCVariableStore(result, kMCOptionAsCString, &msg);
+	OXTVariableStore(result, kOXTOptionAsCString, &msg);
 	return false;
 }
 
-static bool error__report_not_supported(MCVariableRef result)
+static bool error__report_not_supported(OXTVariableRef result)
 {
 	const char *msg = "not supported";
-	MCVariableStore(result, kMCOptionAsCString, &msg);
+	OXTVariableStore(result, kOXTOptionAsCString, &msg);
 	return false;
 }
 
@@ -2897,7 +2901,7 @@ static bool fetch__report_error(LCError err, const char *arg)
 	return error__bad_api_call(err);
 }
 
-static bool fetch__bool(const char *arg, MCVariableRef var, bool& r_value)
+static bool fetch__bool(const char *arg, OXTVariableRef var, bool& r_value)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsBoolean, &r_value);
@@ -2906,7 +2910,7 @@ static bool fetch__bool(const char *arg, MCVariableRef var, bool& r_value)
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__cstring(const char *arg, MCVariableRef var, char*& r_value)
+static bool fetch__cstring(const char *arg, OXTVariableRef var, char*& r_value)
 {
     LCError err;
     err = LCValueFetch(var, kLCValueOptionAsCString, &r_value);
@@ -2915,7 +2919,7 @@ static bool fetch__cstring(const char *arg, MCVariableRef var, char*& r_value)
     return fetch__report_error(err, arg);
 }
 
-static bool fetch__utf8cstring(const char *arg, MCVariableRef var, char*& r_value)
+static bool fetch__utf8cstring(const char *arg, OXTVariableRef var, char*& r_value)
 {
     LCError err;
     err = LCValueFetch(var, kLCValueOptionAsUTF8CString, &r_value);
@@ -2924,7 +2928,7 @@ static bool fetch__utf8cstring(const char *arg, MCVariableRef var, char*& r_valu
     return fetch__report_error(err, arg);
 }
 
-static bool fetch__utf16cstring(const char *arg, MCVariableRef var, char*& r_value)
+static bool fetch__utf16cstring(const char *arg, OXTVariableRef var, char*& r_value)
 {
     LCError err;
     err = LCValueFetch(var, kLCValueOptionAsUTF16CString, &r_value);
@@ -2933,7 +2937,7 @@ static bool fetch__utf16cstring(const char *arg, MCVariableRef var, char*& r_val
     return fetch__report_error(err, arg);
 }
 
-static bool fetch__cdata(const char *arg, MCVariableRef var, LCBytes& r_value)
+static bool fetch__cdata(const char *arg, OXTVariableRef var, LCBytes& r_value)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsCData, &r_value);
@@ -2942,7 +2946,7 @@ static bool fetch__cdata(const char *arg, MCVariableRef var, LCBytes& r_value)
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__utf8cdata(const char *arg, MCVariableRef var, LCBytes& r_value)
+static bool fetch__utf8cdata(const char *arg, OXTVariableRef var, LCBytes& r_value)
 {
     LCError err;
     err = LCValueFetch(var, kLCValueOptionAsUTF8CData, &r_value);
@@ -2951,7 +2955,7 @@ static bool fetch__utf8cdata(const char *arg, MCVariableRef var, LCBytes& r_valu
     return fetch__report_error(err, arg);
 }
 
-static bool fetch__utf16cdata(const char *arg, MCVariableRef var, LCBytes& r_value)
+static bool fetch__utf16cdata(const char *arg, OXTVariableRef var, LCBytes& r_value)
 {
     LCError err;
     err = LCValueFetch(var, kLCValueOptionAsUTF16CData, &r_value);
@@ -2960,7 +2964,7 @@ static bool fetch__utf16cdata(const char *arg, MCVariableRef var, LCBytes& r_val
     return fetch__report_error(err, arg);
 }
 
-static bool fetch__int(const char *arg, MCVariableRef var, int& r_value)
+static bool fetch__int(const char *arg, OXTVariableRef var, int& r_value)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsInteger, &r_value);
@@ -2969,7 +2973,7 @@ static bool fetch__int(const char *arg, MCVariableRef var, int& r_value)
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__double(const char *arg, MCVariableRef var, double& r_value)
+static bool fetch__double(const char *arg, OXTVariableRef var, double& r_value)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsReal, &r_value);
@@ -2978,7 +2982,7 @@ static bool fetch__double(const char *arg, MCVariableRef var, double& r_value)
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__lc_array(const char *arg, MCVariableRef var, LCArrayRef& r_array)
+static bool fetch__lc_array(const char *arg, OXTVariableRef var, LCArrayRef& r_array)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsLCArray, &r_array);
@@ -2988,7 +2992,7 @@ static bool fetch__lc_array(const char *arg, MCVariableRef var, LCArrayRef& r_ar
 }
 
 #ifdef __OBJC__
-static bool fetch__objc_string(const char *arg, MCVariableRef var, NSString*& r_string)
+static bool fetch__objc_string(const char *arg, OXTVariableRef var, NSString*& r_string)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsObjcString, &r_string);
@@ -2997,7 +3001,7 @@ static bool fetch__objc_string(const char *arg, MCVariableRef var, NSString*& r_
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__objc_number(const char *arg, MCVariableRef var, NSNumber*& r_number)
+static bool fetch__objc_number(const char *arg, OXTVariableRef var, NSNumber*& r_number)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsObjcNumber, &r_number);
@@ -3006,7 +3010,7 @@ static bool fetch__objc_number(const char *arg, MCVariableRef var, NSNumber*& r_
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__objc_data(const char *arg, MCVariableRef var, NSData*& r_data)
+static bool fetch__objc_data(const char *arg, OXTVariableRef var, NSData*& r_data)
 {
 	LCError err;
 	err = LCValueFetch(var, kLCValueOptionAsObjcData, &r_data);
@@ -3015,7 +3019,7 @@ static bool fetch__objc_data(const char *arg, MCVariableRef var, NSData*& r_data
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__objc_array(const char *arg, MCVariableRef var, NSArray*& r_array)
+static bool fetch__objc_array(const char *arg, OXTVariableRef var, NSArray*& r_array)
 {
 	LCError err;
     if (s_interface -> version < 6)
@@ -3027,7 +3031,7 @@ static bool fetch__objc_array(const char *arg, MCVariableRef var, NSArray*& r_ar
 	return fetch__report_error(err, arg);
 }
 
-static bool fetch__objc_dictionary(const char *arg, MCVariableRef var, NSDictionary*& r_dictionary)
+static bool fetch__objc_dictionary(const char *arg, OXTVariableRef var, NSDictionary*& r_dictionary)
 {
     LCError err;
     if (s_interface -> version < 6)
@@ -3051,7 +3055,7 @@ static bool store__report_error(LCError err)
 	return error__bad_api_call(err);
 }
 
-static bool store__int(MCVariableRef var, int value)
+static bool store__int(OXTVariableRef var, int value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsInteger, &value);
@@ -3060,7 +3064,7 @@ static bool store__int(MCVariableRef var, int value)
 	return store__report_error(err);
 }
 
-static bool store__double(MCVariableRef var, double value)
+static bool store__double(OXTVariableRef var, double value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsReal, &value);
@@ -3069,7 +3073,7 @@ static bool store__double(MCVariableRef var, double value)
 	return store__report_error(err);
 }
 
-static bool store__bool(MCVariableRef var, bool value)
+static bool store__bool(OXTVariableRef var, bool value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsBoolean, &value);
@@ -3078,7 +3082,7 @@ static bool store__bool(MCVariableRef var, bool value)
 	return store__report_error(err);
 }
     
-static bool store__cstring(MCVariableRef var, const char* value)
+static bool store__cstring(OXTVariableRef var, const char* value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsCString, &value);
@@ -3087,7 +3091,7 @@ static bool store__cstring(MCVariableRef var, const char* value)
     return store__report_error(err);
 }
 
-static bool store__cdata(MCVariableRef var, LCBytes value)
+static bool store__cdata(OXTVariableRef var, LCBytes value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsCData, &value);
@@ -3096,7 +3100,7 @@ static bool store__cdata(MCVariableRef var, LCBytes value)
     return store__report_error(err);
 }
 
-static bool store__utf8cstring(MCVariableRef var, const char* value)
+static bool store__utf8cstring(OXTVariableRef var, const char* value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsUTF8CString, &value);
@@ -3105,7 +3109,7 @@ static bool store__utf8cstring(MCVariableRef var, const char* value)
     return store__report_error(err);
 }
 
-static bool store__utf8cdata(MCVariableRef var, LCBytes value)
+static bool store__utf8cdata(OXTVariableRef var, LCBytes value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsUTF8CData, &value);
@@ -3114,7 +3118,7 @@ static bool store__utf8cdata(MCVariableRef var, LCBytes value)
     return store__report_error(err);
 }
 
-static bool store__utf16cstring(MCVariableRef var, const char* value)
+static bool store__utf16cstring(OXTVariableRef var, const char* value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsUTF16CString, &value);
@@ -3123,7 +3127,7 @@ static bool store__utf16cstring(MCVariableRef var, const char* value)
     return store__report_error(err);
 }
 
-static bool store__utf16cdata(MCVariableRef var, LCBytes value)
+static bool store__utf16cdata(OXTVariableRef var, LCBytes value)
 {
     LCError err;
     err = LCValueStore(var, kLCValueOptionAsUTF16CData, &value);
@@ -3132,7 +3136,7 @@ static bool store__utf16cdata(MCVariableRef var, LCBytes value)
     return store__report_error(err);
 }
 
-static bool store__lc_array(MCVariableRef var, LCArrayRef value)
+static bool store__lc_array(OXTVariableRef var, LCArrayRef value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsLCArray, &value);
@@ -3142,7 +3146,7 @@ static bool store__lc_array(MCVariableRef var, LCArrayRef value)
 }
 
 #ifdef __OBJC__
-static bool store__objc_string(MCVariableRef var, NSString* value)
+static bool store__objc_string(OXTVariableRef var, NSString* value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsObjcString, &value);
@@ -3151,7 +3155,7 @@ static bool store__objc_string(MCVariableRef var, NSString* value)
 	return store__report_error(err);
 }
 
-static bool store__objc_number(MCVariableRef var, NSNumber* value)
+static bool store__objc_number(OXTVariableRef var, NSNumber* value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsObjcNumber, &value);
@@ -3160,7 +3164,7 @@ static bool store__objc_number(MCVariableRef var, NSNumber* value)
 	return store__report_error(err);
 }
 
-static bool store__objc_data(MCVariableRef var, NSData* value)
+static bool store__objc_data(OXTVariableRef var, NSData* value)
 {
 	LCError err;
 	err = LCValueStore(var, kLCValueOptionAsObjcData, &value);
@@ -3169,7 +3173,7 @@ static bool store__objc_data(MCVariableRef var, NSData* value)
 	return store__report_error(err);
 }
 
-static bool store__objc_array(MCVariableRef var, NSArray* value)
+static bool store__objc_array(OXTVariableRef var, NSArray* value)
 {
 	LCError err;
     if (s_interface -> version < 6)
@@ -3181,7 +3185,7 @@ static bool store__objc_array(MCVariableRef var, NSArray* value)
 	return store__report_error(err);
 }
 
-static bool store__objc_dictionary(MCVariableRef var, NSDictionary* value)
+static bool store__objc_dictionary(OXTVariableRef var, NSDictionary* value)
 {
     LCError err;
     if (s_interface -> version < 6)
@@ -3196,11 +3200,11 @@ static bool store__objc_dictionary(MCVariableRef var, NSDictionary* value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool verify__out_parameter(const char *arg, MCVariableRef var)
+static bool verify__out_parameter(const char *arg, OXTVariableRef var)
 {
 	LCError err;
 	bool transient;
-	err = (LCError)MCVariableIsTransient(var, &transient);
+	err = (LCError)OXTVariableIsTransient(var, &transient);
 	if (err == kLCErrorNone)
 	{
 		if (!transient)
@@ -3312,21 +3316,21 @@ static void java__finalize(JNIEnv *env)
 static jobject java__get_activity(void)
 {
 	jobject t_activity;
-	s_interface -> interface_query(kMCExternalInterfaceQueryActivity, &t_activity);
+	s_interface -> interface_query(kOXTExternalInterfaceQueryActivity, &t_activity);
 	return t_activity;
 }
 
 static jobject java__get_container(void)
 {
 	jobject t_activity;
-	s_interface -> interface_query(kMCExternalInterfaceQueryContainer, &t_activity);
+	s_interface -> interface_query(kOXTExternalInterfaceQueryContainer, &t_activity);
 	return t_activity;
 }
 
 static jobject java__get_engine(void)
 {
 	jobject t_activity;
-	s_interface -> interface_query(kMCExternalInterfaceQueryEngine, &t_activity);
+	s_interface -> interface_query(kOXTExternalInterfaceQueryEngine, &t_activity);
 	return t_activity;
 }
 
@@ -3559,7 +3563,7 @@ static bool default__java_string(JNIEnv *env, const char *p_value, jobject& r_ja
 }
     
 // SN-2014-07-17: [[ ExternalsApiV6 ]] Added Java string conversion
-static bool fetch__java_string(JNIEnv *env, const char *arg, MCVariableRef var, int p_value_as, jobject& r_value)
+static bool fetch__java_string(JNIEnv *env, const char *arg, OXTVariableRef var, int p_value_as, jobject& r_value)
 {
     LCError err;
     err = kLCErrorNone;
@@ -3597,7 +3601,7 @@ static bool fetch__java_string(JNIEnv *env, const char *arg, MCVariableRef var, 
     return fetch__report_error(err, arg);
 }
  
-static bool fetch__java_cstring(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_cstring(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3610,7 +3614,7 @@ static bool fetch__java_cstring(JNIEnv *env, const char *arg, MCVariableRef var,
     return t_success;
 }
 
-static bool fetch__java_utf8cstring(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_utf8cstring(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3623,7 +3627,7 @@ static bool fetch__java_utf8cstring(JNIEnv *env, const char *arg, MCVariableRef 
     return t_success;
 }
 
-static bool fetch__java_utf16cstring(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_utf16cstring(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3637,7 +3641,7 @@ static bool fetch__java_utf16cstring(JNIEnv *env, const char *arg, MCVariableRef
 }
 
 // SN-2014-07-17: [[ ExternalsApiV6 ]] Added Java data conversion
-static bool fetch__java_data(JNIEnv *env, const char *arg, MCVariableRef var, int p_value_as, jobject& r_value)
+static bool fetch__java_data(JNIEnv *env, const char *arg, OXTVariableRef var, int p_value_as, jobject& r_value)
 {
 	LCError err;
 	err = kLCErrorNone;
@@ -3693,7 +3697,7 @@ static bool fetch__java_data(JNIEnv *env, const char *arg, MCVariableRef var, in
 	return fetch__report_error(err, arg);
 }
     
-static bool fetch__java_cdata(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_cdata(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3705,7 +3709,7 @@ static bool fetch__java_cdata(JNIEnv *env, const char *arg, MCVariableRef var, j
     
     return t_return;
 }
-static bool fetch__java_utf8cdata(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_utf8cdata(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3717,7 +3721,7 @@ static bool fetch__java_utf8cdata(JNIEnv *env, const char *arg, MCVariableRef va
     
     return t_success;
 }
-static bool fetch__java_utf16cdata(JNIEnv *env, const char *arg, MCVariableRef var, jobject& r_value)
+static bool fetch__java_utf16cdata(JNIEnv *env, const char *arg, OXTVariableRef var, jobject& r_value)
 {
     jobject t_return;
     bool t_success;
@@ -3900,7 +3904,7 @@ static LCError java_to__utf16cstring(JNIEnv *env, jobject value, char*& r_cstrin
 }
     
 // SN-2014-07-17: [[ ExternalsApiV6 ]] Updated unicode setter for data/string
-static bool store__java_string(JNIEnv *env, MCVariableRef var, int p_value_as, jobject value)
+static bool store__java_string(JNIEnv *env, OXTVariableRef var, int p_value_as, jobject value)
 {
 	LCError err;
 	err = kLCErrorNone;
@@ -3932,22 +3936,22 @@ static bool store__java_string(JNIEnv *env, MCVariableRef var, int p_value_as, j
 	return store__report_error(err);
 }
     
-static bool store__java_cstring(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_cstring(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_string(env, var, kLCValueOptionAsCString, value);
 }
 
-static bool store__java_utf8cstring(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_utf8cstring(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_string(env, var, kLCValueOptionAsUTF8CString, value);
 }
 
-static bool store__java_utf16cstring(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_utf16cstring(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_string(env, var, kLCValueOptionAsUTF16CString, value);
 }
 
-static bool store__java_data(JNIEnv *env, MCVariableRef var, int p_value_as, jobject value)
+static bool store__java_data(JNIEnv *env, OXTVariableRef var, int p_value_as, jobject value)
 {
 	LCError err;
 	err = kLCErrorNone;
@@ -3988,17 +3992,17 @@ static bool store__java_data(JNIEnv *env, MCVariableRef var, int p_value_as, job
 	return store__report_error(err);
 }
 
-static bool store__java_cdata(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_cdata(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_data(env, var, kLCValueOptionAsCData, value);
 }
 
-static bool store__java_utf8cdata(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_utf8cdata(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_data(env, var, kLCValueOptionAsUTF8CData, value);
 }
 
-static bool store__java_utf16cdata(JNIEnv *env, MCVariableRef var, jobject value)
+static bool store__java_utf16cdata(JNIEnv *env, OXTVariableRef var, jobject value)
 {
     return store__java_data(env, var, kLCValueOptionAsUTF16CData, value);
 }
@@ -4078,7 +4082,7 @@ static jboolean java_lcapi_ObjectExists(JNIEnv *env, jlong object)
 	return t_exists;
 }
 	
-static LCError java_lcapi_LCCreateArguments(JNIEnv *env, jobjectArray arguments, MCVariableRef*& r_argv, uint32_t& r_argc)
+static LCError java_lcapi_LCCreateArguments(JNIEnv *env, jobjectArray arguments, OXTVariableRef*& r_argv, uint32_t& r_argc)
 {	
     LCError t_error;
     t_error = kLCErrorNone;
@@ -4086,12 +4090,12 @@ static LCError java_lcapi_LCCreateArguments(JNIEnv *env, jobjectArray arguments,
     uint32_t t_argc;
     t_argc = env->GetArrayLength(arguments);
     
-    MCVariableRef *t_argv;
+    OXTVariableRef *t_argv;
     
     if (t_error == kLCErrorNone)
     {
         t_argv = nil;
-        t_argv = (MCVariableRef *)calloc(t_argc, sizeof(MCVariableRef));
+        t_argv = (OXTVariableRef *)calloc(t_argc, sizeof(OXTVariableRef));
         if (t_argv == nil)
             return kLCErrorOutOfMemory;
     }
@@ -4099,7 +4103,7 @@ static LCError java_lcapi_LCCreateArguments(JNIEnv *env, jobjectArray arguments,
     for (uint32_t i = 0; i < t_argc; i++)
     {
 		if (t_error == kLCErrorNone)
-			t_error = (LCError)MCVariableCreate(&t_argv[i]);
+			t_error = (LCError)OXTVariableCreate(&t_argv[i]);
 		
         jobject t_param;
         t_param = nil;
@@ -4203,7 +4207,7 @@ static void java_lcapi_ObjectSend(JNIEnv *env, jlong object, jobject message, jo
 	if (t_error == kLCErrorNone)
 		t_error = java_to__cstring(env, message, t_message_cstring);
 
-	MCVariableRef *t_argv;
+	OXTVariableRef *t_argv;
 	uint32_t t_argc;
 	t_argv = nil;
 	t_argc = 0;
@@ -4212,19 +4216,19 @@ static void java_lcapi_ObjectSend(JNIEnv *env, jlong object, jobject message, jo
 	
 	if (t_error == kLCErrorNone)
 	{
-		MCDispatchStatus t_status;
-		t_error = (LCError)s_interface -> object_dispatch((MCObjectRef)object, kMCDispatchTypeCommand, t_message_cstring, t_argv, t_argc, &t_status);
+		OXTDispatchStatus t_status;
+		t_error = (LCError)s_interface -> object_dispatch((OXTObjectRef)object, kOXTDispatchTypeCommand, t_message_cstring, t_argv, t_argc, &t_status);
 		if (t_error == kLCErrorNone)
 		{
 			switch(t_status)
 			{
-				case kMCDispatchStatusError:
+				case kOXTDispatchStatusError:
 					t_error = kLCErrorFailed;
 					break;
-				case kMCDispatchStatusExit:
+				case kOXTDispatchStatusExit:
 					t_error = kLCErrorExited;
 					break;
-				case kMCDispatchStatusAbort:
+				case kOXTDispatchStatusAbort:
 					t_error = kLCErrorAborted;
 					break;
 				default:
@@ -4246,9 +4250,9 @@ static void java_lcapi_ObjectSend(JNIEnv *env, jlong object, jobject message, jo
 
 struct java_lcapi_LCObjectPost_context
 {
-    MCObjectRef object;
+    OXTObjectRef object;
     char *message;
-    MCVariableRef *argv;
+    OXTVariableRef *argv;
 	uint32_t argc;
     LCError result;
 };
@@ -4279,7 +4283,7 @@ static void java_lcapi_ObjectPost_perform(void *p_context)
 		t_event -> message = context -> message;
 		t_event -> argv = context -> argv;
 		t_event -> argc = context -> argc;
-		t_error = (LCError)s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_dispatch, t_event, kMCRunOnMainThreadPost | kMCRunOnMainThreadRequired | kMCRunOnMainThreadSafe | kMCRunOnMainThreadDeferred);
+		t_error = (LCError)s_interface -> engine_run_on_main_thread((void *)LCObjectPostV_dispatch, t_event, kOXTRunOnMainThreadPost | kOXTRunOnMainThreadRequired | kOXTRunOnMainThreadSafe | kOXTRunOnMainThreadDeferred);
 	}
     
 	if (t_error != kLCErrorNone)
@@ -4309,7 +4313,7 @@ static void java_lcapi_ObjectPost(JNIEnv *env, jlong object, jobject message, jo
 	// (this could be called from any thread, and we want to avoid having to make 
 	//  globalref's to the arguments array). The arguments array will be freed
 	// by the perform method (to stop threading problems engine-side).
-	MCVariableRef *t_argv;
+	OXTVariableRef *t_argv;
 	uint32_t t_argc;
 	t_argv = nil;
 	t_argc = 0;
@@ -4317,12 +4321,12 @@ static void java_lcapi_ObjectPost(JNIEnv *env, jlong object, jobject message, jo
         t_error = java_lcapi_LCCreateArguments(env, arguments, t_argv, t_argc);
 	
     struct java_lcapi_LCObjectPost_context t_context;
-    t_context . object = (MCObjectRef)object;
+    t_context . object = (OXTObjectRef)object;
 	t_context . message = t_message_cstring;
 	t_context . argv = t_argv;
 	t_context . argc = t_argc;
 	if (t_error == kLCErrorNone)
-		t_error = (LCError)s_interface -> engine_run_on_main_thread((void *)java_lcapi_ObjectPost_perform, &t_context, kMCRunOnMainThreadSend | kMCRunOnMainThreadOptional | kMCRunOnMainThreadUnsafe | kMCRunOnMainThreadImmediate);
+		t_error = (LCError)s_interface -> engine_run_on_main_thread((void *)java_lcapi_ObjectPost_perform, &t_context, kOXTRunOnMainThreadSend | kOXTRunOnMainThreadOptional | kOXTRunOnMainThreadUnsafe | kOXTRunOnMainThreadImmediate);
     
     if (t_error == kLCErrorNone)
         t_error = t_context . result;

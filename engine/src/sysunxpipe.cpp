@@ -21,30 +21,30 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnixSetCloseOnExec(int p_fd)
+bool OXTUnixSetCloseOnExec(int p_fd)
 {
 	int t_flags = fcntl(p_fd, F_GETFD);
 	return t_flags != -1 && fcntl(p_fd, F_SETFD, t_flags | FD_CLOEXEC) != -1;
 }
 
-bool MCUnixSetNonBlocking(int p_fd)
+bool OXTUnixSetNonBlocking(int p_fd)
 {
 	int t_flags = fcntl(p_fd, F_GETFL);
 	return t_flags != -1 && fcntl(p_fd, F_SETFL, t_flags | O_NONBLOCK) != -1;
 }
 
-MCUnixPipe::MCUnixPipe(void)
+OXTUnixPipe::OXTUnixPipe(void)
 {
 	m_ends[0] = m_ends[1] = -1;
 }
 
-MCUnixPipe::~MCUnixPipe(void)
+OXTUnixPipe::~OXTUnixPipe(void)
 {
 	CloseReadEnd();
 	CloseWriteEnd();
 }
 
-bool MCUnixPipe::Open(void)
+bool OXTUnixPipe::Open(void)
 {
 	CloseReadEnd();
 	CloseWriteEnd();
@@ -67,20 +67,20 @@ bool MCUnixPipe::Open(void)
 			close(m_ends[i]);
 			m_ends[i] = t_moved;
 		}
-		if (!MCUnixSetCloseOnExec(m_ends[i]))
+		if (!OXTUnixSetCloseOnExec(m_ends[i]))
 			return false;
 	}
 	return true;
 }
 
-void MCUnixPipe::CloseEnd(int p_end)
+void OXTUnixPipe::CloseEnd(int p_end)
 {
 	if (m_ends[p_end] != -1)
 		close(m_ends[p_end]);
 	m_ends[p_end] = -1;
 }
 
-int MCUnixPipe::TakeEnd(int p_end)
+int OXTUnixPipe::TakeEnd(int p_end)
 {
 	int t_end = m_ends[p_end];
 	m_ends[p_end] = -1;

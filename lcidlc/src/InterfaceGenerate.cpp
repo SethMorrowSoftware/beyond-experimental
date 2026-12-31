@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -38,8 +42,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static const char *name_to_cname(NameRef p_type)
 {
 	static char *s_buffer = nil;
-	MCCStringFree(s_buffer);
-	MCCStringClone(NameGetCString(p_type), s_buffer);
+	OXTCStringFree(s_buffer);
+	OXTCStringClone(NameGetCString(p_type), s_buffer);
 	for(uint32_t i = 0; s_buffer[i] != '\0'; i++)
 		if (s_buffer[i] == '-')
 			s_buffer[i] = '_';
@@ -738,7 +742,7 @@ static bool InterfaceGenerateEnums(InterfaceRef self, CoderRef p_coder)
 		Enum *t_enum;
 		t_enum = &self -> enums[i];
 		
-		CoderWriteLine(p_coder, "static bool fetchenum__%s(const char *arg, MCVariableRef var, int& r_value)", name_to_cname(t_enum -> name));
+		CoderWriteLine(p_coder, "static bool fetchenum__%s(const char *arg, OXTVariableRef var, int& r_value)", name_to_cname(t_enum -> name));
 		CoderWriteLine(p_coder, "{");
 		CoderWriteLine(p_coder, "\tbool success;");
 		CoderWriteLine(p_coder, "\tsuccess = true;");
@@ -757,7 +761,7 @@ static bool InterfaceGenerateEnums(InterfaceRef self, CoderRef p_coder)
 		CoderWriteLine(p_coder, "\treturn success;");
 		CoderWriteLine(p_coder, "}");
 		
-		CoderWriteLine(p_coder, "static bool storeenum__%s(MCVariableRef var, int value)", name_to_cname(t_enum -> name));
+		CoderWriteLine(p_coder, "static bool storeenum__%s(OXTVariableRef var, int value)", name_to_cname(t_enum -> name));
 		CoderWriteLine(p_coder, "{");
 		for(uint32_t j = 0; j < t_enum -> element_count; j++)
 		{
@@ -840,11 +844,11 @@ char *InterfaceGenerateJavaMethodSignature(InterfaceRef self, Handler *p_handler
 	
 	char *t_signature;
 	t_signature = nil;
-	MCCStringAppend(t_signature, "(");
+	OXTCStringAppend(t_signature, "(");
 	for(uindex_t i = 0; i < t_variant -> parameter_count; i++)
-		MCCStringAppend(t_signature, native_type_to_java_sig(NativeTypeFromName(t_variant -> parameters[i] . type)));
-	MCCStringAppend(t_signature, ")");
-	MCCStringAppend(t_signature, t_variant -> return_type != nil ? native_type_to_java_sig(NativeTypeFromName(t_variant -> return_type)) : "V");
+		OXTCStringAppend(t_signature, native_type_to_java_sig(NativeTypeFromName(t_variant -> parameters[i] . type)));
+	OXTCStringAppend(t_signature, ")");
+	OXTCStringAppend(t_signature, t_variant -> return_type != nil ? native_type_to_java_sig(NativeTypeFromName(t_variant -> return_type)) : "V");
 	return t_signature;
 }
 
@@ -927,7 +931,7 @@ static void InterfaceGenerateJavaMethodStub(InterfaceRef self, CoderRef p_coder,
 	CoderWriteLine(p_coder, "\t%s_context_t ctxt;", NameGetCString(t_name));
 	for(uindex_t i = 0; i < t_variant -> parameter_count; i++)
 		CoderWriteLine(p_coder, "\tctxt . arg_%d = p_param_%d;", i, i);
-	CoderWriteLine(p_coder, "\ts_interface -> engine_run_on_main_thread((void *)%s_callback, &ctxt, kMCRunOnMainThreadJumpToUI);", NameGetCString(t_name));
+	CoderWriteLine(p_coder, "\ts_interface -> engine_run_on_main_thread((void *)%s_callback, &ctxt, kOXTRunOnMainThreadJumpToUI);", NameGetCString(t_name));
 	if (t_variant -> return_type != nil)
 		CoderWriteLine(p_coder, "\treturn ctxt . result;");
 	CoderWriteLine(p_coder, "}");
@@ -942,7 +946,7 @@ static void InterfaceGenerateNativeMethodStub(InterfaceRef self, CoderRef p_code
 	t_variant = &p_handler -> variants[0];
 	
 	char *t_native_name;
-	MCCStringFormat(t_native_name, "Java_%s_%s", NameGetCString(self -> qualified_name), NameGetCString(t_name));
+	OXTCStringFormat(t_native_name, "Java_%s_%s", NameGetCString(self -> qualified_name), NameGetCString(t_name));
 	for(uindex_t i = 0; t_native_name[i] != '\0'; i++)
 		if (t_native_name[i] == '.')
 			t_native_name[i] = '_';
@@ -1000,7 +1004,7 @@ static void InterfaceGenerateNativeMethodStub(InterfaceRef self, CoderRef p_code
 		
 		CoderWriteLine(p_coder, "\tctxt . arg_%d = java_to__%s(p_param_%d);", i, NativeTypeGetTag(t_param_native_type), i);
 	}
-	CoderWriteLine(p_coder, "\ts_interface -> engine_run_on_main_thread((void *)%s_callback, &ctxt, kMCRunOnMainThreadJumpToEngine);", NameGetCString(t_name));
+	CoderWriteLine(p_coder, "\ts_interface -> engine_run_on_main_thread((void *)%s_callback, &ctxt, kOXTRunOnMainThreadJumpToEngine);", NameGetCString(t_name));
 	
 	if (t_variant -> return_type != nil)
 	{
@@ -1017,7 +1021,7 @@ static void InterfaceGenerateNativeMethodStub(InterfaceRef self, CoderRef p_code
 	
 	CoderWriteLine(p_coder, "}");
 	
-	MCCStringFree(t_native_name);
+	OXTCStringFree(t_native_name);
 }
 
 static void InterfaceGenerateJavaHandlerStubParameters(InterfaceRef self, CoderRef p_coder, Handler *p_handler, HandlerVariant *p_variant)
@@ -1121,11 +1125,11 @@ static char *InterfaceGenerateJavaHandlerStubSignature(InterfaceRef self, Handle
 {
 	char *t_signature;
 	t_signature = nil;
-	MCCStringAppend(t_signature, "(");
+	OXTCStringAppend(t_signature, "(");
 	for(uindex_t i = 0; i < p_variant -> parameter_count; i++)
-		MCCStringAppend(t_signature, native_type_to_java_sig(NativeTypeFromName(p_variant -> parameters[i] . type)));
-	MCCStringAppend(t_signature, ")");
-	MCCStringAppend(t_signature, p_variant -> return_type != nil ? native_type_to_java_sig(NativeTypeFromName(p_variant -> return_type)) : "V");
+		OXTCStringAppend(t_signature, native_type_to_java_sig(NativeTypeFromName(p_variant -> parameters[i] . type)));
+	OXTCStringAppend(t_signature, ")");
+	OXTCStringAppend(t_signature, p_variant -> return_type != nil ? native_type_to_java_sig(NativeTypeFromName(p_variant -> return_type)) : "V");
 	return t_signature;
 }
 
@@ -1149,8 +1153,8 @@ struct MappedParameter
 	~MappedParameter(void)
 	{
 		delete mapper;
-		MCCStringFree(arg_name);
-		MCCStringFree(var_name);
+		OXTCStringFree(arg_name);
+		OXTCStringFree(var_name);
 	}
 };
 
@@ -1195,14 +1199,14 @@ static TypeMapper *map_parameter_type(InterfaceRef self, HandlerMapping p_mappin
 		return nil;
 	}
 	
-	MCUnreachableReturn(nil);
+	OXTUnreachableReturn(nil);
 }
 
 static void map_parameter(InterfaceRef self, HandlerMapping p_mapping, HandlerParameter *p_parameter, uint32_t k, MappedParameter& r_param)
 {
 	r_param . name = NameGetCString(p_parameter -> name);
-	MCCStringFormat(r_param . var_name, "param__%s", r_param . name);
-	MCCStringFormat(r_param . arg_name, "argv[%d]", k);
+	OXTCStringFormat(r_param . var_name, "param__%s", r_param . name);
+	OXTCStringFormat(r_param . arg_name, "argv[%d]", k);
 	r_param . mode = p_parameter -> mode;
 	r_param . mapper = map_parameter_type(self, p_mapping, p_parameter -> type, p_parameter -> default_value);
 	r_param . default_value = p_parameter -> default_value;
@@ -1276,7 +1280,7 @@ static void InterfaceGenerateVariant(InterfaceRef self, CoderRef p_coder, Handle
 		CoderEndStatement(p_coder);
 	}
 	
-	CoderBegin(p_coder, "static bool variant__%s(MCVariableRef *argv, uint32_t argc, MCVariableRef result)", NameGetCString(t_variant -> binding));
+	CoderBegin(p_coder, "static bool variant__%s(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)", NameGetCString(t_variant -> binding));
 	if (self -> use_objc_objects && !t_is_java)
 	{
 		CoderBeginPreprocessor(p_coder, "#ifdef __OBJC__");
@@ -1427,7 +1431,7 @@ static void InterfaceGenerateVariant(InterfaceRef self, CoderRef p_coder, Handle
 		CoderWrite(p_coder, ")");
 		CoderEndStatement(p_coder);
 		
-		MCCStringFree(t_java_signature);
+		OXTCStringFree(t_java_signature);
 	}
 	
 	CoderWriteStatement(p_coder, "success = error__catch()");
@@ -1489,7 +1493,7 @@ static void InterfaceGenerateVariant(InterfaceRef self, CoderRef p_coder, Handle
 
 static void InterfaceGenerateUnsupportedVariant(InterfaceRef self, CoderRef p_coder, Handler *p_handler, HandlerVariant *p_variant, HandlerMapping p_mapping)
 {
-	CoderBegin(p_coder, "static bool variant__%s(MCVariableRef *argv, uint32_t argc, MCVariableRef result)", NameGetCString(p_variant -> binding));
+	CoderBegin(p_coder, "static bool variant__%s(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)", NameGetCString(p_variant -> binding));
 	CoderWriteStatement(p_coder, "return error__report_not_supported(result)");
 	CoderEnd(p_coder, "");
 }
@@ -1529,8 +1533,8 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 					if ((t_platforms & (1 << t_platform)) == 0)
 						continue;
 					if (t_defineds != nil)
-						MCCStringAppend(t_defineds, " || ");
-					MCCStringAppendFormat(t_defineds, "defined(%s)", s_platform_macros[t_platform]);
+						OXTCStringAppend(t_defineds, " || ");
+					OXTCStringAppendFormat(t_defineds, "defined(%s)", s_platform_macros[t_platform]);
 				}
 				
 				// Generate the variant
@@ -1541,7 +1545,7 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 					InterfaceGenerateUnsupportedVariant(self, p_coder, t_handler, t_variant, t_mapping);
 				CoderEndPreprocessor(p_coder, "#endif");
 				
-				MCCStringFree(t_defineds);
+				OXTCStringFree(t_defineds);
 			}
 		}
 		
@@ -1549,9 +1553,9 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 		{
 			CoderWriteLine(p_coder, "struct handler__%s_env_t", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "{");
-			CoderWriteLine(p_coder, "\tMCVariableRef *argv;");
+			CoderWriteLine(p_coder, "\tOXTVariableRef *argv;");
 			CoderWriteLine(p_coder, "\tuint32_t argc;");
-			CoderWriteLine(p_coder, "\tMCVariableRef result;");
+			CoderWriteLine(p_coder, "\tOXTVariableRef result;");
 			CoderWriteLine(p_coder, "\tbool return_value;");
 			CoderWriteLine(p_coder, "};");
 			CoderWriteLine(p_coder, "static void do_handler__%s(void *p_env)", NameGetCString(t_handler -> name));
@@ -1577,7 +1581,7 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 			CoderWriteLine(p_coder, "\tenv -> return_value = error__report_bad_parameter_count(env -> result);");
 			CoderWriteLine(p_coder, "}");
 		
-			CoderWriteLine(p_coder, "static bool handler__%s(MCVariableRef *argv, uint32_t argc, MCVariableRef result)", NameGetCString(t_handler -> name));
+			CoderWriteLine(p_coder, "static bool handler__%s(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "{");
 			CoderWriteLine(p_coder, "\thandler__%s_env_t env;", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "\tenv . argv = argv;");
@@ -1585,7 +1589,7 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 			CoderWriteLine(p_coder, "\tenv . result = result;");
 			CoderWriteLine(p_coder, "#if defined(__IOS__) || defined(__ANDROID__)");
 			CoderWriteLine(p_coder, "\tif (s_interface -> version >= 4)");
-			CoderWriteLine(p_coder, "\t\ts_interface -> engine_run_on_main_thread((void *)do_handler__%s, &env, kMCRunOnMainThreadJumpToUI);", NameGetCString(t_handler -> name));
+			CoderWriteLine(p_coder, "\t\ts_interface -> engine_run_on_main_thread((void *)do_handler__%s, &env, kOXTRunOnMainThreadJumpToUI);", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "\telse");
 			CoderWriteLine(p_coder, "\t\tdo_handler__%s(&env);", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "#else");
@@ -1596,7 +1600,7 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 		}
 		else
 		{
-			CoderWriteLine(p_coder, "static bool handler__%s(MCVariableRef *argv, uint32_t argc, MCVariableRef result)", NameGetCString(t_handler -> name));
+			CoderWriteLine(p_coder, "static bool handler__%s(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)", NameGetCString(t_handler -> name));
 			CoderWriteLine(p_coder, "{");
 			for(uint32_t j = 0; j < t_handler -> variant_count; j++)
 			{
@@ -1623,28 +1627,28 @@ static bool InterfaceGenerateHandlers(InterfaceRef self, CoderRef p_coder)
 static const char *s_exports_template = "\
 #ifndef __WINDOWS__\n\
 #define DLLEXPORT\n\
-extern \"C\" MCExternalInfo *MCExternalDescribe(void) __attribute__((visibility(\"default\")));\n\
-extern \"C\" bool MCExternalInitialize(MCExternalInterface *) __attribute__((visibility(\"default\")));\n\
+extern \"C\" OXTExternalInfo *MCExternalDescribe(void) __attribute__((visibility(\"default\")));\n\
+extern \"C\" bool MCExternalInitialize(OXTExternalInterface *) __attribute__((visibility(\"default\")));\n\
 extern \"C\" void MCExternalFinalize(void) __attribute__((visibility(\"default\")));\n\
 #else\n\
 #define DLLEXPORT __declspec(dllexport)\n\
-extern \"C\" MCExternalInfo DLLEXPORT *MCExternalDescribe(void);\n\
-extern \"C\" bool DLLEXPORT MCExternalInitialize(MCExternalInterface *);\n\
+extern \"C\" OXTExternalInfo DLLEXPORT *MCExternalDescribe(void);\n\
+extern \"C\" bool DLLEXPORT MCExternalInitialize(OXTExternalInterface *);\n\
 extern \"C\" void DLLEXPORT MCExternalFinalize(void);\n\
 #endif\n\
 \
 \n\
-MCExternalInfo DLLEXPORT *MCExternalDescribe(void)\n\
+OXTExternalInfo DLLEXPORT *MCExternalDescribe(void)\n\
 {\n\
-	static MCExternalInfo s_info;\n\
+	static OXTExternalInfo s_info;\n\
 	s_info . version = 1;\n\
 	s_info . flags = 0;\n\
-	s_info . name = kMCExternalName;\n\
-	s_info . handlers = kMCExternalHandlers;\n\
+	s_info . name = kOXTExternalName;\n\
+	s_info . handlers = kOXTExternalHandlers;\n\
 	return &s_info;\n\
 }\n\
 \n\
-bool DLLEXPORT MCExternalInitialize(MCExternalInterface *p_interface)\n\
+bool DLLEXPORT MCExternalInitialize(OXTExternalInterface *p_interface)\n\
 {\n\
 	s_interface = p_interface;\n\
 \n\
@@ -1655,16 +1659,16 @@ bool DLLEXPORT MCExternalInitialize(MCExternalInterface *p_interface)\n\
 	if (s_interface -> version < 5)\n\
 		return false;\n\
 \n\
-	s_interface -> interface_query(kMCExternalInterfaceQueryScriptJavaEnv, &s_engine_env);\n\
-	s_interface -> interface_query(kMCExternalInterfaceQuerySystemJavaEnv, &s_android_env);\n\
+	s_interface -> interface_query(kOXTExternalInterfaceQueryScriptJavaEnv, &s_engine_env);\n\
+	s_interface -> interface_query(kOXTExternalInterfaceQuerySystemJavaEnv, &s_android_env);\n\
 \n\
 	if (!java__initialize(s_engine_env))\n\
 		return false;\n\
 \n\
 #endif\n\
 \n\
-#ifdef kMCExternalStartup\n\
-	if (!kMCExternalStartup())\n\
+#ifdef kOXTExternalStartup\n\
+	if (!kOXTExternalStartup())\n\
 		return false;\n\
 #endif\n\
 \n\
@@ -1673,8 +1677,8 @@ bool DLLEXPORT MCExternalInitialize(MCExternalInterface *p_interface)\n\
 \n\
 void DLLEXPORT MCExternalFinalize(void)\n\
 {\n\
-#ifdef kMCExternalShutdown\n\
-	kMCExternalShutdown();\n\
+#ifdef kOXTExternalShutdown\n\
+	kOXTExternalShutdown();\n\
 #endif\n\
 \n\
 #ifdef __ANDROID__\n\
@@ -1686,15 +1690,15 @@ void DLLEXPORT MCExternalFinalize(void)\n\
 
 static bool InterfaceGenerateExports(InterfaceRef self, CoderRef p_coder)
 {
-	CoderWriteLine(p_coder, "#define kMCExternalName \"%s\"", NameGetCString(self -> name));
+	CoderWriteLine(p_coder, "#define kOXTExternalName \"%s\"", NameGetCString(self -> name));
 	if (self -> startup_hook != nil)
-		CoderWriteLine(p_coder, "#define kMCExternalStartup %s", NameGetCString(self -> startup_hook));
+		CoderWriteLine(p_coder, "#define kOXTExternalStartup %s", NameGetCString(self -> startup_hook));
 	if (self -> shutdown_hook != nil)
-		CoderWriteLine(p_coder, "#define kMCExternalShutdown %s", NameGetCString(self -> shutdown_hook));
+		CoderWriteLine(p_coder, "#define kOXTExternalShutdown %s", NameGetCString(self -> shutdown_hook));
 		
 	CoderWriteLine(p_coder, "");
 	
-	CoderWriteLine(p_coder, "MCExternalHandler kMCExternalHandlers[] =\n{");
+	CoderWriteLine(p_coder, "OXTExternalHandler kOXTExternalHandlers[] =\n{");
 	for(uint32_t i = 0; i < self -> handler_count; i++)
 	{
 		Handler *t_handler;
@@ -1720,7 +1724,7 @@ static bool InterfaceGenerateExports(InterfaceRef self, CoderRef p_coder)
 	CoderWriteLine(p_coder, "");
 	CoderWriteLine(p_coder, "static const char *__libname = \"%s\";", NameGetCString(self -> name));
 	CoderWriteLine(p_coder, "");
-	CoderWriteLine(p_coder, "static struct MCExternalLibraryExport __libexports[] =");
+	CoderWriteLine(p_coder, "static struct OXTExternalLibraryExport __libexports[] =");
 	CoderWriteLine(p_coder, "{");
 	CoderWriteLine(p_coder, "\t{ \"MCExternalDescribe\", (void *)MCExternalDescribe },");
 	CoderWriteLine(p_coder, "\t{ \"MCExternalInitialize\", (void *)MCExternalInitialize },");
@@ -1728,13 +1732,13 @@ static bool InterfaceGenerateExports(InterfaceRef self, CoderRef p_coder)
 	CoderWriteLine(p_coder, "\t{ 0, 0 }");
 	CoderWriteLine(p_coder, "};");
 	CoderWriteLine(p_coder, "");
-	CoderWriteLine(p_coder, "static struct MCExternalLibraryInfo __libinfo =");
+	CoderWriteLine(p_coder, "static struct OXTExternalLibraryInfo __libinfo =");
 	CoderWriteLine(p_coder, "{");
 	CoderWriteLine(p_coder, "\t&__libname,");
 	CoderWriteLine(p_coder, "\t__libexports,");
 	CoderWriteLine(p_coder, "};");
 	CoderWriteLine(p_coder, "");
-	CoderWriteLine(p_coder, "__attribute((section(\"__DATA,__libs\"))) volatile struct MCExternalLibraryInfo *__libinfoptr_%s = &__libinfo;", NameGetCString(self -> name));
+	CoderWriteLine(p_coder, "__attribute((section(\"__DATA,__libs\"))) volatile struct OXTExternalLibraryInfo *__libinfoptr_%s = &__libinfo;", NameGetCString(self -> name));
 	CoderWriteLine(p_coder, "");
 	CoderWriteLine(p_coder, "}");
 	CoderWriteLine(p_coder, "#endif");
@@ -1844,10 +1848,10 @@ bool InterfaceGenerate(InterfaceRef self, const char *p_output)
 	t_coder = nil;
 	
 	char *t_native_output_filename, *t_java_output_filename;
-	if (MCCStringEndsWith(p_output, "/"))
+	if (OXTCStringEndsWith(p_output, "/"))
 	{
-		MCCStringFormat(t_native_output_filename, "%s%s.lcidl.cpp", p_output, NameGetCString(self -> name));
-		MCCStringFormat(t_java_output_filename, "%sLC.java", p_output);
+		OXTCStringFormat(t_native_output_filename, "%s%s.lcidl.cpp", p_output, NameGetCString(self -> name));
+		OXTCStringFormat(t_java_output_filename, "%sLC.java", p_output);
 	}
 	else
 	{

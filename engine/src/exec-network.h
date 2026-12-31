@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_NETWORK__
-#define __MC_EXEC_NETWORK__
+#ifndef __OXT_EXEC_NETWORK__
+#define __OXT_EXEC_NETWORK__
 
 // URLs, sockets, and names on the network.
 
@@ -29,71 +29,71 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNetworkInitialize(void);
-void MCNetworkFinalize(void);
+void OXTNetworkInitialize(void);
+void OXTNetworkFinalize(void);
 
-void MCNetworkEvalDNSServers(MCExecContext& ctxt, MCStringRef& r_servers);
-void MCNetworkEvalCachedUrls(MCExecContext& ctxt, MCStringRef& r_string);
-void MCNetworkEvalUrlStatus(MCExecContext& ctxt, MCStringRef p_url, MCStringRef& r_status);
-void MCNetworkEvalHostAddress(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef& r_address);
-void MCNetworkEvalPeerAddress(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef& r_address);
-void MCNetworkEvalHostAddressToName(MCExecContext& ctxt, MCStringRef p_address, MCStringRef &r_name);
-void MCNetworkEvalHostNameToAddress(MCExecContext& ctxt, MCStringRef p_hostname, MCNameRef p_message, MCStringRef& r_string);
-void MCNetworkEvalHostName(MCExecContext& ctxt, MCStringRef& r_string);
-void MCNetworkEvalOpenSockets(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTNetworkEvalDNSServers(OXTExecContext& ctxt, OXTStringRef& r_servers);
+void OXTNetworkEvalCachedUrls(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTNetworkEvalUrlStatus(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef& r_status);
+void OXTNetworkEvalHostAddress(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef& r_address);
+void OXTNetworkEvalPeerAddress(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef& r_address);
+void OXTNetworkEvalHostAddressToName(OXTExecContext& ctxt, OXTStringRef p_address, OXTStringRef &r_name);
+void OXTNetworkEvalHostNameToAddress(OXTExecContext& ctxt, OXTStringRef p_hostname, OXTNameRef p_message, OXTStringRef& r_string);
+void OXTNetworkEvalHostName(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTNetworkEvalOpenSockets(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCNetworkEvalHTTPProxyForURL(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_host, MCStringRef& r_proxy);
-void MCNetworkEvalHTTPProxyForURLWithPAC(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_host, MCStringRef p_pac, MCStringRef& r_proxy);
+void OXTNetworkEvalHTTPProxyForURL(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_host, OXTStringRef& r_proxy);
+void OXTNetworkEvalHTTPProxyForURLWithPAC(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_host, OXTStringRef p_pac, OXTStringRef& r_proxy);
 
-void MCNetworkExecCloseSocket(MCExecContext& ctxt, MCNameRef p_socket);
+void OXTNetworkExecCloseSocket(OXTExecContext& ctxt, OXTNameRef p_socket);
 
-void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target);
+void OXTNetworkExecDeleteUrl(OXTExecContext& ctxt, OXTStringRef p_target);
 
-void MCNetworkExecLoadUrl(MCExecContext& ctxt, MCStringRef p_url, MCNameRef p_message);
-void MCNetworkExecUnloadUrl(MCExecContext& ctxt, MCStringRef p_url);
+void OXTNetworkExecLoadUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTNameRef p_message);
+void OXTNetworkExecUnloadUrl(OXTExecContext& ctxt, OXTStringRef p_url);
 
-void MCNetworkExecOpenSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname);
-void MCNetworkExecOpenSecureSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname, bool p_with_verification);
-void MCNetworkExecOpenDatagramSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, MCNameRef p_end_hostname);
+void OXTNetworkExecOpenSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname);
+void OXTNetworkExecOpenSecureSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname, bool p_with_verification);
+void OXTNetworkExecOpenDatagramSocket(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef p_from_address, OXTNameRef p_message, OXTNameRef p_end_hostname);
 
-void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef p_url);
+void OXTNetworkExecPostToUrl(OXTExecContext& ctxt, OXTValueRef p_data, OXTStringRef p_url);
 
-void MCNetworkExecAcceptConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message);
-void MCNetworkExecAcceptDatagramConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message);
-void MCNetworkExecAcceptSecureConnectionsOnPort(MCExecContext& ctxt, uint2 p_port, MCNameRef p_message, bool p_with_verification);
+void OXTNetworkExecAcceptConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message);
+void OXTNetworkExecAcceptDatagramConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message);
+void OXTNetworkExecAcceptSecureConnectionsOnPort(OXTExecContext& ctxt, uint2 p_port, OXTNameRef p_message, bool p_with_verification);
 
-void MCNetworkExecReadFromSocketFor(MCExecContext& ctxt, MCNameRef p_socket, uint4 p_count, int p_unit_type, MCNameRef p_message);
-void MCNetworkExecReadFromSocketUntil(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef p_sentinel, MCNameRef p_message);
+void OXTNetworkExecReadFromSocketFor(OXTExecContext& ctxt, OXTNameRef p_socket, uint4 p_count, int p_unit_type, OXTNameRef p_message);
+void OXTNetworkExecReadFromSocketUntil(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef p_sentinel, OXTNameRef p_message);
 
-void MCNetworkExecWriteToSocket(MCExecContext& ctxt, MCNameRef p_socket, MCStringRef p_data, MCNameRef p_message);
+void OXTNetworkExecWriteToSocket(OXTExecContext& ctxt, OXTNameRef p_socket, OXTStringRef p_data, OXTNameRef p_message);
 
-void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCValueRef value, int prep, MCUrlChunkPtr url);
+void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef value, int prep, OXTUrlChunkPtr url);
 
-void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef value, MCValueRef url_result);
+void OXTNetworkExecReturnValueAndUrlResult(OXTExecContext& ctxt, OXTValueRef value, OXTValueRef url_result);
 
-void MCNetworkGetUrlResponse(MCExecContext& ctxt, MCStringRef& r_value);
+void OXTNetworkGetUrlResponse(OXTExecContext& ctxt, OXTStringRef& r_value);
 
-void MCNetworkGetFtpProxy(MCExecContext& ctxt, MCStringRef& r_value);
-void MCNetworkSetFtpProxy(MCExecContext& ctxt, MCStringRef p_value);
-void MCNetworkGetHttpProxy(MCExecContext& ctxt, MCStringRef& r_value);
-void MCNetworkSetHttpProxy(MCExecContext& ctxt, MCStringRef p_value);
-void MCNetworkGetHttpHeaders(MCExecContext& ctxt, MCStringRef& r_value);
-void MCNetworkSetHttpHeaders(MCExecContext& ctxt, MCStringRef p_value);
-void MCNetworkGetSocketTimeout(MCExecContext& ctxt, double& r_value);
-void MCNetworkSetSocketTimeout(MCExecContext& ctxt, double p_value);
+void OXTNetworkGetFtpProxy(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTNetworkSetFtpProxy(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTNetworkGetHttpProxy(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTNetworkSetHttpProxy(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTNetworkGetHttpHeaders(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTNetworkSetHttpHeaders(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTNetworkGetSocketTimeout(OXTExecContext& ctxt, double& r_value);
+void OXTNetworkSetSocketTimeout(OXTExecContext& ctxt, double p_value);
 
-void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_value);
-void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_value);
-void MCNetworkGetNetworkInterfaces(MCExecContext& ctxt, MCStringRef& r_value);
+void OXTNetworkGetDefaultNetworkInterface(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTNetworkSetDefaultNetworkInterface(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTNetworkGetNetworkInterfaces(OXTExecContext& ctxt, OXTStringRef& r_value);
 
-void MCNetworkGetAllowDatagramBroadcasts(MCExecContext& ctxt, bool& r_value);
-void MCNetworkSetAllowDatagramBroadcasts(MCExecContext& ctxt, bool p_value);
+void OXTNetworkGetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool& r_value);
+void OXTNetworkSetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool p_value);
 
-void MCNetworkExecSetUrl(MCExecContext& ctxt, MCValueRef p_value, MCStringRef p_url);
-void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCStringRef p_value, int p_where, MCStringRef p_url);
+void OXTNetworkExecSetUrl(OXTExecContext& ctxt, OXTValueRef p_value, OXTStringRef p_url);
+void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTStringRef p_value, int p_where, OXTStringRef p_url);
 
-void MCNetworkMarkUrl(MCExecContext& ctxt, MCStringRef p_url, MCMarkedText& r_mark);
+void OXTNetworkMarkUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTMarkedText& r_mark);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_NETWORK__
+#endif // __OXT_EXEC_NETWORK__

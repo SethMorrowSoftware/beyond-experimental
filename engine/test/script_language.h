@@ -19,8 +19,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // script needs to be compiled and to run, as long as it only works something out
 // (docs/development/script-pipeline.md).
 
-#ifndef __MC_TEST_SCRIPT_LANGUAGE__
-#define __MC_TEST_SCRIPT_LANGUAGE__
+#ifndef __OXT_TEST_SCRIPT_LANGUAGE__
+#define __OXT_TEST_SCRIPT_LANGUAGE__
 
 #include "gtest/gtest.h"
 
@@ -53,35 +53,35 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string>
 #include <vector>
 
-inline std::string text_of(MCStringRef p_string)
+inline std::string text_of(OXTStringRef p_string)
 {
-	MCAutoStringRefAsUTF8String t_text;
+	OXTAutoStringRefAsUTF8String t_text;
 	EXPECT_TRUE(t_text.Lock(p_string));
 	return *t_text;
 }
 
-inline std::string text_of(MCError& p_error)
+inline std::string text_of(OXTError& p_error)
 {
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	EXPECT_TRUE(p_error.copyasstringref(&t_text));
 	return text_of(*t_text);
 }
 
 // An object that has a script, and is in no stack
-class TestScript : public MCObject
+class TestScript : public OXTObject
 {
 public:
-	bool compile(MCStringRef p_script)
+	bool compile(OXTStringRef p_script)
 	{
 		return m_script.EnsureHandlers()->parse(this, p_script) == PS_NORMAL;
 	}
 
 	bool compile(const char *p_script)
 	{
-		return compile(MCSTR(p_script));
+		return compile(OXTSTR(p_script));
 	}
 
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
@@ -92,12 +92,12 @@ class ScriptLanguage : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		X_initialize_names();
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		// (what a script can say, and who runs what it calls)
-		MCEngineConnectLanguage();
+		OXTEngineConnectLanguage();
 #if defined(_MACOSX)
 		// (an engine on a Mac makes these when it starts, the server too)
 		static uint1 s_upper[256], s_lower[256];
@@ -106,38 +106,38 @@ protected:
 			s_upper[i] = uint1(toupper(i));
 			s_lower[i] = uint1(tolower(i));
 		}
-		if (MCuppercasingtable == nullptr)
-			MCuppercasingtable = s_upper;
-		if (MClowercasingtable == nullptr)
-			MClowercasingtable = s_lower;
+		if (OXTuppercasingtable == nullptr)
+			OXTuppercasingtable = s_upper;
+		if (OXTlowercasingtable == nullptr)
+			OXTlowercasingtable = s_lower;
 #endif
-		m_old_screen = MCscreen;
-		MCScreenReplace(nullptr);
+		m_old_screen = OXTscreen;
+		OXTScreenReplace(nullptr);
 
-		ASSERT_TRUE(MCErrorsInitialize());
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCGlobalVariablesInitialize();
-		ASSERT_TRUE(MCGlobalVariablesOpen());
-		ASSERT_TRUE(MCDateTimeInitialize());
-		MCCallStackInitialize();
+		ASSERT_TRUE(OXTErrorsInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTGlobalVariablesInitialize();
+		ASSERT_TRUE(OXTGlobalVariablesOpen());
+		ASSERT_TRUE(OXTDateTimeInitialize());
+		OXTCallStackInitialize();
 
 		// (an object takes itself out of these when it is deleted)
-		MCUndoInitialize();
-		MCDeletedObjectsSetup();
+		OXTUndoInitialize();
+		OXTDeletedObjectsSetup();
 		m_object = make_object();
 	}
 
 	void TearDown() override
 	{
 		m_objects.clear();
-		MCDeletedObjectsTeardown();
-		MCUndoFinalize();
-		MCDateTimeFinalize();
-		MCGlobalVariablesFinalize();
-		MCScriptResultFinalize();
-		MCErrorsFinalize();
-		MCScreenReplace(m_old_screen);
-		MCFinalize();
+		OXTDeletedObjectsTeardown();
+		OXTUndoFinalize();
+		OXTDateTimeFinalize();
+		OXTGlobalVariablesFinalize();
+		OXTScriptResultFinalize();
+		OXTErrorsFinalize();
+		OXTScreenReplace(m_old_screen);
+		OXTFinalize();
 	}
 
 	// An object with a script, for as long as the test runs
@@ -151,16 +151,16 @@ protected:
 	std::string value(const char *p_expression)
 	{
 		char t_here;
-		MCCallStackBegin(&t_here);
-		MCExecContext ctxt(m_object, m_object->gethandlers(), nullptr);
-		MCAutoValueRef t_value;
-		MCAutoStringRef t_text;
-		ctxt.eval(ctxt, MCSTR(p_expression), &t_value);
+		OXTCallStackBegin(&t_here);
+		OXTExecContext ctxt(m_object, m_object->gethandlers(), nullptr);
+		OXTAutoValueRef t_value;
+		OXTAutoStringRef t_text;
+		ctxt.eval(ctxt, OXTSTR(p_expression), &t_value);
 		if (ctxt.HasError())
 		{
-			std::string t_error = "error " + text_of(*MCeerror);
-			MCeerror->clear();
-			MCperror->clear();
+			std::string t_error = "error " + text_of(*OXTeerror);
+			OXTeerror->clear();
+			OXTperror->clear();
 			return t_error;
 		}
 		EXPECT_TRUE(ctxt.ConvertToString(*t_value, &t_text));
@@ -172,7 +172,7 @@ protected:
 	{
 		std::string t_script = std::string("function test\n") + p_statements + "\nend test";
 		if (!m_object->compile(t_script.c_str()))
-			return "does not compile: " + text_of(*MCperror);
+			return "does not compile: " + text_of(*OXTperror);
 		return value("test()");
 	}
 
@@ -180,7 +180,7 @@ protected:
 
 private:
 	std::vector<std::unique_ptr<TestScript>> m_objects;
-	MCUIDC *m_old_screen;
+	OXTUIDC *m_old_screen;
 };
 
 #endif

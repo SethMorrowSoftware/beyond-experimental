@@ -54,8 +54,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <winspool.h>
 
 //
-extern HINSTANCE MChInst;
+extern HINSTANCE OXThInst;
 
 #undef GetCurrentTime
-// Undef GetObject because GetObjectW was called instead of MCExecContext::GetObject()
+// Undef GetObject because GetObjectW was called instead of OXTExecContext::GetObject()
 #undef GetObject

@@ -14,12 +14,16 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 #ifndef	PLAYER_H
 #define	PLAYER_H
 
 // SN-2014-07-03: [[ PlatformPlayer ]]
-// Add the correct definition of the MCPlayer class
+// Add the correct definition of the OXTPlayer class
 #ifdef FEATURE_PLATFORM_PLAYER
 #include "player-platform.h"
 #else

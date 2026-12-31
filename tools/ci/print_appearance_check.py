@@ -68,12 +68,12 @@ the names of buttons were gone from the page, and fields, lists and tabs
 were nearly black. Measured with this check's first form on 0.2.10, on
 Windows Server 2022 and macOS 15 (2026-12-26). LiveCode has no dark
 appearance on Windows and prints such a card light. The engine now draws a
-page in the light appearance whatever the system's is (MCPrinter::DoPrint,
+page in the light appearance whatever the system's is (OXTPrinter::DoPrint,
 engine/src/printer.cpp).
 
 The theme's pictures were a quarter of their size on a page, a check box 3
 points instead of 13: a page is drawn at four times the card's size, and
-Windows leaves them as small as on the screen (MCThemeDraw,
+Windows leaves them as small as on the screen (OXTThemeDraw,
 engine/src/w32theme.cpp, whose code for this came from LiveCode). At 125
 percent and more that was so for the arrows alone.
 

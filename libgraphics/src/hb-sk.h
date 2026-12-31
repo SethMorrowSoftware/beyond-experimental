@@ -1,3 +1,7 @@
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef HB_SK_H
 #define HB_SK_H
 
@@ -12,7 +16,7 @@ struct hb_skia_face_t
     uint16_t size;
 };
 
-struct MCHarfbuzzSkiaFace
+struct OXTHarfbuzzSkiaFace
 {
     hb_face_t *face;
     hb_skia_face_t *skia_face;
@@ -22,9 +26,9 @@ hb_face_t *
 hb_sk_face_create (hb_skia_face_t *typeface, hb_destroy_func_t destroy);
 
 hb_font_t *
-hb_sk_font_create (MCHarfbuzzSkiaFace *typeface, hb_destroy_func_t destroy);
+hb_sk_font_create (OXTHarfbuzzSkiaFace *typeface, hb_destroy_func_t destroy);
 
-void hb_sk_set_face(MCHarfbuzzSkiaFace *p_face, hb_skia_face_t *p_hb_sk_face);
+void hb_sk_set_face(OXTHarfbuzzSkiaFace *p_face, hb_skia_face_t *p_hb_sk_face);
 
 HB_END_DECLS
 

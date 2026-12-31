@@ -47,22 +47,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 extern char *strndup(const char *p_string, unsigned int p_length);
 
-MCPrinter::MCPrinter(void)
+OXTPrinter::OXTPrinter(void)
 {
 }
 
-MCPrinter::~MCPrinter(void)
+OXTPrinter::~OXTPrinter(void)
 {
 }
 
-void MCPrinter::Initialize(void)
+void OXTPrinter::Initialize(void)
 {
 	m_device_output_type = PRINTER_OUTPUT_DEVICE;
 	m_device_output_location = NULL;
 	m_device_command = NULL;
 	m_device_font_table = NULL;
 	m_device_features = 0;
-	MCU_set_rect(m_device_rectangle, 0, 0, PRINTER_DEFAULT_PAGE_WIDTH, PRINTER_DEFAULT_PAGE_HEIGHT);
+	OXTU_set_rect(m_device_rectangle, 0, 0, PRINTER_DEFAULT_PAGE_WIDTH, PRINTER_DEFAULT_PAGE_HEIGHT);
 	
 	m_page_width = PRINTER_DEFAULT_PAGE_WIDTH;
 	m_page_height = PRINTER_DEFAULT_PAGE_HEIGHT;
@@ -102,189 +102,189 @@ void MCPrinter::Initialize(void)
 	DoInitialize();
 }
 
-void MCPrinter::Finalize(void)
+void OXTPrinter::Finalize(void)
 {
 	DoFinalize();
 
-	// OXT-Beyond: these strings are C strings that MCStringConvertTo...
-	//   made with malloc, so they are freed with MCMemoryDeallocate (free),
+	// OXT-Beyond: these strings are C strings that OXTStringConvertTo...
+	//   made with malloc, so they are freed with OXTMemoryDeallocate (free),
 	//   and the page ranges are an array that new[] made, so delete[]. (All
 	//   were freed with delete.)
-	MCMemoryDeallocate(m_device_output_location);
+	OXTMemoryDeallocate(m_device_output_location);
 	m_device_output_location = NULL;
 	
-	MCMemoryDeallocate(m_device_command);
+	OXTMemoryDeallocate(m_device_command);
 	m_device_command = NULL;
 	
-	MCMemoryDeallocate(m_device_font_table);
+	OXTMemoryDeallocate(m_device_font_table);
 	m_device_font_table = NULL;
 	
-	MCValueRelease(m_job_name);
+	OXTValueRelease(m_job_name);
 	m_job_name = nil;
 	
 	delete[] m_job_ranges;
 	m_job_ranges = NULL;
 
-	MCMemoryDeallocate(m_loop_error);
+	OXTMemoryDeallocate(m_loop_error);
 	m_loop_error = NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPrinter::ChoosePaper(bool p_window_modal, MCStringRef &r_result)
+bool OXTPrinter::ChoosePaper(bool p_window_modal, OXTStringRef &r_result)
 {
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		Window t_owner;
-		t_owner = MCModeGetParentWindow();
+		t_owner = OXTModeGetParentWindow();
 
 		switch(DoPageSetup(p_window_modal, t_owner))
 		{
 		case PRINTER_DIALOG_RESULT_CANCEL:
-			return MCStringCreateWithCString("cancel", r_result);
+			return OXTStringCreateWithCString("cancel", r_result);
 
 		case PRINTER_DIALOG_RESULT_ERROR:
-			return MCStringCreateWithCString("unable to open dialog", r_result);
+			return OXTStringCreateWithCString("unable to open dialog", r_result);
 
 		case PRINTER_DIALOG_RESULT_OKAY:
-			r_result = MCValueRetain(kMCEmptyString);
+			r_result = OXTValueRetain(kOXTEmptyString);
 			return true;
 		}
 
-		MCAssert(false);
+		OXTAssert(false);
 		return false;
 	}
 	else
-		return MCStringCreateWithCString("non-system page setup dialogs not supported", r_result);
+		return OXTStringCreateWithCString("non-system page setup dialogs not supported", r_result);
 }
 
-bool MCPrinter::ChoosePrinter(bool p_window_modal, MCStringRef &r_result)
+bool OXTPrinter::ChoosePrinter(bool p_window_modal, OXTStringRef &r_result)
 {
-	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (OXTInterfaceWindowSettings() . system_file_selector && OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		Window t_owner;
-		t_owner = MCModeGetParentWindow();
+		t_owner = OXTModeGetParentWindow();
 
 		switch(DoPrinterSetup(p_window_modal, t_owner))
 		{
 		case PRINTER_DIALOG_RESULT_CANCEL:
-			return MCStringCreateWithCString("cancel", r_result);
+			return OXTStringCreateWithCString("cancel", r_result);
 
 		case PRINTER_DIALOG_RESULT_ERROR:
-			return MCStringCreateWithCString("unable to open dialog", r_result);
+			return OXTStringCreateWithCString("unable to open dialog", r_result);
 
 		case PRINTER_DIALOG_RESULT_OKAY:
-			r_result = MCValueRetain(kMCEmptyString);
+			r_result = OXTValueRetain(kOXTEmptyString);
 			return true;
 		}
 
-		MCAssert(false);
+		OXTAssert(false);
 		return false;
 	}
 	else
-		return MCStringCreateWithCString("non-system page setup dialogs not supported", r_result);
+		return OXTStringCreateWithCString("non-system page setup dialogs not supported", r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrinter::SetDeviceName(MCStringRef p_name)
+void OXTPrinter::SetDeviceName(OXTStringRef p_name)
 {
 	if (!DoReset(p_name))
-		MCScriptResultSet("unknown printer");
+		OXTScriptResultSet("unknown printer");
 }
 
-bool MCPrinter::CopyDeviceName(MCStringRef& r_name)
+bool OXTPrinter::CopyDeviceName(OXTStringRef& r_name)
 {
 	return DoFetchName(r_name);
 }
 
-void MCPrinter::SetDeviceSettings(MCDataRef p_settings)
+void OXTPrinter::SetDeviceSettings(OXTDataRef p_settings)
 {
-	if (MCDataIsEmpty(p_settings))
-		DoReset(kMCEmptyString);
+	if (OXTDataIsEmpty(p_settings))
+		DoReset(kOXTEmptyString);
 	else if (!DoResetSettings(p_settings))
 	{
-		MCScriptResultSet("unknown printer");
+		OXTScriptResultSet("unknown printer");
 		return;
 	}
 }
 
-bool MCPrinter::CopyDeviceSettings(MCDataRef &r_settings)
+bool OXTPrinter::CopyDeviceSettings(OXTDataRef &r_settings)
 {
 	void *t_buffer;
 	uint4 t_length;
 	DoFetchSettings(t_buffer, t_length);
-	return MCDataCreateWithBytesAndRelease((byte_t *)t_buffer, t_length, r_settings);
+	return OXTDataCreateWithBytesAndRelease((byte_t *)t_buffer, t_length, r_settings);
 }
 
-void MCPrinter::SetDeviceOutput(MCPrinterOutputType p_type, MCStringRef p_location)
+void OXTPrinter::SetDeviceOutput(OXTPrinterOutputType p_type, OXTStringRef p_location)
 {
 	m_device_output_type = p_type;
 	
 	// OXT-Beyond: a C string (malloc), as Finalize says.
-	MCMemoryDeallocate(m_device_output_location);
+	OXTMemoryDeallocate(m_device_output_location);
 	m_device_output_location = NULL;
 	
 	if (p_location != NULL)
     {
         char *t_loc;
         // SN-2014-12-22: [[ Bug 14278 ]] Now store the string as a UTF-8 string.
-        /* UNCHECKED */ MCStringConvertToUTF8String(p_location, t_loc);
+        /* UNCHECKED */ OXTStringConvertToUTF8String(p_location, t_loc);
 		m_device_output_location = t_loc;
     }
 }
 
-void MCPrinter::SetDeviceCommand(MCStringRef p_command)
+void OXTPrinter::SetDeviceCommand(OXTStringRef p_command)
 {
 	// OXT-Beyond: a C string (malloc), as Finalize says.
-	MCMemoryDeallocate(m_device_command);
-	if (MCStringIsEmpty(p_command))
+	OXTMemoryDeallocate(m_device_command);
+	if (OXTStringIsEmpty(p_command))
 		m_device_command = NULL;
 	else
     {
         // OXT-Beyond: as UTF-8, as the output's file is. (A character that is
         //   not in the native text became a question mark.)
         char *t_command;
-        /* UNCHECKED */ MCStringConvertToUTF8String(p_command, t_command);
+        /* UNCHECKED */ OXTStringConvertToUTF8String(p_command, t_command);
 		m_device_command = t_command;
     }
 }
 
-void MCPrinter::SetDeviceFontTable(MCStringRef p_font_table)
+void OXTPrinter::SetDeviceFontTable(OXTStringRef p_font_table)
 {
 	// OXT-Beyond: a C string (malloc), as Finalize says.
-	MCMemoryDeallocate(m_device_font_table);
+	OXTMemoryDeallocate(m_device_font_table);
     char * t_font_table;
-    /* UNCHECKED */ MCStringConvertToCString(p_font_table, t_font_table);
+    /* UNCHECKED */ OXTStringConvertToCString(p_font_table, t_font_table);
 	m_device_font_table = t_font_table;
 }
 
 
-MCRectangle MCPrinter::GetDeviceRectangle(void)
+OXTRectangle OXTPrinter::GetDeviceRectangle(void)
 {
 	if (m_resync)
 		DoResync();
 	return m_device_rectangle;
 }
 
-void MCPrinter::SetDeviceRectangle(const MCRectangle& p_rectangle)
+void OXTPrinter::SetDeviceRectangle(const OXTRectangle& p_rectangle)
 {
 	m_device_rectangle = p_rectangle;
 }
 
-MCPrinterFeatureSet MCPrinter::GetDeviceFeatures(void)
+OXTPrinterFeatureSet OXTPrinter::GetDeviceFeatures(void)
 {
 	if (m_resync)
 		DoResync();
 	return m_device_features;
 }
 
-void MCPrinter::SetDeviceFeatures(MCPrinterFeatureSet p_features)
+void OXTPrinter::SetDeviceFeatures(OXTPrinterFeatureSet p_features)
 {
 	m_device_features = p_features;
 }
 
-void MCPrinter::SetPageSize(int32_t p_width, int32_t p_height)
+void OXTPrinter::SetPageSize(int32_t p_width, int32_t p_height)
 {
 	if (m_page_width != p_width || m_page_height != p_height)
 		m_resync = true;
@@ -293,7 +293,7 @@ void MCPrinter::SetPageSize(int32_t p_width, int32_t p_height)
 	m_page_height = p_height;
 }
 
-void MCPrinter::SetPageMargins(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom)
+void OXTPrinter::SetPageMargins(int32_t p_left, int32_t p_top, int32_t p_right, int32_t p_bottom)
 {
 	m_page_left_margin = p_left;
 	m_page_top_margin = p_top;
@@ -301,7 +301,7 @@ void MCPrinter::SetPageMargins(int32_t p_left, int32_t p_top, int32_t p_right, i
 	m_page_bottom_margin = p_bottom;
 }
 
-void MCPrinter::SetPageOrientation(MCPrinterOrientation p_orientation)
+void OXTPrinter::SetPageOrientation(OXTPrinterOrientation p_orientation)
 {
 	if (m_page_orientation != p_orientation)
 		m_resync = true;
@@ -309,7 +309,7 @@ void MCPrinter::SetPageOrientation(MCPrinterOrientation p_orientation)
 	m_page_orientation = p_orientation;
 }
 
-void MCPrinter::SetPageScale(float64_t p_scale)
+void OXTPrinter::SetPageScale(float64_t p_scale)
 {
 	if (m_page_scale != p_scale)
 		m_resync = true;
@@ -317,7 +317,7 @@ void MCPrinter::SetPageScale(float64_t p_scale)
 	m_page_scale = p_scale;
 }
 
-void MCPrinter::SetJobCopies(uint32_t p_copies)
+void OXTPrinter::SetJobCopies(uint32_t p_copies)
 {
 	if (m_job_copies != p_copies)
 		m_resync = true;
@@ -325,7 +325,7 @@ void MCPrinter::SetJobCopies(uint32_t p_copies)
 	m_job_copies = p_copies;
 }
 
-void MCPrinter::SetJobCollate(bool p_collate)
+void OXTPrinter::SetJobCollate(bool p_collate)
 {
 	if (m_job_collate != p_collate)
 		m_resync = true;
@@ -333,14 +333,14 @@ void MCPrinter::SetJobCollate(bool p_collate)
 	m_job_collate = p_collate;
 }
 
-void MCPrinter::SetJobName(MCStringRef p_name)
+void OXTPrinter::SetJobName(OXTStringRef p_name)
 {
 	// OXT-Beyond: kept as the string that it is. (It was kept as native text,
 	//   so that a title in another alphabet became question marks.)
-	MCValueAssign(m_job_name, p_name);
+	OXTValueAssign(m_job_name, p_name);
 }
 
-void MCPrinter::SetJobDuplex(MCPrinterDuplexMode p_mode)
+void OXTPrinter::SetJobDuplex(OXTPrinterDuplexMode p_mode)
 {
 	if (m_job_duplex != p_mode)
 		m_resync = true;
@@ -348,12 +348,12 @@ void MCPrinter::SetJobDuplex(MCPrinterDuplexMode p_mode)
 	m_job_duplex = p_mode;
 }
 
-void MCPrinter::SetJobColor(bool p_color)
+void OXTPrinter::SetJobColor(bool p_color)
 {
 	m_job_color = p_color;
 }
 
-void MCPrinter::SetJobRanges(MCPrinterPageRangeCount p_count, const MCInterval *p_ranges)
+void OXTPrinter::SetJobRanges(OXTPrinterPageRangeCount p_count, const OXTInterval *p_ranges)
 {
 	// MW-2008-02-28: [[ Bug 5623 ]] Intermittant crash when using printing commands is caused
 	//   by this being deleted, but not set to NULL to prevent it being deleted in future.
@@ -364,28 +364,28 @@ void MCPrinter::SetJobRanges(MCPrinterPageRangeCount p_count, const MCInterval *
 	m_job_range_count = p_count;
 	if (p_count > 0)
 	{
-		m_job_ranges = new (nothrow) MCInterval[p_count];
-		memcpy(m_job_ranges, p_ranges, sizeof(MCInterval) * p_count);
+		m_job_ranges = new (nothrow) OXTInterval[p_count];
+		memcpy(m_job_ranges, p_ranges, sizeof(OXTInterval) * p_count);
 	}
 }
 
-void MCPrinter::SetLayoutShowBorders(bool p_show_borders)
+void OXTPrinter::SetLayoutShowBorders(bool p_show_borders)
 {
 	m_layout_show_borders = p_show_borders;
 }
 
-void MCPrinter::SetLayoutRowsFirst(bool p_rows_first)
+void OXTPrinter::SetLayoutRowsFirst(bool p_rows_first)
 {
 	m_layout_rows_first = p_rows_first;
 }
 
-void MCPrinter::SetLayoutSpacing(int32_t p_row, int32_t p_column)
+void OXTPrinter::SetLayoutSpacing(int32_t p_row, int32_t p_column)
 {
 	m_layout_row_spacing = p_row;
 	m_layout_column_spacing = p_column;
 }
 
-void MCPrinter::SetLayoutScale(float64_t p_scale)
+void OXTPrinter::SetLayoutScale(float64_t p_scale)
 {
 	if (p_scale < 0.0)
 		p_scale = 0.0;
@@ -395,9 +395,9 @@ void MCPrinter::SetLayoutScale(float64_t p_scale)
 
 //
 
-MCRectangle MCPrinter::GetPageRectangle(void) const
+OXTRectangle OXTPrinter::GetPageRectangle(void) const
 {
-	MCRectangle t_page;
+	OXTRectangle t_page;
 	t_page . x = 0;
 	t_page . y = 0;
 
@@ -417,7 +417,7 @@ MCRectangle MCPrinter::GetPageRectangle(void) const
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrinter::Open(bool p_cancelled)
+void OXTPrinter::Open(bool p_cancelled)
 {
 	if (m_loop_nesting == 0)
 	{
@@ -429,10 +429,10 @@ void MCPrinter::Open(bool p_cancelled)
 		{
 			if (m_loop_status == STATUS_READY)
 			{
-				MCAutoStringRef t_job_name;
+				OXTAutoStringRef t_job_name;
 				// OXT-Beyond: also when a script has emptied the printTitle
-				if (GetJobName() == nil || MCStringIsEmpty(GetJobName()))
-					t_job_name = MCDefaultStackGet() -> gettitletext();
+				if (GetJobName() == nil || OXTStringIsEmpty(GetJobName()))
+					t_job_name = OXTDefaultStackGet() -> gettitletext();
 				else
 					t_job_name = GetJobName();
 
@@ -450,7 +450,7 @@ void MCPrinter::Open(bool p_cancelled)
 	SetResult();
 }
 
-void MCPrinter::Close(void)
+void OXTPrinter::Close(void)
 {
 	// In the future this should throw an execution error
 	if (m_loop_nesting == 0)
@@ -462,7 +462,7 @@ void MCPrinter::Close(void)
 	{
 		if (m_loop_status == STATUS_READY)
 		{
-			MCPrinterResult t_result;
+			OXTPrinterResult t_result;
 			t_result = DoEndPrint(m_device);
 			m_device = NULL;
 			SetStatusFromResult(t_result);
@@ -478,7 +478,7 @@ void MCPrinter::Close(void)
 		SetResult();
 }
 
-void MCPrinter::Cancel(void)
+void OXTPrinter::Cancel(void)
 {
 	// In the future this should throw an execution error
 	if (m_loop_nesting == 0)
@@ -492,7 +492,7 @@ void MCPrinter::Cancel(void)
 	SetResult();
 }
 
-void MCPrinter::Reset(void)
+void OXTPrinter::Reset(void)
 {
 	if (m_loop_nesting > 0)
 	{
@@ -510,7 +510,7 @@ void MCPrinter::Reset(void)
 	SetResult();
 }
 
-void MCPrinter::Break(void)
+void OXTPrinter::Break(void)
 {
 	Open();
 	
@@ -524,13 +524,13 @@ void MCPrinter::Break(void)
 	Close();
 }
 
-void MCPrinter::LayoutStack(MCStack *p_stack, bool p_marked, const MCRectangle* p_src_rect)
+void OXTPrinter::LayoutStack(OXTStack *p_stack, bool p_marked, const OXTRectangle* p_src_rect)
 {
 	Open();
 
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
 	{
-		MCCard *t_current_card;
+		OXTCard *t_current_card;
 		t_current_card = p_stack -> getcurcard();
 	
 		// Count the number of cards to print, filtering by marked cards if p_marked is true.
@@ -539,16 +539,16 @@ void MCPrinter::LayoutStack(MCStack *p_stack, bool p_marked, const MCRectangle* 
 		if (p_marked)
 		{
 			p_stack -> setmark();
-			p_stack -> count(CT_CARD, CT_CARD, (MCObject *)NULL, t_number_of_cards);
+			p_stack -> count(CT_CARD, CT_CARD, (OXTObject *)NULL, t_number_of_cards);
 			p_stack -> clearmark();
 			if (t_number_of_cards > 0)
 				while(!t_current_card -> countme(0, p_marked)) // instead of p_marked, code was : mode == PM_MARKED
-					t_current_card = (MCCard *)t_current_card -> next();
+					t_current_card = (OXTCard *)t_current_card -> next();
 		}
 		else
 			p_stack -> count(CT_CARD, CT_CARD, NULL, t_number_of_cards);
 	
-		MCRectangle t_rect;
+		OXTRectangle t_rect;
 		if (p_src_rect != NULL)
 			t_rect = *p_src_rect;
 		else
@@ -561,21 +561,21 @@ void MCPrinter::LayoutStack(MCStack *p_stack, bool p_marked, const MCRectangle* 
 	Close();
 }
 
-void MCPrinter::LayoutCardSequence(MCStack *p_stack, uint32_t p_number_cards, const MCRectangle *p_src_rect)
+void OXTPrinter::LayoutCardSequence(OXTStack *p_stack, uint32_t p_number_cards, const OXTRectangle *p_src_rect)
 {
 	Open();
 	
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
 	{
-		MCCard *t_current_card;
+		OXTCard *t_current_card;
 		t_current_card = p_stack -> getcurcard();
 		
-		MCRectangle t_src_rect;
+		OXTRectangle t_src_rect;
 		if (p_src_rect == NULL)
 		{
 			t_src_rect = t_current_card -> getrect();
-			t_src_rect . y += MCDefaultStackGet() -> getscroll();
-			t_src_rect . height -= MCDefaultStackGet() -> getscroll();
+			t_src_rect . y += OXTDefaultStackGet() -> getscroll();
+			t_src_rect . height -= OXTDefaultStackGet() -> getscroll();
 		}
 		else
 			t_src_rect = *p_src_rect;
@@ -588,16 +588,16 @@ void MCPrinter::LayoutCardSequence(MCStack *p_stack, uint32_t p_number_cards, co
 	Close();
 }
 
-void MCPrinter::LayoutCard(MCCard *p_card, const MCRectangle *p_rect)
+void OXTPrinter::LayoutCard(OXTCard *p_card, const OXTRectangle *p_rect)
 {
 	Open();
 	
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	if (p_rect == NULL)
 	{
 		t_rect = p_card -> getrect();
-		t_rect . y += MCDefaultStackGet() -> getscroll();
-		t_rect . height -= MCDefaultStackGet() -> getscroll();
+		t_rect . y += OXTDefaultStackGet() -> getscroll();
+		t_rect . height -= OXTDefaultStackGet() -> getscroll();
 	}
 	else
 		t_rect = *p_rect;
@@ -608,7 +608,7 @@ void MCPrinter::LayoutCard(MCCard *p_card, const MCRectangle *p_rect)
 	Close();
 }
 
-void MCPrinter::MakeAnchor(MCStringRef p_name, int16_t x, int16_t y)
+void OXTPrinter::MakeAnchor(OXTStringRef p_name, int16_t x, int16_t y)
 {
 	Open();
 
@@ -617,7 +617,7 @@ void MCPrinter::MakeAnchor(MCStringRef p_name, int16_t x, int16_t y)
 	Close();
 }
 
-void MCPrinter::MakeLink(MCStringRef p_dest, const MCRectangle& p_area, MCPrinterLinkType p_type)
+void OXTPrinter::MakeLink(OXTStringRef p_dest, const OXTRectangle& p_area, OXTPrinterLinkType p_type)
 {
 	Open();
 
@@ -626,7 +626,7 @@ void MCPrinter::MakeLink(MCStringRef p_dest, const MCRectangle& p_area, MCPrinte
 	Close();
 }
 
-void MCPrinter::MakeBookmark(MCStringRef p_title, int2 x, int2 y, uint32_t level, bool closed)
+void OXTPrinter::MakeBookmark(OXTStringRef p_title, int2 x, int2 y, uint32_t level, bool closed)
 {
 	Open();
 
@@ -635,7 +635,7 @@ void MCPrinter::MakeBookmark(MCStringRef p_title, int2 x, int2 y, uint32_t level
 	Close();
 }
 
-void MCPrinter::Render(MCCard *p_card, const MCRectangle& p_src, const MCRectangle& p_dst)
+void OXTPrinter::Render(OXTCard *p_card, const OXTRectangle& p_src, const OXTRectangle& p_dst)
 {
 	Open();
 
@@ -644,11 +644,11 @@ void MCPrinter::Render(MCCard *p_card, const MCRectangle& p_src, const MCRectang
 	Close();
 }
 
-void MCPrinter::DoPageBreak(void)
+void OXTPrinter::DoPageBreak(void)
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
 	{
-		if (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page))
+		if (m_job_range_count <= 0 || OXTU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page))
 			SetStatusFromResult(m_device -> Show());
 		m_loop_page += 1;
 	}
@@ -656,24 +656,24 @@ void MCPrinter::DoPageBreak(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const MCRectangle& p_src_rect, bool p_marked)
+void OXTPrinter::DoLayout(OXTCard *p_first_card, uint32_t p_number_of_cards, const OXTRectangle& p_src_rect, bool p_marked)
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
 	{
-		MCStack *t_card_owner;
+		OXTStack *t_card_owner;
 		t_card_owner = p_first_card -> getstack();
 	
 		// MW-2010-10-04: We should back up the *current* card of the stack, to restore after layout.
-		MCCard *t_old_card;
+		OXTCard *t_old_card;
 		t_old_card = t_card_owner -> getcard(0);
 		
 		// Lock messages, as we do not want any opencard messages etc. to be sent when cycling cards.
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		
 		uint32_t t_number_cards_left;
 		t_number_cards_left = p_number_of_cards;
 		
-		MCCard *t_current_card;
+		OXTCard *t_current_card;
 		t_current_card = p_first_card;
 		
 		while(t_number_cards_left > 0 && m_loop_status == STATUS_READY)
@@ -682,7 +682,7 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 			t_card_owner -> setcard(t_current_card, False, False);
 			
 			/// Calculate the layout for this card, and do a page break if required
-			MCRectangle t_dst_rect;
+			OXTRectangle t_dst_rect;
 			if (CalculateLayout(p_src_rect, t_dst_rect))
 				DoPageBreak();
 
@@ -707,29 +707,29 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 }
 
 // Interfaces with the printer to do the actual print. This is the only method that does this.
-void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectangle& p_dst)
+void OXTPrinter::DoPrint(OXTCard *p_card, const OXTRectangle& p_src, const OXTRectangle& p_dst)
 {
-	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
+	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || OXTU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-		MCContext *t_context = nil;
+		OXTContext *t_context = nil;
 
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we set the card appropriately if required.
-		MCCard *t_old_card;
+		OXTCard *t_old_card;
 		t_old_card = p_card -> getstack() -> getcard(0);
 		if (t_old_card != p_card)
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(p_card, False, False);
 		}
 
 		// We need to convert rectangle to printer rects here.
-		MCPrinterRectangle t_src_printer_rect;
+		OXTPrinterRectangle t_src_printer_rect;
 		t_src_printer_rect . left = p_src . x;
 		t_src_printer_rect . top = p_src . y;
 		t_src_printer_rect . right = p_src . x + p_src . width;
 		t_src_printer_rect . bottom = p_src . y + p_src . height;
 
-		MCPrinterRectangle t_dst_printer_rect;
+		OXTPrinterRectangle t_dst_printer_rect;
 		t_dst_printer_rect . left = p_dst . x;
 		t_dst_printer_rect . top = p_dst . y;
 		t_dst_printer_rect . right = p_dst . x + p_dst . width;
@@ -742,9 +742,9 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		bool t_begun = m_loop_nesting > 0 && m_loop_status == STATUS_READY;
         
         // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
-        MCPlayer::SyncPlayers(p_card->getstack(), t_context);
+        OXTPlayer::SyncPlayers(p_card->getstack(), t_context);
 #ifdef FEATURE_PLATFORM_PLAYER
-        MCPlatformWaitForEvent(0.0, true);
+        OXTPlatformWaitForEvent(0.0, true);
 #endif
         
 		// Draw the card into the context.
@@ -759,61 +759,61 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 			// buttons were gone, and fields were black boxes. (A theme's
 			// parts are drawn when the page ends.)
 			bool t_was_light;
-			t_was_light = MCscreen -> forcelightappearance(true);
+			t_was_light = OXTscreen -> forcelightappearance(true);
 
 			p_card -> draw(t_context, p_src, false);
 			if (m_layout_show_borders)
 				p_card -> drawborder(t_context, p_src, 1);
 			SetStatusFromResult(m_device -> End(t_context));
 
-			MCscreen -> forcelightappearance(t_was_light);
+			OXTscreen -> forcelightappearance(t_was_light);
 		}
 
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we reset the card to its previous value if changed.
 		if (t_old_card != p_card)
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(t_old_card, False, False);
 		}
 	}
 }
 
-void MCPrinter::DoMakeAnchor(MCStringRef p_name, int2 x, int2 y)
+void OXTPrinter::DoMakeAnchor(OXTStringRef p_name, int2 x, int2 y)
 {
-	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
+	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || OXTU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
     {
-        MCAutoStringRefAsUTF8String t_name;
+        OXTAutoStringRefAsUTF8String t_name;
         /* UNCHECKED */ t_name . Lock(p_name);
 		SetStatusFromResult(m_device -> Anchor(*t_name, x, y));
     }
 }
 
-void MCPrinter::DoMakeLink(MCStringRef p_dest, const MCRectangle& p_area, MCPrinterLinkType p_type)
+void OXTPrinter::DoMakeLink(OXTStringRef p_dest, const OXTRectangle& p_area, OXTPrinterLinkType p_type)
 {
-	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
+	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || OXTU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-		MCPrinterRectangle t_print_area;
+		OXTPrinterRectangle t_print_area;
 		t_print_area . left = p_area . x;
 		t_print_area . top = p_area . y;
 		t_print_area . right = p_area . x + p_area . width;
 		t_print_area . bottom = p_area . y + p_area . height;
-        MCAutoStringRefAsUTF8String t_dest;
+        OXTAutoStringRefAsUTF8String t_dest;
         /* UNCHECKED */ t_dest . Lock(p_dest);
 		SetStatusFromResult(m_device -> Link(*t_dest, t_print_area, p_type));
 	}
 }
 
-void MCPrinter::DoMakeBookmark(MCStringRef p_title, int2 x, int2 y, uint32_t level, bool closed)
+void OXTPrinter::DoMakeBookmark(OXTStringRef p_title, int2 x, int2 y, uint32_t level, bool closed)
 {
-	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
+	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || OXTU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-        MCAutoStringRefAsUTF8String t_title;
+        OXTAutoStringRefAsUTF8String t_title;
         /* UNCHECKED */ t_title . Lock(p_title);
 		SetStatusFromResult(m_device -> Bookmark(*t_title, x, y, level, closed));
 	}
 }
 
-void MCPrinter::ResetLayout(void)
+void OXTPrinter::ResetLayout(void)
 {
 	m_loop_layout_x = m_page_left_margin;
 	m_loop_layout_y = m_page_top_margin;
@@ -823,7 +823,7 @@ void MCPrinter::ResetLayout(void)
 /// This is a helper function for the layout methods, and does not check any printing status.
 /// Thus, it is assumed that this is done at a higher level.
 /// The function returns true if a page break is required.
-bool MCPrinter::CalculateLayout(const MCRectangle& p_src_rect, MCRectangle& r_dst_rect)
+bool OXTPrinter::CalculateLayout(const OXTRectangle& p_src_rect, OXTRectangle& r_dst_rect)
 {
 	int32_t t_dst_width;
 	t_dst_width = (int32_t)ceil(m_layout_scale * p_src_rect . width);
@@ -879,12 +879,12 @@ bool MCPrinter::CalculateLayout(const MCRectangle& p_src_rect, MCRectangle& r_ds
 	
 	if (m_layout_rows_first)
 	{
-		m_loop_layout_delta = MCU_max(m_loop_layout_delta, t_dst_height);
+		m_loop_layout_delta = OXTU_max(m_loop_layout_delta, t_dst_height);
 		m_loop_layout_x += m_layout_column_spacing + t_dst_width;
 	}
 	else
 	{
-		m_loop_layout_delta = MCU_max(m_loop_layout_delta, t_dst_width);
+		m_loop_layout_delta = OXTU_max(m_loop_layout_delta, t_dst_width);
 		m_loop_layout_y += m_layout_row_spacing + t_dst_height;
 	}
 			
@@ -892,32 +892,32 @@ bool MCPrinter::CalculateLayout(const MCRectangle& p_src_rect, MCRectangle& r_ds
 }
 
 // Updates the layout after a rectangle has been printed.
-void MCPrinter::UpdateLayout(const MCRectangle& p_rect)
+void OXTPrinter::UpdateLayout(const OXTRectangle& p_rect)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPrinter::SetStatus(uint32_t p_status, MCStringRef p_error)
+void OXTPrinter::SetStatus(uint32_t p_status, OXTStringRef p_error)
 {
 	m_loop_status = p_status;
 	
 	// OXT-Beyond: a C string (malloc), as Finalize says.
 	if (m_loop_error != NULL)
 	{
-		MCMemoryDeallocate(m_loop_error);
+		OXTMemoryDeallocate(m_loop_error);
 		m_loop_error = NULL;
 	}
 	
 	if (p_error != nil)
     {
         char *t_error;
-        /* UNCHECKED */ MCStringConvertToCString(p_error, t_error);
+        /* UNCHECKED */ OXTStringConvertToCString(p_error, t_error);
 		m_loop_error = t_error;
     }
 }
 
-void MCPrinter::SetStatusFromResult(MCPrinterResult p_result)
+void OXTPrinter::SetStatusFromResult(OXTPrinterResult p_result)
 {
 	switch(p_result)
 	{
@@ -927,7 +927,7 @@ void MCPrinter::SetStatusFromResult(MCPrinterResult p_result)
 		// OXT-Beyond: (after a failure there is no device either)
 		case PRINTER_RESULT_FAILURE:
 		case PRINTER_RESULT_ERROR:
-			SetStatus(STATUS_ERROR, MCSTR("printing failed"));
+			SetStatus(STATUS_ERROR, OXTSTR("printing failed"));
 		break;
 		
 		case PRINTER_RESULT_CANCEL:
@@ -946,20 +946,20 @@ void MCPrinter::SetStatusFromResult(MCPrinterResult p_result)
 	}
 }
 
-void MCPrinter::SetResult(void)
+void OXTPrinter::SetResult(void)
 {
 	switch (m_loop_status)
 	{
 	case STATUS_READY:
-		MCScriptResultClear();
+		OXTScriptResultClear();
 	break;
 	
 	case STATUS_CANCELLED:
-		MCScriptResultSet(MCcancelstring);
+		OXTScriptResultSet(OXTcancelstring);
 	break;
 	
 	case STATUS_ERROR:
-		MCScriptResultSet(m_loop_error);
+		OXTScriptResultSet(m_loop_error);
 	break;
 	
 	default:
@@ -970,35 +970,35 @@ void MCPrinter::SetResult(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPrinterSettingsSetName(MCDictionary& x_settings, MCStringRef p_name)
+bool OXTPrinterSettingsSetName(OXTDictionary& x_settings, OXTStringRef p_name)
 {
-	MCAutoStringRefAsCString t_native;
-	MCAutoStringRef t_native_name;
+	OXTAutoStringRefAsCString t_native;
+	OXTAutoStringRef t_native_name;
 	if (!t_native . Lock(p_name) ||
-	    !MCStringCreateWithCString(*t_native, &t_native_name))
+	    !OXTStringCreateWithCString(*t_native, &t_native_name))
 		return false;
 
 	x_settings . Set('NMEA', *t_native);
-	if (MCStringIsEqualTo(*t_native_name, p_name, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(*t_native_name, p_name, kOXTStringOptionCompareExact))
 		return true;
 
-	MCAutoStringRefAsUTF8String t_full_name;
+	OXTAutoStringRefAsUTF8String t_full_name;
 	if (!t_full_name . Lock(p_name))
 		return false;
 
-	x_settings . Set('NMEU', MCString(*t_full_name, t_full_name . Size()));
+	x_settings . Set('NMEU', OXTString(*t_full_name, t_full_name . Size()));
 	return true;
 }
 
-bool MCPrinterSettingsCopyName(MCDictionary& p_settings, MCStringRef& r_name)
+bool OXTPrinterSettingsCopyName(OXTDictionary& p_settings, OXTStringRef& r_name)
 {
-	MCString t_native, t_full_name;
+	OXTString t_native, t_full_name;
 	if (!p_settings . Get('NMEA', t_native))
 		return false;
 
 	if (p_settings . Get('NMEU', t_full_name))
-		return MCStringCreateWithBytes((const byte_t *)t_full_name . getstring(), t_full_name . getlength(), kMCStringEncodingUTF8, false, r_name);
+		return OXTStringCreateWithBytes((const byte_t *)t_full_name . getstring(), t_full_name . getlength(), kOXTStringEncodingUTF8, false, r_name);
 
 	// (LiveCode, and older versions on macOS, saved the null at its end too)
-	return MCStringCreateWithNativeChars((const char_t *)t_native . getstring(), strnlen(t_native . getstring(), t_native . getlength()), r_name);
+	return OXTStringCreateWithNativeChars((const char_t *)t_native . getstring(), strnlen(t_native . getstring(), t_native . getlength()), r_name);
 }

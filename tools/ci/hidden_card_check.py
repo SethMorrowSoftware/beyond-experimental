@@ -27,7 +27,7 @@ when it was hidden (engine/src/exec-interface-stack.cpp, SetVisible). And one
 that was hidden before its last change was drawn is drawn once more, on the
 card it is at by then: the layers of that card had their numbers from an
 earlier frame, which could be past the end of the tile cache's map
-(engine/src/tilecache.cpp, MCTileCacheRenderScenery). OXTB7, whose IDE draws
+(engine/src/tilecache.cpp, OXTTileCacheRenderScenery). OXTB7, whose IDE draws
 every window this way on Linux, ended with a crash as the Property Inspector
 opened (LittleNemo on the forum, 2026-12-28, p27994).
 

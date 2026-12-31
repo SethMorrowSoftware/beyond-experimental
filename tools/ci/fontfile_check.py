@@ -22,7 +22,7 @@ unloaded as before, on Linux.
       [--log FILE] [--timeout SECONDS]
 
 `start using font file` and `stop using font file` make the engine load
-every font again (MCFontRemap, engine/src/font.cpp): the old fonts are
+every font again (OXTFontRemap, engine/src/font.cpp): the old fonts are
 freed and the new ones made, often at the addresses of other freed ones.
 The engine keeps the width of each piece of text it measures in a cache
 (libgraphics/src/context.cpp) under the font's address, so up to
@@ -30,7 +30,7 @@ The engine keeps the width of each piece of text it measures in a cache
 the words of a bold run were drawn against each other on Linux
 ("Threewindowsforonewelcome" in the IDE's release notes), as the IDE
 loads a font file when Home and Learn open. The engine now empties the
-cache when it frees its fonts (MCDispatch::flushfonts).
+cache when it frees its fonts (OXTDispatch::flushfonts).
 
 The check starts its own X server (Xvfb) and runs a standalone engine
 (the runtime's Standalone) with tools/ci/fontfile-check.livecodescript,

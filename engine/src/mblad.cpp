@@ -48,84 +48,84 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-//bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
-void MCSystemInneractiveAdInit();
+//bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
+void OXTSystemInneractiveAdInit();
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCAd *s_ads = nil;
+static OXTAd *s_ads = nil;
 static uint32_t s_last_ad_id = 0;
 
-static MCStringRef s_inneractive_ad_key;
+static OXTStringRef s_inneractive_ad_key;
 
-void MCAdInitialize(void)
+void OXTAdInitialize(void)
 {
     s_ads = nil;
     s_last_ad_id = 0;
-    s_inneractive_ad_key  = MCValueRetain(kMCEmptyString);
+    s_inneractive_ad_key  = OXTValueRetain(kOXTEmptyString);
 	
-	MCSystemInneractiveAdInit();
+	OXTSystemInneractiveAdInit();
 }
 
-void MCAdFinalize(void)
+void OXTAdFinalize(void)
 {
-    MCValueRelease(s_inneractive_ad_key);
-    MCAd::Finalize();
+    OXTValueRelease(s_inneractive_ad_key);
+    OXTAd::Finalize();
     s_ads = nil;
     s_last_ad_id = 0;  
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAdType MCAdTypeFromString(MCStringRef p_string)
+OXTAdType OXTAdTypeFromString(OXTStringRef p_string)
 {
-    if (MCStringIsEqualToCString(p_string, "banner", kMCCompareCaseless))
-        return kMCAdTypeBanner;
-    else if (MCStringIsEqualToCString(p_string, "text", kMCCompareCaseless))
-        return kMCAdTypeText;
-    else if (MCStringIsEqualToCString(p_string, "full screen", kMCCompareCaseless))
-        return kMCAdTypeFullscreen;    
-    return kMCAdTypeUnknown;
+    if (OXTStringIsEqualToCString(p_string, "banner", kOXTCompareCaseless))
+        return kOXTAdTypeBanner;
+    else if (OXTStringIsEqualToCString(p_string, "text", kOXTCompareCaseless))
+        return kOXTAdTypeText;
+    else if (OXTStringIsEqualToCString(p_string, "full screen", kOXTCompareCaseless))
+        return kOXTAdTypeFullscreen;    
+    return kOXTAdTypeUnknown;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStringRef MCAdGetInneractiveKey(void)
+OXTStringRef OXTAdGetInneractiveKey(void)
 {
     return s_inneractive_ad_key;
 }
 
-bool MCAdInneractiveKeyIsNil(void)
+bool OXTAdInneractiveKeyIsNil(void)
 {
-    return s_inneractive_ad_key == nil || MCStringIsEmpty(s_inneractive_ad_key);
+    return s_inneractive_ad_key == nil || OXTStringIsEmpty(s_inneractive_ad_key);
 }
 
-bool MCAdSetInneractiveKey(MCStringRef p_new_key)
+bool OXTAdSetInneractiveKey(OXTStringRef p_new_key)
 {
     if (p_new_key != nil)
-        MCValueRelease(s_inneractive_ad_key);
+        OXTValueRelease(s_inneractive_ad_key);
     
-    return MCStringCopy(p_new_key, s_inneractive_ad_key);
+    return OXTStringCopy(p_new_key, s_inneractive_ad_key);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAd* MCAdGetStaticAdsPtr()
+OXTAd* OXTAdGetStaticAdsPtr()
 {
     return s_ads;
 }
 
-void MCAdSetStaticAdsPtr(MCAd* p_ads_ptr)
+void OXTAdSetStaticAdsPtr(OXTAd* p_ads_ptr)
 {
     s_ads = p_ads_ptr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAdEvent: public MCCustomEvent
+class OXTAdEvent: public OXTCustomEvent
 {
 public:
-	MCAdEvent(MCAd *p_target, MCAdEventType p_event)
+	OXTAdEvent(OXTAd *p_target, OXTAdEventType p_event)
 	{
 		m_target = p_target;
         if (m_target != nil)
@@ -146,50 +146,50 @@ public:
         {
             switch(m_event)
             {
-                case kMCAdEventTypeReceive:
-                    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCFalse);
+                case kOXTAdEventTypeReceive:
+                    OXTDefaultStackGet()->getcurcard()->message_with_valueref_args(OXTM_ad_loaded, kOXTFalse);
                     break;
-                case kMCAdEventTypeReceiveDefault:
-                    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCTrue);
+                case kOXTAdEventTypeReceiveDefault:
+                    OXTDefaultStackGet()->getcurcard()->message_with_valueref_args(OXTM_ad_loaded, kOXTTrue);
                     break;
-                case kMCAdEventTypeReceiveFailed:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_load_failed);
+                case kOXTAdEventTypeReceiveFailed:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_load_failed);
                     break;
-                case kMCAdEventTypeClick:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_clicked);
+                case kOXTAdEventTypeClick:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_clicked);
                     break;
-                case kMCAdEventTypeResizeStart:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_resize_start);
+                case kOXTAdEventTypeResizeStart:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_resize_start);
                     break;
-                case kMCAdEventTypeResizeEnd:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_resize_end);
+                case kOXTAdEventTypeResizeEnd:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_resize_end);
                     break;
-                case kMCAdEventTypeExpandStart:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_expand_start);
+                case kOXTAdEventTypeExpandStart:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_expand_start);
                     break;
-                case kMCAdEventTypeExpandEnd:
-                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_expand_end);
+                case kOXTAdEventTypeExpandEnd:
+                    OXTDefaultStackGet()->getcurcard()->message(OXTM_ad_expand_end);
                     break;
             }
         }
         else
         {
-        MCObjectHandle t_object = m_target->GetOwner();
+        OXTObjectHandle t_object = m_target->GetOwner();
         if (t_object.IsValid())
         {
             switch(m_event)
             {
-                case kMCAdEventTypeReceive:
-                    t_object->message_with_valueref_args(MCM_ad_loaded, m_target->GetName(), kMCFalse);
+                case kOXTAdEventTypeReceive:
+                    t_object->message_with_valueref_args(OXTM_ad_loaded, m_target->GetName(), kOXTFalse);
                     break;
-                case kMCAdEventTypeReceiveDefault:
-                    t_object->message_with_valueref_args(MCM_ad_loaded, m_target->GetName(), kMCTrue);
+                case kOXTAdEventTypeReceiveDefault:
+                    t_object->message_with_valueref_args(OXTM_ad_loaded, m_target->GetName(), kOXTTrue);
                     break;
-                case kMCAdEventTypeReceiveFailed:
-                    t_object->message_with_valueref_args(MCM_ad_load_failed, m_target->GetName());
+                case kOXTAdEventTypeReceiveFailed:
+                    t_object->message_with_valueref_args(OXTM_ad_load_failed, m_target->GetName());
                     break;
-                case kMCAdEventTypeClick:
-                    t_object->message_with_valueref_args(MCM_ad_clicked, m_target->GetName());
+                case kOXTAdEventTypeClick:
+                    t_object->message_with_valueref_args(OXTM_ad_clicked, m_target->GetName());
                     break;
             }
         }
@@ -197,37 +197,37 @@ public:
 	}
 	
 private:
-    MCAd *m_target;
-    MCAdEventType m_event;
+    OXTAd *m_target;
+    OXTAdEventType m_event;
 };
 
-void MCAdPostMessage(MCAd *p_ad, MCAdEventType p_type)
+void OXTAdPostMessage(OXTAd *p_ad, OXTAdEventType p_type)
 {
-    MCCustomEvent *t_event;
-    t_event = new (nothrow) MCAdEvent(p_ad, p_type);
+    OXTCustomEvent *t_event;
+    t_event = new (nothrow) OXTAdEvent(p_ad, p_type);
     if (t_event != nil)
-        MCEventQueuePostCustom(t_event);
+        OXTEventQueuePostCustom(t_event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAd::MCAd(void) :
+OXTAd::OXTAd(void) :
   m_references(1),
   m_id(++s_last_ad_id),
-  m_name(MCValueRetain(kMCEmptyString)),
+  m_name(OXTValueRetain(kOXTEmptyString)),
   m_object(nil),
   m_next(nil)
 {
 }
 
-MCAd::~MCAd(void)
+OXTAd::~OXTAd(void)
 {
-	MCValueRelease(m_name);
+	OXTValueRelease(m_name);
     
 	if (s_ads == this)
 		s_ads = m_next;
 	else
-		for(MCAd *t_previous = s_ads; t_previous != nil; t_previous = t_previous -> m_next)
+		for(OXTAd *t_previous = s_ads; t_previous != nil; t_previous = t_previous -> m_next)
 			if (t_previous -> m_next == this)
 			{
 				t_previous -> m_next = m_next;
@@ -235,12 +235,12 @@ MCAd::~MCAd(void)
 			}
 }
 
-void MCAd::Retain(void)
+void OXTAd::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCAd::Release(void)
+void OXTAd::Release(void)
 {
 	m_references -= 1;
 	if (m_references == 0)
@@ -250,45 +250,45 @@ void MCAd::Release(void)
     }
 }
 
-uint32_t MCAd::GetId(void)
+uint32_t OXTAd::GetId(void)
 {
 	return m_id;
 }
 
-MCStringRef MCAd::GetName()
+OXTStringRef OXTAd::GetName()
 {
 	return m_name;
 }
 
-MCObjectHandle MCAd::GetOwner(void)
+OXTObjectHandle OXTAd::GetOwner(void)
 {
 	return m_object;
 }
 
-void MCAd::SetOwner(MCObjectHandle p_owner)
+void OXTAd::SetOwner(OXTObjectHandle p_owner)
 {
 	m_object = p_owner;
 }
 
-bool MCAd::SetName(MCStringRef p_name)
+bool OXTAd::SetName(OXTStringRef p_name)
 {
-	MCValueAssign(m_name, p_name);
+	OXTValueAssign(m_name, p_name);
 	return true;
 }
 
-MCAd *MCAd::GetFirst()
+OXTAd *OXTAd::GetFirst()
 {
     return s_ads;
 }
 
-bool MCAd::FindByNameOrId(MCStringRef p_name, MCAd *&r_ad)
+bool OXTAd::FindByNameOrId(OXTStringRef p_name, OXTAd *&r_ad)
 {
 	integer_t t_id;
-    if (MCStringToInteger(p_name, t_id))
+    if (OXTStringToInteger(p_name, t_id))
 		return FindById(t_id, r_ad);
 	
-	for(MCAd *t_ad = s_ads; t_ad != nil; t_ad = t_ad -> m_next)
-		if (MCStringIsEqualTo(p_name, t_ad->GetName(), kMCStringOptionCompareCaseless))
+	for(OXTAd *t_ad = s_ads; t_ad != nil; t_ad = t_ad -> m_next)
+		if (OXTStringIsEqualTo(p_name, t_ad->GetName(), kOXTStringOptionCompareCaseless))
 		{
 			r_ad = t_ad;
 			return true;
@@ -297,9 +297,9 @@ bool MCAd::FindByNameOrId(MCStringRef p_name, MCAd *&r_ad)
 	return false;
 }
 
-bool MCAd::FindById(uint32_t p_id, MCAd *&r_ad)
+bool OXTAd::FindById(uint32_t p_id, OXTAd *&r_ad)
 {
-	for(MCAd *t_ad = s_ads; t_ad != nil; t_ad = t_ad -> m_next)
+	for(OXTAd *t_ad = s_ads; t_ad != nil; t_ad = t_ad -> m_next)
 		if (t_ad -> GetId() == p_id)
 		{
 			r_ad = t_ad;
@@ -309,21 +309,21 @@ bool MCAd::FindById(uint32_t p_id, MCAd *&r_ad)
 	return false;
 }
 
-MCAd *MCAd::GetNext()
+OXTAd *OXTAd::GetNext()
 {
     return m_next;
 }
 
-void MCAd::SetNext(MCAd *p_next)
+void OXTAd::SetNext(OXTAd *p_next)
 {
     m_next = p_next;
 }
 
-void MCAd::Finalize(void)
+void OXTAd::Finalize(void)
 {
-    for(MCAd *t_ad = s_ads; t_ad != nil;)
+    for(OXTAd *t_ad = s_ads; t_ad != nil;)
     {
-        MCAd *t_next_ad;
+        OXTAd *t_next_ad;
         t_next_ad = t_ad->m_next;
         delete t_ad;
         t_ad = t_next_ad;

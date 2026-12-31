@@ -114,10 +114,10 @@ class EngineTest(unittest.TestCase):
         self.assertNotRegex(handler, r'(?<!_)exit\(')
         note = function(self.source('dsklnx.cpp'), 'static void note_end_signal(')
         self.assertEqual(sorted(set(re.findall(r'(\w+)\(', note)) - {'if'}),
-                         ['MCActionsSchedule', 'X_is_closing', 'clock_seconds', 'note_end_signal', 'set_timer'])
+                         ['OXTActionsSchedule', 'X_is_closing', 'clock_seconds', 'note_end_signal', 'set_timer'])
 
     def test_both_event_loops_answer_it(self):
-        for name, start in (('lnxdce.cpp', 'Boolean MCScreenDC::wait('), ('uidc.cpp', 'Boolean MCUIDC::wait(')):
+        for name, start in (('lnxdce.cpp', 'Boolean OXTScreenDC::wait('), ('uidc.cpp', 'Boolean OXTUIDC::wait(')):
             loop = function(self.source(name), start)
             self.assertIn('bool t_signalled = siguser();', loop, start)
             # (its script can have sent a message that is due now)
@@ -129,16 +129,16 @@ class EngineTest(unittest.TestCase):
                 continue
             source = self.source(name)
             for before in re.findall(r'(.*)\n\s*g_main_context_iteration\(NULL, TRUE\)', source):
-                self.assertIn(before.strip(), ('siguser();', 'MCS_answerendsignal();'), name)
+                self.assertIn(before.strip(), ('siguser();', 'OXTS_answerendsignal();'), name)
         dialogs = self.source('lnxans.cpp')
-        self.assertIn('MCS_answerendsignal();', function(dialogs, 'static gboolean gtk_idle_callback'))
+        self.assertIn('OXTS_answerendsignal();', function(dialogs, 'static gboolean gtk_idle_callback'))
         for before in dialogs.split('gtk_dialog_run(')[:-1]:
             self.assertIn('g_timeout_add(100, gtk_idle_callback, NULL);', before[before.rindex('\n{\n'):])
 
     def test_a_statement_in_a_browsers_loop_does_not(self):
-        hold = 'MCLinuxTermHold t_hold;'
-        self.assertIn(hold, function(self.source('lnx-eventqueue.cpp'), 'void MCScreenDC::EnqueueGdkEvents('))
-        self.assertRegex(function(self.source('lnxdce.cpp'), 'Boolean MCScreenDC::wait('),
+        hold = 'OXTLinuxTermHold t_hold;'
+        self.assertIn(hold, function(self.source('lnx-eventqueue.cpp'), 'void OXTScreenDC::EnqueueGdkEvents('))
+        self.assertRegex(function(self.source('lnxdce.cpp'), 'Boolean OXTScreenDC::wait('),
                          r'%s\s*DoRunloopActions\(\);\s*\}' % hold)
 
 

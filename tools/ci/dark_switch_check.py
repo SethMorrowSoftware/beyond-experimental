@@ -104,9 +104,9 @@ check box (measured with 0.2.8-dp.1 on seth's Windows 11 PC, 2026-11-21,
 where the xTalk Suite's xlsxt and pdfxt demos showed it: the check box's
 face 255,255,255 and its ink 255,255,255), and their effective
 foregroundColor was 255,255,255; the engine now draws them black there
-(MCObject::getlegacywords), and DARK_OWN's as before: the words of a line
+(OXTObject::getlegacywords), and DARK_OWN's as before: the words of a line
 with a dark colour of its own are judged on that colour, not on the
-field's white (MCField::getwordsback).
+field's white (OXTField::getwordsback).
 
 Up to OXT-Beyond 0.2.7 the dark appearance filled a button and an option
 menu with a background colour the engine kept from its start, under words
@@ -120,7 +120,7 @@ this check, run on 0.2.7 with visual styles on, measured exactly that.
 
 Up to OXT-Beyond 0.2.10 the notice ended an engine that had no stack: it
 wants the fonts of all stacks made again, and with none that read from
-address 0 (MCDispatch::recomputefonts). Whoever had started it saw the
+address 0 (OXTDispatch::recomputefonts). Whoever had started it saw the
 message box go by, or nothing at all.
 
 The fault of 0.2.7 needs visual styles (without them the engine draws the controls

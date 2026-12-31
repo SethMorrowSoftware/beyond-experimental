@@ -14,109 +14,113 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
 #include <foundation-locale.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalConcatenate(MCStringRef p_left, MCStringRef p_right, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalConcatenate(OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_output)
 {
-	if (!MCStringCreateWithStrings(r_output, p_left, p_right))
+	if (!OXTStringCreateWithStrings(r_output, p_left, p_right))
 		return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringExecPutStringBefore(MCStringRef p_source, MCStringRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringExecPutStringBefore(OXTStringRef p_source, OXTStringRef& x_target)
 {
-    MCAutoStringRef t_string;
-    MCStringEvalConcatenate(p_source, x_target == (MCStringRef)kMCNull ? kMCEmptyString : x_target, &t_string);
+    OXTAutoStringRef t_string;
+    OXTStringEvalConcatenate(p_source, x_target == (OXTStringRef)kOXTNull ? kOXTEmptyString : x_target, &t_string);
     
-    if (MCErrorIsPending())
+    if (OXTErrorIsPending())
         return;
     
-    MCValueAssign(x_target, *t_string);
+    OXTValueAssign(x_target, *t_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringExecPutStringAfter(MCStringRef p_source, MCStringRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringExecPutStringAfter(OXTStringRef p_source, OXTStringRef& x_target)
 {
-    MCAutoStringRef t_string;
-    MCStringEvalConcatenate(x_target == (MCStringRef)kMCNull ? kMCEmptyString : x_target, p_source, &t_string);
+    OXTAutoStringRef t_string;
+    OXTStringEvalConcatenate(x_target == (OXTStringRef)kOXTNull ? kOXTEmptyString : x_target, p_source, &t_string);
     
-    if (MCErrorIsPending())
+    if (OXTErrorIsPending())
         return;
     
-    MCValueAssign(x_target, *t_string);
+    OXTValueAssign(x_target, *t_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringExecReplace(MCStringRef p_pattern, MCStringRef p_replacement, MCStringRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringExecReplace(OXTStringRef p_pattern, OXTStringRef p_replacement, OXTStringRef& x_target)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringMutableCopy(x_target, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringMutableCopy(x_target, &t_string))
         return;
     
-    MCStringFindAndReplace(*t_string, p_pattern, p_replacement, kMCStringOptionCompareExact);
+    OXTStringFindAndReplace(*t_string, p_pattern, p_replacement, kOXTStringOptionCompareExact);
     
-    MCAutoStringRef t_new_string;
-    if (!MCStringCopy(*t_string, &t_new_string))
+    OXTAutoStringRef t_new_string;
+    if (!OXTStringCopy(*t_string, &t_new_string))
         return;
     
-    MCValueAssign(x_target, *t_new_string);
+    OXTValueAssign(x_target, *t_new_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalConcatenateWithSpace(MCStringRef p_left, MCStringRef p_right, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalConcatenateWithSpace(OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_output)
 {
-	if (!MCStringCreateWithStringsAndSeparator(r_output, ' ', p_left, p_right))
+	if (!OXTStringCreateWithStringsAndSeparator(r_output, ' ', p_left, p_right))
 		return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalLowercaseOf(MCStringRef p_source, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalLowercaseOf(OXTStringRef p_source, OXTStringRef& r_output)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringMutableCopy(p_source, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringMutableCopy(p_source, &t_string))
         return;
     
-    if (!MCStringLowercase(*t_string, kMCLocaleBasic))
+    if (!OXTStringLowercase(*t_string, kOXTLocaleBasic))
         return;
     
-    if (!MCStringCopy(*t_string, r_output))
+    if (!OXTStringCopy(*t_string, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalUppercaseOf(MCStringRef p_source, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalUppercaseOf(OXTStringRef p_source, OXTStringRef& r_output)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringMutableCopy(p_source, &t_string))
-        return;
-    
-    if (!MCStringUppercase(*t_string, kMCLocaleBasic))
+    OXTAutoStringRef t_string;
+    if (!OXTStringMutableCopy(p_source, &t_string))
         return;
     
-    if (!MCStringCopy(*t_string, r_output))
+    if (!OXTStringUppercase(*t_string, kOXTLocaleBasic))
+        return;
+    
+    if (!OXTStringCopy(*t_string, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalIsEqualTo(MCStringRef p_left, MCStringRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalIsEqualTo(OXTStringRef p_left, OXTStringRef p_right, bool& r_result)
 {
-    r_result = MCStringIsEqualTo(p_left, p_right, kMCStringOptionCompareExact);
+    r_result = OXTStringIsEqualTo(p_left, p_right, kOXTStringOptionCompareExact);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalIsNotEqualTo(MCStringRef p_left, MCStringRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalIsNotEqualTo(OXTStringRef p_left, OXTStringRef p_right, bool& r_result)
 {
-    r_result = !MCStringIsEqualTo(p_left, p_right, kMCStringOptionCompareExact);
+    r_result = !OXTStringIsEqualTo(p_left, p_right, kOXTStringOptionCompareExact);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalIsLessThan(MCStringRef p_left, MCStringRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalIsLessThan(OXTStringRef p_left, OXTStringRef p_right, bool& r_result)
 {
-    r_result = MCStringCompareTo(p_left, p_right, kMCStringOptionCompareExact) < 0;
+    r_result = OXTStringCompareTo(p_left, p_right, kOXTStringOptionCompareExact) < 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalIsGreaterThan(MCStringRef p_left, MCStringRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalIsGreaterThan(OXTStringRef p_left, OXTStringRef p_right, bool& r_result)
 {
-    r_result = MCStringCompareTo(p_left, p_right, kMCStringOptionCompareExact) > 0;
+    r_result = OXTStringCompareTo(p_left, p_right, kOXTStringOptionCompareExact) > 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCStringEvalEmpty(MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTStringEvalEmpty(OXTStringRef& r_output)
 {
-    r_output = MCValueRetain(kMCEmptyString);
+    r_output = OXTValueRetain(kOXTEmptyString);
 }
 
 ////////////////////////////////////////////////////////////////

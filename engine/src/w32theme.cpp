@@ -49,7 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCNativeTheme::load()
+Boolean OXTNativeTheme::load()
 {
 	if (m_library == nullptr)
 		return False;
@@ -60,24 +60,24 @@ Boolean MCNativeTheme::load()
 	return getclassof(WTHEME_TYPE_PUSHBUTTON) != NULL;
 }
 
-void MCNativeTheme::unload()
+void OXTNativeTheme::unload()
 {
-	for (MCAutoStringRef& x_color : m_menu_colors)
+	for (OXTAutoStringRef& x_color : m_menu_colors)
 		x_color . Reset();
 	m_classes . Close();
 }
 
-HTHEME MCNativeTheme::getclassof(Widget_Type p_type)
+HTHEME OXTNativeTheme::getclassof(Widget_Type p_type)
 {
-	return m_classes . Get(MCWin32ThemeGetClassOf(p_type));
+	return m_classes . Get(OXTWin32ThemeGetClassOf(p_type));
 }
 
-Boolean MCNativeTheme::iswidgetsupported(Widget_Type wtype)
+Boolean OXTNativeTheme::iswidgetsupported(Widget_Type wtype)
 {
 	return getclassof(wtype) != NULL;
 }
 
-int4 MCNativeTheme::getmetric(Widget_Metric wmetric)
+int4 OXTNativeTheme::getmetric(Widget_Metric wmetric)
 {
 	switch (wmetric)
 	{
@@ -93,19 +93,19 @@ int4 MCNativeTheme::getmetric(Widget_Metric wmetric)
 		return 11;
 	// MH-2007-03-16 [[ Bug 3598 ]] Adding in support for option menu button arrow size for appropriate clipping.
 	case WTHEME_METRIC_OPTIONBUTTONARROWSIZE:
-		return kMCWin32ThemeOptionMenuArrowWidth;
+		return kOXTWin32ThemeOptionMenuArrowWidth;
 	default:
 		break;
 	}
 	return 0;
 }
 
-Boolean MCNativeTheme::getthemepropbool(Widget_ThemeProps themeprop)
+Boolean OXTNativeTheme::getthemepropbool(Widget_ThemeProps themeprop)
 {
 	return themeprop == WTHEME_PROP_SUPPORTHOVERING;
 }
 
-Widget_Part MCNativeTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect)
+Widget_Part OXTNativeTheme::hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect)
 {
 	switch (winfo.type)
 	{
@@ -114,27 +114,27 @@ Widget_Part MCNativeTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, 
 	case WTHEME_TYPE_SMALLSCROLLBAR:
 		return hittestscrollcontrols(winfo,mx,my,drect);
 	default:
-		return MCU_point_in_rect(drect, mx, my)?WTHEME_PART_ALL:WTHEME_PART_UNDEFINED;
+		return OXTU_point_in_rect(drect, mx, my)?WTHEME_PART_ALL:WTHEME_PART_UNDEFINED;
 	}
 }
 
-Widget_Part MCNativeTheme::hittestscrollcontrols(const MCWidgetInfo &winfo, int2 mx,int2 my, const MCRectangle &drect)
+Widget_Part OXTNativeTheme::hittestscrollcontrols(const OXTWidgetInfo &winfo, int2 mx,int2 my, const OXTRectangle &drect)
 {
-	return MCThemeScrollbarPartAt(getscrollbarparts(winfo, drect), mx, my);
+	return OXTThemeScrollbarPartAt(getscrollbarparts(winfo, drect), mx, my);
 }
 
 // OXT-Beyond: the dots per inch that the theme's sizes and pictures are for:
 // 144 at 150 percent, when the engine draws in the pixels of the screen. When
 // it doesn't, Windows enlarges what the engine has drawn, and they are those
-// of 96. (A DC is asked, and not MCscreen, which is a plain MCUIDC without a
+// of 96. (A DC is asked, and not OXTscreen, which is a plain OXTUIDC without a
 // user interface: w32dc.h.)
-static int32_t MCThemeGetScreenDPI(HDC p_dc)
+static int32_t OXTThemeGetScreenDPI(HDC p_dc)
 {
-	return MCResGetUsePixelScaling() ? GetDeviceCaps(p_dc, LOGPIXELSX) : 96;
+	return OXTResGetUsePixelScaling() ? GetDeviceCaps(p_dc, LOGPIXELSX) : 96;
 }
 
-void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
-                                  MCRectangle &drect)
+void OXTNativeTheme::getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect,
+                                  OXTRectangle &drect)
 {
 	if (wmetric == WTHEME_METRIC_PARTSIZE || wmetric == WTHEME_METRIC_CONTENTSIZE && winfo.type == WTHEME_TYPE_COMBOTEXT && winfo . part == WTHEME_PART_COMBOTEXT)
 	{
@@ -143,7 +143,7 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 		case WTHEME_TYPE_SCROLLBAR:
 		case WTHEME_TYPE_PROGRESSBAR:
 		case WTHEME_TYPE_SLIDER:
-			drect = MCThemeScrollbarPartGetRect(getscrollbarparts(winfo, srect), winfo.part);
+			drect = OXTThemeScrollbarPartGetRect(getscrollbarparts(winfo, srect), winfo.part);
 			return;
 		case WTHEME_TYPE_COMBO:
 		case WTHEME_TYPE_COMBOTEXT:
@@ -154,20 +154,20 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 				t_button = srect . height - 2 * t_frame;
 
 				if (winfo.part == WTHEME_PART_COMBOBUTTON)
-					drect = MCU_make_rect(srect . x + srect . width - t_frame - t_button, srect . y + t_frame, t_button, t_button);
+					drect = OXTU_make_rect(srect . x + srect . width - t_frame - t_button, srect . y + t_frame, t_button, t_button);
 				else if (winfo.part == WTHEME_PART_COMBOTEXT)
 				{
 					drect = srect;
 					if (wmetric == WTHEME_METRIC_CONTENTSIZE)
 					{
-						drect = MCU_reduce_rect(srect, t_frame);
+						drect = OXTU_reduce_rect(srect, t_frame);
 						drect.width -= t_button;
 					}
 				}
 				return;
 			}
 		}
-		MCTheme::getwidgetrect(winfo,wmetric,srect,drect);
+		OXTTheme::getwidgetrect(winfo,wmetric,srect,drect);
 	}
 	else
 	{
@@ -176,12 +176,12 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 		if (!htheme)
 			return;
 		int4 part, state;
-		if (!MCWin32ThemeGetPartAndState(winfo, part, state))
+		if (!OXTWin32ThemeGetPartAndState(winfo, part, state))
 			return;
 		SetRect(&trect,srect.x,srect.y,
 		        srect.width+srect.x,srect.height+srect.y);
 		// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
-		HDC tdc = MCWin32GetScreenSourceDC();
+		HDC tdc = OXTWin32GetScreenSourceDC();
 		if (!tdc)
 			return;
 		if (wmetric == WTHEME_METRIC_CONTENTSIZE)
@@ -212,29 +212,29 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 				// taken for points: at 150 percent a slider's knob was half
 				// as large again, and its tip was cut off (theme-pixels.h)
 				int32_t t_dpi;
-				t_dpi = MCThemeGetScreenDPI(tdc);
-				drect.width = (uint2)MCThemePointsForPixels(tsize.cx, t_dpi);
-				drect.height = (uint2)MCThemePointsForPixels(tsize.cy, t_dpi);
+				t_dpi = OXTThemeGetScreenDPI(tdc);
+				drect.width = (uint2)OXTThemePointsForPixels(tsize.cx, t_dpi);
+				drect.height = (uint2)OXTThemePointsForPixels(tsize.cy, t_dpi);
 				return;
 			}
 		}
-		MCTheme::getwidgetrect(winfo,wmetric,srect,drect);
+		OXTTheme::getwidgetrect(winfo,wmetric,srect,drect);
 	}
 }
 
-uint2 MCNativeTheme::getthemeid()
+uint2 OXTNativeTheme::getthemeid()
 {
 	return LF_NATIVEWIN; //it's a native windows theme
 }
 
-uint2 MCNativeTheme::getthemefamilyid()
+uint2 OXTNativeTheme::getthemefamilyid()
 {
 	return LF_WIN95; //however it belongs to the win32 theme family
 }
 
 // OXT-Beyond: which parts of the theme are pictures that have the same size in
-// every place, for MCThemeDraw (MCThemeDrawInfo's picture)
-static int32_t MCWin32ThemePictureOf(Widget_Type p_type)
+// every place, for OXTThemeDraw (OXTThemeDrawInfo's picture)
+static int32_t OXTWin32ThemePictureOf(Widget_Type p_type)
 {
 	switch (p_type)
 	{
@@ -244,7 +244,7 @@ static int32_t MCWin32ThemePictureOf(Widget_Type p_type)
 	case WTHEME_TYPE_SLIDER_THUMB_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL:
 	case WTHEME_TYPE_SCROLLBAR_GRIPPER_HORIZONTAL:
-		return kMCThemePictureWhole;
+		return kOXTThemePictureWhole;
 
 	// The arrow alone: the line at the edge of the button goes on along the
 	// bar, which Windows draws in any size, as it does the thumb. The bar can
@@ -262,33 +262,33 @@ static int32_t MCWin32ThemePictureOf(Widget_Type p_type)
 		return 2;
 
 	default:
-		return kMCThemePictureNone;
+		return kOXTThemePictureNone;
 	}
 }
 
-Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect)
+Boolean OXTNativeTheme::drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect)
 {
-	if (MCWin32ThemeDrawDark(dc, winfo, drect))
+	if (OXTWin32ThemeDrawDark(dc, winfo, drect))
 		return True;
 
 	HTHEME htheme = getclassof(winfo.type);
 	if (!htheme)
 		return False;
 	int4 part, state;
-	if (!MCWin32ThemeGetPartAndState(winfo, part, state))
+	if (!OXTWin32ThemeGetPartAndState(winfo, part, state))
 		return False;
 
-	MCRectangle crect = drect;
-	MCRectangle trect = drect;
+	OXTRectangle crect = drect;
+	OXTRectangle trect = drect;
 	bool t_clip_interior = false;
-	MCRectangle t_interior;
+	OXTRectangle t_interior;
 
 	switch (winfo.type)
 	{
 	case WTHEME_TYPE_COMBO:
 		{
-			MCWidgetInfo twinfo = winfo;
-			MCRectangle comboentryrect,combobuttonrect;
+			OXTWidgetInfo twinfo = winfo;
+			OXTRectangle comboentryrect,combobuttonrect;
 			//draw text box
 			twinfo.part = WTHEME_PART_COMBOTEXT;
 			getwidgetrect(twinfo, WTHEME_METRIC_PARTSIZE,drect,comboentryrect);
@@ -306,10 +306,10 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 
 	case WTHEME_TYPE_OPTIONBUTTON:
 		{
-			MCWidgetInfo twinfo = winfo;
-			MCRectangle arrowrect;
+			OXTWidgetInfo twinfo = winfo;
+			OXTRectangle arrowrect;
 			
-			MCU_set_rect(arrowrect, trect . x + trect . width - 4 - 7 - 4 - 2, trect . y, 4 + 7 + 4, trect . height);
+			OXTU_set_rect(arrowrect, trect . x + trect . width - 4 - 7 - 4 - 2, trect . y, 4 + 7 + 4, trect . height);
 
 			twinfo.type = WTHEME_TYPE_OPTIONBUTTONTEXT;
 			drawwidget(dc, twinfo, trect);
@@ -365,7 +365,7 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 	case WTHEME_TYPE_TEXTFIELD_FILL:
 		//this is used to draw border of text fields and not contents..
 		//there is a drawthemebackex call which can do this, but only in win2000!.
-		MCRectangle tfcontentrect;
+		OXTRectangle tfcontentrect;
 		getwidgetrect(winfo,WTHEME_METRIC_CONTENTSIZE,crect,tfcontentrect);
 		if (winfo . type == WTHEME_TYPE_TEXTFIELD_FRAME || winfo . type == WTHEME_TYPE_COMBOTEXT)
 		{
@@ -373,7 +373,7 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 			t_interior = tfcontentrect;
 
 			// MW-2007-07-05: [[ Bug 2508 ]] - Missing single pixel border on XP fields
-			t_interior = MCU_reduce_rect(t_interior, 1);
+			t_interior = OXTU_reduce_rect(t_interior, 1);
 		}
 		else
 			crect = tfcontentrect;
@@ -385,13 +385,13 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 		if (winfo . datatype == WTHEME_DATA_RECT)
 		{
 			t_clip_interior = true;
-			t_interior = *(MCRectangle *)winfo . data;
+			t_interior = *(OXTRectangle *)winfo . data;
 		}
 		break;
 	}
 
-	MCThemeDrawInfo t_info;
-	t_info . theme = (MCWinSysHandle)htheme;
+	OXTThemeDrawInfo t_info;
+	t_info . theme = (OXTWinSysHandle)htheme;
 	t_info . part = part;
 	t_info . state = state;
 	t_info . bounds = trect;
@@ -399,14 +399,14 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 	t_info . clip_interior = t_clip_interior;
 	if (t_clip_interior)
 		t_info . interior = t_interior;
-	t_info . picture = MCWin32ThemePictureOf(winfo . type);
+	t_info . picture = OXTWin32ThemePictureOf(winfo . type);
 	dc -> drawtheme(THEME_DRAW_TYPE_BACKGROUND, &t_info);
 
 	return True;
 }
 
 
-Boolean MCNativeTheme::drawprogressbar(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect)
+Boolean OXTNativeTheme::drawprogressbar(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect)
 {
 	if (winfo.datatype != WTHEME_DATA_SCROLLBAR)
 		return False;
@@ -414,22 +414,22 @@ Boolean MCNativeTheme::drawprogressbar(MCDC *dc, const MCWidgetInfo &winfo, cons
 	bool t_vertical;
 	t_vertical = (winfo.attributes & WTHEME_ATT_SBVERTICAL) != 0;
 
-	MCWidgetInfo twinfo = winfo;
+	OXTWidgetInfo twinfo = winfo;
 	twinfo.type = t_vertical ? WTHEME_TYPE_PROGRESSBAR_VERTICAL : WTHEME_TYPE_PROGRESSBAR_HORIZONTAL;
 	twinfo.state = winfo.state & WTHEME_STATE_DISABLED;
 	drawwidget(dc, twinfo, drect);
 
-	MCRectangle t_inside;
+	OXTRectangle t_inside;
 	getwidgetrect(twinfo,WTHEME_METRIC_CONTENTSIZE,drect,t_inside);
 	if (t_inside.width == 0 || t_inside.height == 0)
 		return True;
 
 	twinfo.type = t_vertical ? WTHEME_TYPE_PROGRESSBAR_CHUNK_VERTICAL : WTHEME_TYPE_PROGRESSBAR_CHUNK;
-	drawwidget(dc, twinfo, MCThemeProgressBarGetDone(t_inside, t_vertical, *(const MCWidgetScrollBarInfo *)winfo.data, 0));
+	drawwidget(dc, twinfo, OXTThemeProgressBarGetDone(t_inside, t_vertical, *(const OXTWidgetScrollBarInfo *)winfo.data, 0));
 	return True;
 }
 
-Boolean MCNativeTheme::drawslider(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect)
+Boolean OXTNativeTheme::drawslider(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect)
 {
 	if (winfo.datatype != WTHEME_DATA_SCROLLBAR)
 		return False;
@@ -437,19 +437,19 @@ Boolean MCNativeTheme::drawslider(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 	bool t_vertical;
 	t_vertical = (winfo.attributes & WTHEME_ATT_SBVERTICAL) != 0;
 
-	MCRectangle t_thumb;
+	OXTRectangle t_thumb;
 	t_thumb = getscrollbarparts(winfo, drect) . thumb;
 
 	uint4 t_default_state;
 	t_default_state = winfo.state & WTHEME_STATE_DISABLED;
 
-	MCWidgetInfo twinfo;
-	memset(&twinfo,0,sizeof(MCWidgetInfo)); //clear widget info
+	OXTWidgetInfo twinfo;
+	memset(&twinfo,0,sizeof(OXTWidgetInfo)); //clear widget info
 
 	// The track is as thick as the theme says, and behind the middle of the thumb
 	twinfo.type = t_vertical ? WTHEME_TYPE_SLIDER_TRACK_VERTICAL : WTHEME_TYPE_SLIDER_TRACK_HORIZONTAL;
 	twinfo.state = winfo.part == WTHEME_PART_TRACK_DEC || winfo.part == WTHEME_PART_TRACK_INC ? winfo.state : t_default_state;
-	MCRectangle t_track;
+	OXTRectangle t_track;
 	t_track = getoptimumsize(twinfo, drect);
 	if (t_vertical)
 	{
@@ -469,7 +469,7 @@ Boolean MCNativeTheme::drawslider(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 	return True;
 }
 
-Boolean MCNativeTheme::drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect)
+Boolean OXTNativeTheme::drawscrollcontrols(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect)
 {
 	if (winfo.datatype != WTHEME_DATA_SCROLLBAR)
 		return False;
@@ -477,17 +477,17 @@ Boolean MCNativeTheme::drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, c
 	bool t_vertical;
 	t_vertical = (winfo . attributes & WTHEME_ATT_SBVERTICAL) != 0;
 
-	MCThemeScrollbarParts t_parts;
+	OXTThemeScrollbarParts t_parts;
 	t_parts = getscrollbarparts(winfo, drect);
 
 	uint4 t_default_state;
 	t_default_state = winfo.state & WTHEME_STATE_DISABLED;
 	t_default_state |= winfo . state & WTHEME_STATE_CONTROL_HOVER;
 
-	MCWidgetInfo twinfo;
-	memset(&twinfo,0,sizeof(MCWidgetInfo)); //clear widget info
+	OXTWidgetInfo twinfo;
+	memset(&twinfo,0,sizeof(OXTWidgetInfo)); //clear widget info
 
-	if (MCThemeWindowsScrollbarIsShort(drect, t_vertical))
+	if (OXTThemeWindowsScrollbarIsShort(drect, t_vertical))
 	{
 		twinfo . type = WTHEME_TYPE_SPIN;
 		twinfo . part = t_vertical ? WTHEME_PART_SPIN_ARROW_UP : WTHEME_PART_SPIN_ARROW_LEFT;
@@ -519,7 +519,7 @@ Boolean MCNativeTheme::drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, c
 		twinfo.type = t_vertical ? WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL : WTHEME_TYPE_SCROLLBAR_GRIPPER_HORIZONTAL;
 		twinfo.state = t_default_state;
 
-		MCRectangle t_gripper;
+		OXTRectangle t_gripper;
 		t_gripper = getoptimumsize(twinfo, t_parts . thumb);
 		t_gripper . x += (t_parts . thumb . width - t_gripper . width) / 2;
 		t_gripper . y += (t_parts . thumb . height - t_gripper . height) / 2;
@@ -539,61 +539,61 @@ Boolean MCNativeTheme::drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, c
 }
 
 // How large the theme says that this is
-MCRectangle MCNativeTheme::getoptimumsize(const MCWidgetInfo& winfo, const MCRectangle& srect)
+OXTRectangle OXTNativeTheme::getoptimumsize(const OXTWidgetInfo& winfo, const OXTRectangle& srect)
 {
-	MCRectangle t_rect;
-	t_rect = kMCEmptyRectangle;
+	OXTRectangle t_rect;
+	t_rect = kOXTEmptyRectangle;
 	getwidgetrect(winfo, WTHEME_METRIC_OPTIMUMSIZE, srect, t_rect);
 	return t_rect;
 }
 
-MCThemeScrollbarParts MCNativeTheme::getscrollbarparts(const MCWidgetInfo& winfo, const MCRectangle& srect)
+OXTThemeScrollbarParts OXTNativeTheme::getscrollbarparts(const OXTWidgetInfo& winfo, const OXTRectangle& srect)
 {
 	// (What has no values has no parts)
 	if (winfo.datatype != WTHEME_DATA_SCROLLBAR)
-		return MCThemeScrollbarParts();
+		return OXTThemeScrollbarParts();
 
-	const MCWidgetScrollBarInfo& t_values = *(const MCWidgetScrollBarInfo *)winfo.data;
+	const OXTWidgetScrollBarInfo& t_values = *(const OXTWidgetScrollBarInfo *)winfo.data;
 
 	bool t_vertical;
 	t_vertical = (winfo . attributes & WTHEME_ATT_SBVERTICAL) != 0;
 
-	MCWidgetInfo t_thumb_info;
-	memset(&t_thumb_info, 0, sizeof(MCWidgetInfo));
+	OXTWidgetInfo t_thumb_info;
+	memset(&t_thumb_info, 0, sizeof(OXTWidgetInfo));
 
-	MCRectangle t_thumb;
+	OXTRectangle t_thumb;
 	if (winfo.type == WTHEME_TYPE_SLIDER)
 	{
 		t_thumb_info . type = t_vertical ? WTHEME_TYPE_SLIDER_THUMB_VERTICAL : WTHEME_TYPE_SLIDER_THUMB_HORIZONTAL;
 		t_thumb = getoptimumsize(t_thumb_info, srect);
-		return MCThemeWindowsSliderGetParts(srect, t_vertical, t_values, t_thumb . width, t_thumb . height);
+		return OXTThemeWindowsSliderGetParts(srect, t_vertical, t_values, t_thumb . width, t_thumb . height);
 	}
 
 	// (The theme is asked for the thumb of one that is off. It is as long as the others)
 	t_thumb_info . type = t_vertical ? WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL : WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL;
 	t_thumb_info . state = WTHEME_STATE_DISABLED;
 	t_thumb = getoptimumsize(t_thumb_info, srect);
-	return MCThemeWindowsScrollbarGetParts(srect, t_vertical, t_values, t_vertical ? t_thumb . height : t_thumb . width, (winfo . state & WTHEME_STATE_DISABLED) != 0, MCInterfaceControlSettings() . proportional_thumbs);
+	return OXTThemeWindowsScrollbarGetParts(srect, t_vertical, t_values, t_vertical ? t_thumb . height : t_thumb . width, (winfo . state & WTHEME_STATE_DISABLED) != 0, OXTInterfaceControlSettings() . proportional_thumbs);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(MCThemeDrawInfo).
-uint32_t MCNativeTheme::getthemedrawinfosize(void)
+// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(OXTThemeDrawInfo).
+uint32_t OXTNativeTheme::getthemedrawinfosize(void)
 {
-	return sizeof(MCThemeDrawInfo);
+	return sizeof(OXTThemeDrawInfo);
 }
 
-int32_t MCNativeTheme::fetchtooltipstartingheight(void)
+int32_t OXTNativeTheme::fetchtooltipstartingheight(void)
 {
 	return 3;
 }
 
-bool MCNativeTheme::applythemetotooltipwindow(Window p_window, const MCRectangle& p_rect)
+bool OXTNativeTheme::applythemetotooltipwindow(Window p_window, const OXTRectangle& p_rect)
 {
 	// IM-2014-04-21: [[ Bug 12235 ]] Scale themed tooltip rect to screen coords
-	MCRectangle t_screen_rect;
-	t_screen_rect = MCscreen->logicaltoscreenrect(p_rect);
+	OXTRectangle t_screen_rect;
+	t_screen_rect = OXTscreen->logicaltoscreenrect(p_rect);
 
 	RECT t_win_rect;
 	SetRect(&t_win_rect, 0, 0, t_screen_rect . width, t_screen_rect . height);
@@ -613,19 +613,19 @@ bool MCNativeTheme::applythemetotooltipwindow(Window p_window, const MCRectangle
 	return true;
 }
 
-bool MCNativeTheme::drawtooltipbackground(MCContext *p_context, const MCRectangle& p_rect)
+bool OXTNativeTheme::drawtooltipbackground(OXTContext *p_context, const OXTRectangle& p_rect)
 {
-	MCWidgetInfo t_info;
-	memset(&t_info, 0, sizeof(MCWidgetInfo));
+	OXTWidgetInfo t_info;
+	memset(&t_info, 0, sizeof(OXTWidgetInfo));
 	t_info . type = WTHEME_TYPE_TOOLTIP;
 	t_info . part = WTHEME_PART_ALL;
 	drawwidget(p_context, t_info, p_rect);
 	return true;
 }
 
-bool MCNativeTheme::settooltiptextcolor(MCContext *p_context)
+bool OXTNativeTheme::settooltiptextcolor(OXTContext *p_context)
 {
-	MCColor t_color;
+	OXTColor t_color;
 	t_color . red = 64;
 	t_color . green = 64;
 	t_color . blue = 64;
@@ -636,38 +636,38 @@ bool MCNativeTheme::settooltiptextcolor(MCContext *p_context)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTheme *MCThemeCreateNative(void)
+OXTTheme *OXTThemeCreateNative(void)
 {
-	return new MCNativeTheme;
+	return new OXTNativeTheme;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef void (*MCGDIDrawFunc)(HDC p_hdc, void *p_context);
-bool MCGDIDrawAlpha(uint32_t p_width, uint32_t p_height, MCGDIDrawFunc p_draw, void *p_context, MCImageBitmap *&r_bitmap);
-void MCGDIDrawTheme(HDC p_dc, void *p_context);
+typedef void (*OXTGDIDrawFunc)(HDC p_hdc, void *p_context);
+bool OXTGDIDrawAlpha(uint32_t p_width, uint32_t p_height, OXTGDIDrawFunc p_draw, void *p_context, OXTImageBitmap *&r_bitmap);
+void OXTGDIDrawTheme(HDC p_dc, void *p_context);
 
 typedef struct
 {
-	MCThemeDrawType type;
-	MCThemeDrawInfo *info;
-	MCPoint origin;
-} MCGDIThemeDrawContext;
+	OXTThemeDrawType type;
+	OXTThemeDrawInfo *info;
+	OXTPoint origin;
+} OXTGDIThemeDrawContext;
 
 // OXT-Beyond: whether Windows itself enlarges a part that is a picture as a
 // whole, p_width by p_height pixels on the screen, for p_place. At 100 percent
 // it leaves a check box, a radio button or a knob in its own size. From 125
 // percent on it enlarges them, and draws them sharper than the picture of the
 // screen would be in that size.
-static bool MCThemePictureIsEnlarged(const MCThemeDrawInfo &p_info, uint32_t p_width, uint32_t p_height, const MCRectangle &p_place)
+static bool OXTThemePictureIsEnlarged(const OXTThemeDrawInfo &p_info, uint32_t p_width, uint32_t p_height, const OXTRectangle &p_place)
 {
 	HDC t_dc;
-	t_dc = MCWin32GetScreenSourceDC();
+	t_dc = OXTWin32GetScreenSourceDC();
 	if (t_dc == NULL)
 		return false;
 
-	const MCWin32ThemeLibrary *t_library;
-	t_library = MCWin32ThemeGetLibrary();
+	const OXTWin32ThemeLibrary *t_library;
+	t_library = OXTWin32ThemeGetLibrary();
 
 	RECT t_usual_place, t_place;
 	SetRect(&t_usual_place, 0, 0, p_width, p_height);
@@ -676,61 +676,61 @@ static bool MCThemePictureIsEnlarged(const MCThemeDrawInfo &p_info, uint32_t p_w
 	SIZE t_usual, t_size;
 	return t_library->get_part_size(p_info.theme, t_dc, p_info.part, p_info.state, &t_usual_place, TS_DRAW, &t_usual) == S_OK &&
 		t_library->get_part_size(p_info.theme, t_dc, p_info.part, p_info.state, &t_place, TS_DRAW, &t_size) == S_OK &&
-		MCThemePictureGrows(t_usual.cx, p_width, t_size.cx, p_place.width) &&
-		MCThemePictureGrows(t_usual.cy, p_height, t_size.cy, p_place.height);
+		OXTThemePictureGrows(t_usual.cx, p_width, t_size.cx, p_place.width) &&
+		OXTThemePictureGrows(t_usual.cy, p_height, t_size.cy, p_place.height);
 }
 
 // OXT-Beyond: draws a part of the theme as the screen has it, p_width by
 // p_height pixels, and fits it into p_dst without the p_frame pixels at each of
 // its sides.
-static bool MCThemeDrawPicture(MCGContextRef p_context, MCThemeDrawType p_type, const MCThemeDrawInfo &p_info, uint32_t p_width, uint32_t p_height, uint32_t p_frame, MCGRectangle p_dst)
+static bool OXTThemeDrawPicture(OXTGContextRef p_context, OXTThemeDrawType p_type, const OXTThemeDrawInfo &p_info, uint32_t p_width, uint32_t p_height, uint32_t p_frame, OXTGRectangle p_dst)
 {
-	MCThemeDrawInfo t_info;
+	OXTThemeDrawInfo t_info;
 	t_info = p_info;
-	t_info.bounds = MCRectangleMake(0, 0, p_width, p_height);
+	t_info.bounds = OXTRectangleMake(0, 0, p_width, p_height);
 	t_info.clip = t_info.bounds;
 	t_info.clip_interior = false;
 
-	MCGDIThemeDrawContext t_context;
+	OXTGDIThemeDrawContext t_context;
 	t_context.type = p_type;
 	t_context.info = &t_info;
-	t_context.origin = MCPointMake(0, 0);
+	t_context.origin = OXTPointMake(0, 0);
 
-	MCImageBitmap *t_bitmap = nil;
-	if (!MCGDIDrawAlpha(p_width, p_height, MCGDIDrawTheme, &t_context, t_bitmap))
+	OXTImageBitmap *t_bitmap = nil;
+	if (!OXTGDIDrawAlpha(p_width, p_height, OXTGDIDrawTheme, &t_context, t_bitmap))
 		return false;
 
-	MCGRaster t_raster;
-	t_raster = MCImageBitmapGetMCGRaster(t_bitmap, true);
-	t_raster.format = kMCGRasterFormat_ARGB;
+	OXTGRaster t_raster;
+	t_raster = OXTImageBitmapGetOXTGRaster(t_bitmap, true);
+	t_raster.format = kOXTGRasterFormat_ARGB;
 	t_raster.pixels = (uint8_t *)t_raster.pixels + p_frame * t_raster.stride + p_frame * sizeof(uint32_t);
 	t_raster.width -= 2 * p_frame;
 	t_raster.height -= 2 * p_frame;
 
-	MCGContextDrawPixels(p_context, t_raster, p_dst, kMCGImageFilterHigh);
+	OXTGContextDrawPixels(p_context, t_raster, p_dst, kOXTGImageFilterHigh);
 
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageFreeBitmap(t_bitmap);
 
 	return true;
 }
 
-bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info_ptr)
+bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info_ptr)
 {
 	bool t_success = true;
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	int32_t t_x, t_y;
 	uint32_t t_width, t_height;
 
-	MCGRectangle t_dst;
+	OXTGRectangle t_dst;
 
-	MCRectangle t_old_bounds, t_old_interior, t_old_clip;
+	OXTRectangle t_old_bounds, t_old_interior, t_old_clip;
 	t_old_bounds = p_info_ptr->bounds;
 	t_old_clip = p_info_ptr->clip;
 	t_old_interior = p_info_ptr->interior;
 
-	MCGAffineTransform t_transform;
-	t_transform = MCGContextGetDeviceTransform(p_context);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGContextGetDeviceTransform(p_context);
 
 	// OXT-Beyond: the theme has a check mark, the arrow of a menu or a slider's
 	// knob as a picture for the screen's scale, and leaves it that small in a
@@ -740,57 +740,57 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 	// a part is drawn as the screen has it, and that is fitted into the place
 	// (theme-pixels.h), unless Windows does it.
 	int32_t t_picture;
-	t_picture = kMCThemePictureNone;
+	t_picture = kOXTThemePictureNone;
 	uint32_t t_picture_width, t_picture_height, t_picture_frame;
 	t_picture_width = t_picture_height = t_picture_frame = 0;
-	MCRectangle t_picture_place;
-	t_picture_place = MCRectangleMake(0, 0, 0, 0);
+	OXTRectangle t_picture_place;
+	t_picture_place = OXTRectangleMake(0, 0, 0, 0);
 	// The scale at which every stack is drawn on the screen, 1.5 at 150 percent.
-	// (MCResGetPixelScale is 1 on Windows, whatever the screen's scale is)
-	MCGFloat t_screen_scale;
-	t_screen_scale = MCThemeGetScreenDPI(MCWin32GetScreenSourceDC()) / 96.0f;
-	if (MCGAffineTransformIsRectangular(t_transform) && !MCU_empty_rect(p_info_ptr->bounds) &&
-		MCThemePictureNeedsFitting(MCMax(t_transform.a, t_transform.d), t_screen_scale))
+	// (OXTResGetPixelScale is 1 on Windows, whatever the screen's scale is)
+	OXTGFloat t_screen_scale;
+	t_screen_scale = OXTThemeGetScreenDPI(OXTWin32GetScreenSourceDC()) / 96.0f;
+	if (OXTGAffineTransformIsRectangular(t_transform) && !OXTU_empty_rect(p_info_ptr->bounds) &&
+		OXTThemePictureNeedsFitting(OXTMax(t_transform.a, t_transform.d), t_screen_scale))
 		t_picture = p_info_ptr->picture;
-	if (t_picture != kMCThemePictureNone)
+	if (t_picture != kOXTThemePictureNone)
 	{
-		t_picture_width = MCThemePicturePixels(p_info_ptr->bounds.width, t_screen_scale);
-		t_picture_height = MCThemePicturePixels(p_info_ptr->bounds.height, t_screen_scale);
-		t_picture_place = MCGRectangleGetIntegerRect(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_info_ptr->bounds), t_transform));
-		if (t_picture == kMCThemePictureWhole && MCThemePictureIsEnlarged(*p_info_ptr, t_picture_width, t_picture_height, t_picture_place))
-			t_picture = kMCThemePictureNone;
+		t_picture_width = OXTThemePicturePixels(p_info_ptr->bounds.width, t_screen_scale);
+		t_picture_height = OXTThemePicturePixels(p_info_ptr->bounds.height, t_screen_scale);
+		t_picture_place = OXTGRectangleGetIntegerRect(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_info_ptr->bounds), t_transform));
+		if (t_picture == kOXTThemePictureWhole && OXTThemePictureIsEnlarged(*p_info_ptr, t_picture_width, t_picture_height, t_picture_place))
+			t_picture = kOXTThemePictureNone;
 	}
-	if (t_picture != kMCThemePictureNone)
+	if (t_picture != kOXTThemePictureNone)
 	{
-		t_picture_frame = MCThemePictureFrame(t_picture_width, t_picture_height, t_picture, t_screen_scale);
+		t_picture_frame = OXTThemePictureFrame(t_picture_width, t_picture_height, t_picture, t_screen_scale);
 		if (t_picture_frame == 0)
-			return MCThemeDrawPicture(p_context, p_type, *p_info_ptr, t_picture_width, t_picture_height, 0,
-				MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(t_picture_place), MCGAffineTransformInvert(t_transform)));
+			return OXTThemeDrawPicture(p_context, p_type, *p_info_ptr, t_picture_width, t_picture_height, 0,
+				OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(t_picture_place), OXTGAffineTransformInvert(t_transform)));
 	}
 
 	// IM-2013-12-13: [[ HiDPI ]] Improve scaled UI appearance by rendering at transformed size.
-	if (MCGAffineTransformIsRectangular(t_transform))
+	if (OXTGAffineTransformIsRectangular(t_transform))
 	{
 		// render theme elements at scaled size
 
-		MCGRectangle t_scaled_bounds;
-		t_scaled_bounds = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_info_ptr->bounds), t_transform);
+		OXTGRectangle t_scaled_bounds;
+		t_scaled_bounds = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_info_ptr->bounds), t_transform);
 
-		MCGRectangle t_scaled_interior;
-		t_scaled_interior = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_info_ptr->interior), t_transform);
+		OXTGRectangle t_scaled_interior;
+		t_scaled_interior = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_info_ptr->interior), t_transform);
 
-		MCGRectangle t_scaled_clip;
-		t_scaled_clip = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_info_ptr->clip), t_transform);
+		OXTGRectangle t_scaled_clip;
+		t_scaled_clip = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_info_ptr->clip), t_transform);
 
-		MCRectangle t_int_bounds;
-		t_int_bounds = MCGRectangleGetIntegerInterior(t_scaled_bounds);
+		OXTRectangle t_int_bounds;
+		t_int_bounds = OXTGRectangleGetIntegerInterior(t_scaled_bounds);
 
-		MCRectangle t_int_interior;
-		t_int_interior = MCGRectangleGetIntegerBounds(t_scaled_interior);
+		OXTRectangle t_int_interior;
+		t_int_interior = OXTGRectangleGetIntegerBounds(t_scaled_interior);
 
-		MCRectangle t_int_clip;
-		t_int_clip = MCGRectangleGetIntegerBounds(t_scaled_clip);
-		t_int_clip = MCU_intersect_rect(t_int_clip, t_int_bounds);
+		OXTRectangle t_int_clip;
+		t_int_clip = OXTGRectangleGetIntegerBounds(t_scaled_clip);
+		t_int_clip = OXTU_intersect_rect(t_int_clip, t_int_bounds);
 
 
 		t_width = t_int_clip.width;
@@ -803,17 +803,17 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 		t_x = t_int_clip.x;
 		t_y = t_int_clip.y;
 
-		t_dst = MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(t_int_clip), MCGAffineTransformInvert(t_transform));
+		t_dst = OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(t_int_clip), OXTGAffineTransformInvert(t_transform));
 
 		// OXT-Beyond: where the picture inside the frame goes
 		if (t_picture_frame != 0)
 		{
 			int32_t t_left, t_top, t_right, t_bottom;
-			t_left = MCThemePictureLine(t_picture_frame, t_picture_width, t_int_bounds.width);
-			t_top = MCThemePictureLine(t_picture_frame, t_picture_height, t_int_bounds.height);
-			t_right = MCThemePictureLine(t_picture_width - t_picture_frame, t_picture_width, t_int_bounds.width);
-			t_bottom = MCThemePictureLine(t_picture_height - t_picture_frame, t_picture_height, t_int_bounds.height);
-			t_picture_place = MCRectangleMake(t_int_bounds.x + t_left, t_int_bounds.y + t_top, t_right - t_left, t_bottom - t_top);
+			t_left = OXTThemePictureLine(t_picture_frame, t_picture_width, t_int_bounds.width);
+			t_top = OXTThemePictureLine(t_picture_frame, t_picture_height, t_int_bounds.height);
+			t_right = OXTThemePictureLine(t_picture_width - t_picture_frame, t_picture_width, t_int_bounds.width);
+			t_bottom = OXTThemePictureLine(t_picture_height - t_picture_frame, t_picture_height, t_int_bounds.height);
+			t_picture_place = OXTRectangleMake(t_int_bounds.x + t_left, t_int_bounds.y + t_top, t_right - t_left, t_bottom - t_top);
 		}
 	}
 	else
@@ -825,56 +825,56 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 	t_width = p_info_ptr->bounds.width;
 	t_height = p_info_ptr->bounds.height;
 
-		t_dst = MCGRectangleMake(t_x, t_y, t_width, t_height);
+		t_dst = OXTGRectangleMake(t_x, t_y, t_width, t_height);
 	}
 
-	MCGDIThemeDrawContext t_context;
+	OXTGDIThemeDrawContext t_context;
 	t_context.type = p_type;
 	t_context.info = p_info_ptr;
-	t_context.origin = MCPointMake(t_x, t_y);
+	t_context.origin = OXTPointMake(t_x, t_y);
 
 
 	// render theme to bitmap
-	t_success = MCGDIDrawAlpha(t_width, t_height, MCGDIDrawTheme, &t_context, t_bitmap);
+	t_success = OXTGDIDrawAlpha(t_width, t_height, OXTGDIDrawTheme, &t_context, t_bitmap);
 	if (t_success)
 	{
 		// OXT-Beyond: the theme's own small picture is taken out of the frame
 		if (t_picture_frame != 0)
 		{
-			MCRectangle t_hole;
-			t_hole = MCU_intersect_rect(t_picture_place, MCRectangleMake(t_x, t_y, t_width, t_height));
+			OXTRectangle t_hole;
+			t_hole = OXTU_intersect_rect(t_picture_place, OXTRectangleMake(t_x, t_y, t_width, t_height));
 			for (int32_t y = t_hole.y - t_y; y < t_hole.y - t_y + t_hole.height; y++)
-				MCMemoryClear((uint8_t *)t_bitmap->data + y * t_bitmap->stride + (t_hole.x - t_x) * sizeof(uint32_t), t_hole.width * sizeof(uint32_t));
+				OXTMemoryClear((uint8_t *)t_bitmap->data + y * t_bitmap->stride + (t_hole.x - t_x) * sizeof(uint32_t), t_hole.width * sizeof(uint32_t));
 		}
 
-		MCGRaster t_raster;
-		t_raster = MCImageBitmapGetMCGRaster(t_bitmap, true);
-		t_raster.format = kMCGRasterFormat_ARGB;
+		OXTGRaster t_raster;
+		t_raster = OXTImageBitmapGetOXTGRaster(t_bitmap, true);
+		t_raster.format = kOXTGRasterFormat_ARGB;
 
 		
 		// MM-2013-12-16: [[ Bug 11567 ]] Use bilinear filter when drawing theme elements.
         // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was bilinear).
-		MCGContextDrawPixels(p_context, t_raster, t_dst, kMCGImageFilterMedium);
+		OXTGContextDrawPixels(p_context, t_raster, t_dst, kOXTGImageFilterMedium);
 
 		if (t_picture_frame != 0)
-			t_success = MCThemeDrawPicture(p_context, p_type, *p_info_ptr, t_picture_width, t_picture_height, t_picture_frame,
-				MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(t_picture_place), MCGAffineTransformInvert(t_transform)));
+			t_success = OXTThemeDrawPicture(p_context, p_type, *p_info_ptr, t_picture_width, t_picture_height, t_picture_frame,
+				OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(t_picture_place), OXTGAffineTransformInvert(t_transform)));
 	}
 
 	p_info_ptr->bounds = t_old_bounds;
 	p_info_ptr->interior = t_old_interior;
 	p_info_ptr->clip = t_old_clip;
 
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageFreeBitmap(t_bitmap);
 
 	return t_success;
 }
 
-void MCGDIDrawTheme(HDC p_dc, void *p_context)
+void OXTGDIDrawTheme(HDC p_dc, void *p_context)
 {
-	MCGDIThemeDrawContext *t_context = (MCGDIThemeDrawContext*)p_context;
+	OXTGDIThemeDrawContext *t_context = (OXTGDIThemeDrawContext*)p_context;
 
-	MCThemeDrawInfo& p_info = *t_context->info;
+	OXTThemeDrawInfo& p_info = *t_context->info;
 
 	HRGN t_clip_region = NULL;
 
@@ -883,10 +883,10 @@ void MCGDIDrawTheme(HDC p_dc, void *p_context)
 	t_xoff = t_context->origin.x;
 	t_yoff = t_context->origin.y;
 
-	MCRectangle t_bounds, t_interior, t_clip;
-	t_bounds = MCU_offset_rect(p_info.bounds, -t_xoff, -t_yoff);
-	t_interior = MCU_offset_rect(p_info.interior, -t_xoff, -t_yoff);
-	t_clip = MCU_offset_rect(p_info.clip, -t_xoff, -t_yoff);
+	OXTRectangle t_bounds, t_interior, t_clip;
+	t_bounds = OXTU_offset_rect(p_info.bounds, -t_xoff, -t_yoff);
+	t_interior = OXTU_offset_rect(p_info.interior, -t_xoff, -t_yoff);
+	t_clip = OXTU_offset_rect(p_info.clip, -t_xoff, -t_yoff);
 
 	if (p_info . clip_interior)
 	{
@@ -911,7 +911,7 @@ void MCGDIDrawTheme(HDC p_dc, void *p_context)
 	RECT t_clip_rect;
 	SetRect(&t_widget_rect, t_bounds.x, t_bounds.y, t_bounds.x + t_bounds.width, t_bounds.y + t_bounds.height);
 	SetRect(&t_clip_rect, t_clip.x, t_clip.y, t_clip.x + t_clip.width, t_clip.y + t_clip.height);
-	MCWin32ThemeGetLibrary() -> draw_background(p_info . theme, p_dc, p_info . part, p_info . state, &t_widget_rect, &t_clip_rect);
+	OXTWin32ThemeGetLibrary() -> draw_background(p_info . theme, p_dc, p_info . part, p_info . state, &t_widget_rect, &t_clip_rect);
 
 	RestoreDC(p_dc, -1);
 

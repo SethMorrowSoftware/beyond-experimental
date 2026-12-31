@@ -31,107 +31,107 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCError *MCeerror;
-MCError *MCperror;
-static MCObjectHandle s_object;
-int MCErrorsLocked::s_count;
+OXTError *OXTeerror;
+OXTError *OXTperror;
+static OXTObjectHandle s_object;
+int OXTErrorsLocked::s_count;
 
-MCObject *MCErrorsGetObject(void)
+OXTObject *OXTErrorsGetObject(void)
 {
 	return s_object.IsValid() ? s_object.Get() : nil;
 }
 
-void MCErrorsSetObject(const MCObjectHandle &p_object)
+void OXTErrorsSetObject(const OXTObjectHandle &p_object)
 {
 	s_object = p_object;
 }
 
-bool MCErrorsInitialize(void)
+bool OXTErrorsInitialize(void)
 {
-	MCErrorsFinalize();
-	MCeerror = new (nothrow) MCError;
-	MCperror = new (nothrow) MCError;
+	OXTErrorsFinalize();
+	OXTeerror = new (nothrow) OXTError;
+	OXTperror = new (nothrow) OXTError;
 	s_object = nil;
-	MCErrorsLocked::SetCount(0);
-	return MCeerror != nil && MCperror != nil;
+	OXTErrorsLocked::SetCount(0);
+	return OXTeerror != nil && OXTperror != nil;
 }
 
-void MCErrorsFinalize(void)
+void OXTErrorsFinalize(void)
 {
-	delete MCeerror;
-	MCeerror = nil;
-	delete MCperror;
-	MCperror = nil;
+	delete OXTeerror;
+	OXTeerror = nil;
+	delete OXTperror;
+	OXTperror = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool s_dialogs_are_locked;
-static MCObjectHandle s_dialogs_receiver;
+static OXTObjectHandle s_dialogs_receiver;
 
-bool MCErrorDialogsAreLocked(void)
+bool OXTErrorDialogsAreLocked(void)
 {
 	return s_dialogs_are_locked;
 }
 
-void MCErrorDialogsSetLocked(bool p_locked)
+void OXTErrorDialogsSetLocked(bool p_locked)
 {
 	s_dialogs_are_locked = p_locked;
 }
 
-MCObject *MCErrorDialogsGetReceiver(void)
+OXTObject *OXTErrorDialogsGetReceiver(void)
 {
 	return s_dialogs_receiver.IsValid() ? s_dialogs_receiver.Get() : nil;
 }
 
-void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object)
+void OXTErrorDialogsSetReceiver(const OXTObjectHandle &p_object)
 {
 	s_dialogs_receiver = p_object;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCError::add(uint2 id, uint2 line, uint2 pos)
+void OXTError::add(uint2 id, uint2 line, uint2 pos)
 {
-	add(id, line, pos, kMCEmptyString);
+	add(id, line, pos, kOXTEmptyString);
 }
 
-void MCError::add(uint2 id, uint2 line, uint2 pos, const char *msg)
+void OXTError::add(uint2 id, uint2 line, uint2 pos, const char *msg)
 {
-    MCAutoStringRef t_string;
-    MCStringCreateWithCString(msg, &t_string);
+    OXTAutoStringRef t_string;
+    OXTStringCreateWithCString(msg, &t_string);
 	add(id, line, pos, *t_string);
 }
 
-void MCError::add(uint2 id, uint2 line, uint2 pos, uint32_t v)
+void OXTError::add(uint2 id, uint2 line, uint2 pos, uint32_t v)
 {
 	char t_buffer[U4L];
 	sprintf(t_buffer, "%u", v);
 	add(id, line, pos, t_buffer);
 }
 
-void MCError::add(uint2 id, uint2 line, uint2 pos, MCValueRef n)
+void OXTError::add(uint2 id, uint2 line, uint2 pos, OXTValueRef n)
 {
     if (thrown)
 		return;
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (n != nil)
-		MCValueConvertToStringForSave(n, &t_string);
-    MCStringRef t_token;
-    t_token = n != nil ? *t_string : kMCEmptyString;
+		OXTValueConvertToStringForSave(n, &t_string);
+    OXTStringRef t_token;
+    t_token = n != nil ? *t_string : kOXTEmptyString;
     
-    if (MCErrorsLocked::Any())
+    if (OXTErrorsLocked::Any())
     {
         // QC 24321: a sort's key keeps what it would have said
-        MCErrorKeyCapture::Capture(this, id, line, pos, t_token);
+        OXTErrorKeyCapture::Capture(this, id, line, pos, t_token);
 		return;
     }
     
 	doadd(id, line, pos, t_token);
 }
 
-void MCError::doadd(uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
+void OXTError::doadd(uint2 id, uint2 line, uint2 pos, OXTStringRef p_token)
 {
 	if (line != 0 && errorline == 0)
 	{
@@ -141,38 +141,38 @@ void MCError::doadd(uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
 	if (depth > 1024)
 		return;
 
-    MCAutoStringRef newerror;
+    OXTAutoStringRef newerror;
     
-	if (MCStringIsEmpty(p_token))
-		/* UNCHECKED */ MCStringFormat(&newerror, "%d,%d,%d", id, line, pos);
+	if (OXTStringIsEmpty(p_token))
+		/* UNCHECKED */ OXTStringFormat(&newerror, "%d,%d,%d", id, line, pos);
 	else
 	{
-        MCStringRef t_line = nil;
+        OXTStringRef t_line = nil;
         uindex_t t_newline;
-        if (MCStringFirstIndexOfChar(p_token, '\n', 0, kMCCompareExact, t_newline))
-            /* UNCHECKED */ MCStringCopySubstring(p_token, MCRangeMake(0, t_newline), t_line);
+        if (OXTStringFirstIndexOfChar(p_token, '\n', 0, kOXTCompareExact, t_newline))
+            /* UNCHECKED */ OXTStringCopySubstring(p_token, OXTRangeMake(0, t_newline), t_line);
 
-		/* UNCHECKED */ MCStringFormat(&newerror, "%d,%d,%d,%@", id, line, pos, t_line != nil ? t_line : p_token);
+		/* UNCHECKED */ OXTStringFormat(&newerror, "%d,%d,%d,%@", id, line, pos, t_line != nil ? t_line : p_token);
         
-        MCValueRelease(t_line);
+        OXTValueRelease(t_line);
 	}
-    if (!MCStringIsEmpty(*buffer))
-        /* UNCHECKED */ MCStringAppendChar(*buffer, '\n');
+    if (!OXTStringIsEmpty(*buffer))
+        /* UNCHECKED */ OXTStringAppendChar(*buffer, '\n');
     
-	/* UNCHECKED */ MCStringAppend(*buffer, *newerror);
+	/* UNCHECKED */ OXTStringAppend(*buffer, *newerror);
 	depth += 1;
 }
 
-void MCError::append(MCError& p_other)
+void OXTError::append(OXTError& p_other)
 {
-	/* UNCHECKED */ MCStringAppendFormat(*buffer,
-                                         MCStringIsEmpty(*buffer) ? "%@" : "\n%@",
+	/* UNCHECKED */ OXTStringAppendFormat(*buffer,
+                                         OXTStringIsEmpty(*buffer) ? "%@" : "\n%@",
                                          *p_other.buffer);
 }
 
-void MCError::appendchain(MCError& p_other)
+void OXTError::appendchain(OXTError& p_other)
 {
-	if (MCStringIsEmpty(*p_other.buffer))
+	if (OXTStringIsEmpty(*p_other.buffer))
 		return;
 	append(p_other);
 	if (errorline == 0)
@@ -184,10 +184,10 @@ void MCError::appendchain(MCError& p_other)
 	depth += p_other.depth;
 }
 
-void MCError::copyfrom(MCError& p_other)
+void OXTError::copyfrom(OXTError& p_other)
 {
     buffer.Reset();
-    /* UNCHECKED */ MCStringMutableCopy(*p_other.buffer, &buffer);
+    /* UNCHECKED */ OXTStringMutableCopy(*p_other.buffer, &buffer);
 	errorline = p_other.errorline;
 	errorpos = p_other.errorpos;
 	errorowner = p_other.errorowner;
@@ -195,40 +195,40 @@ void MCError::copyfrom(MCError& p_other)
 	thrown = p_other.thrown;
 }
 
-void MCError::copystringref(MCStringRef s, Boolean t)
+void OXTError::copystringref(OXTStringRef s, Boolean t)
 {
     buffer.Reset();
-    /* UNCHECKED */ MCStringMutableCopy(s, &buffer);
+    /* UNCHECKED */ OXTStringMutableCopy(s, &buffer);
 	thrown = t;
 }
 
-bool MCError::copyasstringref(MCStringRef &r_string)
+bool OXTError::copyasstringref(OXTStringRef &r_string)
 {
-	return MCStringCopy(*buffer, r_string);
+	return OXTStringCopy(*buffer, r_string);
 }
 
-void MCError::clear()
+void OXTError::clear()
 {
 	seterrorloc(0, 0);
 	depth = 0;
     buffer.Reset();
-    /* UNCHECKED */ MCStringCreateMutable(0, &buffer);
+    /* UNCHECKED */ OXTStringCreateMutable(0, &buffer);
 	thrown = False;
-	if (this == MCeerror)
+	if (this == OXTeerror)
 		s_object = nil;
 }
 
-void MCError::geterrorloc(uint2 &line, uint2 &pos)
+void OXTError::geterrorloc(uint2 &line, uint2 &pos)
 {
 	line = errorline;
 	pos = errorpos;
 }
 
-void MCError::adderrorowner(const MCObjectHandle &p_owner)
+void OXTError::adderrorowner(const OXTObjectHandle &p_owner)
 {
 	// (What is locked is not written down, as in add, but a throw always is)
-	if (MCErrorsLocked::Any() && !thrown)
-		MCErrorKeyCapture::CaptureOwner(this, p_owner);
+	if (OXTErrorsLocked::Any() && !thrown)
+		OXTErrorKeyCapture::CaptureOwner(this, p_owner);
 	else if (!errorowner.IsBound())
 		errorowner = p_owner;
 }
@@ -237,28 +237,28 @@ void MCError::adderrorowner(const MCObjectHandle &p_owner)
 //
 // QC 24321: see mcerror.h
 
-MCErrorKeyCapture *MCErrorKeyCapture::s_current = nil;
+OXTErrorKeyCapture *OXTErrorKeyCapture::s_current = nil;
 
-MCErrorKeyCapture::MCErrorKeyCapture()
+OXTErrorKeyCapture::OXTErrorKeyCapture()
 	: m_have_first(false), m_live(true)
 {
-	m_level = MCErrorsLocked::Count() + 1;
+	m_level = OXTErrorsLocked::Count() + 1;
 	m_previous = s_current;
 	s_current = this;
 }
 
-MCErrorKeyCapture::~MCErrorKeyCapture()
+OXTErrorKeyCapture::~OXTErrorKeyCapture()
 {
 	if (m_live)
 		s_current = m_previous;
 }
 
-void MCErrorKeyCapture::Begin(void)
+void OXTErrorKeyCapture::Begin(void)
 {
 	m_current . clear();
 }
 
-void MCErrorKeyCapture::End(bool p_success)
+void OXTErrorKeyCapture::End(bool p_success)
 {
 	if (!p_success && !m_have_first && !m_current . isempty())
 	{
@@ -268,49 +268,49 @@ void MCErrorKeyCapture::End(bool p_success)
 	m_current . clear();
 }
 
-void MCErrorKeyCapture::Finish(MCExecContext& ctxt)
+void OXTErrorKeyCapture::Finish(OXTExecContext& ctxt)
 {
 	if (m_live)
 	{
 		s_current = m_previous;
 		m_live = false;
 	}
-	if (m_have_first && ctxt . HasError() && !MCErrorsLocked::Any() && !MCeerror -> isthrown())
-		MCeerror -> appendchain(m_first);
+	if (m_have_first && ctxt . HasError() && !OXTErrorsLocked::Any() && !OXTeerror -> isthrown())
+		OXTeerror -> appendchain(m_first);
 }
 
-bool MCErrorKeyCapture::Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
+bool OXTErrorKeyCapture::Capture(OXTError *p_error, uint2 id, uint2 line, uint2 pos, OXTStringRef p_token)
 {
-	if (s_current == nil || p_error != MCeerror ||
-		MCErrorsLocked::Count() != s_current -> m_level)
+	if (s_current == nil || p_error != OXTeerror ||
+		OXTErrorsLocked::Count() != s_current -> m_level)
 		return false;
 	s_current -> m_current . doadd(id, line, pos, p_token);
 	return true;
 }
 
-bool MCErrorKeyCapture::CaptureOwner(MCError *p_error, const MCObjectHandle &p_owner)
+bool OXTErrorKeyCapture::CaptureOwner(OXTError *p_error, const OXTObjectHandle &p_owner)
 {
-	if (s_current == nil || p_error != MCeerror ||
-		MCErrorsLocked::Count() != s_current -> m_level)
+	if (s_current == nil || p_error != OXTeerror ||
+		OXTErrorsLocked::Count() != s_current -> m_level)
 		return false;
 	if (!s_current -> m_current . errorowner . IsBound())
 		s_current -> m_current . errorowner = p_owner;
 	return true;
 }
 
-MCError *MCErrorKeyCapture::Mark(void)
+OXTError *OXTErrorKeyCapture::Mark(void)
 {
-	if (s_current == nil || MCErrorsLocked::Count() != s_current -> m_level)
+	if (s_current == nil || OXTErrorsLocked::Count() != s_current -> m_level)
 		return nil;
-	MCError *t_mark;
-	t_mark = new (nothrow) MCError;
+	OXTError *t_mark;
+	t_mark = new (nothrow) OXTError;
 	if (t_mark != nil)
 		t_mark -> copyfrom(s_current -> m_current);
 	return t_mark;
 }
 
-void MCErrorKeyCapture::Caught(MCError *p_mark)
+void OXTErrorKeyCapture::Caught(OXTError *p_mark)
 {
-	if (p_mark != nil && s_current != nil && MCErrorsLocked::Count() == s_current -> m_level)
+	if (p_mark != nil && s_current != nil && OXTErrorsLocked::Count() == s_current -> m_level)
 		s_current -> m_current . copyfrom(*p_mark);
 }
