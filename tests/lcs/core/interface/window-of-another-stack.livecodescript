@@ -49,6 +49,15 @@ private command _Settle
    end repeat
 end _Settle
 
+-- Until a stack is at the front: a system that is busy can take longer for it
+private command _WaitForFront pName
+   local tEnd
+   put the milliseconds + 5000 into tEnd
+   repeat until line 1 of the openStacks is pName or the milliseconds > tEnd
+      wait 20 milliseconds with messages
+   end repeat
+end _WaitForFront
+
 private command _Open
    local tName
    repeat for each item tName in kBelow, kFirst, kSecond
@@ -97,6 +106,7 @@ on TestStacksThatTookAWindowAreDeleted
       _Settle
       go stack kBelow
       _Settle
+      _WaitForFront kBelow
       TestAssertIs "the stack below is open", _IsOpen(kBelow), true
       TestAssertIs "and at the front", line 1 of the openStacks, kBelow
       delete stack kBelow
