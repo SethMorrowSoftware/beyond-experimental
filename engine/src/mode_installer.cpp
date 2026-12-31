@@ -1424,19 +1424,6 @@ void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_captio
 	r_text = OXTValueRetain(p_reason);
 }
 
-// The standalone mode causes a relaunch message.
-bool OXTModeHandleRelaunch(OXTStringRef &r_id)
-{
-#ifdef _WINDOWS
-	bool t_do_relaunch;
-    t_do_relaunch = OXTDefaultStackGet() -> handlesmessage(OXTM_relaunch) == True;
-    /* UNCHECKED */ OXTStringCopy(OXTNameGetString(OXTDefaultStackGet() -> getname()), r_id);
-    return t_do_relaunch;
-#else
-	return false;
-#endif
-}
-
 OXTStatement *OXTModeNewCommand(int2 which)
 {
 	return NULL;

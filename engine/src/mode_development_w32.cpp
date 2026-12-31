@@ -134,3 +134,12 @@ void OXTModeStartEngineAgain(OXTStringRef p_path)
     t_path . Lock(p_path);
 	_spawnl(_P_NOWAIT, *t_path, *t_path, NULL);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The IDE is one, whatever its first stack is
+bool OXTModeHandleRelaunch(OXTStringRef &r_id)
+{
+	r_id = OXTValueRetain(OXTSTR("LiveCodeTools"));
+	return true;
+}

@@ -120,12 +120,6 @@ void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_captio
 	r_text = OXTValueRetain(p_reason);
 }
 
-// The standalone mode causes a relaunch message.
-bool OXTModeHandleRelaunch(OXTStringRef & r_id)
-{
-	return false;
-}
-
 OXTStatement *OXTModeNewCommand(int2 which)
 {
 	return NULL;
