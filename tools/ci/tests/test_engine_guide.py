@@ -77,7 +77,7 @@ class EngineGuide(unittest.TestCase):
 
     def test_no_name_of_the_engine_stands_without_a_file(self):
         placed = {name for name, _ in names(prose(self.page))}
-        self.assertEqual(sorted(set(re.findall(r'`(MC\w+(?:::\w+)?)`', self.page)) - placed), [])
+        self.assertEqual(sorted(set(re.findall(r'`(OXT\w+(?:::\w+)?)`', self.page)) - placed), [])
 
     def test_its_links_lead_somewhere(self):
         own = anchors(self.page)

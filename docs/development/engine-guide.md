@@ -8,7 +8,9 @@ hour to read. If you have only five minutes, read the next two sections.
 
 A name in `this font` is a function, class or variable of the engine. The file that
 has it stands behind it, and is in `engine/src`. `tools/ci/tests/test_engine_guide.py`
-looks each of them up there, so this page cannot go on naming what has moved.
+looks each of them up there, so this page cannot go on naming what has moved. The
+names begin with `OXT`. In OXT-Beyond's source, and in what was written about the engine
+before, they begin with `MC` and are otherwise the same ([The engine's names](engine-names.md)).
 
 Three other pages go further:
 
@@ -79,7 +81,7 @@ reason.
 
 **The numbers,** in December 2026, for the Linux engine that standalones use (built for
 GTK 2): 450 source files, 402 of them on the ground. From layer 1 to layer 13 they are 57, 235,
-11, 8, 25, 21, 15, 23, 7, 2, 6, 4 and 36. When this was first counted, 64 of 367 were free. The
+11, 8, 25, 21, 15, 23, 7, 2, 6, 4 and 36. When this was first counted, 64 were free. The
 [map](https://sethmorrowsoftware.github.io/beyond-experimental/map/#engine) and
 `engine_links.py report` have the numbers of today.
 
@@ -418,11 +420,12 @@ to ask for it and to change it. A few examples:
 | the handlers that wait for one that they have called | `OXTScriptContexts` (`scriptcontexts.h`) |
 | the objects that the pointer tool has selected | `OXTSelectedObjectsGetList` (`selectedobjects.h`) |
 
-The dispatcher (`OXTdispatcher`, `dispatch.h`) and the screen (`OXTscreen`, `uidc.h`) are still read
-by their old names, because nearly everything needs them. Only their owners can change them.
+The dispatcher (`OXTdispatcher`, `dispatch.h`) and the screen (`OXTscreen`, `uidc.h`) are still
+variables that every file can read, because nearly everything needs them. Only their owners
+can change them.
 
 If you add a state, give it to the file it belongs to. Give that file a function too that sets
-the state to what it is at the start, `MC...Initialize`, and call it in `X_clear_globals`
+the state to what it is at the start, `OXT...Initialize`, and call it in `X_clear_globals`
 (`globals.cpp`). One process can start the engine more than once, on Android and in the tests,
 so a value that is only right the first time is a bug.
 
