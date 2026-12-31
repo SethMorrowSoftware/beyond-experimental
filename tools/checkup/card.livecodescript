@@ -30,7 +30,7 @@ command cwBuild
    set the resizable of this stack to false
    set the name of card 1 to "Checkup"
    cwLabel "title", kPad, 22, 620, 56, "Beyond Checkup", 26, "bold", "ink"
-   cwLabel "about", kPad, 60, 836, 96, "Looks how OXT-Beyond does on this computer, in about a minute. It opens and changes nothing of yours, and sends nothing anywhere: at the end you read the report, and decide.", 13, "plain", "quiet"
+   cwLabel "about", kPad, 60, 836, 96, "Checks how OXT-Beyond is doing on this computer. It takes about a minute, leaves your stacks and files alone, and sends nothing. At the end you read the report, and decide whether to share it.", 13, "plain", "quiet"
    put kRowTop into tTop
    repeat for each item tPart in "install,engine,text,response,speed"
       cwRow tPart, tTop
@@ -44,7 +44,7 @@ command cwBuild
    create card "Report"
    go card "Report"
    cwLabel "title", kPad, 22, 560, 56, "Your report", 26, "bold", "ink"
-   cwLabel "about", kPad, 60, 836, 96, "This is all that is in it. Take out what you do not want to share, then save it and attach it to a post on the OpenXTalk forum, or report a problem on GitHub.", 13, "plain", "quiet"
+   cwLabel "about", kPad, 60, 836, 96, "This is everything in the report. Take out what you do not want to share, then save it and attach it to a post on the OpenXTalk forum, or report a problem on GitHub.", 13, "plain", "quiet"
    create field "text"
    set the rect of it to kPad, 112, 560, 540
    set the lockText of field "text" to true
@@ -125,7 +125,7 @@ private command cwRow pPart, pTop
    set the lineSize of graphic ("dot-" & pPart) to 0
    set the rect of graphic ("dot-" & pPart) to 808, pTop + 17, 820, pTop + 29
    set the visible of graphic ("dot-" & pPart) to false
-   cwLabel "state-" & pPart, 620, pTop + 13, 796, pTop + 33, empty, 13, "bold", "ink"
+   cwLabel "state-" & pPart, 620, pTop + 18, 796, pTop + 36, empty, 13, "bold", "ink"
    set the textAlign of field ("state-" & pPart) to "right"
    create graphic ("bar-" & pPart)
    set the style of graphic ("bar-" & pPart) to "rectangle"
