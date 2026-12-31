@@ -324,8 +324,13 @@ TorrentXT `bt`, enetxt `en` and dataChannelXT `dc` (networking), Box2Dxt
 `cx`, OnionXT `ox` (Tor), NostrXT `nx`, curlxt `cu` (libcurl, WebSockets
 and the tsNet calls by name), audioxt `au`, midixt `midi`, gamepadxt
 `gp`, xlsxt `xl` (Excel files), webpxt `wp`, barcodext `bc`, mailxt
-`mail`, duckdbxt `duck`, mssqlxt `mssql` (SQL Server) and ocrxt `ocr`
-(text from pictures).
+`mail`, duckdbxt `duck`, mssqlxt `mssql` (SQL Server), ocrxt `ocr`
+(text from pictures), pdfxt `pdf` (PDF files), docxt `docx` (Word files
+from a template), spellxt `spell`, aixt `ai` (local language models and
+speech), jsxt `js` (JavaScript), camxt `cam` (webcams), serialxt
+`serial`, gpioxt `gpio` (a Raspberry Pi's pins), mqttxt `mqtt`, lanxt
+`lan` (services on the local network), oscxt `osc` and artnetxt `artnet`
+(show control and lighting).
 
 <!-- OXT-Beyond only: to here -->
 - An undeclared variable is not an error: it evaluates to its own name,

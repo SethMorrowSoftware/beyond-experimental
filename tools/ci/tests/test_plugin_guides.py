@@ -109,13 +109,14 @@ class PluginGuideTests(unittest.TestCase):
     def test_every_built_in_suite_library_is_named_with_its_prefix_and_no_other(self):
         with open(MEMBERS, encoding='utf-8') as f:
             members = json.load(f)['members']
-        self.assertGreaterEqual(len(members), 21)
+        self.assertGreaterEqual(len(members), 33)
         expected = {}
         for member in members:
-            # The handlers' prefix is how the first extension's probe
-            # begins: sxVersion(), b2Version(), mssqlLibraryVersion()
+            # The handlers' prefix is how the call in the first extension's
+            # probe begins: sxVersion(), b2Version(), mssqlLibraryVersion(),
+            # the number of bytes in artnetBuildPoll()
             probe = member['extensions'][0]['probe']
-            match = re.match(r'([a-z][a-z0-9]*?)[A-Z]', probe)
+            match = re.search(r'\b([a-z][a-z0-9]*?)[A-Z]\w*\(', probe)
             self.assertIsNotNone(match, probe)
             expected[member['name']] = match.group(1)
         block = flat(self.block())

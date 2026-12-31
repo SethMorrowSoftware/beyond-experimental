@@ -307,12 +307,13 @@ def _limit_problems(path, max_macos):
     return problems
 
 
-def check_layout(root, families, max_glibc=None, max_macos=None, part_macos=None):
+def check_layout(root, families, max_glibc=None, max_macos=None, parts_macos=()):
     """[result dict] for every library of the families in root/Extensions.
     max_macos: a version for every slice, or {arch: version} for each
     architecture's slices (an architecture missing from it fails).
-    part_macos: (pattern, {arch: version}): a Mac library the pattern names
-    (part_matches) is held to those floors instead of max_macos."""
+    parts_macos: [(pattern, {arch: version})]: a Mac library a pattern names
+    (part_matches) is held to those floors instead of max_macos, and one
+    that several name to the last one's."""
     results = []
     ext_dir = os.path.join(root, 'Extensions')
     if not os.path.isdir(ext_dir):
@@ -364,8 +365,9 @@ def check_layout(root, families, max_glibc=None, max_macos=None, part_macos=None
                 if max_glibc and 'GLIBC' in floors and floors['GLIBC'] > max_glibc:
                     r['problems'].append('needs glibc %s, newer than %s' % (binfmt.version_text(floors['GLIBC']),
                                                                               binfmt.version_text(max_glibc)))
-                if fam == 'mac' and part_macos and part_matches(entry, part_macos[0]):
-                    r['problems'].extend(_limit_problems(path, part_macos[1]))
+                part = [limits for pattern, limits in parts_macos if part_matches(entry, pattern)][-1:]
+                if fam == 'mac' and part:
+                    r['problems'].extend(_limit_problems(path, part[0]))
                 elif isinstance(max_macos, dict) and fam == 'mac':
                     r['problems'].extend(_limit_problems(path, max_macos))
                 elif max_macos and 'macOS' in floors and floors['macOS'] > max_macos:
@@ -414,7 +416,7 @@ def main(argv=None):
         return 2
     families = FAMILIES if args.platform == 'all' else (args.platform or host_family(),)
     max_macos = None
-    part_macos = None
+    parts_macos = []
     if args.matrix:
         import platform_matrix
         platform, _, part = args.matrix.partition('/')
@@ -423,9 +425,12 @@ def main(argv=None):
             limits = platform_matrix.macos_limits(matrix, platform, part or None)
             files = matrix['platforms'][platform]['parts'][part].get('files') if part else None
             if files:
-                # the part's floors for the libraries it names, the
-                # platform's for every other
-                part_macos = (files, {a: _version(v) for a, v in limits.items()})
+                # each part's floors for the libraries it names (the
+                # extensions', and pdfium's for the one file of theirs that
+                # needs a newer macOS), the platform's for every other
+                for name, p in matrix['platforms'][platform]['parts'].items():
+                    if p.get('files') and p.get('macos'):
+                        parts_macos.append((name, p['files'], {a: _version(v) for a, v in p['macos'].items()}))
                 limits = platform_matrix.macos_limits(matrix, platform)
         except (OSError, ValueError, platform_matrix.MatrixError) as e:
             sys.stderr.write('error: --matrix %s: %s\n' % (args.matrix, e))
@@ -444,14 +449,14 @@ def main(argv=None):
         return 2
     if args.max_macos:
         # --max-macos holds every library, whatever the matrix's parts
-        part_macos = None
+        parts_macos = []
     if isinstance(max_macos, dict):
         print('macOS floors: %s' % ', '.join('%s %s' % (a, binfmt.version_text(v)) for a, v in sorted(max_macos.items())))
-    if part_macos:
-        print('macOS floors of %s (%s): %s' % (part_macos[0], args.matrix.partition('/')[2],
-                                               ', '.join('%s %s' % (a, binfmt.version_text(v))
-                                                         for a, v in sorted(part_macos[1].items()))))
-    results = check_layout(args.root, families, args.max_glibc, max_macos, part_macos)
+    for name, files, floors in parts_macos:
+        print('macOS floors of %s (%s): %s' % (files, name, ', '.join('%s %s' % (a, binfmt.version_text(v))
+                                                                      for a, v in sorted(floors.items()))))
+    results = check_layout(args.root, families, args.max_glibc, max_macos,
+                           [(files, floors) for _, files, floors in parts_macos])
     if args.json:
         with open(args.json, 'w', encoding='utf-8', newline='\n') as f:
             json.dump(results, f, indent=1)

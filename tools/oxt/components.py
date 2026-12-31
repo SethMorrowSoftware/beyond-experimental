@@ -284,6 +284,50 @@ MEMBER_ABOUT = {
     'ocrxt': ('Text read from pictures by Tesseract: whole pages, the words with their places, and '
               'searchable PDFs. A stack downloads the language data it needs; none is bundled.',
               'docs/getting-started.md'),
+    'pdfxt': ('PDF files from PDFium, the PDF engine of Chrome: shows pages, reads and searches their text, '
+              'follows bookmarks and links, makes new PDFs, fills in forms, and merges and splits files. '
+              'On a Mac it needs macOS 13 or later.',
+              'docs/getting-started.md'),
+    'oscxt': ('Open Sound Control: builds and reads the messages that TouchOSC, QLab, Resolume, Pure Data '
+              'and most show-control software speak, over the engine\'s own UDP sockets.',
+              'docs/getting-started.md'),
+    'artnetxt': ('DMX lighting over Art-Net: sends and reads the levels of dimmers, LED fixtures and moving '
+                 'lights, and finds the Art-Net nodes on the network, over the engine\'s own UDP sockets.',
+                 'docs/getting-started.md'),
+    'docxt': ('Word documents filled in from a stack: a template made in Word becomes invoices, letters or '
+              'a whole mail merge, with its fonts, tables and pictures kept. It is plain script, and needs '
+              'no copy of Word.',
+              'docs/getting-started.md'),
+    'aixt': ('Local AI from llama.cpp and whisper.cpp: language models that answer and chat, search by '
+             'meaning, and speech turned into text, all on this computer, with nothing sent anywhere. A '
+             'stack names the model file; none is bundled. 64-bit desktops only.',
+             'docs/getting-started.md'),
+    'jsxt': ('JavaScript inside a stack, from QuickJS-ng: runs scripts and JavaScript libraries with no '
+             'browser and no network, each in a closed world with limits on time and memory.',
+             'docs/getting-started.md'),
+    'lanxt': ('Finds programs and devices on the local network by name, as Bonjour does (mDNS and DNS-SD): a '
+              'stack announces itself, and finds other stacks, printers, speakers and web servers. Desktop '
+              'only.',
+              'docs/getting-started.md'),
+    'gpioxt': ('The pins of a Raspberry Pi: lights, buttons, dimming, servos, and sensors over I2C and SPI. '
+               'A simulator on every desktop lets a stack be written before it meets the board.',
+               'docs/getting-started.md'),
+    'camxt': ('Webcams: shows a camera\'s live picture in an image, takes snapshots, and sets exposure, '
+              'focus and the rest. A simulated camera lets a stack be tested with none plugged in. Desktop '
+              'only.',
+              'docs/getting-started.md'),
+    'serialxt': ('Serial ports, for Arduino and other boards and USB adapters: finds the port, reads and '
+                 'writes without waiting, and notices when the device is unplugged. It has simulated ports '
+                 'to try a stack on. Desktop only.',
+                 'docs/getting-started.md'),
+    'spellxt': ('Spell checking from Hunspell, the checker of LibreOffice and Firefox: marks the misspelled '
+                'words of a field and suggests others. A stack downloads the dictionaries it needs, for some '
+                'ninety languages; none is bundled.',
+                'docs/getting-started.md'),
+    'mqttxt': ('MQTT, to talk with Home Assistant, ESP32 and Arduino boards and any broker: publishes, '
+               'subscribes and reconnects by itself, with TLS and WebSockets. It runs on the engine\'s own '
+               'sockets, with nothing native beside it.',
+               'docs/getting-started.md'),
 }
 # The repository the xTalk Suite's newer members are built from; each is
 # published to a repository of its own, SethMorrowSoftware/<its name>
