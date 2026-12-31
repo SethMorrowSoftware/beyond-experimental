@@ -39,10 +39,10 @@ part      what one part (as engine-sources.gypi names it: "System") uses of the
           others, name by name.
 check     fails when a file that engine-links-baseline.json has on the ground
           needs the dispatcher or the chunks again. A file that has come to the
-          ground since is good news: it is named, and does not fail. The
-          Linux, Windows, Mac and web builds of .github/workflows run it. On
-          Linux it fails too when files need each other that did not: when a
-          card needs a stack again, say. It names the links that may have done
+          ground since is good news: it is named, and does not fail. It fails
+          too when files need each other that did not: when a card needs a
+          stack again, say. It names the links that may have done it. The
+          Linux, Windows, Mac, Android and web builds of .github/workflows run
           it.
 update    writes that list again, and names what has come to it and what has
           left it. A file that leaves it is a decision, so say why in the
@@ -50,12 +50,14 @@ update    writes that list again, and names what has come to it and what has
 
 The list has the files that stand on the ground on Linux ("ground"), and by the
 name of the system those that do so there besides, which are mostly its own.
-What stands on the ground on Linux has to do so on Windows, on the Mac and in a
-web page too, as far as it is built there. "linux" has the few that cannot,
+What stands on the ground on Linux has to do so on Windows, on the Mac, on
+Android and in a web page too, as far as it is built there. "linux" has the few that cannot,
 because they use something there that Linux has no use for: a movie on the Mac
 and on Windows is played by other files than on Linux. "above" has the other
 files of the Linux engine, and "groups" those that need each other there, in the
-build for GTK 2: a build for GTK 3 has a larger group.
+build for GTK 2: a build for GTK 3 has a larger group. "together" has, by the name
+of the system, the groups of the others that are no part of one of Linux's: mostly
+those of the system's own files.
 
 Files that need each other come to the ground together or not at all, so on the
 way there the list of what stands does not change. "next" in the baseline has
@@ -64,8 +66,9 @@ neither stands nor is one of them. A check of a Linux build fails when they use
 another one as well.
 
 --build is the folder that the build ran in: build-linux-x86_64/livecode, or
-build-win-x86_64/livecode; on the Mac it is _cache/mac, and for the web
-build-emscripten/livecode (with --nm, the llvm-nm of its SDK). The objects are the
+build-win-x86_64/livecode; on the Mac it is _cache/mac, for the web
+build-emscripten/livecode, and for Android build-android-arm64/livecode (these two
+with --nm, the llvm-nm of the SDK or the NDK). The objects are the
 standalone engine's; another product's are named with --targets. Code that is
 written in a header belongs to the files that include it.
 """
@@ -90,6 +93,8 @@ TOP = ('src/dispatch.cpp', 'src/chunk.cpp')
 # and the code of its dialogs starts it, so that the fonts and what the engine
 # has for X11 need each other
 GTK3 = 'src/lnxgtk3themedrawing.cpp'
+# Android's objects are of the same kind as Linux's. Only its build has this one
+ANDROID = 'src/mblandroid.cpp'
 # What the compiler takes from the C library, which one of the engine's own
 # files has as well (dsklnx.cpp, for old Linux systems)
 COMPILER = frozenset(['__stack_chk_fail'])
@@ -243,7 +248,7 @@ def system_of(paths):
     systems = set(kind_of(path)[0] for path in paths.values())
     if len(systems) != 1:
         raise LinksError('there are objects for %s' % (' and '.join(sorted(systems)) or 'no system'))
-    return systems.pop()
+    return 'android' if ANDROID in paths and systems == {'linux'} else systems.pop()
 
 
 def read_objects(paths, nm='nm'):
@@ -362,16 +367,25 @@ def listed(baseline, system='linux'):
     return set(baseline['ground']) | set(baseline.get(system, ()))
 
 
+def within(group, groups):
+    """Whether a group is one of the given, or a part of one"""
+    return any(set(group) <= set(other) for other in groups)
+
+
 def updated(baseline, system, result):
     """The list with what stands on the ground now. Only Linux's build says
-    what does so on every system, and which files need each other"""
+    what does so on every system, and which files need each other there"""
     ground = set(result['ground'])
     if system == 'linux':
         alone = set(baseline.get('linux', ()))
         lists = {'linux': sorted(ground & alone)} if alone else {}
         return dict(baseline, ground=sorted(ground - alone), above=sorted(set(result['uses']) - ground),
                     groups=result['groups'], **lists)
-    return dict(baseline, **{system: sorted(ground - set(baseline['ground']))})
+    written = dict(baseline, **{system: sorted(ground - set(baseline['ground']))})
+    own = [group for group in result['groups'] if not within(group, baseline.get('groups', ()))]
+    if own or 'together' in baseline:
+        written['together'] = dict(baseline.get('together', {}), **{system: own})
+    return written
 
 
 def compare(result, baseline, system='linux'):
@@ -390,14 +404,14 @@ def compare(result, baseline, system='linux'):
     return new, sorted(ground - before)
 
 
-def joined(result, baseline):
+def joined(result, baseline, system='linux'):
     """[(files that need each other and did not, the links that may have done
     it: any one of them, taken away, undoes it)]. A file that is new may need
     those of a group, and they it."""
     if 'groups' not in baseline or GTK3 in result['uses']:
         return []
-    known = listed(baseline) | set(baseline.get('above', ()))
-    before = [set(group) for group in baseline['groups']]
+    before = [set(group) for group in baseline['groups'] + baseline.get('together', {}).get(system, [])]
+    known = listed(baseline, system) | set(baseline.get('above', ())) | set().union(*before)
     uses = result['uses']
 
     def new(groups):
@@ -406,12 +420,11 @@ def joined(result, baseline):
 
     found = []
     for group in new(result['groups']):
-        was_in = dict((name, number) for number, g in enumerate(before) for name in g)
         inside = dict((name, set(uses[name]) & set(group)) for name in group)
         done_it = []
         for name in group:
             for other in sorted(inside[name]):
-                if name in was_in and was_in.get(other) == was_in[name]:
+                if any(name in g and other in g for g in before):
                     continue  # these two needed each other all along
                 without = dict(inside, **{name: inside[name] - {other}})
                 if not new(knots(without)):
@@ -565,10 +578,10 @@ def main(argv=None):
             with open(BASELINE) as f:
                 baseline = json.load(f)
         new, come = compare(result, baseline, system)
-        coming, together = {'files': [], 'uses': {}}, []
+        coming = {'files': [], 'uses': {}}
         if system == 'linux':
             coming = baseline.get('next', coming)
-            together = joined(result, baseline)
+        together = joined(result, baseline, system)
         uses = still_used(result, coming['files'])
         more = compare_next(uses, coming['uses'])
         if updates:

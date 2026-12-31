@@ -825,5 +825,7 @@
    "src/tilecache.cpp",
    "src/tilecachesw.cpp"
   ]
- ]
+ ],
+ "android": [],
+ "together": {}
 }
