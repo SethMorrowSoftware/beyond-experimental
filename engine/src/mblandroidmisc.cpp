@@ -702,23 +702,6 @@ bool OXTSystemHasPermission(OXTStringRef p_permission, bool& r_permission_grante
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool is_png_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 4 && OXTMemoryEqual(p_data . getstring(), "\211PNG", 4);
-}
-
-static bool is_gif_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 4 && OXTMemoryEqual(p_data . getstring(), "GIF8", 4);
-}
-
-static bool is_jpeg_data(const OXTString& p_data)
-{
-	return p_data . getlength() > 2 && OXTMemoryEqual(p_data . getstring(), "\xff\xd8", 2);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 extern Exec_stat OXTHandleCanMakePurchase(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandleEnablePurchaseUpdates(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandleDisablePurchaseUpdates(void *context, OXTParameter *p_parameters);

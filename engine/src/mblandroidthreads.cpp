@@ -797,6 +797,10 @@ static void OXTAndroidEngineCallThreadCallback(void *p_context)
 
                 t_env->DeleteLocalRef(t_object);
             }
+			break;
+		default:
+			// No other type can come back from Java this way.
+			break;
 		}
 	}
 	
