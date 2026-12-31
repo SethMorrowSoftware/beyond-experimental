@@ -56,54 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: All that these two do about the tilecache is to make sure that the control is
-// a new layer in the next frame, and no layer until then. What was cached for the place where
-// it is now, or was before, goes when that frame is put together.
-
-void MCCard::layer_added(MCControl *p_control)
-{
-	layer_dirtyrect(p_control -> geteffectiverect());
-
-	p_control -> layer_resetattrs();
-
-	// Without a tilecache, all layers are static.
-	if (getstack() -> view_gettilecache() != nil)
-		p_control -> layer_computeattrs(true);
-}
-
-void MCCard::layer_removed(MCControl *p_control)
-{
-	layer_dirtyrect(p_control -> geteffectiverect());
-
-	p_control -> layer_resetattrs();
-}
-
-void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height)
-{
-	// Get the current rect, before updating it.
-	MCRectangle t_old_rect;
-	t_old_rect = rect;
-	
-	// Update the rect.
-	resize(p_width, p_height);
-	
-	// Add the rects to the update region.
-
-	// MW-2012-05-01: [[ Bug 10157 ]] If the card has a border then add the whole card
-	//   rect to the update region; otherwise just add the exposed rects.
-	if (!getflag(F_SHOW_BORDER))
-	{
-	if (p_width > t_old_rect.width)
-		layer_dirtyrect(MCU_make_rect(t_old_rect.width, 0, p_width - t_old_rect.width, p_height));
-	if (p_height > t_old_rect.height)
-		layer_dirtyrect(MCU_make_rect(0, t_old_rect.height, p_width, p_height - t_old_rect.height));
-}
-	else
-		layer_dirtyrect(rect);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 // IM-2013-08-21: [[ ResIndependence ]] callback wrapper function to create scaled MCContext
 // IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
 typedef bool (*MCTileCacheDeviceRenderCallback)(void *context, MCContext *target, const MCRectangle& region);

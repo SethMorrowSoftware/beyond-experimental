@@ -207,6 +207,11 @@ void MCU_unwatchcursor(MCStack *sptr, Boolean force)
 	}
 }
 
+void MCStack::raise()
+{
+	MCscreen->raisewindow(window);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // Who is told when the stack gets its window and loses it, and when the tool is another one

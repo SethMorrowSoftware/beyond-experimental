@@ -69,6 +69,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hooks.h"
 #include "language-host.h"
 #include "object-host.h"
+#include "card-host.h"
 #include "control-host.h"
 #include "field-host.h"
 #include "image-host.h"
@@ -154,6 +155,7 @@ void X_clear_globals(void)
 	MCEngineConnectLanguage();
 	MCEngineConnectObjects();
 	MCEngineConnectControls();
+	MCEngineConnectCards();
 	MCEngineConnectFields();
 	MCEngineConnectImages();
 #ifdef FEATURE_PLATFORM_PLAYER

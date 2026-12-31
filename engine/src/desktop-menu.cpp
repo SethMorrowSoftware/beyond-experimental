@@ -527,15 +527,6 @@ Bool MCButton::macfindmenu(bool p_just_for_accel)
 	return True;
 }
 
-void MCButton::getmacmenuitemtextfromaccelerator(MCPlatformMenuRef menu, KeySym key, uint1 mods, MCStringRef &r_string, bool issubmenu)
-{
-}
-
-bool MCButton::macmenuisopen()
-{
-	return m_system_menu != nil;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // This structure holds info about each currently set main menu.

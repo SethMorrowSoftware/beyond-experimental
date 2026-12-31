@@ -59,6 +59,7 @@ public:
 	Boolean doubleup(uint2 which) override { return goes(); }
 	Boolean kdown(MCStringRef p_string, KeySym key) override { return goes(); }
 	Boolean kup(MCStringRef p_string, KeySym key) override { return goes(); }
+	void closemenu(Boolean kfocus, Boolean disarm) override { goes(); }
 
 private:
 	Boolean goes(void)
@@ -256,6 +257,21 @@ TEST_F(menu_events, a_stack_that_is_deleted_while_a_menu_is_open)
 	delete t_button;
 	for (int i = 1; i < 4; i++)
 		t_stacks[i] -> scheduledelete(false);
+}
+
+// All menus close when the window that they are over does: the button of the open one is told so
+TEST_F(menu_events, a_menu_that_its_closing_deletes)
+{
+	open_menu();
+	MCMenusSetMenuObject(MCdispatcher -> getmenu());
+	MCdispatcher -> closemenus();
+	dispatch_all();
+	expect_kept_and_then_gone("closed", 1);
+	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
+
+	// With no menu open there is nothing to close
+	MCdispatcher -> closemenus();
+	EXPECT_EQ(1, m_log . told);
 }
 
 // Quitting deletes all, also the button of a menu that is open. The menus of the other

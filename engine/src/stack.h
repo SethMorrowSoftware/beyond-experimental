@@ -1174,9 +1174,6 @@ public:
     void detach(void *ctxt, MCStackAttachmentCallback callback);
     void notifyattachments(MCStackAttachmentEvent event);
     
-	void mode_openasmenu(MCStack *grab);
-	void mode_closeasmenu(void);
-
 	void mode_constrain(MCRectangle& rect);
 	bool mode_needstoopen(void);
     

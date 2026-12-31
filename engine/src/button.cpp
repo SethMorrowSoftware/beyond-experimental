@@ -36,6 +36,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "stack.h"
 #include "card.h"
+#include "card-host.h"
+#include "control-host.h"
 #include "group.h"
 #include "cdata.h"
 #include "image.h"
@@ -57,8 +59,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "redraw.h"
 #include "menuparse.h"
+#include "object-host.h"
 #include "objptr.h"
-#include "stacksecurity.h"
 
 #include "exec.h"
 
@@ -1322,7 +1324,7 @@ Boolean MCButton::mdown(uint2 which)
 			}
 			if ((!IsMacLF() || entry != NULL)
 			        && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-				getstack()->kfocusset(this);
+				MCControlGetHost()->SetKeyFocus(getstack(), this);
 			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 			break;
 		case T_POINTER:
@@ -1880,8 +1882,6 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
                 MCKeptControl(focused)->closemenu(kfocus, disarm);
 
             if (menu.IsValid())
-                menu->mode_closeasmenu();
-            if (menu.IsValid())
                 menu->close();
 
             // (Then all that follows is done)
@@ -2082,10 +2082,6 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 		
 		if (menu.IsValid())
 			menu->findaccel(p_key, &t_pick, t_disabled);
-#ifdef _MAC_DESKTOP
-		else if (m_system_menu != nil)
-			getmacmenuitemtextfromaccelerator(m_system_menu, p_key, MCInputGetModifiers(), &t_pick, false);
-#endif
 		if (MCStringIsEmpty(*t_pick))
 		{
 			if (MCInputGetModifiers() & MS_MOD1)
@@ -2475,8 +2471,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 		menuheight = ty + bottommmargin;
 	}
 
-	MCStack *newmenu = nil;
-	/* UNCHECKED */ MCStackSecurityCreateStack(newmenu);
+	/* UNCHECKED */ MCStack *newmenu = static_cast<MCStack *>(MCObjectGetHost()->CreateObject(OT_STACK));
 
 	newmenu->setparent(m->parent);
 	newmenu->createmenu(m->buttons, menuwidth, menuheight);
@@ -2767,7 +2762,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 			MCStack * t_stack;
 			{
 				MCErrorsLocked t_locked;
-				t_stack = getstack()->findstackname(menuname);
+				t_stack = MCObjectGetHost()->FindStack(getstack(), menuname);
 			}
             if (t_stack != nil)
             {
@@ -2810,8 +2805,8 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 				MCU_set_rect(trect, 0, 0, rect.width, height + 4);
 				trect = MCU_reduce_rect(trect, MCThemeGetLook() == LF_MOTIF ? DEFAULT_BORDER : 1);
 				fptr->setrect(trect);
-                MCStack * t_menu;
-                if (!MCStackSecurityCreateStack(t_menu))
+                MCStack * t_menu = static_cast<MCStack *>(MCObjectGetHost()->CreateObject(OT_STACK));
+                if (t_menu == nil)
                     return False;
                 
 				t_menu->setparent(this);
@@ -2827,7 +2822,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 				{
 #ifdef _MAC_DESKTOP
-					return macfindmenu(p_just_for_accel);
+					return MCCardGetHost()->FindSystemMenu(this, p_just_for_accel);
 #else
 					return True;
 #endif
@@ -2941,7 +2936,7 @@ void MCButton::openmenu(Boolean grab)
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
-		MCInputGetMouseStack()->kfocusset(this);
+		MCControlGetHost()->SetKeyFocus(MCInputGetMouseStack(), this);
 
 		// (A handler of what that sends may have closed or deleted the button.
 		// When the stack has been closed and opened again, the mouse is in none,
@@ -2955,7 +2950,7 @@ void MCButton::openmenu(Boolean grab)
 		(menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 	{
 #ifdef _MAC_DESKTOP
-		macopenmenu();
+		MCCardGetHost()->OpenSystemMenu(this);
 #endif
 	}
 	else
@@ -2970,8 +2965,6 @@ void MCButton::openmenu(Boolean grab)
 		mymenudepth = ++menudepth;
 		MCStack *sptr = menumode == WM_POPUP ? MCInputGetMouseStack() : getstack();
 
-		bool t_did_grab;
-		t_did_grab = false;
 		if (grab && (menumode != WM_CASCADE || !(flags & F_AUTO_ARM)))
 		{
 			MCscreen->grabpointer(sptr->getw());
@@ -2982,8 +2975,6 @@ void MCButton::openmenu(Boolean grab)
 			}
 
 			MCdispatcher->addmenu(this);
-
-			t_did_grab = true;
 		}
 		MCRectangle rel = MCU_recttoroot(sptr, rect);
 		if (MCThemeGetLook() != LF_WIN95 && menumode == WM_OPTION)
@@ -3007,11 +2998,10 @@ void MCButton::openmenu(Boolean grab)
 		// A stack that is the menu gets the messages of a stack that opens, and then those about the
 		// mouse. A handler of these may close the menu, or delete the stack that the mouse is in.
 		MCStackHandle t_over = sptr->GetHandle();
-		menu->openrect(rel, (Window_mode)menumode, NULL, WP_DEFAULT, OP_NONE);
+		MCCardGetHost()->OpenMenu(menu, rel, (Window_mode)menumode);
 		if (!showsmenu())
 			return;
-		menu->mode_openasmenu(t_did_grab && t_over.IsValid() ? sptr : NULL);
-		
+
 		// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
 		if (menumode == WM_OPTION && MCNameIsEmpty(menuname))
 		{
@@ -3059,7 +3049,7 @@ void MCButton::openmenu(Boolean grab)
 void MCButton::freemenu(Boolean force)
 {
 #ifdef _MAC_DESKTOP
-	macfreemenu();
+	MCCardGetHost()->FreeSystemMenu(this);
 #endif
 	if (menu.IsValid() && !(state & CS_SUBMENU))
 	{
@@ -3161,7 +3151,7 @@ void MCButton::setupmenu()
 bool MCButton::menuisopen()
 {
 #ifdef _MAC_DESKTOP
-	return macmenuisopen();
+	return m_system_menu != nil;
 #else
 	return menu.IsValid() && menu->getopened();
 #endif

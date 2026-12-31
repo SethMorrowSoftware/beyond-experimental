@@ -305,6 +305,7 @@ private command _MakeShared
    repeat for each item tKind in kKinds
       do "create" && tKind && quote & "within" & quote && "in group" && quote & "inner" & quote
    end repeat
+   create widget "within" as "org.openxtalk.no-such-widget" in group "inner"
    repeat with tCard = 2 to 3
       create card ("shared" && tCard)
       if there is not a group "outer" of this card then
@@ -967,8 +968,8 @@ private function _NotKept
          "5.5 control toolTip: native" & return & \
          "5.5 stack title: native" & return after tList
 
-   -- (the card of the widgets)
-   put "8.0 card controls: 0" & return after tList
+   -- (the card of the widgets, and those that have one in a group)
+   put "8.0 card controls: 0 or 14" & return after tList
 
    put "2.7 control blendLevel: 0" & return & \
          "2.7 card blendLevel: 0" & return & \

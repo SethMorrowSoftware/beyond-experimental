@@ -989,33 +989,6 @@ check:
 	return NULL;
 }
 
-void MCDispatch::addmenu(MCObject *target)
-{
-	menu = target->GetHandle();
-	target->getcard()->ungrab();
-}
-
-void MCDispatch::removemenu()
-{
-	//  menu->getstack()->mfocus(MCInputGetMouseX(), MCInputGetMouseY()); //disrupts card kfocus
-	menu = nil;
-}
-
-void MCDispatch::closemenus()
-{
-	MCObject *t_menu = getmenu();
-	if (t_menu != nil)
-	{
-		MCObjectKeeper t_keeper(t_menu);
-		t_menu->closemenu(True, True);
-		
-		// Closing the menu of a button leaves that the menu object while a
-		// message about its menu is on its way, as scripts ask for the
-		// menuButton in menuPick. Here nothing is the menu object any more.
-		MCMenusForgetMenuObject(t_menu);
-	}
-}
-
 void MCDispatch::timer(MCNameRef p_message, MCParameter *p_parameters)
 {
 	if (MCNameIsEqualToCaseless(p_message, MCM_internal))

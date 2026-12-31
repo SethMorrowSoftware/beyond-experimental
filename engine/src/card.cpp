@@ -30,8 +30,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 #include "stack.h"
-#include "tooltip.h"
 #include "card.h"
+#include "card-host.h"
+#include "control-host.h"
 #include "cdata.h"
 #include "objptr.h"
 #include "sellst.h"
@@ -81,6 +82,21 @@ MCRectangle MCCard::selrect;
 int2 MCCard::startx;
 int2 MCCard::starty;
 MCObjptr *MCCard::removedcontrol;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as cards and what is on them know it (card-host.h)
+static MCCardHost *s_card_host = nil;
+
+void MCCardSetHost(MCCardHost *p_host)
+{
+	s_card_host = p_host;
+}
+
+MCCardHost *MCCardGetHost(void)
+{
+	return s_card_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -255,7 +271,7 @@ void MCCard::close()
 		clear();
 	}
 	defbutton = odefbutton = NULL;
-	MCTooltipForgetCard(this);
+	MCCardGetHost()->ForgetCard(this);
 }
 
 void MCCard::kfocus()
@@ -458,7 +474,7 @@ void MCCard::kunfocus()
 
 Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 {
-	MCTooltipClose();
+	MCCardGetHost()->CloseToolTip();
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
 		return MCKeptControl(kfocused->getref())->kdown(p_string, key);
 	if (MCObject::kdown(p_string, key))
@@ -647,7 +663,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 
 	MCControlDragSetPointer(this, x, y);
 	if (!mgrabbed)
-		MCTooltipPointerMoved(x, y, this);
+		MCCardGetHost()->PointerMoved(this, x, y);
 	if (mgrabbed || MCU_point_in_rect(rect, x, y))
 		state |= CS_INSIDE;
 	else
@@ -711,7 +727,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
         if (mfocus_control(x, y, false))
             return true;
         
-		MCTooltipClear();
+		MCCardGetHost()->ClearToolTip();
 		// MW-2007-07-09: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
 		if (MCDragDropIsTarget())
@@ -765,7 +781,7 @@ void MCCard::holdmfocus(MCControl *p_control)
 
 void MCCard::munfocus()
 {
-	MCTooltipClear();
+	MCCardGetHost()->ClearToolTip();
 	state &= ~CS_INSIDE;
 	if (mfocused != NULL && !mgrabbed)
 	{
@@ -786,7 +802,7 @@ Boolean MCCard::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mdown(which);
-	MCTooltipClose();
+	MCCardGetHost()->CloseToolTip();
 	MCControl *cptr = NULL;
 
 	// (A handler of what this sends may delete the card)
@@ -1085,7 +1101,7 @@ Boolean MCCard::doubleup(uint2 which)
 				message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
 				break;
 			case T_POINTER:
-				getstack()->kfocusset(NULL);
+				MCControlGetHost()->SetKeyFocus(getstack(), NULL);
 				if (MCInputGetModifiers() & MS_MOD1)
 					editscript();
 				else
@@ -2829,4 +2845,52 @@ MCPlatformControlType MCCard::getcontroltype()
 MCPlatformControlPart MCCard::getcontrolsubpart()
 {
     return kMCPlatformControlPartNone;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: All that these two do about the tilecache is to make sure that the control is
+// a new layer in the next frame, and no layer until then. What was cached for the place where
+// it is now, or was before, goes when that frame is put together.
+
+void MCCard::layer_added(MCControl *p_control)
+{
+	layer_dirtyrect(p_control -> geteffectiverect());
+
+	p_control -> layer_resetattrs();
+
+	// Without a tilecache, all layers are static.
+	if (getstack() -> view_gettilecache() != nil)
+		p_control -> layer_computeattrs(true);
+}
+
+void MCCard::layer_removed(MCControl *p_control)
+{
+	layer_dirtyrect(p_control -> geteffectiverect());
+
+	p_control -> layer_resetattrs();
+}
+
+void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height)
+{
+	// Get the current rect, before updating it.
+	MCRectangle t_old_rect;
+	t_old_rect = rect;
+	
+	// Update the rect.
+	resize(p_width, p_height);
+	
+	// Add the rects to the update region.
+
+	// MW-2012-05-01: [[ Bug 10157 ]] If the card has a border then add the whole card
+	//   rect to the update region; otherwise just add the exposed rects.
+	if (!getflag(F_SHOW_BORDER))
+	{
+	if (p_width > t_old_rect.width)
+		layer_dirtyrect(MCU_make_rect(t_old_rect.width, 0, p_width - t_old_rect.width, p_height));
+	if (p_height > t_old_rect.height)
+		layer_dirtyrect(MCU_make_rect(0, t_old_rect.height, p_width, p_height - t_old_rect.height));
+}
+	else
+		layer_dirtyrect(rect);
 }

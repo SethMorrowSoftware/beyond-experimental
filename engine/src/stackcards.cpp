@@ -386,3 +386,16 @@ MCCard *MCObject::getcard(uint4 cid)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: only while cards are looked for (MCInterfaceEvalCardOfBackground...)
+void MCStack::setbackground(uint4 p_id)
+{
+	backgroundid = p_id;
+}
+
+void MCStack::clearbackground()
+{
+	backgroundid = 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
