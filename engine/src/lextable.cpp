@@ -1348,6 +1348,29 @@ const LT factor_table[] =
 		// MW-2008-03-05: [[ Owner Reference ]] 'the owner' is now a function so it works more correctly
 		//   in chunk context.
         {"owner", TT_FUNCTION, F_OWNER},
+        // OXT-Beyond: the properties that begin with "oxt" are those that
+        //   begin with "rev", further down: each is one more word for the same
+        //   thing, and the old one stays. Words that do nothing any more
+        //   (mcEncrypt, revRelicense, revRuntimeBehaviour) have no new one
+        {"oxtavailablehandlers", TT_PROPERTY, P_REV_AVAILABLE_HANDLERS},
+        {"oxtavailablevariables", TT_PROPERTY, P_REV_AVAILABLE_VARIABLES},
+        {"oxtbehavioruses", TT_PROPERTY, P_REV_BEHAVIOR_USES},
+#ifdef MODE_DEVELOPMENT
+        {"oxtcrashreportsettings", TT_PROPERTY, P_REV_CRASH_REPORT_SETTINGS},
+#endif
+        {"oxtlibrarymapping", TT_PROPERTY, P_REV_LIBRARY_MAPPING},
+        {"oxtlicenseinfo", TT_PROPERTY, P_REV_LICENSE_INFO},
+        {"oxtlicenselimits", TT_PROPERTY, P_REV_LICENSE_LIMITS},
+#if defined(MODE_DEVELOPMENT)
+#ifdef FEATURE_PROPERTY_LISTENER
+        {"oxtobjectlisteners", TT_PROPERTY, P_REV_OBJECT_LISTENERS},
+        {"oxtpropertylistenerthrottle", TT_PROPERTY, P_REV_PROPERTY_LISTENER_THROTTLE_TIME},
+#endif
+#endif
+        {"oxtscriptdescription", TT_PROPERTY, P_REV_SCRIPT_DESCRIPTION},
+#ifdef MODE_DEVELOPMENT
+        {"oxtunplacedgroupids", TT_PROPERTY, P_UNPLACED_GROUP_IDS},
+#endif
 		// MW-2012-02-09: [[ ParaStyles ]] New 'padding' paragraph property.
 		{"padding", TT_PROPERTY, P_PADDING},
 		{"pagecount", TT_PROPERTY, P_PAGE_COUNT},

@@ -1,0 +1,59 @@
+Name: oxtLibraryMapping
+
+Synonyms: revLibraryMapping
+
+Type: property
+
+Syntax: set the oxtLibraryMapping [<libraryName>] to <filePath>
+
+Syntax: get the oxtLibraryMapping [<libraryName>]
+
+Summary:
+Tells the engine in which file a library of native code is that an
+extension uses.
+
+Introduced: 9.0
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Example:
+set the oxtLibraryMapping["sodiumxt"] to "/opt/libraries/sodiumxt.so"
+load extension from file "/opt/libraries/org.openxtalk.library.sodium.lcm"
+
+Parameters:
+libraryName:
+The name of the library, as the extension's foreign handlers have it
+after "c:": in "c:sodiumxt>sx_init" it is sodiumxt.
+
+filePath:
+The path of the library's file.
+
+Value:
+The <oxtLibraryMapping> of a library is the path of its file. For a
+library that has none, reading the property is an error.
+
+Description:
+Use the <oxtLibraryMapping> <property> before the first use of an
+extension whose native library is not where the system looks for
+libraries.
+
+The IDE sets it for the extensions that it loads, and a standalone
+application for those that were built into it, so you need this property
+only with <load extension>.
+
+A mapping stays until the application quits, and can be changed, but not
+removed. An extension that has loaded the library already goes on using
+that file.
+
+>*Note:* The word <oxtLibraryMapping> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of revLibraryMapping, and
+> both do the same. A script with the new word does not compile in an
+> earlier version or in another xTalk engine: where it has to run there
+> too, use revLibraryMapping.
+
+References: load extension (command), property (glossary)
+
+Tags: properties
+

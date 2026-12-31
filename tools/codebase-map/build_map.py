@@ -270,9 +270,9 @@ def engine_analysis(root, links=None, links_commit=''):
         messages.append(dict(name=text, symbol=sym, senders=len(users),
                              sender_files=users[:12]))
     # development-mode-only properties (the IDE relies on them)
-    # IDE-facing properties: the rev* and _* properties of the lexer table
+    # IDE-facing properties: the rev*, oxt* and _* properties of the lexer table
     # (revAvailableHandlers, _ideOverride, ...), which exist for the IDE.
-    devprop_names = re.findall(r'\{\s*"((?:rev|_)[a-z_]+)"\s*,\s*TT_PROPERTY', texts['lextable.cpp'])
+    devprop_names = re.findall(r'\{\s*"((?:rev|oxt|_)[a-z_]+)"\s*,\s*TT_PROPERTY', texts['lextable.cpp'])
     top_headers = sorted(headers, key=lambda h: (-reach[h], h))[:40]
     titles = dict((i, t) for i, t, _ in engine_layers.SUBJECTS)
     return dict(

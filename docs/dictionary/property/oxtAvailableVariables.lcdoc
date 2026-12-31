@@ -1,0 +1,70 @@
+Name: oxtAvailableVariables
+
+Synonyms: revAvailableVariables
+
+Type: property
+
+Syntax: get the oxtAvailableVariables of <object>
+
+Syntax: get the oxtAvailableVariables [<handlerSpec>] of <object>
+
+Summary:
+Lists the <variable|variables> in the <script> of an <object(glossary)>,
+or in one of its <handler|handlers>.
+
+Associations: stack, card, field, button, graphic, scrollbar, player,
+image, group, widget
+
+Introduced: 9.0
+
+OS: mac, windows, linux, android, html5
+
+Platforms: desktop, server, mobile
+
+Example:
+put the oxtAvailableVariables of button "Go"
+
+Example:
+-- the variables of the handler "on mouseUp" of a button
+put the oxtAvailableVariables["M,mouseUp"] of button "Go"
+
+Parameters:
+handlerSpec:
+The kind of the handler, a comma, and its name. The kind is a letter: M
+for a command or a message handler, F for a function, G for a getProp
+handler, S for a setProp handler, B for a before handler and A for an
+after handler.
+
+Value:
+Without a <handlerSpec>, the <oxtAvailableVariables> has the names of
+the <script local variable|script local variables>, one on each line,
+and after them those of the <global> <variable|variables> that the
+script declares outside its handlers.
+
+With a <handlerSpec>, it has four lines, whose items are names: the
+handler's parameters, its local variables (<it> is always one), the
+script local variables, and the global variables. The <variableNames> <function> gives the same
+four lines for the <handler> that is running.
+
+This property is read-only and cannot be set.
+
+Description:
+Use the <oxtAvailableVariables> <property> to find out which variables a
+<script> declares. The Script Editor uses it.
+
+If the object has no such handler, the property is empty.
+
+>*Note:* The word <oxtAvailableVariables> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of revAvailableVariables,
+> and both do the same. An earlier version, or another xTalk engine,
+> does not know the new word and gives empty for it, without an error:
+> in a script that has to run there too, use revAvailableVariables.
+
+References: global (command), function (control structure),
+variableNames (function), it (keyword), handler (glossary), object (glossary),
+property (glossary), script (glossary),
+script local variable (glossary), variable (glossary),
+oxtAvailableHandlers (property), oxtScriptDescription (property)
+
+Tags: properties
+

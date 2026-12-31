@@ -1,0 +1,76 @@
+Name: oxtAvailableHandlers
+
+Synonyms: revAvailableHandlers
+
+Type: property
+
+Syntax: get the [effective] oxtAvailableHandlers of <object>
+
+Summary:
+Lists the <handler|handlers> in the <script> of an <object(glossary)>.
+
+Associations: stack, card, field, button, graphic, scrollbar, player,
+image, group, widget
+
+Introduced: 9.0
+
+OS: mac, windows, linux, android, html5
+
+Platforms: desktop, server, mobile
+
+Example:
+put the oxtAvailableHandlers of button "Go"
+
+Example:
+-- the names of the handlers of this card's script
+local tLine, tNames
+repeat for each line tLine in the oxtAvailableHandlers of this card
+   put word 2 of tLine & return after tNames
+end repeat
+put tNames
+
+Value:
+The <oxtAvailableHandlers> of an <object(glossary)> has one line for
+each <handler> of its <script>. The words of a line are:
+
+- The kind of handler: M for a <command> or a message handler, F for a
+<function>, G for a <getProp> handler, S for a <setProp> handler, B for
+a <before> handler and A for an <after> handler. A <private> handler has
+a P in front, as in PF
+- The handler's name
+- The number of the script's line on which it begins
+- The number of the line on which it ends
+
+The first line goes on with the long ID of the object.
+
+This property is read-only and cannot be set.
+
+Description:
+Use the <oxtAvailableHandlers> <property> to find out what a <script>
+can do, or where in it a <handler> is. The Script Editor makes its list
+of handlers with it.
+
+The effective oxtAvailableHandlers lists the handlers of every object
+that a message sent to the object could reach: those of the object, of
+its <behavior>, of its owners up to the <stack>, and of the libraries in
+use. The first line of each object's handlers ends with that object's
+long ID. The <private> handlers of the other objects are left out.
+
+A script that has an error in it has no handlers.
+
+>*Note:* The word <oxtAvailableHandlers> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of revAvailableHandlers,
+> and both do the same. An earlier version, or another xTalk engine,
+> does not know the new word and gives empty for it, without an error:
+> in a script that has to run there too, use revAvailableHandlers.
+
+References: command (control structure), function (control structure),
+getProp (control structure), setProp (control structure),
+before (control structure), after (control structure),
+private (keyword), handler (glossary), script (glossary),
+property (glossary), object (glossary), behavior (property),
+stack (object), oxtAvailableVariables (property),
+oxtScriptDescription (property), script (property)
+
+Tags: properties
+

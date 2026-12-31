@@ -2,10 +2,11 @@ Name: mcEncrypt
 
 Type: function
 
-Syntax: mcEncrypt
+Syntax: mcEncrypt(<text>)
 
 Summary:
-<reserved word|Reserved> for internal use.
+<reserved word|Reserved> for internal use. It always gives an <execution
+error>.
 
 Introduced: 1.0
 
@@ -13,8 +14,23 @@ OS: mac, windows, linux
 
 Platforms: desktop, server
 
-Description:
-<reserved word|Reserved> for internal use.
+Example:
+-- what to use in its place
+get messageDigest(textEncode(tPassword, "UTF-8"), "SHA3-256")
 
-References: ask password (command), reserved word (glossary),
-password (property)
+Parameters:
+text (string):
+The text to encrypt.
+
+Description:
+The <mcEncrypt> <function> does not work in OpenXTalk, nor did it in
+LiveCode Community: the engine has the word, so that scripts with it
+compile, and no encryption behind it.
+
+To keep a password so that nobody can read it, keep its <messageDigest>.
+To keep data that you want to read again, use the <encrypt> <command>.
+
+References: ask password (command), encrypt (command),
+messageDigest (function), function (glossary), command (glossary),
+execution error (glossary), reserved word (glossary), password (property)
+

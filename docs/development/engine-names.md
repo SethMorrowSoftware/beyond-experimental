@@ -57,6 +57,29 @@ Other people's work knows some of the names, and it goes on working.
 A line with the words "an old name, kept" in a comment is left alone by
 the script below.
 
+## Words of the script language
+
+The engine's own properties that begin with `rev` have a second word that
+begins with `oxt`: `the oxtAvailableHandlers` is `the
+revAvailableHandlers`. Both are in `engine/src/lextable.cpp`, with the
+same number, and the old one stays for good. The Dictionary has the entry
+under the new word, and the old one is its synonym.
+
+- A script that is to run in an older version or another xTalk engine too
+  has to use the old word. There the new one gives empty (`the
+  oxtAvailableHandlers of me`), or the script does not compile (`the
+  oxtLicenseInfo`).
+- A widget has such a property as a custom one, or not at all, and it goes
+  on having it by its old name (`lookup_name_for_prop` in
+  `exec-interface-widget.cpp`).
+- `mcEncrypt`, `revRelicense` and `revRuntimeBehaviour` do nothing any more
+  and have no new word. `exit to metacard` has one from long ago, `exit to
+  top`. The `mci` of `mciSendString` is Windows' Media Control Interface.
+- A new word of the engine takes its name from scripts: they cannot declare
+  a variable by it. So it begins with `oxt`, and `tests/lcs/core/engine/oxt-words`
+  fails if a word for a command or a function begins like that, which would
+  take the name of a handler.
+
 ## Merging source that has the old names
 
 OXT-Beyond's main branch has the old names, and so has a branch that was

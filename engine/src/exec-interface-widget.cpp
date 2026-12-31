@@ -55,12 +55,21 @@ static void lookup_name_for_prop(Properties p_which, OXTNameRef& r_name)
 {
     extern const LT factor_table[];
     extern const uint4 factor_table_size;
+    // OXT-Beyond: of a property's two words, "oxt..." and "rev...", the
+    //   widget and its custom properties go on having the old one
+    const char *t_token = nil;
     for(uindex_t i = 0; i < factor_table_size; i++)
         if (factor_table[i] . type == TT_PROPERTY && factor_table[i] . which == p_which)
         {
-            r_name = OXTNAME(factor_table[i] . token);
-            return;
+            t_token = factor_table[i] . token;
+            if (strncmp(t_token, "oxt", 3) != 0)
+                break;
         }
+    if (t_token != nil)
+    {
+        r_name = OXTNAME(t_token);
+        return;
+    }
 	
 	extern bool lookup_property_override_name(uint16_t p_property, OXTNameRef &r_name);
 	if (lookup_property_override_name(p_which, r_name))

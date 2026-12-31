@@ -1,0 +1,51 @@
+Name: oxtBehaviorUses
+
+Synonyms: revBehaviorUses
+
+Type: property
+
+Syntax: get the oxtBehaviorUses of <object>
+
+Summary:
+Lists the <object|objects> whose <behavior> is the script of an
+<object(glossary)>.
+
+Associations: stack, button
+
+Introduced: 9.0
+
+OS: mac, windows, linux, android, html5
+
+Platforms: desktop, server, mobile
+
+Example:
+local tObject
+repeat for each element tObject in the oxtBehaviorUses of button "myBehavior"
+   put tObject & return after msg
+end repeat
+
+Value:
+The <oxtBehaviorUses> of an <object(glossary)> is a numbered <array>.
+Each element is the long ID of an object whose <behavior> property is
+set to the object. If no object uses it as its behavior, the property is
+empty.
+
+This property is read-only and cannot be set.
+
+Description:
+Use the <oxtBehaviorUses> <property> to find out what a change to the
+script of a behavior would affect.
+
+Only objects of stacks that are open or in memory are listed.
+
+>*Note:* The word <oxtBehaviorUses> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of revBehaviorUses, and
+> both do the same. An earlier version, or another xTalk engine, does
+> not know the new word and gives empty for it, without an error: in a
+> script that has to run there too, use revBehaviorUses.
+
+References: array (glossary), object (glossary), property (glossary),
+behavior (property)
+
+Tags: properties
+
