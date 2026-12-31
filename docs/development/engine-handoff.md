@@ -53,7 +53,7 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 | Order | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
 | 1 | [79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79) | The engine's files, the Mac's classes and the engine's `rev` words get OXT names | Its checks |
-| 2 | [82](https://github.com/oxt-beyond/beyond-experimental-dev/pull/82) | The script language is a library with a test program of its own | 79, which is merged into it already |
+| 2 | [82](https://github.com/oxt-beyond/beyond-experimental-dev/pull/82) | The script language is a library with a test program of its own. This page | 79, which is merged into it already |
 | 3 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | 79 and 82 |
 | 4 | Not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, first part: compiler warnings, and the faults that they showed | 82 |
 
