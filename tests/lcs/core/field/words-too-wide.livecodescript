@@ -194,8 +194,14 @@ on TestWithoutMarks
    TestAssertIs "a word without a mark stays in one line", the number of lines of the formattedText of field "Text", 1
    _Make "left", "ab" & numToCodepoint(kZeroWidthSpace) & "cd"
    TestAssertIs "a word that fits stays in one line", the number of lines of the formattedText of field "Text", 1
-   -- The line ends at the space, not in the word that would fit in part
-   _Make "left", "fox abcdef" & numToCodepoint(kZeroWidthSpace) & "ghijklm"
+   -- The line ends at the space, not in the word that would fit in part: the field
+   -- is as wide as that word, whatever the font
+   local tWord
+   put "abcdef" & numToCodepoint(kZeroWidthSpace) & "ghijklm" into tWord
+   _Make "left", tWord
+   set the width of field "Text" to the formattedWidth of field "Text" + 4
+   TestAssertIs "the word fits in a line", the number of lines of the formattedText of field "Text", 1
+   set the text of field "Text" to "fox" && tWord
    TestAssertIs "two lines", the number of lines of the formattedText of field "Text", 2
    TestAssertIs "the line ends at the space", word 1 to -1 of line 1 of the formattedText of field "Text", "fox"
 end TestWithoutMarks
