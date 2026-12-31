@@ -91,7 +91,9 @@ somebody, on how many computers and on which systems.
 - `tools/ci/tests/test_checkup.py` checks the source, the check below and
   collect.py.
 - `tools/ci/checkup_check.py` makes the stack and runs it from beginning to
-  end, as the Windows, macOS and Linux builds do with the package they made.
+  end, as the Windows, macOS and Linux builds do with the package they made. It
+  starts it from a folder that nobody may write to, as an IDE that was started
+  from its own folder in Program Files does.
   With a folder in `OXT_CHECKUP_OUT` the stack starts by itself, writes its
   report there and quits.
 

@@ -27,7 +27,7 @@ script "BeyondCheckupRunner"
 --
 -- The script is plain LiveCode 9, as all of the checkup is.
 
-local sBegan, sLog, sHere, sFolder
+local sBegan, sLog, sHere, sFolder, sErrorNames
 
 on startup
    put the milliseconds into sBegan
@@ -41,7 +41,7 @@ private command runnerLog pText
 end runnerLog
 
 on runnerMain
-   local tError
+   local tError, tBefore
    set the hideConsoleWindows to true
    set the playLoudness to 0
    set the itemDelimiter to "/"
@@ -49,6 +49,7 @@ on runnerMain
    put $4 into sLog
    try
       runnerLog "ENGINE" && the version && sBegan
+      put runnerOwnFolder() into tBefore
       if $2 is "bench" then
          put $3 into sFolder
          runnerBench
@@ -58,9 +59,32 @@ on runnerMain
    catch tError
       runnerLog "TROUBLE" && line 1 of tError
    end try
+   -- (Windows does not delete a folder that a program is in)
+   if tBefore is not empty then
+      set the defaultFolder to tBefore
+   end if
    runnerLog "END"
    quit 0
 end runnerMain
+
+-- Some tests make files in the current folder. At first that is the one the
+-- IDE was started in, where nobody may write when it is the IDE's own in
+-- Program Files, and where nothing of the checkup's belongs when it is
+-- another. So this engine goes into a folder of its own in the checkup's,
+-- named like its log. Returns the folder it was in.
+private function runnerOwnFolder
+   local tBefore, tFolder, tResult
+   put the defaultFolder into tBefore
+   put sLog & ".files" into tFolder
+   create folder tFolder
+   put the result into tResult
+   if there is not a folder tFolder then
+      runnerLog "TROUBLE the tests have no folder of their own:" && tResult
+      return empty
+   end if
+   set the defaultFolder to tFolder
+   return tBefore
+end runnerOwnFolder
 
 ################################################################################
 #
@@ -137,17 +161,76 @@ private command runnerOneTest pPath, pFile, pName
    put runnerVerdict(tOutput) into tVerdict
    runnerLog "DONE" && pPath && pName && tMs && tVerdict
    if tVerdict is "FAIL" then
-      repeat for each line tLine in tOutput
+      put runnerWhy(tOutput) into tWhy
+      repeat for each line tLine in tWhy
+         runnerLog "WHY" && tLine
+      end repeat
+   end if
+end runnerOneTest
+
+-- What failed, a line for each. After a script error the test says it in
+-- numbers, "# 241,52,1,TestName" a line: they are given in the engine's words
+-- for them, so that a report says what went wrong and where. (The line is that
+-- of the file, whose first one names the stack and is not in the script)
+function runnerWhy pOutput
+   local tLine, tWhy, tErrors, tList
+   repeat for each line tLine in pOutput
+      if tLine begins with "not ok" or tLine begins with "ok" then
+         put runnerWhyLine(tWhy, tErrors) after tList
+         put empty into tWhy
+         put empty into tErrors
          if tLine begins with "not ok" and not (tLine contains "# TODO") then
             put word 3 to -1 of tLine into tWhy
             if word 1 of tWhy is "-" then
                put word 2 to -1 of tWhy into tWhy
             end if
-            runnerLog "WHY" && char 1 to 200 of tWhy
          end if
-      end repeat
+      else if tWhy is not empty and matchText(tLine, "^# [0-9]+,[1-9][0-9]*,[0-9]+") then
+         -- (one with line 0 only names the object)
+         put char 3 to -1 of tLine & return after tErrors
+      end if
+   end repeat
+   put runnerWhyLine(tWhy, tErrors) after tList
+   return tList
+end runnerWhy
+
+private function runnerWhyLine pWhy, pErrors
+   local tWords, tNumber, tCode, tText
+   if pWhy is empty then
+      return empty
    end if
-end runnerOneTest
+   if pErrors is not empty then
+      if pWhy begins with "execute test:" then
+         put "execute test:" into pWhy
+      end if
+      repeat with tNumber = 1 to min(4, the number of lines of pErrors)
+         put item 1 of line tNumber of pErrors into tCode
+         put runnerErrorName(tCode) into tText
+         if tText is empty then
+            put "error" && tCode into tText
+         end if
+         put tText && "(line" && (item 2 of line tNumber of pErrors + 1) & ")" & "; " after tWords
+      end repeat
+      put pWhy && char 1 to -3 of tWords into pWhy
+   end if
+   return char 1 to 300 of pWhy & return
+end runnerWhyLine
+
+-- The engine's words for an error's number, from the list of them that comes
+-- with the tests: "// {EE-0241} Handler: error in statement"
+private function runnerErrorName pCode
+   local tLine, tMark
+   if sErrorNames is empty then
+      put url ("binfile:" & sHere & "/engine/src/executionerrors.h") into sErrorNames
+      replace numToChar(13) with empty in sErrorNames
+   end if
+   put "{EE-" & format("%04d", pCode) & "} " into tMark
+   put lineOffset(tMark, sErrorNames) into tLine
+   if tLine is 0 then
+      return empty
+   end if
+   return char (offset(tMark, line tLine of sErrorNames) + 10) to -1 of line tLine of sErrorNames
+end runnerErrorName
 
 -- A test's result, as tools/ci/run_engine_tests.py counts them: the worst of
 -- its lines, and SKIP when nothing but "script compiles" was tried

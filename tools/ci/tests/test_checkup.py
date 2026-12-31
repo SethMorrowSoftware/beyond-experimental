@@ -163,6 +163,19 @@ class TestBenchmarks(unittest.TestCase):
         self.assertEqual(set(asked), handlers)
 
 
+class TestTheCheck(unittest.TestCase):
+    def test_the_folder_it_starts_from_is_locked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            checkup_check.lock(folder)
+            locked = checkup_check.is_locked(folder)
+            checkup_check.lock(folder, False)
+            self.assertFalse(checkup_check.is_locked(folder))
+            self.assertEqual(os.listdir(folder), [])
+        if not locked and hasattr(os, 'geteuid') and os.geteuid() == 0:
+            self.skipTest('root may write everywhere')
+        self.assertTrue(locked)
+
+
 class TestReports(unittest.TestCase):
     def test_a_good_report(self):
         self.assertEqual(checkup_check.judge(REPORT, ['/home/ada']), [])
