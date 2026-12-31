@@ -293,9 +293,9 @@ def merge(folder, commit):
     if not os.path.exists(os.path.join(of_git, 'MERGE_HEAD')):
         print(result.stdout.decode('utf-8', 'replace'))
         return 1
-    with open(os.path.join(of_git, 'MERGE_HEAD'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(of_git, 'MERGE_HEAD'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(theirs + '\n')
-    with open(os.path.join(of_git, 'MERGE_MSG'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(of_git, 'MERGE_MSG'), 'w', encoding='utf-8', newline='\n') as f:
         f.write("Merge commit '%s'\n" % theirs)
     unsettled = say('diff', '--name-only', '--diff-filter=U')
     if unsettled:

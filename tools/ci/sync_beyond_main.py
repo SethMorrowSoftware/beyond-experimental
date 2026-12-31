@@ -170,7 +170,7 @@ def merge_message(commits):
 
 def merge_upstream(commits, cwd=None):
     """Merge Beyond's main into the checked-out branch, with the engine's
-    names in it as they are here (OXTStack, not MCStack). Returns the list of
+    names in it as they are here: with OXT, not MC. Returns the list of
     baselines whose conflicts were settled; raises Unresolved, with the
     merge aborted, when a conflict is left for a person."""
     said = io.StringIO()

@@ -11,9 +11,9 @@ engine this was in the 1990s:
 | `MCscreen`, `MCS_open()`, `MCU_strtol()` | `OXTscreen`, `OXTS_open()`, `OXTU_strtol()` |
 
 The rule has no exceptions but those below, so a name in an old bug
-report, a crash report or LiveCode's source is found by reading `OXT` for
-its `MC`. Nothing else changed with it: the functions are the same, and
-the machine code is.
+report, a crash report or LiveCode Community's source is found by reading
+`OXT` for its `MC`. Nothing else changed with it: the functions are the
+same, and the machine code is.
 
 ## What keeps its old name
 
@@ -32,7 +32,7 @@ Other people's work knows some of the names, and it goes on working.
   `libscript/src/*.lcb`), `MCCanvasFillPath` for one. They are in every
   compiled extension that uses Builder's own syntax, so a widget compiled
   with new ones would not load in an engine from before, nor in
-  HyperXTalk or LiveCode. `lc-compile` writes the C++ that calls the
+  HyperXTalk or LiveCode 9.6.3. `lc-compile` writes the C++ that calls the
   function by its new name (`FunctionOfBuiltin` in
   `toolchain/lc-compile/src/emit.cpp`). For the same reason an
   extension's source should bind to the old name of a function that has
@@ -81,7 +81,7 @@ python3 ../rename.py --merge origin/main .
 git commit
 ```
 
-For code taken from LiveCode or HyperXTalk, copy it in and run
+For code taken from LiveCode Community or HyperXTalk, copy it in and run
 `python3 tools/rename_engine_names.py`. It leaves what has the new names
 as it is. CI fails if a source has old ones
 (`tools/ci/tests/test_engine_names.py`).

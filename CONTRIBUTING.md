@@ -272,7 +272,7 @@ and line endings). For new code, the upstream guides still apply:
   headers need it: with the same compiler on Windows, and with g++-10 on
   Linux x86-64 (`tools/cxx_by_std.sh`; the system's compiler where there
   is no g++-10). The names of the engine's classes, functions, constants
-  and macros begin with `OXT`, which was `MC` in LiveCode
+  and macros begin with `OXT`, as `MC` did before 0.2.10
   ([the engine's names](docs/development/engine-names.md)); CI fails on an
   old one.
 - xTalk Builder:
