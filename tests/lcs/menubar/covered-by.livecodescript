@@ -84,11 +84,8 @@ on TestStackFullScreen
    set the rect of stack kStack to 300, 200, 1000, 640
    set the fullscreenMode of stack kStack to "letterbox"
    set the fullscreen of stack kStack to true
-   if the fullscreen of stack kStack then
-      TestAssert "a stack that is full screen on the menu bar's screen", __CoveredBy(empty) is true
-   else
-      TestSkip "a stack that is full screen on the menu bar's screen", "no stack is full screen here"
-   end if
+   TestAssert "the stack is full screen", the fullscreen of stack kStack
+   TestAssert "a stack that is full screen on the menu bar's screen", __CoveredBy(empty) is true
    set the fullscreen of stack kStack to false
 end TestStackFullScreen
 
