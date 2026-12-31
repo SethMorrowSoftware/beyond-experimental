@@ -1606,6 +1606,14 @@ jobs:
             exit 1
           fi
 
+      - name: Beyond Checkup
+        id: checkup
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'ide' }}
+        timeout-minutes: 15
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' python3 tools/ci/checkup_check.py --install "$OXT_ROOT" \
+            --platform "linux-$ARCH" --out "$RUNNER_TEMP/logs/checkup"
+
       - name: Standalone build speed
         if: ${{ !cancelled() && env.OXT_ROOT != '' && env.ARCH == 'x86_64' && matrix.part == 'ide' }}
         timeout-minutes: 25

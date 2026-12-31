@@ -1,0 +1,28 @@
+# What Beyond Checkup times. The last column is what counts as 100: the median
+# on a desktop PC with a Ryzen 5 3500 and Windows 11, in the IDE of
+# 0.2.10-experimental.3 (2026-12-30).
+# name	group	what it does	ms on the computer that is 100
+adds	Script	1.5 million additions	32
+comparisons	Script	120,000 comparisons of numbers and text	43
+calls	Script	100,000 calls of a function	27
+joining	Script	150,000 lines joined into one text	84
+words	Script	the words of 220 KB of text counted 20 times	23
+items	Script	the items of 20,000 lines	25
+arrays	Script	40,000 elements put into an array and read	70
+sorting	Script	20,000 lines sorted by number and by text	59
+replacing	Script	60 replacements all through 220 KB of text	35
+patterns	Script	15,000 lines matched with a pattern	15
+digests	Script	40 digests and base64 texts of 220 KB	52
+numbers	Script	60,000 divisions turned into text	66
+redraw	Drawing	a card of 100 controls drawn 6 times	270
+manyObjects	Drawing	100 controls moved 12 times	290
+scrolling	Drawing	a field of 3,000 lines scrolled and drawn 6 times	130
+bigPicture	Drawing	a picture of a million pixels drawn at 3 sizes	19
+longField	Drawing	4,000 lines put into a field and measured	21
+bigFile	Files	a file of 28 MB written and read	95
+smallFiles	Files	60 small files written, read and deleted	150
+saveStack	Files	a stack of 400 buttons saved	40
+openStack	Files	that stack opened 15 times	21
+databaseWrite	Database	5,000 rows put into SQLite	39
+databaseRead	Database	5,000 rows read from SQLite and sorted 5 times	67
+startEngine	Start	an engine started, up to its first line of script	100
