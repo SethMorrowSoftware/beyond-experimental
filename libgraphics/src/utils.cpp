@@ -261,7 +261,7 @@ bool OXTGLinearGradient::Apply(SkPaint& r_paint)
             SkGradientShader::MakeLinear(t_points,
                                          m_ramp->GetColors(),
                                          m_ramp->GetStops(),
-                                         m_ramp->GetLength(),
+                                         (int)m_ramp->GetLength(),
                                          OXTGGradientSpreadMethodToSkTileMode(m_spread_method),
                                          0,
                                          &t_transform);
@@ -306,7 +306,7 @@ bool OXTGRadialGradient::Apply(SkPaint& r_paint)
                                          m_radius,
                                          m_ramp->GetColors(),
                                          m_ramp->GetStops(),
-                                         m_ramp->GetLength(),
+                                         (int)m_ramp->GetLength(),
                                          OXTGGradientSpreadMethodToSkTileMode(m_spread_method),
                                          0,
                                          &t_transform);
@@ -355,7 +355,7 @@ bool OXTGConicalGradient::Apply(SkPaint& r_paint)
                                                   m_focal_radius,
                                                   m_ramp->GetColors(),
                                                   m_ramp->GetStops(),
-                                                  m_ramp->GetLength(),
+                                                  (int)m_ramp->GetLength(),
                                                   OXTGGradientSpreadMethodToSkTileMode(m_spread_method),
                                                   0,
                                                   &t_transform);
@@ -398,7 +398,7 @@ bool OXTGSweepGradient::Apply(SkPaint& r_paint)
             SkGradientShader::MakeSweep(m_center.x, m_center.y,
                                         m_ramp->GetColors(),
                                         m_ramp->GetStops(),
-                                        m_ramp->GetLength(),
+                                        (int)m_ramp->GetLength(),
                                         0,
                                         &t_transform);
     if (t_shader == nullptr)
@@ -740,7 +740,7 @@ bool OXTGRasterToSkBitmap(const OXTGRaster& p_raster, OXTGPixelOwnershipType p_o
 			uint8_t *t_dst_ptr;
 			t_dst_ptr = (uint8_t*)r_bitmap.getPixels();
 			uint32_t t_dst_stride;
-			t_dst_stride = r_bitmap.rowBytes();
+			t_dst_stride = (uint32_t)r_bitmap.rowBytes();
 			
 			uint8_t *t_src_ptr;
 			uint32_t t_src_stride;
@@ -1233,7 +1233,7 @@ bool OXTGPaintCreateWithGradient(OXTGGradientFunction p_function, const OXTGFloa
     {
         OXTGGradientSpreadMethod t_spread = kOXTGGradientSpreadMethodPad;
         OXTGFloat t_gradient_scale = 1.0;
-        size_t t_repeats = OXTMax(1, p_repeats);
+        size_t t_repeats = OXTMax(1U, p_repeats);
         if (p_wrap)
         {
             t_spread = kOXTGGradientSpreadMethodRepeat;
@@ -1263,7 +1263,7 @@ bool OXTGPaintCreateWithGradient(OXTGGradientFunction p_function, const OXTGFloa
                 return false;
             }
             
-            size_t t_length = p_ramp_length * t_repeats;
+            uindex_t t_length = p_ramp_length * (uindex_t)t_repeats;
             OXTGFloat t_scale = OXTGFloat(1) / t_repeats;
             OXTAutoArray<OXTGColor> t_colors;
             OXTAutoArray<OXTGFloat> t_stops;
@@ -1273,7 +1273,7 @@ bool OXTGPaintCreateWithGradient(OXTGGradientFunction p_function, const OXTGFloa
                 return false;
             }
             
-            for(size_t i = 0; i < t_repeats; i++)
+            for(uindex_t i = 0; i < t_repeats; i++)
             {
                 // Offset added to stops
                 OXTGFloat t_offset = t_scale * i;

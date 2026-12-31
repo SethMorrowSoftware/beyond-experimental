@@ -34,7 +34,7 @@ char *string_from_utf16(const unsigned short *p_utf16_string, int p_utf16_length
 char *string_to_utf8(const char *p_native_path)
 {
 	int t_length;
-	t_length = strlen(p_native_path) + 1;
+	t_length = (int)strlen(p_native_path) + 1;
 
 	WCHAR *t_utf16_path;
 	t_utf16_path = (WCHAR *)malloc(sizeof(WCHAR) * t_length);

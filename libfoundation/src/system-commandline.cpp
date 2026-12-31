@@ -131,7 +131,7 @@ __OXTSCommandLineStringCreate(const char *in, OXTStringRef &out)
 #if defined(__LINUX__)
 	return OXTStringCreateWithSysString (in, out);
 #else
-	return OXTStringCreateWithBytes ((const byte_t *)in, strlen(in), kOXTStringEncodingUTF8,
+	return OXTStringCreateWithBytes ((const byte_t *)in, (uindex_t)strlen(in), kOXTStringEncodingUTF8,
 	                                false, out);
 #endif
 }

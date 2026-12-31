@@ -1533,7 +1533,7 @@ public:
 		return m_chars;
 	}
 
-	size_t CharCount(void) const
+	uindex_t CharCount(void) const
 	{
 		return m_char_count;
 	}
@@ -1627,7 +1627,7 @@ public:
 		return m_bytes;
 	}
 	
-	size_t ByteCount(void) const
+	uindex_t ByteCount(void) const
 	{
 		return m_byte_count;
 	}

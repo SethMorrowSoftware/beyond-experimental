@@ -111,7 +111,7 @@ __OXTSRandomBytes (void *x_buffer,
 	}
 
 	/* Obtain random data */
-	if (!CryptGenRandom (t_provider, p_buffer_length, (BYTE*)x_buffer))
+	if (!CryptGenRandom (t_provider, (DWORD)p_buffer_length, (BYTE*)x_buffer))
 	{
 		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason", OXTSTR("Failed to generate random data"), NULL);
 		goto error_cleanup;

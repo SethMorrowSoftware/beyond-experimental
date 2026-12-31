@@ -186,7 +186,7 @@ bool OXTErrorCreateWithMessageV(OXTErrorRef& r_error,
 		
 		OXTNewAutoNameRef t_name;
 		if (!OXTNameCreateWithNativeChars((const char_t *)t_key,
-										 strlen(t_key),
+										 (uindex_t)strlen(t_key),
 										 &t_name))
 			return false;
 		

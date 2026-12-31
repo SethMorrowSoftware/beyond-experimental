@@ -74,7 +74,7 @@ static void *create_function(const std::vector<OXTTypeInfoRef>& p_parameters, OX
         t_fields.push_back({t_type, kOXTHandlerTypeFieldModeIn});
     OXTAutoTypeInfoRef t_type;
     void *t_function = nil;
-    if (!OXTHandlerTypeInfoCreate(t_fields.data(), t_fields.size(), p_return, &t_type) ||
+    if (!OXTHandlerTypeInfoCreate(t_fields.data(), (index_t)t_fields.size(), p_return, &t_type) ||
         !OXTHandlerCreate(*t_type, &kTestHandlerCallbacks, &p_context, &r_handler) ||
         !OXTHandlerGetFunctionPtr(*r_handler, t_function))
         return nil;

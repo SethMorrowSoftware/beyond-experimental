@@ -493,7 +493,7 @@ OXTStringRef OXTSTR(const char *p_cstring)
 	OXTAssert(nil != p_cstring);
 
 	OXTStringRef t_string = nullptr;
-	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_cstring, strlen(p_cstring), t_string);
+	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_cstring, (uindex_t)strlen(p_cstring), t_string);
 	
 	OXTValueRef t_unique_string = nullptr;
 	/* UNCHECKED */ OXTValueInter(t_string, t_unique_string);
@@ -508,7 +508,7 @@ OXTStringRef OXTSTR(const char *p_cstring)
 OXT_DLLEXPORT_DEF
 bool OXTStringCreateWithCString(const char* p_cstring, OXTStringRef& r_string)
 {
-	return OXTStringCreateWithNativeChars((const char_t*)p_cstring, p_cstring == nil ? 0 : strlen(p_cstring), r_string);
+	return OXTStringCreateWithNativeChars((const char_t*)p_cstring, p_cstring == nil ? 0 : (uindex_t)strlen(p_cstring), r_string);
 }
 
 OXT_DLLEXPORT_DEF
@@ -516,7 +516,7 @@ bool OXTStringCreateWithCStringAndRelease(char* p_cstring, OXTStringRef& r_strin
 {
 	OXTAssert(nil != p_cstring);
 
-	if (OXTStringCreateWithNativeChars((const char_t *)p_cstring, p_cstring == nil ? 0 : strlen((const char*)p_cstring), r_string))
+	if (OXTStringCreateWithNativeChars((const char_t *)p_cstring, p_cstring == nil ? 0 : (uindex_t)strlen((const char*)p_cstring), r_string))
     {
         delete[] p_cstring;
         return true;
@@ -548,7 +548,7 @@ bool OXTStringIsEqualToCString(OXTStringRef p_string, const char *p_cstring, OXT
 {
 	__OXTAssertIsString(p_string);
 
-	return OXTStringIsEqualToNativeChars(p_string, (const char_t *)p_cstring, strlen(p_cstring), p_options);
+	return OXTStringIsEqualToNativeChars(p_string, (const char_t *)p_cstring, (uindex_t)strlen(p_cstring), p_options);
 }
 
 OXT_DLLEXPORT_DEF
@@ -556,7 +556,7 @@ bool OXTStringSubstringIsEqualToCString(OXTStringRef p_string, OXTRange p_range,
 {
     __OXTAssertIsString(p_string);
     
-    return OXTStringSubstringIsEqualToNativeChars(p_string, p_range, (const char_t *)p_cstring, strlen(p_cstring), p_options);
+    return OXTStringSubstringIsEqualToNativeChars(p_string, p_range, (const char_t *)p_cstring, (uindex_t)strlen(p_cstring), p_options);
 }
 
 // The unit of UTF-32 at p_offset. If there are not enough bytes for it, those that it
@@ -3578,7 +3578,7 @@ bool OXTStringSharedPrefix(OXTStringRef self, OXTRange p_range, OXTStringRef p_p
     {
         if (__OXTStringIsNative(p_prefix))
         {
-            r_self_match_length = __OXTNativeOp_SharedPrefix(self -> native_chars + p_range . offset,
+            r_self_match_length = (uindex_t)__OXTNativeOp_SharedPrefix(self -> native_chars + p_range . offset,
                                                             p_range . length,
                                                             p_prefix -> native_chars,
                                                             p_prefix -> char_count,
@@ -3619,7 +3619,7 @@ bool OXTStringBeginsWithCString(OXTStringRef self, const char_t *p_prefix_cstrin
     }
     
 	OXTAutoStringRef t_string;
-	OXTStringCreateWithNativeChars(p_prefix_cstring, strlen((const char *)p_prefix_cstring), &t_string);
+	OXTStringCreateWithNativeChars(p_prefix_cstring, (uindex_t)strlen((const char *)p_prefix_cstring), &t_string);
 	return OXTStringBeginsWith(self, *t_string, p_options);
 }
 
@@ -3678,7 +3678,7 @@ bool OXTStringSharedSuffix(OXTStringRef self, OXTRange p_range, OXTStringRef p_s
     {
         if (__OXTStringIsNative(p_suffix))
         {
-            r_self_match_length = __OXTNativeOp_SharedSuffix(self -> native_chars + p_range . offset,
+            r_self_match_length = (uindex_t)__OXTNativeOp_SharedSuffix(self -> native_chars + p_range . offset,
                                                             p_range . length,
                                                             p_suffix -> native_chars,
                                                             p_suffix -> char_count,
@@ -3719,7 +3719,7 @@ bool OXTStringEndsWithCString(OXTStringRef self, const char_t *p_suffix_cstring,
     }
     
 	OXTAutoStringRef t_string;
-	OXTStringCreateWithNativeChars(p_suffix_cstring, strlen((const char *)p_suffix_cstring), &t_string);
+	OXTStringCreateWithNativeChars(p_suffix_cstring, (uindex_t)strlen((const char *)p_suffix_cstring), &t_string);
 	return OXTStringEndsWith(self, *t_string, p_options);
 }
 
@@ -3835,7 +3835,7 @@ bool OXTStringFirstIndexOfStringInRange(OXTStringRef self, OXTStringRef p_needle
                                            t_relative_offset))
                 return false;
             
-            r_offset = p_range . offset + t_relative_offset;
+            r_offset = p_range . offset + (uindex_t)t_relative_offset;
             return true;
         }
         
@@ -3897,7 +3897,7 @@ bool OXTStringFirstIndexOfCharInRange(OXTStringRef self, codepoint_t p_needle, O
                                        t_relative_offset))
             return false;
         
-        r_offset = p_range . offset + t_relative_offset;
+        r_offset = p_range . offset + (uindex_t)t_relative_offset;
         return true;
     }
 
@@ -3945,7 +3945,7 @@ bool OXTStringLastIndexOfStringInRange(OXTStringRef self, OXTStringRef p_needle,
                                           t_relative_offset))
                 return false;
             
-            r_offset = p_range . offset + t_relative_offset;
+            r_offset = p_range . offset + (uindex_t)t_relative_offset;
             return true;
 		}
         
@@ -4020,7 +4020,7 @@ static bool __OXTStringFind(OXTStringRef self, OXTRange p_range, OXTStringRef p_
             
             if (r_result != nil)
             {
-                r_result -> offset = p_range . offset + t_relative_offset;
+                r_result -> offset = p_range . offset + (uindex_t)t_relative_offset;
                 r_result -> length = p_needle -> char_count;
             }
             
@@ -4252,7 +4252,7 @@ static bool __OXTStringSkip(OXTStringRef self,
                                &t_last_offset))
             return false;
         
-        r_last . offset = p_range . offset + t_last_offset;
+        r_last . offset = p_range . offset + (uindex_t)t_last_offset;
         r_last . length = p_needle -> char_count;
         return true;
     }
@@ -4307,11 +4307,11 @@ static uindex_t __OXTStringCount(OXTStringRef self,
         if (t_count > 0 &&
             r_last != nil)
         {
-            r_last -> offset = p_range . offset + t_last_offset;
+            r_last -> offset = p_range . offset + (uindex_t)t_last_offset;
             r_last -> length = p_needle -> char_count;
         }
         
-        return t_count;
+        return (uindex_t)t_count;
     }
     
     uindex_t t_count;
@@ -4484,10 +4484,10 @@ bool OXTStringDelimitedOffset(OXTStringRef self,
                                                      r_after != nil ? &t_after : nil))
             return false;
         
-        r_index = t_index;
+        r_index = (uindex_t)t_index;
         if (r_found != nil)
         {
-            r_found -> offset = p_range . offset + t_found;
+            r_found -> offset = p_range . offset + (uindex_t)t_found;
             r_found -> length = p_needle -> char_count;
         }
         
@@ -4497,7 +4497,7 @@ bool OXTStringDelimitedOffset(OXTStringRef self,
             // the wholeMatches, itemOffset("c", "a,b,c", 2) was 0.)
             if (t_index > 0)
             {
-                r_before -> offset = p_range . offset + t_before;
+                r_before -> offset = p_range . offset + (uindex_t)t_before;
                 r_before -> length = 1;
             }
             else
@@ -4511,7 +4511,7 @@ bool OXTStringDelimitedOffset(OXTStringRef self,
         {
             if (t_after < p_range . length)
             {
-                r_after -> offset = p_range . offset + t_after;
+                r_after -> offset = p_range . offset + (uindex_t)t_after;
                 r_after -> length = 1;
             }
             else

@@ -360,7 +360,7 @@ static void _OXTGPathAcuteArcTo(OXTGPathRef self, OXTGPathArcBeginStyle p_begin,
 
 static void _OXTGPathArcTo(OXTGPathRef self, OXTGPathArcBeginStyle p_begin, const OXTGPoint &p_center, OXTGSize &p_radii, OXTGFloat p_start_angle, OXTGFloat p_sweep, OXTGFloat p_x_angle)
 {
-	p_start_angle = fmodf(p_start_angle, 2 * M_PI);
+	p_start_angle = fmodf(p_start_angle, OXTGFloat(2 * M_PI));
 	
 	// The loops below take a quarter turn off the sweep at a time. From
 	// 2^25 radians on (some five million turns) a float is too coarse for
@@ -460,7 +460,7 @@ void OXTGPathAddEllipse(OXTGPathRef self, OXTGPoint p_center, OXTGSize p_radii, 
 		if (p_rotation != 0)
 		{
 			// Use Bezier curve approximation
-			_OXTGPathArcTo(self, kOXTGPathArcBeginWithMove, p_center, p_radii, 0, 2 * M_PI, OXTGDegreesToRadians(p_rotation));
+			_OXTGPathArcTo(self, kOXTGPathArcBeginWithMove, p_center, p_radii, 0, OXTGFloat(2 * M_PI), OXTGDegreesToRadians(p_rotation));
 			
 		}
 		else
@@ -867,12 +867,12 @@ static void _OXTGPathEllipticArc(OXTGPathRef self, const OXTGSize &p_radii, OXTG
 	OXTGFloat t_start_angle, t_sweep;
 	t_start_angle = OXTGAngleBetweenVectors(t_v0, t_v1);
 	t_sweep = OXTGAngleBetweenVectors(t_v1, t_v2);
-	t_sweep = fmodf(t_sweep, 2 * M_PI);
+	t_sweep = fmodf(t_sweep, OXTGFloat(2 * M_PI));
 	
 	if (!p_sweep && t_sweep > 0)
-		t_sweep -= 2 * M_PI;
+		t_sweep = OXTGFloat(t_sweep - 2 * M_PI);
 	else if (p_sweep && t_sweep < 0)
-		t_sweep += 2 * M_PI;
+		t_sweep = OXTGFloat(t_sweep + 2 * M_PI);
 	
 	_OXTGPathArcTo(self, kOXTGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep, p_angle);
 }
@@ -1003,12 +1003,12 @@ static void _OXTGPathEllipticArc(OXTGPathRef self, const OXTGSize &p_radii, OXTG
 	OXTGFloat t_start_angle, t_sweep_angle;
 	t_start_angle = OXTGAngleBetweenVectors(t_v0, t_v1);
 	t_sweep_angle = OXTGAngleBetweenVectors(t_v1, t_v2);
-	t_sweep_angle = fmodf(t_sweep_angle, 2 * M_PI);
+	t_sweep_angle = fmodf(t_sweep_angle, OXTGFloat(2 * M_PI));
 	
 	if (!t_sweep && t_sweep_angle > 0)
-		t_sweep_angle -= 2 * M_PI;
+		t_sweep_angle = OXTGFloat(t_sweep_angle - 2 * M_PI);
 	else if (t_sweep && t_sweep_angle < 0)
-		t_sweep_angle += 2 * M_PI;
+		t_sweep_angle = OXTGFloat(t_sweep_angle + 2 * M_PI);
 	
 	_OXTGPathArcTo(self, kOXTGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep_angle, p_angle);
 }

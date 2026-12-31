@@ -159,19 +159,19 @@ typedef std::vector<OXTNameRef> Path;
 
 static bool StoreOnPath(const OXTAutoArrayRef& p_array, const Path& p_path, OXTValueRef p_value, bool p_case_sensitive = false)
 {
-    return OXTArrayStoreValueOnPath(*p_array, p_case_sensitive, p_path.data(), p_path.size(), p_value);
+    return OXTArrayStoreValueOnPath(*p_array, p_case_sensitive, p_path.data(), (uindex_t)p_path.size(), p_value);
 }
 
 static bool RemoveOnPath(const OXTAutoArrayRef& p_array, const Path& p_path, bool p_case_sensitive = false)
 {
-    return OXTArrayRemoveValueOnPath(*p_array, p_case_sensitive, p_path.data(), p_path.size());
+    return OXTArrayRemoveValueOnPath(*p_array, p_case_sensitive, p_path.data(), (uindex_t)p_path.size());
 }
 
 // The value at the end of the path, or nil
 static OXTValueRef FetchOnPath(const OXTAutoArrayRef& p_array, const Path& p_path, bool p_case_sensitive = false)
 {
     OXTValueRef t_value;
-    if (!OXTArrayFetchValueOnPath(*p_array, p_case_sensitive, p_path.data(), p_path.size(), t_value))
+    if (!OXTArrayFetchValueOnPath(*p_array, p_case_sensitive, p_path.data(), (uindex_t)p_path.size(), t_value))
         return nil;
     return t_value;
 }
