@@ -1137,7 +1137,7 @@ static void OXTWindowsVersionInfoMeasure(OXTWindowsVersionInfo *self, uint32_t& 
 
 	x_size += sizeof(WORD) * 3;
 
-	x_size += sizeof(WORD) * (strlen(self -> key) + 1);
+	x_size += sizeof(WORD) * (OXTCStringLength(self -> key) + 1);
 
 	if (self -> value != NULL)
 	{

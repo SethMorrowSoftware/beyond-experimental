@@ -2388,7 +2388,7 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	if (t_success)
 		t_success = t_width >= 0 && t_height >= 0 && t_color_count >= 0 && t_chars_per_pixel >= 0;
 
-	for (uindex_t i = 0; t_success && i < t_color_count; i++)
+	for (uindex_t i = 0; t_success && i < (uindex_t)t_color_count; i++)
 	{
 		/* OXT-Beyond: the tables grow as the colours are read. They were made
 		 * for all that the values line said, and cleared: 16 GB for two

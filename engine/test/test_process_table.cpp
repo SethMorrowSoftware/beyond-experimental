@@ -75,7 +75,7 @@ protected:
 	static OXTNameRef Name(const char *p_name)
 	{
 		OXTNameRef t_name = nullptr;
-		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
+		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, OXTCStringLength(p_name), t_name));
 		return t_name;
 	}
 

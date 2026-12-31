@@ -831,7 +831,7 @@ void OXTImage::setframe(int32_t p_newframe)
 
 	if (p_newframe < 0)
 		p_newframe = 0;
-	else if (p_newframe >= t_framecount)
+	else if ((uindex_t)p_newframe >= t_framecount)
 		p_newframe = t_framecount - 1;
 
 	if (p_newframe == currentframe)
@@ -859,7 +859,7 @@ void OXTImage::advanceframe()
 
 	int32_t t_newframe = currentframe + (((state & CS_REVERSE) == 0) ? 1 : -1);
 
-	if (t_newframe < 0 || t_newframe >= t_framecount)
+	if (t_newframe < 0 || (uindex_t)t_newframe >= t_framecount)
 	{
 		if (irepeatcount > 0)
 			irepeatcount--;

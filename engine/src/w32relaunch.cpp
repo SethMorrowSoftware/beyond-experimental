@@ -242,7 +242,7 @@ bool relaunch_get_current_instance(instance_t& r_instance, OXTStringRef p_id)
 	
 	if (t_file_id_length == 0)
 	{
-		md5_compute(t_executable_path, strlen(t_executable_path), t_file_id);
+		md5_compute(t_executable_path, OXTCStringLength(t_executable_path), t_file_id);
 		t_file_id_length = 4;
 	}
 

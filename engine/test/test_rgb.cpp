@@ -32,8 +32,8 @@ static char to_lower(char p_char)
 static compare_t string_caseless_compare(const char *left, const char *right)
 {
 	uindex_t t_left_length, t_right_length;
-	t_left_length = strlen(left);
-	t_right_length = strlen(right);
+	t_left_length = OXTCStringLength(left);
+	t_right_length = OXTCStringLength(right);
 	
 	for(;;)
 	{

@@ -6718,7 +6718,7 @@ bool OXTSVGTryToParseRangeAsReal(const char *p_string, const OXTRange &p_range, 
 	real64_t t_real;
 	t_real = strtod(t_start, &t_end);
 	
-	if ((errno == ERANGE) || (r_out_range == nil && t_end - t_start != p_range.length) || t_end == (p_string + p_range.offset))
+	if ((errno == ERANGE) || (r_out_range == nil && (uindex_t)(t_end - t_start) != p_range.length) || t_end == (p_string + p_range.offset))
 		return false;
 	
 	r_real = t_real;
@@ -6862,7 +6862,7 @@ bool OXTSVGParse(OXTStringRef p_string, OXTSVGParseCallback p_callback, void *p_
 	
 	// Compute the initial range of the string.
 	OXTRange t_range;
-	t_range = OXTRangeMake(0, strlen(*t_native_string));
+	t_range = OXTRangeMake(0, OXTCStringLength(*t_native_string));
 	
 	bool t_first_command;
 	t_first_command = true;

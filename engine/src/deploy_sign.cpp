@@ -512,7 +512,7 @@ static bool OXTDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcStr
 	t_value = nil;
 	if (t_success)
 	{
-		if (!ASN1_mbstring_copy(&t_value, (const unsigned char *)p_value, strlen(p_value), MBSTRING_UTF8, p_is_ascii ? B_ASN1_IA5STRING : B_ASN1_BMPSTRING))
+		if (!ASN1_mbstring_copy(&t_value, (const unsigned char *)p_value, OXTCStringLength(p_value), MBSTRING_UTF8, p_is_ascii ? B_ASN1_IA5STRING : B_ASN1_BMPSTRING))
 			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadString);
 	}
 

@@ -231,7 +231,7 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidSendData(JNIEnv *e
     
 	if (getURLInfo(id, t_info))
 	{
-        if (t_info->upload_byte_count == bytes_sent)
+        if (t_info->upload_byte_count == (uint32_t)bytes_sent)
             t_info->callback(t_info->context, kOXTSystemUrlStatusUploaded, &bytes_sent);
         else
             t_info->callback(t_info->context, kOXTSystemUrlStatusUploading, &bytes_sent);

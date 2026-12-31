@@ -303,7 +303,7 @@ void *OXTSupportLibraryLoad(const char *p_name_cstr)
 {
     OXTAutoStringRef t_name;
     if (!OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_name_cstr),
-                                 strlen(p_name_cstr),
+                                 OXTCStringLength(p_name_cstr),
                                  kOXTStringEncodingUTF8,
                                  false,
                                  &t_name))
@@ -367,7 +367,7 @@ void *OXTSupportLibraryLookupSymbol(void *p_handle,
 {
     OXTAutoStringRef t_symbol;
     if (!OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_symbol_cstr),
-                                 strlen(p_symbol_cstr),
+                                 OXTCStringLength(p_symbol_cstr),
                                  kOXTStringEncodingUTF8,
                                  false,
                                  &t_symbol))

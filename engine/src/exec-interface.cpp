@@ -3207,7 +3207,7 @@ void OXTInterfaceExecClone(OXTExecContext& ctxt, OXTObject *p_target, OXTStringR
 				/* UNCHECKED */ ctxt.ConvertToString(*t_short_name, &t_short_name_str);
 				OXTAutoStringRef t_new_name;
 				OXTStringMutableCopy(*t_short_name_str, &t_new_name);
-				OXTStringPrependNativeChars(*t_new_name, (const char_t *)OXTcopystring, strlen(OXTcopystring));
+				OXTStringPrependNativeChars(*t_new_name, (const char_t *)OXTcopystring, OXTCStringLength(OXTcopystring));
 				t_object->setstringprop(ctxt, 0, P_NAME, False, *t_new_name);
 			}
 			OXTDefaultStackSet((OXTStack *)t_object);
@@ -3867,7 +3867,7 @@ void OXTInterfaceExportBitmap(OXTExecContext &ctxt, OXTImageBitmap *p_bitmap, in
         t_success = false;
     
     if (t_success)
-        t_autobuffer.Give((char_t*)t_buffer, t_size);
+        t_autobuffer.Give((char_t*)t_buffer, (uindex_t)t_size);
 
     if (t_success)
         t_success = t_autobuffer.CreateDataAndRelease(r_data);

@@ -76,7 +76,7 @@ bool OXTFiltersUrlEncode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r
     {
         if (!OXTStringConvertToNative(p_source, (char_t*&)t_chars, l))
             return false;
-        size = strlen(t_chars);
+        size = OXTCStringLength(t_chars);
     }
 
     // AL-2015-02-13: [[ Bug 14602 ]] Use copy of t_chars ptr for iteration so it can be freed properly.

@@ -437,7 +437,7 @@ static bool hc_string(const char *p_macroman, uindex_t p_length, OXTStringRef &r
 
 static bool hc_string(const char *p_macroman, OXTStringRef &r_string)
 {
-	return hc_string(p_macroman, strlen(p_macroman), r_string);
+	return hc_string(p_macroman, OXTCStringLength(p_macroman), r_string);
 }
 
 static void hc_setname(OXTObject *p_object, const char *p_macroman)
@@ -945,7 +945,7 @@ OXTCdata *OXTHctext::buildf(OXTHcstak *hcsptr, OXTField *parent)
 		eptr = strchr(sptr, '\n');
 		if (eptr != NULL)
 			*eptr++ = '\0';
-		uint2 length = strlen(sptr);
+		uint4 length = OXTCStringLength(sptr);
 		OXTParagraph *pgptr = new (nothrow) OXTParagraph;
 		pgptr->setparent(parent);
 		OXTAutoStringRef t_string;
@@ -3257,7 +3257,7 @@ static bool hc_read_file(OXTStringRef p_path, uint1 *&r_data, uint4 &r_size)
 	if (t_success)
 	{
 		t_data = new (nothrow) uint1[(size_t)t_size];
-		t_success = t_data != NULL && IO_read(t_data, (size_t)t_size, t_stream) == IO_NORMAL;
+		t_success = t_data != NULL && IO_read(t_data, (uint4)t_size, t_stream) == IO_NORMAL;
 	}
 	OXTS_close(t_stream);
 	if (!t_success)
@@ -4250,7 +4250,7 @@ OXTStack *OXTHcstak::build()
 		if ((s_hc_instruments & (1u << t_instrument)) == 0)
 			continue;
 		OXTNewAutoNameRef t_clip_name;
-		if (!OXTNameCreateWithNativeChars((const char_t *)OXTHcInstrumentName(t_instrument), strlen(OXTHcInstrumentName(t_instrument)), &t_clip_name) ||
+		if (!OXTNameCreateWithNativeChars((const char_t *)OXTHcInstrumentName(t_instrument), OXTCStringLength(OXTHcInstrumentName(t_instrument)), &t_clip_name) ||
 		    sptr->getobjname(CT_AUDIO_CLIP, *t_clip_name) != NULL)
 			continue;
 		int16_t *t_clip_samples;

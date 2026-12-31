@@ -130,7 +130,7 @@ OXTParagraph *OXTCdata::getparagraphs()
 			t_next += strcspn(t_next, "\n");
 			if (*t_next != '\0')
 				*t_next++ = '\0';
-			uint2 l = strlen(eptr) + 1;
+			uindex_t l = OXTCStringLength(eptr) + 1;
 			/* UNCHECKED */ OXTAutoPointer<char_t[]> sptr =
 				new (nothrow) char_t[l];
 			memcpy(sptr.Get(), eptr, l);

@@ -148,7 +148,7 @@ OXTString::OXTString(const char *s)
 	if (sptr == NULL || !*sptr)
 		length = 0;
 	else
-		length = strlen(s);
+		length = OXTCStringLength(s);
 }
 
 char *OXTString::clone() const
@@ -165,7 +165,7 @@ Boolean OXTString::operator = (const char *s)
 	if (s == NULL)
 		length = 0;
 	else
-		length = strlen(s);
+		length = OXTCStringLength(s);
 	return True;
 }
 

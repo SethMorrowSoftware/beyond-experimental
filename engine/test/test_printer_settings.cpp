@@ -73,7 +73,7 @@ std::string name_in(OXTDictionary& p_settings)
 void set_name(OXTDictionary& x_settings, const char *p_name)
 {
 	OXTAutoStringRef t_name;
-	ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_name, strlen(p_name), kOXTStringEncodingUTF8, false, &t_name));
+	ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_name, OXTCStringLength(p_name), kOXTStringEncodingUTF8, false, &t_name));
 	ASSERT_TRUE(OXTPrinterSettingsSetName(x_settings, *t_name));
 }
 

@@ -175,7 +175,7 @@ bool rle_true_decode(const uint8_t *sptr, uindex_t ssize, uint32_t *dptr, uindex
 		uint1 count = *sptr++ & 0x7F;
 		uint32_t t_consumed = 4 * (t_repeat ? 1 : count);
 
-		if (count * sizeof(uint32_t) > dsize || eptr - sptr < t_consumed)
+		if (count * sizeof(uint32_t) > dsize || (size_t)(eptr - sptr) < t_consumed)
 			return false;
 
 		dsize -= count * sizeof(uint32_t);
@@ -213,7 +213,7 @@ bool rle_run_decode(const uint8_t *sptr, uindex_t ssize, uint8_t *dptr, uindex_t
 		uint1 count = *sptr++ & 0x7F;
 		uint8_t t_consumed = t_repeat ? 1 : count;
 
-		if (count > dsize || eptr - sptr < t_consumed)
+		if (count > dsize || (size_t)(eptr - sptr) < t_consumed)
 			return false;
 
 		if (t_repeat)

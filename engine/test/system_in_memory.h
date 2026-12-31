@@ -98,7 +98,7 @@ public:
 
 	static bool Give(const std::string& p_text, OXTStringRef& r_string)
 	{
-		return OXTStringCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), kOXTStringEncodingUTF8, false, r_string);
+		return OXTStringCreateWithBytes((const byte_t *)p_text.data(), (uindex_t)p_text.size(), kOXTStringEncodingUTF8, false, r_string);
 	}
 
 	////////////////////////////////////////////////////////////////////////////
@@ -244,7 +244,7 @@ public:
 		if (no_commands)
 			return false;
 		r_exit_code = exit_code;
-		return OXTDataCreateWithBytes((const byte_t *)output.data(), output.size(), r_output);
+		return OXTDataCreateWithBytes((const byte_t *)output.data(), (uindex_t)output.size(), r_output);
 	}
 
 	OXTServiceInterface *QueryService(OXTServiceType p_type) override

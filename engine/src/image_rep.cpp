@@ -653,7 +653,7 @@ bool OXTPixelDataImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &
 	if (t_success)
 	{
 		uint32_t t_pixel_count;
-		t_pixel_count = OXTMin(OXTDataGetLength(m_pixel_data) / sizeof(uint32_t), m_pixel_width * m_pixel_height);
+		t_pixel_count = OXTMin(OXTDataGetLength(m_pixel_data) / (uint32_t)sizeof(uint32_t), m_pixel_width * m_pixel_height);
 		
 //		uint32_t t_pixel_width;
 //		t_pixel_width = (t_pixel_count + m_pixel_height - 1) / m_pixel_height; // rounding up to nearest pixel

@@ -199,7 +199,7 @@ protected:
 	bool send(const char *p_name, double p_delay)
 	{
 		OXTNewAutoNameRef t_name;
-		return OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name) &&
+		return OXTNameCreateWithNativeChars((const char_t *)p_name, OXTCStringLength(p_name), &t_name) &&
 		       m_dc->addusermessage(m_object, *t_name, m_dc->clocktime() + p_delay, nullptr);
 	}
 

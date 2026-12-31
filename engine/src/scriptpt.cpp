@@ -1740,7 +1740,7 @@ Parse_stat OXTScriptPoint::lookupconstant(OXTExpression **dest)
             break;
         case kCValueTypeString:
             /* UNCHECKED */ OXTNameCreateWithNativeChars(reinterpret_cast<const char_t *>(constant_table[t_position].string),
-                                                        strlen(constant_table[t_position].string),
+                                                        OXTCStringLength(constant_table[t_position].string),
                                                         reinterpret_cast<OXTNameRef&>(t_constant_value));
             break;
         case kCValueTypeNull:

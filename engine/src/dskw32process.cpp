@@ -182,7 +182,7 @@ bool OXTWindowsProcesses::Shell(OXTStringRef p_command, OXTDataRef& r_data, int&
     byte_t *t_bytes = (byte_t *)t_reader.GetOutput().Take(t_length);
     if (t_bytes == nil)
         return false;
-    if (!OXTDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+    if (!OXTDataCreateWithBytesAndRelease(t_bytes, (uindex_t)t_length, r_data))
     {
         free(t_bytes);
         return false;
@@ -495,7 +495,7 @@ bool OXTWindowsProcesses::StartElevatedProcess(OXTStringRef p_cmd_line, OXTWindo
 	// We write the requested command line and the current env vars
 	// to the slave process next.
 	if (!write_blob_to_pipe(t_output_pipe, sizeof(wchar_t) * (OXTStringGetLength(p_cmd_line) + 1), *t_cmd_line_wstr) ||
-        !write_blob_to_pipe(t_output_pipe, sizeof(wchar_t) * t_env_length, t_env_strings))
+        !write_blob_to_pipe(t_output_pipe, (uint32_t)(sizeof(wchar_t) * t_env_length), t_env_strings))
 	{
 		t_slave_deaf = TRUE;
 		goto cleanup;

@@ -394,7 +394,7 @@ bool OXTWin32DSPlayer::HandleTimer()
 				m_last_marker--;
 
 			index_t t_index = 0;
-			while (t_index < m_callback_markers.count && m_callback_markers.ptr[t_index] <= t_current)
+			while ((uindex_t)t_index < m_callback_markers.count && m_callback_markers.ptr[t_index] <= t_current)
 				t_index++;
 
 			if (t_index - 1 > m_last_marker)

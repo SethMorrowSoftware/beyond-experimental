@@ -108,7 +108,7 @@ protected:
 	OXTStack *find(const char *p_name)
 	{
 		OXTNewAutoNameRef t_name;
-		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name);
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)p_name, OXTCStringLength(p_name), &t_name);
 		return m_stack -> findstackname(*t_name);
 	}
 

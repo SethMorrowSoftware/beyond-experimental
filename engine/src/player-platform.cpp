@@ -1872,31 +1872,31 @@ void OXTPlayer::drawControllerVolumeButton(OXTGContextRef p_gcontext)
     OXTGContextSetShouldAntialias(p_gcontext, true);
     
     OXTGContextBeginPath(p_gcontext);
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28 , 0.4));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28 , 0.6));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4 , 0.6));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5 , 0.7));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5 , 0.3));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4 , 0.4));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28f , 0.4f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.28f , 0.6f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4f , 0.6f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5f , 0.7f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.5f , 0.3f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.4f , 0.4f));
     OXTGContextCloseSubpath(p_gcontext);
     OXTGContextFill(p_gcontext);
     
     if (getloudness() > 30)
     {
-        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6 , 0.4));
-        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6 , 0.6));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6f , 0.4f));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.6f , 0.6f));
     }
     
     if (getloudness() > 60)
     {
-        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7 , 0.35));
-        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7 , 0.65));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7f , 0.35f));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.7f , 0.65f));
     }
     
     if (getloudness() > 95)
     {
-        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8 , 0.3));
-        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8 , 0.7));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8f , 0.3f));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_volume_rect, 0.8f , 0.7f));
     }
     
     OXTGContextSetStrokeRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
@@ -1914,9 +1914,9 @@ void OXTPlayer::drawControllerPlayPauseButton(OXTGContextRef p_gcontext)
     
     if (ispaused())
     {
-        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35, 0.3));
-        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35, 0.7));
-        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.68, 0.5));
+        OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35f, 0.3f));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.35f, 0.7f));
+        OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_playpause_rect, 0.68f, 0.5f));
         OXTGContextCloseSubpath(p_gcontext);
     }
     
@@ -1953,7 +1953,7 @@ void OXTPlayer::drawControllerWellButton(OXTGContextRef p_gcontext)
     t_effects . has_inner_shadow = true;
 
     OXTGShadowEffect t_inner_shadow;
-    t_inner_shadow . color = OXTGColorMakeRGBA(56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0);
+    t_inner_shadow . color = OXTGColorMakeRGBA(OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0));
     t_inner_shadow . blend_mode = kOXTGBlendModeClear;
     t_inner_shadow . size = 0;
     t_inner_shadow . spread = 0;
@@ -1990,7 +1990,7 @@ void OXTPlayer::drawControllerWellButton(OXTGContextRef p_gcontext)
     
     OXTGContextSetShouldAntialias(p_gcontext, true);
     
-    OXTGContextSetFillRGBAColor(p_gcontext, 56.0 / 255.0, 56.0 / 255.0, 56.0 / 255.0, 1.0f); // GRAY
+    OXTGContextSetFillRGBAColor(p_gcontext, OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), OXTGFloat(56.0 / 255.0), 1.0f); // GRAY
     OXTGRectangle t_shadow_rect = OXTRectangleToOXTGRectangle(t_shadow);
     
     OXTGContextAddRoundedRectangle(p_gcontext, t_shadow_rect, OXTGSizeMake(10, 10));
@@ -2050,18 +2050,18 @@ void OXTPlayer::drawControllerSelectionStartButton(OXTGContextRef p_gcontext)
     OXTGContextBeginPath(p_gcontext);
     
     // PM-2014-07-16: [[ Bug 12816 ]] Change the appearance of selection handles so as not to obscure player thumb
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.05));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.05));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.1));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3f, 0.05f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7f, 0.05f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7f, 0.1f));
     OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.25));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.1));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3f, 0.1f));
     OXTGContextCloseSubpath(p_gcontext);
     
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.93));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.93));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7, 0.88));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.5, 0.73));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3, 0.88));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3f, 0.93f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7f, 0.93f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.7f, 0.88f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.5f, 0.73f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_start_rect, 0.3f, 0.88f));
     OXTGContextCloseSubpath(p_gcontext);
 
     OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
@@ -2079,18 +2079,18 @@ void OXTPlayer::drawControllerSelectionFinishButton(OXTGContextRef p_gcontext)
     OXTGContextBeginPath(p_gcontext);
     
     // PM-2014-07-16: [[ Bug 12816 ]] Change the appearance of selection handles so as not to obscure player thumb
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.05));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.05));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.1));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3f, 0.05f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7f, 0.05f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7f, 0.1f));
     OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.25));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.1));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3f, 0.1f));
     OXTGContextCloseSubpath(p_gcontext);
     
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.93));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.93));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7, 0.88));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.5, 0.73));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3, 0.88));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3f, 0.93f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7f, 0.93f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.7f, 0.88f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.5f, 0.73f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_drawn_selection_finish_rect, 0.3f, 0.88f));
     OXTGContextCloseSubpath(p_gcontext);
     
     OXTGContextSetFillRGBAColor(p_gcontext, (getcontrollericoncolor() . red / 255) / 257.0, (getcontrollericoncolor() . green / 255) / 257.0, (getcontrollericoncolor() . blue / 255) / 257.0, 1.0f);
@@ -2117,8 +2117,8 @@ void OXTPlayer::drawControllerScrubForwardButton(OXTGContextRef p_gcontext)
     OXTGContextBeginPath(p_gcontext);
     OXTGContextAddRectangle(p_gcontext, t_grect);
     
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.3));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55, 0.7));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55f, 0.3f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.55f, 0.7f));
     OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_forward_rect, 0.75, 0.5));
     OXTGContextCloseSubpath(p_gcontext);
     
@@ -2141,9 +2141,9 @@ void OXTPlayer::drawControllerScrubBackButton(OXTGContextRef p_gcontext)
     
     OXTGContextSetShouldAntialias(p_gcontext, true);
     OXTGContextBeginPath(p_gcontext);
-    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.2, 0.5));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4, 0.3));
-    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4, 0.7));
+    OXTGContextMoveTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.2f, 0.5f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4f, 0.3f));
+    OXTGContextLineTo(p_gcontext, OXTRectangleScalePoints(t_scrub_back_rect, 0.4f, 0.7f));
     
     OXTGRectangle t_grect;
     t_grect = OXTGRectangleMake(t_scrub_back_rect . x + 0.5 * t_scrub_back_rect . width, t_scrub_back_rect . y + 0.3 * t_scrub_back_rect . height, 0.15 * t_scrub_back_rect . width, 0.4 * t_scrub_back_rect . height);
@@ -2194,7 +2194,7 @@ void OXTPlayer::drawControllerBufferedAreaButton(OXTGContextRef p_gcontext)
     t_drawn_buffered_area . x--;
     
     
-    OXTGContextSetFillRGBAColor(p_gcontext, 62 / 257.0, 62 / 257.0, 62 / 257.0, 1.0f); // Some DARK GREY
+    OXTGContextSetFillRGBAColor(p_gcontext, OXTGFloat(62 / 257.0), OXTGFloat(62 / 257.0), OXTGFloat(62 / 257.0), 1.0f); // Some DARK GREY
     
     OXTGRectangle t_rounded_rect = OXTRectangleToOXTGRectangle(t_drawn_buffered_area);
     OXTGContextAddRoundedRectangle(p_gcontext, t_rounded_rect, OXTGSizeMake(30, 30));

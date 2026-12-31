@@ -598,7 +598,7 @@ static bool OXTDeployToLinuxReadString(OXTDeployFileRef p_file, typename T::Shdr
 			if (memchr(t_piece, '\0', t_request) == NULL)
 				t_piece_size = t_request;
 			else
-				t_piece_size = strlen(t_piece);
+				t_piece_size = OXTCStringLength(t_piece);
 
 			// If the resulting length is less than request, it means it
 			// contains a NUL, thus increase length by one to include it.

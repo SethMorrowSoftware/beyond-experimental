@@ -80,7 +80,7 @@ IO_stat IO_fgets(char *ptr, uint4 length, IO_handle stream)
 	// Up to the end of the first line that has something in it
 	char *t_line = ptr + strspn(ptr, "\n");
 	t_line[strcspn(t_line, "\n")] = '\0';
-	length = strlen(ptr) + 1;
+	length = OXTCStringLength(ptr) + 1;
 	if (length != bytes)
 		// IM-2014-07-31: [[ ImageLoader ]] Fix unsigned math resulting in huge positive offsets
 		if (OXTS_seek_cur(stream, (int64_t)length - (int64_t)bytes) != IO_NORMAL)
@@ -577,7 +577,7 @@ IO_stat IO_read_stringref_legacy_utf8(OXTStringRef& r_string, IO_handle stream, 
 	uint4 t_length = 0;
 	if ((stat = IO_read_string_legacy_full(t_bytes, t_length, stream, size, true, false)) != IO_NORMAL)
 		return stat;
-	if (!OXTStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_bytes != nil ? strlen(t_bytes) : 0, kOXTStringEncodingUTF8, false, r_string))
+	if (!OXTStringCreateWithBytesAndRelease((byte_t *)t_bytes, t_bytes != nil ? OXTCStringLength(t_bytes) : 0, kOXTStringEncodingUTF8, false, r_string))
 	{
 		OXTMemoryDeallocate (t_bytes);
 		return IO_ERROR;

@@ -134,7 +134,7 @@ void OXTObject::stoppickling(OXTPickleContext *p_context, OXTDataRef& r_string)
 	}
 
 	if (t_success)
-		t_success = OXTDataCreateWithBytesAndRelease((char_t *)t_buffer, t_size, r_string);
+		t_success = OXTDataCreateWithBytesAndRelease((char_t *)t_buffer, (uindex_t)t_size, r_string);
 
 	if (!t_success)
 	{

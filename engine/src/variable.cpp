@@ -239,7 +239,7 @@ bool OXTVariable::encode(void *&r_buffer, uindex_t& r_size)
         if (t_stat == IO_NORMAL)
         {
             r_buffer = t_buffer;
-            r_size = t_length;
+            r_size = (uindex_t)t_length;
         }
         else
             delete t_buffer;

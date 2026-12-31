@@ -137,7 +137,7 @@ void OXTArraysEvalArrayEncode(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStri
 		t_success = false;
 
 	if (t_success)
-		t_success = OXTDataCreateWithBytes((const byte_t *)t_buffer, t_length, r_encoding);
+		t_success = OXTDataCreateWithBytes((const byte_t *)t_buffer, (uindex_t)t_length, r_encoding);
 
 	free(t_buffer);
 

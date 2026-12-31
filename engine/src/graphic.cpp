@@ -660,7 +660,7 @@ Boolean OXTGraphic::maskrect(const OXTRectangle &srect)
 		return False;
 	if (state & CS_SELECTED || drect.width > 2 || drect.height > 2)
 		return True;
-	if (m_edit_tool != NULL && m_edit_tool->handle_under_point(drect.x, drect.y) != -1)
+	if (m_edit_tool != NULL && m_edit_tool->handle_under_point(drect.x, drect.y) != (uint4)-1)
 		return True;
 	switch (getstyleint(flags))
 	{

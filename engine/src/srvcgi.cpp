@@ -1904,7 +1904,7 @@ static bool cgi_send_headers(void)
 		const char *t_header = OXTServerGetHeader(i);
 		if (strncasecmp("Content-Type:", t_header, 13) == 0)
 			t_sent_content = true;
-		if (OXTS_write(t_header, 1, strlen(t_header), IO_stdout) != IO_NORMAL)
+		if (OXTS_write(t_header, 1, OXTCStringLength(t_header), IO_stdout) != IO_NORMAL)
 			return false;
 		if (OXTS_write("\n", 1, 1, IO_stdout) != IO_NORMAL)
 			return false;
@@ -1929,7 +1929,7 @@ static bool cgi_send_headers(void)
 				break;
 		}
 		
-		if (OXTS_write(t_content_header, 1, strlen(t_content_header), IO_stdout) != IO_NORMAL)
+		if (OXTS_write(t_content_header, 1, OXTCStringLength(t_content_header), IO_stdout) != IO_NORMAL)
 			return false;
 	}
 	

@@ -55,7 +55,7 @@ extern "C" void stream_read(png_structp png_ptr, png_bytep data, png_size_t leng
 {
 	IO_handle t_stream = (IO_handle)png_get_io_ptr(png_ptr);
 
-	if (IO_read(data, length, t_stream) != IO_NORMAL)
+	if (IO_read(data, (uint4)length, t_stream) != IO_NORMAL)
 		png_error(png_ptr, (char *)"pnglib read error");
 }
 
@@ -297,7 +297,7 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 
 	if (t_success)
 	{
-		for (uindex_t t_pass = 0; t_pass < t_interlace_passes; t_pass++)
+		for (int t_pass = 0; t_pass < t_interlace_passes; t_pass++)
 		{
 			png_bytep t_data_ptr = (png_bytep)r_frames->image->data;
 			for (uindex_t i = 0; i < t_height; i++)
@@ -352,9 +352,9 @@ struct OXTPNGWriteContext
 extern "C" void fakewrite(png_structp png_ptr, png_bytep data, png_size_t length)
 {
 	OXTPNGWriteContext *t_context = (OXTPNGWriteContext*)png_get_io_ptr(png_ptr);
-	if (IO_write(data, sizeof(uint1), length, t_context->stream) != IO_NORMAL)
+	if (IO_write(data, sizeof(uint1), (uint4)length, t_context->stream) != IO_NORMAL)
 		png_error(png_ptr, (char *)"pnglib write error");
-	t_context->byte_count += length;
+	t_context->byte_count += (uindex_t)length;
 }
 
 // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array

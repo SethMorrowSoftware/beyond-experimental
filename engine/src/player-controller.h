@@ -40,9 +40,9 @@ inline void setRamp(OXTGColor *&r_colors, OXTGFloat *&r_stops)
 {
     if (r_colors == nil)
     /* UNCHECKED */ OXTMemoryNewArray(3, r_colors);
-    r_colors[0] = OXTGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
+    r_colors[0] = OXTGColorMakeRGBA(OXTGFloat(183 / 255.0), OXTGFloat(183 / 255.0), OXTGFloat(183 / 255.0), 1.0f);
     r_colors[1] = OXTGColorMakeRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-    r_colors[2] = OXTGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
+    r_colors[2] = OXTGColorMakeRGBA(OXTGFloat(183 / 255.0), OXTGFloat(183 / 255.0), OXTGFloat(183 / 255.0), 1.0f);
     
     if (r_stops == nil)
     /* UNCHECKED */ OXTMemoryNewArray(3, r_stops);

@@ -122,7 +122,7 @@ protected:
 		OXTAutoStringRef t_path;
 		OXTAutoDataRef t_data;
 		Give(p_path, t_path);
-		EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_bytes.data(), p_bytes.size(), &t_data));
+		EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_bytes.data(), (uindex_t)p_bytes.size(), &t_data));
 		return Answer(OXTS_savebinaryfile(*t_path, *t_data));
 	}
 

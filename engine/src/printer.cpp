@@ -1000,5 +1000,5 @@ bool OXTPrinterSettingsCopyName(OXTDictionary& p_settings, OXTStringRef& r_name)
 		return OXTStringCreateWithBytes((const byte_t *)t_full_name . getstring(), t_full_name . getlength(), kOXTStringEncodingUTF8, false, r_name);
 
 	// (LiveCode, and older versions on macOS, saved the null at its end too)
-	return OXTStringCreateWithNativeChars((const char_t *)t_native . getstring(), strnlen(t_native . getstring(), t_native . getlength()), r_name);
+	return OXTStringCreateWithNativeChars((const char_t *)t_native . getstring(), (uindex_t)strnlen(t_native . getstring(), t_native . getlength()), r_name);
 }

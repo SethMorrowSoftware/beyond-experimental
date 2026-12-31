@@ -264,9 +264,9 @@ public:
 	virtual bool ProcessItem(OXTMenuItem *p_menuitem)
 	{
 		// Make sure the depth of menus we are at is the same as the menuitem.
-		while(p_menuitem -> depth > m_menu_depth - 1)
+		while((uindex_t)p_menuitem -> depth > m_menu_depth - 1)
 			PushNewMenu();
-		while(p_menuitem -> depth < m_menu_depth - 1)
+		while((uindex_t)p_menuitem -> depth < m_menu_depth - 1)
 			PopMenu();
 		
         OXTAutoStringRefAsUTF8String t_utf_title;

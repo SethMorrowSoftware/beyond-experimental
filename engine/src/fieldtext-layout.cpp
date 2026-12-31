@@ -1402,7 +1402,7 @@ void OXTParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index,
 		r_string = r_index_buffer;
 	}
 
-	r_length = strlen(r_string);
+	r_length = OXTCStringLength(r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

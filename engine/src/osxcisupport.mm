@@ -87,7 +87,7 @@ static coreimage_visualeffect_ref_t coreimage_visualeffect_create(NSString *p_na
 	{
 		t_info -> handle = (void *)t_effect;
 		t_info -> parameter_count = 0;
-		for(t_index = 0; t_index < [t_parameters count]; ++t_index)
+		for(t_index = 0; t_index < (int)[t_parameters count]; ++t_index)
 		{
 			NSString *t_name;
 			NSString *t_class;

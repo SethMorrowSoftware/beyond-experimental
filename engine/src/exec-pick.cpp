@@ -428,7 +428,7 @@ void OXTPickExecPickPhotoAndResize(OXTExecContext& ctxt, intenum_t p_source, uin
     iptr -> attach(OP_CENTER, false);
     
     OXTAutoDataRef t_text;
-    OXTDataCreateWithBytes((const byte_t *)t_image_data, t_image_data_size, &t_text);
+    OXTDataCreateWithBytes((const byte_t *)t_image_data, (uindex_t)t_image_data_size, &t_text);
     iptr -> SetText(ctxt, *t_text);
 }
 

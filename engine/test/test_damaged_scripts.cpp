@@ -258,7 +258,7 @@ protected:
 	void compile(const std::string& p_script)
 	{
 		OXTAutoStringRef t_script;
-		ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_script.data(), p_script.size(), kOXTStringEncodingUTF8, false, &t_script));
+		ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)p_script.data(), (uindex_t)p_script.size(), kOXTStringEncodingUTF8, false, &t_script));
 		bool t_compiles = m_object->compile(*t_script);
 		m_compiled += t_compiles;
 		m_count++;

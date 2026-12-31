@@ -120,14 +120,14 @@ void gif_fill_image_region(OXTImageBitmap *p_bitmap, OXTRectangle &p_region, uin
 	t_right = t_left + p_region.width;
 	t_bottom = t_top + p_region.height;
 
-	if (t_left < 0 || t_top < 0 || t_right > p_bitmap -> width || t_bottom > p_bitmap -> height)
+	if (t_left < 0 || t_top < 0 || (uint32_t)t_right > p_bitmap -> width || (uint32_t)t_bottom > p_bitmap -> height)
 		return;
 
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data + t_top * p_bitmap->stride + t_left * sizeof(uint32_t);
-	for (uindex_t y = t_top; y < t_bottom; y++)
+	for (int32_t y = t_top; y < t_bottom; y++)
 {
 		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
-		for (uindex_t x = t_left; x < t_right; x++)
+		for (int32_t x = t_left; x < t_right; x++)
 			*t_dst_row++ = p_pixel;
 		t_dst_ptr += p_bitmap->stride;
 	}
@@ -147,7 +147,7 @@ static void gif_paste_image(OXTImageBitmap *p_dst, OXTImageBitmap *p_src, int32_
 	uint8_t *t_src_ptr = (uint8_t*)p_src->data;
 	uint8_t *t_dst_ptr = (uint8_t*)p_dst->data + p_y_offset * p_dst->stride + p_x_offset * sizeof(uint32_t);
 	uindex_t t_row_bytes = p_src->width * sizeof(uint32_t);
-	for(int32_t y = 0; y < p_src->height; y++)
+	for(uint32_t y = 0; y < p_src->height; y++)
 	{
 		OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_row_bytes);
 		t_src_ptr += p_src->stride;
@@ -288,7 +288,7 @@ bool OXTGIFImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 	t_frame_count = 0;
 	
 	// Loop through all the images, making frames as we go.
-	for(uindex_t i = 0; t_success && i < m_gif -> ImageCount; i++)
+	for(int i = 0; t_success && i < m_gif -> ImageCount; i++)
 	{
 		// Process the disposal.
 		switch (t_disposal_mode)
@@ -499,7 +499,7 @@ bool OXTImageEncodeGIF(OXTImageIndexedBitmap *p_indexed, IO_handle p_stream, uin
 			GifByteType t_extension[4];
 
 			uindex_t t_extension_size;
-			t_extension_size = EGifGCBToExtension(&t_gcb, t_extension);
+			t_extension_size = (uindex_t)EGifGCBToExtension(&t_gcb, t_extension);
 
 			// Should always be 4 bytes
 			OXTAssert(t_extension_size == sizeof(t_extension));

@@ -178,7 +178,7 @@ void EngineDebugger::SetMessageBox(OXTExecContext &ctxt, OXTStringRef p_string)
         {
             OXTAutoStringRefAsCString t_output;
             /* UNCHECKED */ t_output . Lock(p_string);
-            OXTS_write(*t_output, sizeof(char), strlen(*t_output), IO_stdout);
+            OXTS_write(*t_output, sizeof(char), OXTCStringLength(*t_output), IO_stdout);
             uint4 length = OXTStringGetLength(p_string);
             if (length && OXTStringGetCharAtIndex(p_string, length - 1) != '\n')
                 OXTS_write("\n", sizeof(char), 1, IO_stdout);

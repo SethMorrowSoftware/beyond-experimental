@@ -126,21 +126,22 @@ Exec_stat OXTField::sort(OXTExecContext &ctxt, uint4 parid, Chunk_term type,
             tpgptr = tpgptr->next();
         }
         while (tpgptr != pgptr);
+        uindex_t t_line_count = (uindex_t)t_lines.size();
         OXTAutoStringRefArray t_strings;
-        /* UNCHECKED */ t_strings.New(t_lines.size());
-        for (size_t i = 0; i < t_lines.size(); i++)
+        /* UNCHECKED */ t_strings.New(t_line_count);
+        for (uindex_t i = 0; i < t_line_count; i++)
             /* UNCHECKED */ OXTStringCopy(t_lines[i]->GetInternalStringRef(), t_strings[i]);
-        items.Extend(t_lines.size());
+        items.Extend(t_line_count);
         
         extern void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nitems, int form, OXTValueRef p_input, OXTExpression *by, OXTErrorKeyCapture *p_capture);
         
         // QC 24321: when the sort ends in an error, the first failing
         // key's lines are added to it (oxterror.h)
         OXTErrorKeyCapture t_capture;
-        for (size_t i = 0; i < t_lines.size(); i++)
+        for (uindex_t i = 0; i < t_line_count; i++)
         {
             // (an empty line at the end stays there)
-            if (i + 1 == t_lines.size() && OXTStringIsEmpty(t_strings[i]))
+            if (i + 1 == t_line_count && OXTStringIsEmpty(t_strings[i]))
                 break;
             OXTStringsSortAddItem(ctxt, items.Ptr(), nitems, form, t_strings[i], by, by != nil ? &t_capture : nil);
             items[nitems - 1].data = (void *)t_lines[i];

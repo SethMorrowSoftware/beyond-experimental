@@ -158,7 +158,7 @@ static void OXTServerOutputCharEntity(uint32_t p_codepoint, char *p_output, uint
 	char t_entity[16];
 	sprintf(t_entity, "&#%u;", p_codepoint);
 	memcpy(p_output + x_output_count, t_entity, strlen(t_entity));
-	x_output_count += strlen(t_entity);
+	x_output_count += OXTCStringLength(t_entity);
 }
 
 // Output a markup character, producing entities for special characters

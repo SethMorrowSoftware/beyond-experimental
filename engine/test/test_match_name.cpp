@@ -48,8 +48,8 @@ protected:
 	static bool matches(const char *p_text, Chunk_term p_type, const char *p_name)
 	{
 		OXTNewAutoNameRef t_text, t_name;
-		return OXTNameCreateWithNativeChars((const char_t *)p_text, strlen(p_text), &t_text)
-		        && OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name)
+		return OXTNameCreateWithNativeChars((const char_t *)p_text, OXTCStringLength(p_text), &t_text)
+		        && OXTNameCreateWithNativeChars((const char_t *)p_name, OXTCStringLength(p_name), &t_name)
 		        && OXTU_matchname(*t_text, p_type, *t_name);
 	}
 };

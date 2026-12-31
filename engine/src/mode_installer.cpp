@@ -1529,7 +1529,7 @@ static void *OXTExecutableFindSection(const char *p_name)
 	// that the 'VirtualAddress' field is relative to ImageBase - hence the
 	// adjustment.
 	for(uint32_t i = 0; i < t_nt_headers -> FileHeader . NumberOfSections; i++)
-		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, strlen(p_name))) == 0)
+		if (memcmp(t_sections[i] . Name, p_name, OXTU_min((unsigned)IMAGE_SIZEOF_SHORT_NAME, OXTCStringLength(p_name))) == 0)
 			return (void *)(t_sections[i] . VirtualAddress + t_nt_headers -> OptionalHeader . ImageBase);
 
 	// We didn't find the section - oh dear.

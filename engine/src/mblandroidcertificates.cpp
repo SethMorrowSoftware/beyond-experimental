@@ -60,7 +60,7 @@ bool OXTSSLVerifyCertificate(SSL *ssl, OXTStringRef p_host_name, OXTStringRef &r
     
     if (t_success)
     {
-        for (uint32_t i = 0; i < sk_X509_num(t_cert_stack) && t_success; i++)
+        for (int i = 0; i < sk_X509_num(t_cert_stack) && t_success; i++)
         {
             X509 *t_cert;
             t_cert = NULL;

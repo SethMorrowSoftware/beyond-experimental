@@ -95,10 +95,10 @@ static int4 StringToInteger(const char *p_string, int4 p_length)
 static int4 StringCompare(const char *p_left, int4 p_left_length, const char *p_right, int4 p_right_length)
 {
 	if (p_left_length == -1)
-		p_left_length = strlen(p_left);
+		p_left_length = OXTCStringLength(p_left);
 	
 	if (p_right_length == -1)
-		p_right_length = strlen(p_right);
+		p_right_length = OXTCStringLength(p_right);
 		
 	int4 t_comparison;
 	t_comparison = strncmp(p_left, p_right, OXTU_min(p_left_length, p_right_length));
@@ -115,7 +115,7 @@ static int4 StringCompare(const char *p_left, int4 p_left_length, const char *p_
 static char *CStringAppend(char *p_string, uint1 p_char)
 {
 	uint4 t_new_length;
-	t_new_length = p_string == NULL ? 1 : strlen(p_string) + 1;
+	t_new_length = p_string == NULL ? 1 : OXTCStringLength(p_string) + 1;
 	
 	char *t_new_string;
 	t_new_string = (char *)realloc(p_string, t_new_length + 1);
@@ -873,7 +873,7 @@ RTFStatus RTFReader::ParseDocument(RTFToken p_token, int4 p_value)
 			{
 				uint4 t_charset_index;
 				for(t_charset_index = 0; s_charset_mapping[t_charset_index] . charset != -1; ++t_charset_index)
-					if (s_charset_mapping[t_charset_index] . charset == t_new_charset)
+					if (s_charset_mapping[t_charset_index] . charset == (int)t_new_charset)
 						break;
 				t_new_encoding = s_charset_mapping[t_charset_index] . encoding;
 			}
@@ -1196,7 +1196,7 @@ void RTFReader::ProcessField(void)
 	if (t_type != nil && t_data != nil)
 	{
 		OXTNameRef t_name;
-		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)t_data, strlen(t_data), t_name);
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)t_data, OXTCStringLength(t_data), t_name);
         
         OXTAutoStringRef t_string;
         /* UNCHECKED */ OXTStringCreateWithCString(t_data, &t_string);

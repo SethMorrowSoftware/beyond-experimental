@@ -553,7 +553,7 @@ bool OXTServerScript::Include(OXTExecContext& ctxt, OXTStringRef p_filename, boo
     }
     
     OXTAutoStringRef t_file_script;
-    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)t_file -> script, strlen(t_file -> script), t_encoding, false, &t_file_script);
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)t_file -> script, OXTCStringLength(t_file -> script), t_encoding, false, &t_file_script);
 	OXTScriptPoint sp(this, t_handlers, *t_file_script);
 
     if (!t_is_script_file)

@@ -157,7 +157,7 @@ bool X_init(const X_init_options& p_options)
         return false;
     
 	// Create the $<n> variables.
-	for(uint32_t i = 2; i < argc; ++i)
+	for(int i = 2; i < argc; ++i)
 		if (argv[i] != nil)
 			create_var(argv[i]);
 	create_var(nvars);

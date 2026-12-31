@@ -292,7 +292,7 @@ bool OXTWindowsPathIsSerialPort(OXTStringRef p_path)
             return false;
         }
 
-        for (int t_offset = 3; t_offset < t_len - 1; ++t_offset)
+        for (uindex_t t_offset = 3; t_offset < t_len - 1; ++t_offset)
         {
             if (!isdigit(OXTStringGetCharAtIndex(p_path, t_offset)))
             {

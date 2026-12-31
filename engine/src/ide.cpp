@@ -2651,7 +2651,7 @@ struct OXTIdeFilterControlsVisitor: public OXTObjectVisitor
                     t_left_value = kOXTFalse;
                 break;
             case kOXTIdeFilterPropertyType:
-                OXTStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), strlen(p_object -> gettypestring()), (OXTStringRef&)&t_left_value);
+                OXTStringCreateWithNativeChars((char_t*)p_object -> gettypestring(), OXTCStringLength(p_object -> gettypestring()), (OXTStringRef&)&t_left_value);
                 break;
 			case kOXTIdeFilterPropertyNone:
 				break;

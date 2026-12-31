@@ -642,7 +642,7 @@ void OXTFiltersEvalBinaryDecode(OXTExecContext& ctxt, OXTStringRef p_format, OXT
 bool append_to_array(OXTAutoByteArray& p_chars, const void* p_bytes, size_t p_byte_count)
 {
 	size_t t_size = p_chars.ByteCount();
-	if (!p_chars.Extend(t_size + p_byte_count))
+	if (!p_chars.Extend((uindex_t)(t_size + p_byte_count)))
 		return false;
 
 	OXTMemoryCopy(p_chars.Bytes() + t_size, p_bytes, p_byte_count);
@@ -652,7 +652,7 @@ bool append_to_array(OXTAutoByteArray& p_chars, const void* p_bytes, size_t p_by
 bool pad_array(OXTAutoByteArray& p_chars, char_t p_pad, size_t p_count)
 {
 	size_t t_size = p_chars.ByteCount();
-	if (!p_chars.Extend(t_size + p_count))
+	if (!p_chars.Extend((uindex_t)(t_size + p_count)))
 		return false;
 
 	for (uinteger_t i = 0; i < p_count; i++)
@@ -755,7 +755,7 @@ void OXTFiltersEvalBinaryEncode(OXTExecContext& ctxt, OXTStringRef p_format, OXT
 								count = 1;
 						size_t t_char_count = t_buffer.ByteCount();
 						size_t t_output_count = (count + 7) / 8;
-						t_success = t_buffer.Extend(t_char_count + t_output_count);
+						t_success = t_buffer.Extend((uindex_t)(t_char_count + t_output_count));
 						if (!t_success)
 							break;
 						char_t *cursor = t_buffer.Bytes() + t_char_count;
@@ -805,7 +805,7 @@ void OXTFiltersEvalBinaryEncode(OXTExecContext& ctxt, OXTStringRef p_format, OXT
 								count = 1;
 						size_t t_char_count = t_buffer.ByteCount();
 						size_t t_output_count = (count + 1) / 2;
-						t_success = t_buffer.Extend(t_char_count + t_output_count);
+						t_success = t_buffer.Extend((uindex_t)(t_char_count + t_output_count));
 						if (!t_success)
 							break;
 						char_t *cursor = t_buffer.Bytes() + t_char_count;
@@ -1057,11 +1057,11 @@ void OXTFiltersEvalBinaryEncode(OXTExecContext& ctxt, OXTStringRef p_format, OXT
                             
                             // In case the last space would have overfitted the byte amount
                             if (t_byte_pos != count)
-                                t_buffer . Extend(t_buffer . ByteCount() + count);
+                                t_buffer . Extend((uindex_t)(t_buffer . ByteCount() + count));
                         }
                         else
                             // Pad the remaining bytes needed with NULL
-                            t_buffer.Extend(t_buffer . ByteCount() + count);
+                            t_buffer.Extend((uindex_t)(t_buffer . ByteCount() + count));
                     }
                 }
                 break;

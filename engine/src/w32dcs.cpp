@@ -222,7 +222,7 @@ Boolean OXTScreenDC::open()
 	PROFILE t_profile_info;
 	t_profile_info . dwType = PROFILE_FILENAME;
 	t_profile_info . pProfileData = "sRGB Color Space Profile.icm";
-	t_profile_info . cbDataSize = strlen((char *)t_profile_info . pProfileData) + 1;
+	t_profile_info . cbDataSize = OXTCStringLength((char *)t_profile_info . pProfileData) + 1;
 	m_srgb_profile = OpenColorProfileA(&t_profile_info, PROFILE_READ, FILE_SHARE_READ, OPEN_EXISTING);
 
 	return True;
@@ -459,16 +459,16 @@ HRGN OXTScreenDC::BitmapToRegion(OXTImageBitmap *p_bitmap)
 
 		// Scan each bitmap row from top to bottom
 		uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
-		for (int y = 0; y < p_bitmap->height; y++)
+		for (int y = 0; y < (int)p_bitmap->height; y++)
 		{
 			uint32_t *t_src_row = (uint32_t*)t_src_ptr;
 			// Scan each bitmap pixel from left to right
-			for (int x = 0; x < p_bitmap->width; x++)
+			for (int x = 0; x < (int)p_bitmap->width; x++)
 			{
 				// Search for a continuous range of "non transparent pixels"
 				int x0 = x;
 				uint32_t *t_src_pixel = t_src_row + x;
-				while (x < p_bitmap->width)
+				while (x < (int)p_bitmap->width)
 				{
 					uint8_t t_alpha = *t_src_pixel++ >> 24;
 					if (t_alpha == 0)

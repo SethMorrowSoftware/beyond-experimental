@@ -1968,7 +1968,7 @@ struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMac
                 errno = ResError();
                 t_success = false;
             }
-            for (uindex_t i = 1; t_success && i <= typeCount; i++)
+            for (short i = 1; t_success && i <= typeCount; i++)
             {
                 Get1IndType(&type, i);
                 if (ResError() != noErr || type == 0)

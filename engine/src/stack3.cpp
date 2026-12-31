@@ -857,7 +857,7 @@ void OXTStack::find(OXTExecContext &ctxt, Find_mode fmode,
 	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 	if (!isdeleted())
 		dirtyall();
-    for (int i = 0 ; i < nstrings ; i++)
+    for (uindex_t i = 0 ; i < nstrings ; i++)
         OXTValueRelease(strings[i]);
 	OXTMemoryDeleteArray(strings);
 	OXTScriptResultSet(OXTnotfoundstring);
