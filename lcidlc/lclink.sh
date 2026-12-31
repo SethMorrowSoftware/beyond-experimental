@@ -70,7 +70,7 @@ LIBRARY_SEARCH_PATHS="-L${LIBRARY_SEARCH_PATHS// / -L}"
 # Support using the same script for old externals
 if [ "$SYMBOLS" != "_getXtable" ]; then
     # The list of symbols exported by an iOS external is fixed
-    SYMBOLS="_OXTExternalDescribe _OXTExternalInitialize _OXTExternalFinalize"
+    SYMBOLS="_MCExternalDescribe _MCExternalInitialize _MCExternalFinalize"
 fi
 
 # Munge the (computed) symbols list into a form suitable for g++

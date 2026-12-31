@@ -54,8 +54,8 @@ class ANameTest(unittest.TestCase):
             self.assertEqual(names.new_name(new), new)
 
     def test_a_name_that_others_know_stays(self):
-        for name in ('MCExternalInitialize', 'MCPATH', 'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN',
-                     'MCUs_per_row', 'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
+        for name in ('MCExternalInitialize', '_MCExternalInitialize', '_MCCustomPrinterCreate', 'MCPATH',
+                     'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN', 'MCUs_per_row', 'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
                      'F_MCI_SEND_STRING', 'PE_MCISENDSTRING_BADPARAM'):
             self.assertEqual(names.new_name(name), name)
 

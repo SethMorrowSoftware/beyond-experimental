@@ -125,7 +125,10 @@ COMMENT = re.compile(r'(/\*.*?\*/|^[ \t]*(?:--|#|//)[^\n]*|[ \t](?:--|//) [^"\n]
 
 def new_name(name):
     """The name that the engine has for it now: the same if it keeps it."""
-    if OLD not in name or name in KEEP or FOREIGN.match(name) or CLASSES.match(name):
+    # (The Mac's linker is told _MCExternalInitialize)
+    if OLD not in name or name in KEEP or name[:1] == '_' and name[1:] in KEEP:
+        return name
+    if FOREIGN.match(name) or CLASSES.match(name):
         return name
     return INSIDE.sub(NEW, name)
 
