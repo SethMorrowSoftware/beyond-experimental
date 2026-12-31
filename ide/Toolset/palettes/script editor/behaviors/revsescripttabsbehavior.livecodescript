@@ -146,8 +146,8 @@ command updateObjectId pObject, pOldId, pNewId
    # Note that this event is not appropriate to stacks or cards, so we don't bother 
    # supporting them. (In fact only images can have their IDs changed.)
    local tOldObject
-   --put word 1 of the name of pObject & " id " & pOldId & " of stack " & quote & revTargetStack(pObject) & quote into tOldObject
-   put "control id " & pOldId & " of stack " & quote & revTargetStack(pObject) & quote into tOldObject
+   --put word 1 of the name of pObject & " id " & pOldId & " of stack " & quote & oxtTargetStack(pObject) & quote into tOldObject
+   put "control id " & pOldId & " of stack " & quote & oxtTargetStack(pObject) & quote into tOldObject
    
    # Construct the new id in the normal way
    local tNewObject

@@ -51,7 +51,7 @@ end saveStackRequest
 on nameChanged pOldname, pNewName, pTarget
    global gREVMessageDispatch, gREVStackName
    
-   if revTargetStack(the target) is "answer dialog" then pass nameChanged
+   if oxtTargetStack(the target) is "answer dialog" then pass nameChanged
    
    local tTarget
    lock screen
@@ -132,7 +132,7 @@ on nameChanged pOldname, pNewName, pTarget
    end if
    
    local tTargetStack
-   put revTargetStack(tTarget) into tTargetStack
+   put oxtTargetStack(tTarget) into tTargetStack
    
    local tHCAddressing
    put the hcAddressing of stack tTargetStack into tHCAddressing
@@ -226,7 +226,7 @@ on resumeStack
    -- when the IDE's windows take the keyboard from each other
    if there is a stack "revMenubar" then
       local tStack
-      put revTargetStack(the long id of the target) into tStack
+      put oxtTargetStack(the long id of the target) into tStack
       send "mbFixUpRestoreState tStack" to stack "revMenubar"
    end if
    
@@ -289,7 +289,7 @@ on preOpenStack
    put the long id of the target into tTarget
    
    local tStack
-   put revTargetStack(tTarget) into tStack
+   put oxtTargetStack(tTarget) into tStack
    
    if revIDEObjectIsOnIDEStack(tTarget) then
       # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
@@ -339,7 +339,7 @@ on openStack
 
    local tStackName
    if gREVPalettes is not empty then
-      put revTargetStack() into tStackName
+      put oxtTargetStack() into tStackName
 
       if revIDEStackNameIsIDEStack(tStackName) and the mode of stack tStackName is 4 and the visible of stack tStackName is false then
          revIDETogglePaletteView
@@ -366,20 +366,20 @@ on preOpenCard
    end if
 
    local tTarget
-   put revTargetStack() into tTarget
+   put oxtTargetStack() into tTarget
    if not revIDEStackNameIsIDEStack(tTarget) and "cREVGeometryCache" is among the lines of the customPropertySets of the target \
           and (the cREVGeometryCache["order"] of this cd is empty \
           or the cREVGeometryCache["total"] of this cd is not the number of controls \
           or the number of words in the customKeys["cREVGeometryCacheIDs"] of this cd is 0) \
           then
-      revCacheGeometry
-   else if "cREVGeometryCache" is among the lines of the customPropertySets of stack revTargetStack() and the cREVGeometryCache["stackID"] of stack revTargetStack() is not the id of stack revTargetStack() then
-      revCacheGeometry
+      oxtCacheGeometry
+   else if "cREVGeometryCache" is among the lines of the customPropertySets of stack oxtTargetStack() and the cREVGeometryCache["stackID"] of stack oxtTargetStack() is not the id of stack oxtTargetStack() then
+      oxtCacheGeometry
       repeat with i = 1 to the number of cds
          set the cREVGeometryCache["order"] of cd i to empty
       end repeat
    end if
-   if the cREVGeometry["preOpenCardUpdate"] of this cd of stack tTarget is true then revUpdateGeometry
+   if the cREVGeometry["preOpenCardUpdate"] of this cd of stack tTarget is true then oxtUpdateGeometry
 
    global gREVMessageDispatch
    repeat for each line l in gREVMessageDispatch["revPreOpenCard"]
@@ -397,13 +397,13 @@ local lPrefsSaveTime
 on closeStack
    global gREVTargetStack, gREVShowStacks, gREVShutDown
 
-   put "stack" && quote & revTargetStack() & quote into gREVTargetStack
+   put "stack" && quote & oxtTargetStack() & quote into gREVTargetStack
 
    send "revUpdateScriptEdit" to me in 10 milliseconds
    send "revCloseUpdate" to me in 100 milliSeconds
 
    local tStack
-   put revTargetStack(the long id of the target) into tStack
+   put oxtTargetStack(the long id of the target) into tStack
    put the mainStack of stack tStack into tStack
 
    local tStacks
@@ -414,7 +414,7 @@ on closeStack
 
    --update recent files
    local tTargetStack
-   put revTargetStack(the long id of the target) into tTargetStack
+   put oxtTargetStack(the long id of the target) into tTargetStack
    revUpdateRecentFiles tTargetStack
 
    # OK-2008-09-03 : Bug 7073 - This can cause property inspector dialogs to lock up for some reason,
@@ -442,7 +442,7 @@ on closeStack
    end if
 
    if not gREVShutDown then
-      if there is a gREVTargetStack and not (the destroyStack of gREVTargetStack) and the short name of gREVTargetStack is among the lines of revFilterstacksList(the short name of gREVtargetStack) then
+      if there is a gREVTargetStack and not (the destroyStack of gREVTargetStack) and the short name of gREVTargetStack is among the lines of oxtFilterStacksList(the short name of gREVtargetStack) then
          local tStackslist
          if the cASKDestroy of stack "revPreferences" is among the items of "ask,remove" then
             put the mainStack of gREVTargetStack & cr & the substacks of stack (the mainStack of gREVTargetStack) into tStackslist
@@ -461,7 +461,7 @@ on closeStack
             end repeat
 
             local tStackName
-            put revTargetStack() into tStackName
+            put oxtTargetStack() into tStackName
 
             local tFileName
             
@@ -689,7 +689,7 @@ on openField
 end openField
 
 on closeField
-  if the cREVGetsUpdate of stack revTargetStack() is not empty then set the backPattern of the target to empty
+  if the cREVGetsUpdate of stack oxtTargetStack() is not empty then set the backPattern of the target to empty
   if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass closeField
 end closeField
 
@@ -703,7 +703,7 @@ on scrollBarDrag
 end scrollBarDrag
 
 on menuPick
-  if the cREVGetsUpdate of stack revTargetStack() is true then set the backPattern of the target to empty
+  if the cREVGetsUpdate of stack oxtTargetStack() is true then set the backPattern of the target to empty
   if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass menuPick
 end menuPick
 

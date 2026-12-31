@@ -129,7 +129,7 @@ private function getObjectBreakpoints pObject
       put line 3 of it into tMessage
       
       local tFormattedBreakpoint
-      put urlEncode("breakpoint" & return & line tLineNumber of tStates & return & revRuggedId(item 1 to -2 of tBreakpoint) & return & item -1 of tBreakpoint & return & empty & return & line tLineNumber of tConditions  & return & tMessage & return & tDisplayState) into tFormattedBreakpoint
+      put urlEncode("breakpoint" & return & line tLineNumber of tStates & return & oxtRuggedId(item 1 to -2 of tBreakpoint) & return & item -1 of tBreakpoint & return & empty & return & line tLineNumber of tConditions  & return & tMessage & return & tDisplayState) into tFormattedBreakpoint
       put tFormattedBreakpoint & return after tList
       add 1 to tLineNumber
    end repeat
@@ -161,7 +161,7 @@ private function getActiveBreakpoints pObject
    
    local tFilteredBreakpoints
    repeat for each line tBreakpoint in tActiveBreakpoints
-      if pObject is not empty and revRuggedId(item 1 to -2 of tBreakpoint) is revRuggedId(pObject) then
+      if pObject is not empty and oxtRuggedId(item 1 to -2 of tBreakpoint) is oxtRuggedId(pObject) then
          next repeat
       end if
       
@@ -183,7 +183,7 @@ private function getActiveBreakpoints pObject
          put line tLineNumber of tConditions into tCondition
       end if
       
-      put urlEncode("breakpoint" & return & "active" & return & revRuggedId(item 1 to -2 of tBreakpoint) & return & item -1 of tBreakpoint & return & empty & return & tCondition & return & tMessage & return & tState) & return after tFilteredBreakpoints
+      put urlEncode("breakpoint" & return & "active" & return & oxtRuggedId(item 1 to -2 of tBreakpoint) & return & item -1 of tBreakpoint & return & empty & return & tCondition & return & tMessage & return & tState) & return after tFilteredBreakpoints
    end repeat
    delete the last char of tFilteredBreakpoints
    
@@ -261,7 +261,7 @@ private function getWatches pObject
       if tArray["object"] is empty then
          put urlEncode("watch" & return & line tLineNumber of tObjectWatchStates & return & "" & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & line tLineNumber of tObjectWatchStates) & return after tFormattedObjectWatches
       else
-         put urlEncode("watch" & return & line tLineNumber of tObjectWatchStates & return & revRuggedId(tArray["object"]) & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & line tLineNumber of tObjectWatchStates) & return after tFormattedObjectWatches
+         put urlEncode("watch" & return & line tLineNumber of tObjectWatchStates & return & oxtRuggedId(tArray["object"]) & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & line tLineNumber of tObjectWatchStates) & return after tFormattedObjectWatches
       end if
       
       add 1 to tLineNumber
@@ -274,7 +274,7 @@ private function getWatches pObject
       if tArray["object"] is empty then
          put urlEncode("watch" & return & "active" & return & "" & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & "active") & return after tFormattedActiveWatches
       else
-         put urlEncode("watch" & return & "active" & return & revRuggedId(tArray["object"]) & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & "active") & return after tFormattedActiveWatches
+         put urlEncode("watch" & return & "active" & return & oxtRuggedId(tArray["object"]) & return & tArray["variable"] & return & tArray["handler"] & return & tArray["condition"] & return & empty & return & "active") & return after tFormattedActiveWatches
       end if
    end repeat
    delete the last char of tFormattedActiveWatches
@@ -395,7 +395,7 @@ private command ensureListObject
    end if
    -- OXT-Beyond: the pane's own colour; on macOS in the dark appearance the
    -- list was a lighter grey than the pane (revIDEListGround)
-   set the backgroundColor of listObject() to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
+   set the backgroundColor of listObject() to revIDEListGround(the long id of stack (oxtTargetStack(the long id of me)))
 end ensureListObject
 
 # Parameters
@@ -414,7 +414,7 @@ private function resolveItem pObject
 end resolveItem
 
 private function itemTemplate
-   --return revRuggedId(long id of group "Breakpoint Template" of card "Templates")
+   --return oxtRuggedId(long id of group "Breakpoint Template" of card "Templates")
    return the long id of group "Breakpoint Template" of card "Templates" of this stack
 end itemTemplate
 

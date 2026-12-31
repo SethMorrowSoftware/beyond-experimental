@@ -231,7 +231,7 @@ private command initializeMutables
    # be the script editor or this command will fail, preventing the script editor from initializing. 
    local tOldDefaultStack
    put the defaultStack into tOldDefaultStack
-   set the defaultStack to revTargetStack(the long id of me)
+   set the defaultStack to oxtTargetStack(the long id of me)
    
    create group "Mutables" in me
    

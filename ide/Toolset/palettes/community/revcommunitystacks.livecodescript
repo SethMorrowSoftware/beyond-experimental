@@ -1113,14 +1113,14 @@ command revCommunityLibrariesGet pEntry, pFolder, pSite
    put empty into tProblem
    put tFile into tTemp
    try
-      revZipOpenArchive tTemp, "read"
+      oxtZipOpenArchive tTemp, "read"
       if the result begins with "ziperr" then
          put "The download could not be unpacked." into tProblem
       else
          repeat with tIndex = 1 to pEntry["fileCount"]
             put pEntry["files"][tIndex]["path"] into tPath
             put empty into tData
-            revZipExtractItemToVariable tTemp, tPath, "tData"
+            oxtZipExtractItemToVariable tTemp, tPath, "tData"
             if the result begins with "ziperr" then
                put "The download does not hold the file" && tPath & "." into tProblem
                exit repeat
@@ -1135,12 +1135,12 @@ command revCommunityLibrariesGet pEntry, pFolder, pSite
                exit repeat
             end if
          end repeat
-         revZipCloseArchive tTemp
+         oxtZipCloseArchive tTemp
       end if
    catch tError
       put "The download could not be unpacked." into tProblem
       try
-         revZipCloseArchive tTemp
+         oxtZipCloseArchive tTemp
       catch tError
       end try
    end try
@@ -1199,14 +1199,14 @@ command revCommunityStacksGet pEntry, pFolder, pSite
    end if
    put empty into tProblem
    try
-      revZipOpenArchive tTemp, "read"
+      oxtZipOpenArchive tTemp, "read"
       if the result begins with "ziperr" then
          put "The download could not be unpacked." into tProblem
       else
          repeat with tIndex = 1 to pEntry["fileCount"]
             put pEntry["files"][tIndex]["path"] into tPath
             put empty into tData
-            revZipExtractItemToVariable tTemp, tPath, "tData"
+            oxtZipExtractItemToVariable tTemp, tPath, "tData"
             if the result begins with "ziperr" then
                put "The download does not hold the file" && tPath & "." into tProblem
                exit repeat
@@ -1218,12 +1218,12 @@ command revCommunityStacksGet pEntry, pFolder, pSite
             end if
             put tData into tFiles[tIndex]
          end repeat
-         revZipCloseArchive tTemp
+         oxtZipCloseArchive tTemp
       end if
    catch tError
       put "The download could not be unpacked." into tProblem
       try
-         revZipCloseArchive tTemp
+         oxtZipCloseArchive tTemp
       catch tError
       end try
    end try

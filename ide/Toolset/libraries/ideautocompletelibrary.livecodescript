@@ -185,8 +185,8 @@ end ideAutocompleteIntrospectMessagePath
 
 -- Called when an object's script editor tab is closed.
 command ideAutocompleteClearObjectCache pObject
-   delete variable sPathHandlers[revRuggedId(pObject)]
-   delete variable sPathHandlerInfo[revRuggedId(pObject)]
+   delete variable sPathHandlers[oxtRuggedId(pObject)]
+   delete variable sPathHandlerInfo[oxtRuggedId(pObject)]
 end ideAutocompleteClearObjectCache
 
 -- Called on every relevant keypress. Debounced to avoid firing on every char.
@@ -365,10 +365,10 @@ private command ideAutocomplete_EnsureBuiltinWords
    try
       put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
       if there is a file tPath then
-         put revOpenDatabase("sqlite", tPath) into tOwnConnection
+         put oxtOpenDatabase("sqlite", tPath) into tOwnConnection
          if tOwnConnection is a number then
             put return & ideAutocomplete_DocNames(tOwnConnection) after tDocNames
-            revCloseDatabase tOwnConnection
+            oxtCloseDatabase tOwnConnection
          end if
       end if
    catch tError
@@ -505,7 +505,7 @@ private function ideAutocomplete_DocNames pConnection
       return empty
    end if
    local tNames
-   put revDataFromQuery(tab, return, pConnection, \
+   put oxtDataFromQuery(tab, return, pConnection, \
          "SELECT DISTINCT entry_name, entry_type FROM dictionary_data WHERE library_name NOT LIKE '%Builder' " & \
          "AND entry_type NOT IN ('glossary','library')") into tNames
    if tNames begins with "revdberr" then
@@ -575,8 +575,8 @@ private command ideAutocomplete_RefreshPathHandlers pObjectId
          end if
       end repeat
    end if
-   put tNames into sPathHandlers[revRuggedId(pObjectId)]
-   put tInfoA into sPathHandlerInfo[revRuggedId(pObjectId)]
+   put tNames into sPathHandlers[oxtRuggedId(pObjectId)]
+   put tInfoA into sPathHandlerInfo[oxtRuggedId(pObjectId)]
 end ideAutocomplete_RefreshPathHandlers
 
 -- OXT-Beyond: pScript with the lines of each multi-line text left empty. A
@@ -1281,7 +1281,7 @@ command ideAutocomplete_DoUpdate
    -- Gather the candidate words.  The message path is only re-read when a
    -- new popup is about to appear, not on every character.
    local tRuggedId
-   put revRuggedId(pObjectId) into tRuggedId
+   put oxtRuggedId(pObjectId) into tRuggedId
    if not sPopupShowing or tRuggedId is not among the keys of sPathHandlers then
       ideAutocomplete_RefreshPathHandlers pObjectId
    end if
@@ -1468,7 +1468,7 @@ private command ideAutocomplete_UpdateHint pEditorId, pObjectId, pField
    -- Handlers in other scripts may have changed since they were last read:
    -- look again when a new hint is about to appear, not on every character.
    local tRuggedId
-   put revRuggedId(pObjectId) into tRuggedId
+   put oxtRuggedId(pObjectId) into tRuggedId
    if sHintShowing is not true or tRuggedId is not among the keys of sPathHandlerInfo then
       ideAutocomplete_RefreshPathHandlers pObjectId
    end if
@@ -1659,10 +1659,10 @@ private function ideAutocomplete_DocSyntax pName, pKind
    try
       put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
       if there is a file tPath then
-         put revOpenDatabase("sqlite", tPath) into tConnection
+         put oxtOpenDatabase("sqlite", tPath) into tConnection
          if tConnection is a number then
             put ideAutocomplete_DocSyntaxFrom(tConnection, pName, pKind) into tSyntax
-            revCloseDatabase tConnection
+            oxtCloseDatabase tConnection
          end if
       end if
    catch tError
@@ -1685,16 +1685,16 @@ end ideAutocomplete_DocSyntax
 private function ideAutocomplete_DocSyntaxFrom pConnection, pName, pKind
    -- pName has already been checked to be a plain identifier
    local tCursor, tData, tEntryA, tSyntax, tForm, tCount, tIndex
-   put revQueryDatabase(pConnection, "SELECT entry_data FROM dictionary_data WHERE entry_name = '" & pName & \
+   put oxtQueryDatabase(pConnection, "SELECT entry_data FROM dictionary_data WHERE entry_name = '" & pName & \
          "' COLLATE NOCASE AND entry_type = '" & pKind & "' AND library_name NOT LIKE '%Builder'") into tCursor
    if tCursor is not a number then
       return empty
    end if
-   if not revQueryIsAtEnd(tCursor) then
-      get revDatabaseColumnNamed(tCursor, "entry_data", "tData")
+   if not oxtQueryIsAtEnd(tCursor) then
+      get oxtDatabaseColumnNamed(tCursor, "entry_data", "tData")
       put arrayDecode(tData) into tEntryA
    end if
-   revCloseCursor tCursor
+   oxtCloseCursor tCursor
    
    if tEntryA["syntax"] is not an array then
       return empty

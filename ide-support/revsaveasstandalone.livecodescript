@@ -494,7 +494,7 @@ on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
    # OK-2010-03-31: Ensure that the standalone name doesn't contain stuff that is not allowed in folder names,
    # otherwise this could cause problems. In particular a return char at the end of the name causes the cleanup
    # routines to try and delete the parent folder, which can result in data loss. The data loss potential has also
-   # been eliminated at a lower level by redirecting all calls to revDeleteFolder through a wrapper, which checks that
+   # been eliminated at a lower level by redirecting all calls to oxtDeleteFolder through a wrapper, which checks that
    # the folder is safe to delete using some rather strict tests. This may result in ocassional problems with cleanup not
    # working.
    if folderNameIsIllegal(tSettings["name"]) then
@@ -1965,9 +1965,9 @@ private command revCopyIcons pStack
       set the mainStack of stack "revCopiedIcons" to pStack
       -- get the icon libraries
       
-      put revAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
-      put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
-      put revCombineFilePaths(tUserIcons,tEnvironmentIcons) into tFiles
+      put oxtAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
+      put oxtAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
+      put oxtCombineFilePaths(tUserIcons,tEnvironmentIcons) into tFiles
       
       put "revGeneralIcons" & return & "revCompatibilityIcons1" & return & "revGeneralPatterns" & return & "revCompatibilityPatterns1" & return & "revCompatibilityPatterns2" & return & "revCustomCursors" into tStacksList
       set the itemDel to slash
@@ -2037,12 +2037,12 @@ end revCopyFiles
 #
 #####################################################################
 
-# OK-2010-03-31: Ensure that user data cannot be lost on cleanup by redirecting all calls to revDeleteFolder
+# OK-2010-03-31: Ensure that user data cannot be lost on cleanup by redirecting all calls to oxtDeleteFolder
 # via this command. The idea is that we check some basic stuff to ensure that if something goes wrong, we 
 # don't delete anything important.
 private command revStandaloneDeleteFolder pFolder
    if revStandaloneFolderSafeToDelete(pFolder) then
-      revDeleteFolder pFolder
+      oxtDeleteFolder pFolder
       return the result
    else
       # Best not to do anything here, its probably a cleanup issue so may not effect the built application,
@@ -3102,7 +3102,7 @@ command revStandaloneDeployWithParams pTarget, pStackFilePath, pDeployInfo
    
    -- Again, present in the original, this will remove the stackfile we saved
    -- above.
-   revDeleteFile pStackFilePath
+   oxtDeleteFile pStackFilePath
 end revStandaloneDeployWithParams
 
 command revRedirectMacOSResources pStandalonePath

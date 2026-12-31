@@ -1,0 +1,48 @@
+Name: oxtQueryIsAtStart
+
+Synonyms: revdb_isbof
+
+Type: function
+
+Syntax: oxtQueryIsAtStart(<recordSetID>)
+
+Summary:
+Returns whether the beginning of a record set has been reached or not.
+
+Introduced: 2.9
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Security: disk, network
+
+Example:
+repeat until oxtQueryIsAtStart(tCursor)
+  ...
+  oxtMoveToPreviousRecord tCursor
+end repeat
+
+Parameters:
+recordSetID:
+The number returned by the oxtQueryDatabase function when the record set
+was created.
+
+Returns:
+The <oxtQueryIsAtStart> function returns true if the
+<oxtMoveToPreviousRecord> <command> has been called with the cursor
+pointing to the first record.
+
+Description:
+Use the <oxtQueryIsAtStart> function to stop when you reach the start of
+a record set.
+
+If the operation is not successful, the <oxtQueryIsAtStart> function
+returns an error message that begins with the <string> "revdberr".
+
+References: oxtMoveToPreviousRecord (command),
+command (glossary), oxtOpenDatabase (function),
+oxtCurrentRecord (function), oxtQueryDatabase (function),
+oxtCurrentRecordIsFirst (function), oxtQueryIsAtEnd (function),
+string (keyword)
+

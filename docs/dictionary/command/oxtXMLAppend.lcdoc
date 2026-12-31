@@ -1,0 +1,66 @@
+Name: oxtXMLAppend
+
+Type: command
+
+Syntax: oxtXMLAppend <treeID>, <parentNode>, <newXML>
+
+Summary:
+Adds <XML> text to an <XML tree>.
+
+Associations: xml library
+
+Introduced: 2.0
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Security: disk
+
+Example:
+oxtXMLAppend 4,"/Publications/Fiction/SF",URL "file:SF Books.xml"
+
+Example:
+oxtXMLAppend thisTree,the currNode of me,the text of me
+
+Parameters:
+treeID:
+The number returned by the oxtXMLCreateTree or oxtXMLCreateTreeFromFile
+function when you created the XML tree.
+
+parentNode:
+The path to the node where the newXML will be inserted. Any elements in
+the newXML will become child nodes of the parentNode. If no parentNode
+is specified, the newXML is inserted at the end of the XML tree.
+
+newXML:
+The XML text to be inserted.
+
+The result:
+If the <oxtXMLAppend> <command> encounters an error, the <result> is set
+to an error message beginning with "xmlerr".
+
+Description:
+Use the <oxtXMLAppend> <command> to add new <XML> data to an existing
+<XML tree>.
+
+>*Important:*  The <oxtXMLAppend> <command> is part of the 
+> <XML library>. To ensure that the <command> works in a 
+> <standalone application>, you must include this 
+> <OpenXTalk custom library|custom library> when you create your 
+> <standalone application|standalone>. In the Inclusions pane of the 
+> <Standalone Application Settings> window, make sure the "XML" 
+> checkbox is checked.
+
+References: oxtXMLAddDTD (command), oxtXMLPutIntoNode (command),
+oxtXMLSetAttribute (command), oxtXMLInsertNode (command),
+oxtXMLAddNode (command), oxtXMLNodeContents (function), result (function),
+oxtXMLText (function), oxtXMLCreateTreeFromFile (function),
+oxtXMLCreateTree (function), oxtXMLChildContents (function),
+Standalone Application Settings (glossary),
+standalone application (glossary), XML tree (glossary), XML (glossary),
+command (glossary), OpenXTalk custom library (glossary),
+XML library (library)
+
+Tags: text processing
+

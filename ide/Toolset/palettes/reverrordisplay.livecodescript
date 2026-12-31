@@ -13,7 +13,7 @@ on ideDesktopChanged
 end ideDesktopChanged
 
 on resizeStack
-   revUpdateGeometry
+   oxtUpdateGeometry
    updateStoredRect
    set the rect of field "Error" of group "errordisplay" of me to \
          0,0,the width of me, the height of me - 50
@@ -276,7 +276,7 @@ on preOpenCard
    put "Object" & tab & the short name of tObject & return after tErrorString
    
    local tTargetStack
-   put revTargetStack(tObject) into tTargetStack
+   put oxtTargetStack(tObject) into tTargetStack
    
    if not the passkey of stack tTargetStack then
       local tPrompt
@@ -314,8 +314,8 @@ on preOpenCard
       if not tExit then put line 1 of tError into l
       put "Hint" & tab & item 4 of l after tErrorString
    end if
-   put revTargetStack(tObject) into tTargetStack
-   if tTargetStack is not among the lines of revFilterStacksList(tTargetStack) then
+   put oxtTargetStack(tObject) into tTargetStack
+   if tTargetStack is not among the lines of oxtFilterStacksList(tTargetStack) then
       put "internal" into word 2 of tErrorString
       local tUIError
       put true into tUIError

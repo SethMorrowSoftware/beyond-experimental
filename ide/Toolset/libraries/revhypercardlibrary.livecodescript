@@ -2422,7 +2422,7 @@ private command _HCPrintStack pStack, pText
    put max(72, item 4 of tPaper - item 2 of tPaper - item 2 of tMargins - item 4 of tMargins) into tHeight
    get _HCNewHiddenStack(pStack)
    set the defaultStack to pStack
-   -- (text laid out as it prints, as the IDE's revPrintText lays out its
+   -- (text laid out as it prints, as the IDE's oxtPrintText lays out its
    -- own)
    if the printerName is not "pdf" then
       set the formatForPrinting of stack pStack to true
@@ -5824,7 +5824,7 @@ on PrintField pField
       end try
    end try
    try
-      revPrintField tField
+      oxtPrintField tField
    catch tError
       return "Printing is not available"
    end try
@@ -7769,7 +7769,7 @@ end _HCPopUp
 local sHCSpeechText
 
 -- In a browser (the Stack Player) by the page's speech synthesis, else
--- by revSpeak. The text is kept for hcSpeech
+-- by oxtSpeak. The text is kept for hcSpeech
 private function _HCSpeak pText
    put pText into sHCSpeechText
    if the platform is "web" then
@@ -7781,7 +7781,7 @@ private function _HCSpeak pText
       return empty
    end if
    try
-      revSpeak pText
+      oxtSpeak pText
    catch tError
       return "Speech is not available"
    end try
@@ -7797,7 +7797,7 @@ function hcSpeech
    local tSpeaking
    put false into tSpeaking
    try
-      put revIsSpeaking() is true into tSpeaking
+      put oxtIsSpeaking() is true into tSpeaking
    catch tError
    end try
    if tSpeaking then return sHCSpeechText
@@ -7807,7 +7807,7 @@ end hcSpeech
 function hcVoices
    local tVoices
    try
-      put revSpeechVoices() into tVoices
+      put oxtSpeechVoices() into tVoices
    catch tError
    end try
    return tVoices
@@ -7815,7 +7815,7 @@ end hcVoices
 
 on hcStopSpeech
    try
-      revStopSpeech
+      oxtStopSpeech
    catch tError
    end try
 end hcStopSpeech

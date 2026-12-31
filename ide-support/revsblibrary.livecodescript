@@ -1553,13 +1553,13 @@ private function __ScriptLibraries
    replace comma with return in tLibs
    -- user script libraries
    local tEnvironmentScripts
-   put revAbsoluteFolderListing(revEnvironmentResourcesPath("Script Libraries")) into tEnvironmentScripts
+   put oxtAbsoluteFolderListing(revEnvironmentResourcesPath("Script Libraries")) into tEnvironmentScripts
    
    local tUserScripts
-   put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Script Libraries")) into tUserScripts
+   put oxtAbsoluteFolderListing(revEnvironmentUserResourcesPath("Script Libraries")) into tUserScripts
    
    local tFiles
-   put revCombineFilePaths(tUserScripts,tEnvironmentScripts) into tFiles
+   put oxtCombineFilePaths(tUserScripts,tEnvironmentScripts) into tFiles
    repeat for each line tLine in tFiles
       if there is a stack tLine then 
          put return & the short name of stack tLine after tLibs
@@ -1932,9 +1932,9 @@ function revSBLcextExternalHasFolder pExternal, pPlatform
    local tContents, tFolder
    put revSBPlatformToRuntimeFolderName(pPlatform) into tFolder
    
-   revZipOpenArchive pExternal, "read"
+   oxtZipOpenArchive pExternal, "read"
    if the result is empty then
-      put revZipEnumerateItems(pExternal) into tContents
+      put oxtZipEnumerateItems(pExternal) into tContents
       filter tContents with tFolder & "/*"
    end if
    return tContents is not empty
@@ -3420,8 +3420,8 @@ private command revSmartChecking pStackFilesList, @xSettings
       put empty into tNewSettings["databaseDrivers"]
       put empty into tNewSettings["externals"]
       
-      put revAbsoluteFolderListing(revEnvironmentResourcesPath("Script Libraries")) into tEnvironmentIcons
-      put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Script Libraries")) into tUserIcons
+      put oxtAbsoluteFolderListing(revEnvironmentResourcesPath("Script Libraries")) into tEnvironmentIcons
+      put oxtAbsoluteFolderListing(revEnvironmentUserResourcesPath("Script Libraries")) into tUserIcons
       
    end if
    

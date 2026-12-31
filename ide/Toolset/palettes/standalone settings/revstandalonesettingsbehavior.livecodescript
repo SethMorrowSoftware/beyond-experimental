@@ -231,7 +231,7 @@ command updateCardSize
       put max(item 1 of the cSize of this card of me, minCardWidth()) into tWidth
       put item 2 of the cSize of this card of me into tHeight
       
-      revChangeWindowSize tWidth, tHeight, "snap", ,250
+      oxtChangeWindowSize tWidth, tHeight, "snap", ,250
    end if
    dispatch "resizeStack" to this card of me
 end updateCardSize

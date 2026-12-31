@@ -82,14 +82,14 @@ private command buildAPK pUnalignedApkFile, pAssetArchive, pClassesFile, pLibsBu
       return "could not copy" && pAssetArchive & ":" && the result
    end if
    
-   revZipOpenArchive pUnalignedApkFile, "update"
+   oxtZipOpenArchive pUnalignedApkFile, "update"
    if the result is not empty then
       return "could not open" && pUnalignedApkFile & ":" && the result
    end if
    
    local tError, tFiles, tFile
    -- Add classes.dex at root
-   revZipAddItemWithFile pUnalignedApkFile, "classes.dex", pClassesFile
+   oxtZipAddItemWithFile pUnalignedApkFile, "classes.dex", pClassesFile
    if the result is not empty then
       put "could not add classes.dex:" && the result into tError
    end if
@@ -98,7 +98,7 @@ private command buildAPK pUnalignedApkFile, pAssetArchive, pClassesFile, pLibsBu
    if tError is empty and there is a folder pLibsBuildFolder then
       put filesUnder(pLibsBuildFolder, empty) into tFiles
       repeat for each line tFile in tFiles
-         revZipAddItemWithFile pUnalignedApkFile, "lib/" & tFile, pLibsBuildFolder & slash & tFile
+         oxtZipAddItemWithFile pUnalignedApkFile, "lib/" & tFile, pLibsBuildFolder & slash & tFile
          if the result is not empty then
             put "could not add lib/" & tFile & ":" && the result into tError
             exit repeat
@@ -106,7 +106,7 @@ private command buildAPK pUnalignedApkFile, pAssetArchive, pClassesFile, pLibsBu
       end repeat
    end if
    
-   revZipCloseArchive pUnalignedApkFile
+   oxtZipCloseArchive pUnalignedApkFile
    if tError is empty and the result is not empty then
       put "could not write" && pUnalignedApkFile & ":" && the result into tError
    end if
@@ -603,7 +603,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          if it is "Samsung" then
             put "  <uses-permission android:name="&quote&"com.sec.android.iap.permission.BILLING"&quote&" />" & return after tPermissions
          end if
-         if it is "Amazon" and revLicenseType() is "commercial" then
+         if it is "Amazon" and oxtLicenseType() is "commercial" then
             local tAmazonReceiver
             put "<receiver android:name="&quote&"com.amazon.inapp.purchasing.ResponseReceiver"&quote&">" into tAmazonReceiver
             put "<intent-filter>" & return after tAmazonReceiver
@@ -1154,14 +1154,14 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          throw "could not generate package manifest"
       end if
       
-      revZipOpenArchive tAssetArchive, "update"
+      oxtZipOpenArchive tAssetArchive, "update"
       if the result is not empty then
          throw "could not open asset archive"
       end if
       
       addAssetsToArchive tResolvedFileData, tBaseFolder, tAssetArchive
       
-      revZipCloseArchive tAssetArchive
+      oxtZipCloseArchive tAssetArchive
       if the result is not empty then
          throw "asset archive creation failed"
       end if
@@ -1677,7 +1677,7 @@ private command addAssetsToArchive pFileData, pBaseFolder, pArchive
          else if tFile["name"] ends with "AndroidManifest.xml" then
             -- MW-2015-04-24: [[ TemplateAppMetadata ]] If an template manifest is found then we ignore it.
          else
-            revZipAddUncompressedItemWithFile pArchive, "assets/" & tFile["name"], tFile["resolved"]
+            oxtZipAddUncompressedItemWithFile pArchive, "assets/" & tFile["name"], tFile["resolved"]
          end if
       else if there is a folder tFile["resolved"] then
          if not (tFile["resolved"] ends with ".lcextd") then
@@ -1690,19 +1690,19 @@ private command addAssetsToArchive pFileData, pBaseFolder, pArchive
    
    if tCustomConfigFile is empty then
       if tConfigFile is not empty then
-         revZipAddUncompressedItemWithFile pArchive, "assets/lc_device_config.txt", tConfigFile
+         oxtZipAddUncompressedItemWithFile pArchive, "assets/lc_device_config.txt", tConfigFile
       end if
    else
       put url ("binfile:" & tConfigFile) & return into tDeviceConfig
       put url ("binfile:" & tCustomConfigFile) after tDeviceConfig
-      revZipAddUncompressedItemWithData pArchive, "assets/lc_device_config.txt", "tDeviceConfig"
+      oxtZipAddUncompressedItemWithData pArchive, "assets/lc_device_config.txt", "tDeviceConfig"
    end if
    
    -- MM-2012-03-07: [[ Custom fonts ]] Add any fonts found to the assets/fonts folder
    set the itemDel to slash
    repeat for each line tFont in tFonts
       if tFont is not empty then
-         revZipAddUncompressedItemWithFile pArchive, "assets/fonts/" & item -1 of tFont, tFont
+         oxtZipAddUncompressedItemWithFile pArchive, "assets/fonts/" & item -1 of tFont, tFont
       end if
    end repeat
    set the itemDel to comma   
@@ -1734,7 +1734,7 @@ private command addAssetsFromFolderToArchive pFolder, pBaseName, pArchive, @pFon
       else if tFile ends with ".lcext" or tFile ends with ".dylib" then
          -- MW-2012-07-05: [[ Externals ]] If an 'lcext' file or dylib file is found then we ignore it.
       else
-         revZipAddUncompressedItemWithFile pArchive, pBaseName & slash & tFile, the folder & slash & tFile
+         oxtZipAddUncompressedItemWithFile pArchive, pBaseName & slash & tFile, the folder & slash & tFile
       end if
    end repeat
    
@@ -1785,23 +1785,23 @@ private function addExternalFromFile pExternal, pClassesFolder, pArchLibsFolders
    put pClassesFolder & slash & "lib" & tExternalName & ".jar" into tClassesFile
    
    -- Otherwise open the archive and check for appropriate android components
-   revZipOpenArchive pExternal, "read"
+   oxtZipOpenArchive pExternal, "read"
    if the result is empty then
       
       -- MERG-2015-10-14: [[ ThirdpartyLibs ]] Add support for thirdparty librares
       local tZipItems
-      put revZipEnumerateItems(pExternal) into tZipItems
+      put oxtZipEnumerateItems(pExternal) into tZipItems
       filter tZipItems with "Android/*"
       
       local tZipItemsFiltered
       filter tZipItems with regex pattern ".*(\.jar|Classes)$" into tZipItemsFiltered
       repeat for each line tZipItem in tZipItemsFiltered
          if tZipItem ends with ".jar" then
-            revZipExtractItemToFile pExternal, tZipItem, \
+            oxtZipExtractItemToFile pExternal, tZipItem, \
                   pClassesFolder & slash & the last item of tZipItem 
          else 
             # will be Classes file
-            revZipExtractItemToFile pExternal, tZipItem, tClassesFile
+            oxtZipExtractItemToFile pExternal, tZipItem, tClassesFile
          end if
       end repeat
       
@@ -1813,16 +1813,16 @@ private function addExternalFromFile pExternal, pClassesFolder, pArchLibsFolders
          
          repeat for each line tZipItem in tZipItemsFiltered
             if tZipItem ends with ".so" then
-               revZipExtractItemToFile pExternal, tZipItem, \
+               oxtZipExtractItemToFile pExternal, tZipItem, \
                      pArchLibsFolders[tArch] & slash & the last item of tZipItem 
             else 
                # will be External-<Arch> file
-               revZipExtractItemToFile pExternal, tZipItem, tLibFileA[tArch]
+               oxtZipExtractItemToFile pExternal, tZipItem, tLibFileA[tArch]
             end if
          end repeat
       end repeat
       
-      revZipCloseArchive pExternal
+      oxtZipCloseArchive pExternal
    end if
    
    if there is a file tClassesFile then
@@ -2883,12 +2883,12 @@ private command androidBuildBundle pApkFile, pBundleFile, pBuildFolder, pBundlet
       end if
 
       -- the base module, every file stored (bundletool compresses the bundle)
-      revZipOpenArchive tProtoFile, "read"
+      oxtZipOpenArchive tProtoFile, "read"
       if the result is not empty then
          throw "could not open" && tProtoFile & ":" && the result
       end if
-      put revZipEnumerateItems(tProtoFile) into tItems
-      revZipOpenArchive tModuleFile, "write"
+      put oxtZipEnumerateItems(tProtoFile) into tItems
+      oxtZipOpenArchive tModuleFile, "write"
       if the result is not empty then
          put "could not make" && tModuleFile & ":" && the result into tError
       end if
@@ -2904,19 +2904,19 @@ private command androidBuildBundle pApkFile, pBundleFile, pBuildFolder, pBundlet
             next repeat
          end if
          put empty into tData
-         revZipExtractItemToVariable tProtoFile, tItem, "tData"
+         oxtZipExtractItemToVariable tProtoFile, tItem, "tData"
          if the result is not empty then
             put "could not read" && tItem && "from the package:" && the result into tError
             exit repeat
          end if
-         revZipAddUncompressedItemWithData tModuleFile, tPath, "tData"
+         oxtZipAddUncompressedItemWithData tModuleFile, tPath, "tData"
          if the result is not empty then
             put "could not add" && tPath && "to the base module:" && the result into tError
          end if
       end repeat
       put empty into tData
-      revZipCloseArchive tProtoFile
-      revZipCloseArchive tModuleFile
+      oxtZipCloseArchive tProtoFile
+      oxtZipCloseArchive tModuleFile
       if tError is empty and the result is not empty then
          put "could not write" && tModuleFile & ":" && the result into tError
       end if
@@ -3495,7 +3495,7 @@ function ConvertXMLToArray pXML, pStoreEncodedAs
    local theXMLEncoding, tVersion
    
    ## Create an XML tree from XML text
-   put revCreateXMLTreeWithNamespaces(pXML, true, true, false) into theTreeID
+   put oxtCreateXMLTreeWithNamespaces(pXML, true, true, false) into theTreeID
    
    if theTreeID is an integer then
       ## Determine the encoding of the XML, default to UTF-8
@@ -3504,14 +3504,14 @@ function ConvertXMLToArray pXML, pStoreEncodedAs
       
       ## Now convert to array. 
       ## The 1st dimension has one key which is the name of the root node.
-      put revXMLRootNode(theTreeID) into theRootNode
+      put oxtXMLRootNode(theTreeID) into theRootNode
       if theRootNode is not empty and not(theRootNode begins with "xmlerr,") then
          put ConvertXMLNodeToArray(theTreeID, theRootNode, theXMLEncoding, pStoreEncodedAs) \
                into theArray[1]
          put theRootNode into theArray[1]["@name"]
       end if
       
-      revDeleteXMLTree theTreeID
+      oxtDeleteXMLTree theTreeID
    end if
    
    return theArray
@@ -3528,7 +3528,7 @@ Description:
 See docs for ConvertXMLToArray.
 */
 function ConvertXMLTreeToArray pXMLTree, pStoreEncodedAs
-   return ConvertXMLToArray(revXMLText(pXMLTree), pStoreEncodedAs)
+   return ConvertXMLToArray(oxtXMLText(pXMLTree), pStoreEncodedAs)
 end ConvertXMLTreeToArray
 
 
@@ -3567,7 +3567,7 @@ function ConvertArrayToXML pArray, pArrayEncoding, pStoreEncodedAs
    put format("<?xml version=\"1.0\" encoding=\"%s\"?>", \
          pStoreEncodedAs) into tEncoding
    put tEncoding before theXML
-   put revCreateXMLTreeWithNamespaces(theXML, true, true, false) into theXMLTree
+   put oxtCreateXMLTreeWithNamespaces(theXML, true, true, false) into theXMLTree
    
    if theXMLTree is an integer then
       ## Loop over all nodes at root level
@@ -3585,7 +3585,7 @@ function ConvertArrayToXML pArray, pArrayEncoding, pStoreEncodedAs
       
       if theError is not empty then
          ## something went wrong, clean bad tree
-         revDeleteXMLTree theXMLTree
+         oxtDeleteXMLTree theXMLTree
       end if
    else
       put theXMLTree into theError
@@ -3595,7 +3595,7 @@ function ConvertArrayToXML pArray, pArrayEncoding, pStoreEncodedAs
       return theError for error
    else
       return tEncoding & return & \
-            revXMLText(theXMLTree, theRootNode, true) \
+            oxtXMLText(theXMLTree, theRootNode, true) \
             for value
    end if
 end ConvertArrayToXML
@@ -3612,7 +3612,7 @@ private command ConvertArrayDimensionToXML pArray, pTreeID, pNode, pName, pArray
             put theKey into theAttr
             replace space with "-" in theAttr
             
-            revSetXMLAttribute pTreeID, pNode, theAttr, \
+            oxtSetXMLAttribute pTreeID, pNode, theAttr, \
                   EncodeString(pArray[tKey][theKey], \
                   pArrayEncoding, pStoreEncodedAs)
             if the result begins with "xmlerr," then 
@@ -3624,7 +3624,7 @@ private command ConvertArrayDimensionToXML pArray, pTreeID, pNode, pName, pArray
          
       else if tKey is "@value" then
          ## This XML tree is using complex structure. Node is the value of the parent node
-         revPutIntoXMLNode pTreeID, pNode, EncodeString(pArray[tKey], pArrayEncoding, pStoreEncodedAs)
+         oxtPutIntoXMLNode pTreeID, pNode, EncodeString(pArray[tKey], pArrayEncoding, pStoreEncodedAs)
          if the result begins with "xmlerr," then
             put the result && "(adding child node" && tName && "to node" && pNode & ")" into theError
          end if
@@ -3634,7 +3634,7 @@ private command ConvertArrayDimensionToXML pArray, pTreeID, pNode, pName, pArray
          repeat for each element tChildNode in pArray[tKey]
             add 1 to tCounts[tChildNode["@name"]]
             ## Node has children. Add node to XML tree then call self recursivly to create children nodes. 
-            revAddXMLNode pTreeID, pNode, tChildNode["@name"], empty
+            oxtAddXMLNode pTreeID, pNode, tChildNode["@name"], empty
             if the result begins with "xmlerr," then
                put the result && "(adding node" && tName & ")" into theError
             end if
@@ -3648,7 +3648,7 @@ private command ConvertArrayDimensionToXML pArray, pTreeID, pNode, pName, pArray
          end repeat
       else
          ## Node has no children but possibly a value. Create node and add value (which may be empty).
-         revAddXMLNode pTreeID, pNode, tKey, \
+         oxtAddXMLNode pTreeID, pNode, tKey, \
                EncodeString(pArray[tKey], pArrayEncoding, pStoreEncodedAs)
          if the result begins with "xmlerr," then
             put the result && "(adding child node" && tKey && "to node" && pNode & ")" into theError
@@ -3664,7 +3664,7 @@ private function ConvertXMLNodeToArray pTreeID, pNode, pXMLTreeEncoding, pStoreE
    local theArrayA,theAttributes,theChildNode,theKey
    
    ## Look for attributes of the node. Store as array in "@attributes" key
-   put revXMLAttributes(pTreeID, pNode, tab, cr) into theAttributes
+   put oxtXMLAttributes(pTreeID, pNode, tab, cr) into theAttributes
    if theAttributes is not empty then
       put EncodeString(theAttributes, pXMLTreeEncoding, pStoreEncodedAs) into theAttributes
       split theAttributes by cr and tab -- create array
@@ -3673,10 +3673,10 @@ private function ConvertXMLNodeToArray pTreeID, pNode, pXMLTreeEncoding, pStoreE
    
    ## Look for children nodes. 
    set the itemDelimiter to slash
-   put revXMLFirstChild(pTreeID, pNode) into theChildNode
+   put oxtXMLFirstChild(pTreeID, pNode) into theChildNode
    if theChildNode is empty or theChildNode begins with "xmlerr," then
       local theValue
-      put EncodeString(revXMLNodeContents(pTreeID, pNode), pXMLTreeEncoding, pStoreEncodedAs) into theValue
+      put EncodeString(oxtXMLNodeContents(pTreeID, pNode), pXMLTreeEncoding, pStoreEncodedAs) into theValue
       if word 1 to -1 of theValue is empty and the keys of theArrayA is not empty then
          ## Empty node that has attributes
          return theArrayA
@@ -3698,7 +3698,7 @@ private function ConvertXMLNodeToArray pTreeID, pNode, pXMLTreeEncoding, pStoreE
          set the itemdelimiter to slash
          put ConvertXMLNodeToArray(pTreeID, theChildNode, pXMLTreeEncoding, pStoreEncodedAs) into theArrayA["@children"][tIndex]
          put theKey into theArrayA["@children"][tIndex]["@name"]
-         put revXMLNextSibling(pTreeID, theChildNode) into theChildNode
+         put oxtXMLNextSibling(pTreeID, theChildNode) into theChildNode
       end repeat
       
       return theArrayA

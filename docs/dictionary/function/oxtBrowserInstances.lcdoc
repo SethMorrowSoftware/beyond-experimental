@@ -1,0 +1,38 @@
+Name: oxtBrowserInstances
+
+Type: function
+
+Syntax: oxtBrowserInstances()
+
+Summary:
+Returns a list of the open browser instances.
+
+Introduced: 2.8.1
+
+OS: mac, windows
+
+Platforms: desktop
+
+Security: network
+
+Example:
+local tInstances, tInstance
+put oxtBrowserInstances() into tInstances
+repeat for each item tInstance in tInstances
+  oxtBrowserClose tInstance
+end repeat
+
+Returns:
+The <oxtBrowserInstances> function returns a comma-delimited list of
+integer browser ids, or empty if no browsers are open.
+
+Description:
+Use the <oxtBrowserInstances> function to obtain a list of the ids of
+all the open browser objects.
+
+>*Note:* For general information on using the browser library, see the
+> notes in the <oxtBrowserOpen> <function> reference.
+
+References: oxtBrowserClose (command), oxtBrowserSet (command),
+oxtBrowserOpen (function), function (glossary)
+

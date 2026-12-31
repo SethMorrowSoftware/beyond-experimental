@@ -192,7 +192,7 @@ function revDebuggerContexts
       --         put item 1 to -3 of tContext into tControl
       --      end if
       
-      put revTargetStack(the long id of tControl) into tStack
+      put oxtTargetStack(the long id of tControl) into tStack
       
       local tParsedContext
       put tArray["object"], tArray["handler"], tArray["line number"], tArray["behavior"] into tParsedContext
@@ -245,10 +245,10 @@ private function __ParseExecutionContext pContext
       if tItem is an integer then
          put tItem into tArray["line number"]
          put item (tItemNumber - 1) of pContext into tArray["handler"]
-         put revRuggedID(item 1 to (tItemNumber - 2) of pContext) into tArray["object"]
+         put oxtRuggedId(item 1 to (tItemNumber - 2) of pContext) into tArray["object"]
          put item (tItemNumber + 1 ) to -1 of pContext into tArray["behavior"]
          if tArray["behavior"] is not empty then
-            put revRuggedID(tArray["behavior"]) into tArray["behavior"]
+            put oxtRuggedId(tArray["behavior"]) into tArray["behavior"]
          end if
          return tArray
       end if
@@ -590,7 +590,7 @@ local sLastTraceMode
 #   e.g. because its an engine command, does the same as step over.
 command revDebuggerStepInto pObject
    put "Step Into" into sLastTraceMode
-   set the traceStack to revTargetStack(pObject)
+   set the traceStack to oxtTargetStack(pObject)
    set the traceUntil to 65535
    set the traceReturn to true
    revDebuggerSetContext empty
@@ -602,7 +602,7 @@ end revDebuggerStepInto
 #   Performs the step over debugger action.
 command revDebuggerStepOver pObject
    put "Step Over" into sLastTraceMode
-   set the traceStack to revTargetStack(pObject)
+   set the traceStack to oxtTargetStack(pObject)
    set the traceReturn to true
    set the traceUntil to 65535
    revDebuggerSetContext empty
@@ -614,7 +614,7 @@ end revDebuggerStepOver
 #   Performs the step out debugger action
 command revDebuggerStepOut pObject
    put "Step Out" into sLastTraceMode
-   set the traceStack to revTargetStack(pObject)
+   set the traceStack to oxtTargetStack(pObject)
    set the traceReturn to true
    
    local tCurrentContexts
@@ -770,7 +770,7 @@ command revDebuggerClearAllBreakpoints
    global gREVDevelopment
    local tMainstacks
    if "development" is in the environment and not gREVDevelopment then
-      put revFilterStacksList(the mainstacks) into tMainstacks
+      put oxtFilterStacksList(the mainstacks) into tMainstacks
    else
       put the mainstacks into tMainstacks
    end if
@@ -1054,7 +1054,7 @@ function revDebuggerListActiveBreakpoints
       put item 1 to -2 of tBreakpoint into tObject
       
       local tStack
-      put revTargetStack(revRuggedId(tObject)) into tStack
+      put oxtTargetStack(oxtRuggedId(tObject)) into tStack
       
       if revIDEStackIsIDEStack(the long id of stack tStack) then
          next repeat
@@ -1649,7 +1649,7 @@ end __EvaluateCondition
 
 private function __TargetStack pObject
    local tStackName
-   put revTargetStack(pObject) into tStackName
+   put oxtTargetStack(pObject) into tStackName
    return the long id of stack tStackName
 end __TargetStack
 
@@ -2299,7 +2299,7 @@ on preOpenStack
       put the long id of the target into tTarget
       
       local tStack
-      put revTargetStack(tTarget) into tStack
+      put oxtTargetStack(tTarget) into tStack
       
       if tTarget is not the long id of me then
          __ActivateBreakpoints the long id of stack tStack

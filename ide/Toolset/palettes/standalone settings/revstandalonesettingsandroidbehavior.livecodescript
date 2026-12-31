@@ -47,8 +47,8 @@ on initialize
    end if
    
    -- PM-2014-03-19: [[ In App Purchasing Updates ]]  We don't support the amazon store in community.
-   if revLicenseType() is not "commercial" \
-         and revLicenseType() is not "professional" \
+   if oxtLicenseType() is not "commercial" \
+         and oxtLicenseType() is not "professional" \
          and tSettings["android,billingProvider"] is "Amazon" then
       put "Google" into tSettings["android,billingProvider"]
       setSettings tSettings
@@ -256,8 +256,8 @@ on updateAndroidSettingState
    set the opaque of button "Androidchecked" to false
    
    -- splash screen is not supported in Indy and Business editions
-   if revLicenseType() is "commercial" \
-         or revLicenseType() is "professional" then
+   if oxtLicenseType() is "commercial" \
+         or oxtLicenseType() is "professional" then
       set the enabled of button "Splash Chooser" of group "Android Settings" of me to false
    end if
 end updateAndroidSettingState
@@ -340,7 +340,7 @@ on updateInAppPurchaseSettings
       set the enabled of group "Store" of group "In App Purchasing" to false
    end if
    
-   set the visible of button "Amazon" of group "Store" of group "In App Purchasing" to (revLicenseType() is "commercial" or revLicenseType() is "professional")
+   set the visible of button "Amazon" of group "Store" of group "In App Purchasing" to (oxtLicenseType() is "commercial" or oxtLicenseType() is "professional")
    
    unlock screen
 end updateInAppPurchaseSettings

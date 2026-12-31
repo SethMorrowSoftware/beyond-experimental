@@ -486,7 +486,7 @@ on ideShowInProjectBrowser pTarget
    if tHidden is not empty then
       repeat for each line tObj in pTarget
          if tObj is empty or not exists(tObj) then next repeat
-         put revTargetStack(tObj) into tMain
+         put oxtTargetStack(tObj) into tMain
          if there is a stack tMain and the mainStack of stack tMain is not tMain then
             put the mainStack of stack tMain into tMain
          end if

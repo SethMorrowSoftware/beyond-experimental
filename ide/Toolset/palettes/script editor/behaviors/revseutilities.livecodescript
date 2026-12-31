@@ -172,7 +172,7 @@ command revSEObjectNameChanged pTarget, pOldName, pNewName
    local tEditors
    if word 1 of the name of pTarget is "stack" then
       local tStackId
-      put revRuggedId(pTarget) into tStackId
+      put oxtRuggedId(pTarget) into tStackId
       put quote & pOldName & quote into word 2 of tStackId
       
       put listAffectedEditors(tStackId) into tEditors
@@ -199,7 +199,7 @@ end revSEObjectNameChanged
 #   with script rather than copy the script to the clipboard afterwards. 
 command revSEObjectDeleted pObject
    local tObject
-   put revRuggedId(pObject) into tObject
+   put oxtRuggedId(pObject) into tObject
    
    local tEditors
    put listAffectedEditors(tObject) into tEditors
@@ -401,7 +401,7 @@ local sObjectCallbacks
 #   required.
 command revSERegisterObjectCallback pCallback, pCallbackTarget, pObject
    local tObject
-   put revRuggedId(pObject) into tObject
+   put oxtRuggedId(pObject) into tObject
    if sObjectCallbacks[tObject] is empty then
       put pCallback & comma & pCallbackTarget into sObjectCallbacks[tObject]
    else
@@ -1240,7 +1240,7 @@ command seColorizationLoadScheme pScheme, @pPreferencesArray
          -- only the last one of a path, so on Windows and macOS there was no
          -- place for the file, and nothing in it was kept, unless there was an
          -- "xtalk" folder (OpenXTalk Lite's) already.
-         revEnsurePath sFilePath
+         oxtEnsurePath sFilePath
          -- read the file
          local myTmpVar
          local myTmpData
@@ -1349,7 +1349,7 @@ end seColorizationConfigKeywords
 #   at some point to be a handle of some sort. To access an object from its rugged id, use the 
 #   revAccessObject function in revBackscript.
 function seGetRuggedId pObject
-   return revRuggedId(pObject)
+   return oxtRuggedId(pObject)
 end seGetRuggedId
 
 
@@ -1360,7 +1360,7 @@ end seGetRuggedId
 #   Containers are stacks, cards and groups.
 function seObjectIsContainer pObject
 --   local tObject
---   put revRuggedId(pObject) into tObject
+--   put oxtRuggedId(pObject) into tObject
    
    switch word 1 of pObject
       case "stack"

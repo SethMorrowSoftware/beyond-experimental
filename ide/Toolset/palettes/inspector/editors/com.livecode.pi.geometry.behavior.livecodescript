@@ -165,7 +165,7 @@ on editorUpdate
          
          if tValue[tKey &"ObjectRef"] is not "card" then
             put tValue[tKey & "ObjectRef"] into tObjectId
-            put revUniqueIDToName(tObjectId) into tObjectName
+            put oxtUniqueIDToName(tObjectId) into tObjectName
             set the cSelectedObject of button (tPosition && "Object") of group (tPosition && "Object") of group "content" of group "Diagram" of me to tObjectName
          end if
       else

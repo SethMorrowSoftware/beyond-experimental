@@ -638,7 +638,7 @@ private function cpOpen pZip
       return "There is no file" && pZip & "."
    end if
    try
-      revZipOpenArchive pZip, "read"
+      oxtZipOpenArchive pZip, "read"
       put the result into tResult
    catch tError
       put "error" into tResult
@@ -652,7 +652,7 @@ end cpOpen
 private command cpClose pZip
    local tError
    try
-      revZipCloseArchive pZip
+      oxtZipCloseArchive pZip
    catch tError
    end try
 end cpClose
@@ -661,12 +661,12 @@ end cpClose
 -- empty, or a sentence that says why it is not a component
 private function cpReadPack pZip, @rPack
    local tItems, tData
-   put revZipEnumerateItems(pZip) into tItems
+   put oxtZipEnumerateItems(pZip) into tItems
    if line 1 of tItems is not "PACK.txt" then
       return "The file is not a component: it does not begin with PACK.txt."
    end if
    put empty into tData
-   revZipExtractItemToVariable pZip, "PACK.txt", "tData"
+   oxtZipExtractItemToVariable pZip, "PACK.txt", "tData"
    if the result is not empty or tData is empty then
       return "The file's PACK.txt could not be read."
    end if
@@ -855,7 +855,7 @@ private function cpUnpackRuntime pZip, pEntry, pVersion, pStage
       put pStage & "/" & tItem into tDest
       set the itemDelimiter to "/"
       cpMakeFolder item 1 to -2 of tDest
-      revZipExtractItemToFile pZip, tItem, tDest
+      oxtZipExtractItemToFile pZip, tItem, tDest
       if the result is not empty or there is no file tDest then
          return "The file could not be unpacked."
       end if
@@ -1140,7 +1140,7 @@ private function cpUnpackExtensions pZip, pEntry, pVersion, pFolder, @rLces
    cpMakeFolder pFolder
    repeat for each line tLine in tPack["lces"]
       put pFolder & "/" & item 1 of tLine into tDest
-      revZipExtractItemToFile pZip, item 1 of tLine, tDest
+      oxtZipExtractItemToFile pZip, item 1 of tLine, tDest
       if the result is not empty or there is no file tDest then
          return "The file could not be unpacked."
       end if
@@ -2014,7 +2014,7 @@ private command cpMakeFolder pFolder
    end repeat
 end cpMakeFolder
 
--- Deletes the folder pFolder and all in it, as the IDE's revDeleteFolder
+-- Deletes the folder pFolder and all in it, as the IDE's oxtDeleteFolder
 -- does (rm -rf, rmdir /s /q: neither follows a link out of it), and only
 -- a folder in pWithin (itself, or a folder inside it)
 private command cpRemoveTree pFolder, pWithin

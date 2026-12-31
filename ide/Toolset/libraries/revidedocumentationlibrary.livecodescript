@@ -80,11 +80,11 @@ private function ideDocsMergeDistributed pConnection, pSource
    local tSourceUTF8, tFailed
 
    # A cache made before any extension wrote to it has no tables
-   revExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS apis(api_id integer primary key, api_name text)"
+   oxtExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS apis(api_id integer primary key, api_name text)"
    if the result is not a number then
       return "unable to create table 'apis'" & return & the result
    end if
-   revExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS dictionary_data(api_id integer," && \
+   oxtExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS dictionary_data(api_id integer," && \
          "library_name text, entry_name text, entry_type text, entry_data blob)"
    if the result is not a number then
       return "unable to create table 'dictionary_data'" & return & the result
@@ -92,12 +92,12 @@ private function ideDocsMergeDistributed pConnection, pSource
 
    # SQLite reads an attached file's name as UTF-8
    put textEncode(pSource, "UTF-8") into tSourceUTF8
-   revExecuteSQL pConnection, "ATTACH DATABASE :1 AS oxtdist", "tSourceUTF8"
+   oxtExecuteSQL pConnection, "ATTACH DATABASE :1 AS oxtdist", "tSourceUTF8"
    if the result is not a number then
       return "unable to open" && pSource & return & the result
    end if
    put ideDocsMergeAttached(pConnection) into tFailed
-   revExecuteSQL pConnection, "DETACH DATABASE oxtdist"
+   oxtExecuteSQL pConnection, "DETACH DATABASE oxtdist"
    return tFailed
 end ideDocsMergeDistributed
 
@@ -105,25 +105,25 @@ private function ideDocsMergeAttached pConnection
    local tCount, tPairs, tFailed, tAPI, tLibrary
 
    # Only a distributed file that holds entries replaces any
-   put revDataFromQuery(tab, return, pConnection, "SELECT count(*) FROM oxtdist.dictionary_data") into tCount
+   put oxtDataFromQuery(tab, return, pConnection, "SELECT count(*) FROM oxtdist.dictionary_data") into tCount
    if tCount is not an integer or tCount < 1 then
       return "no distributed entries" & return & tCount
    end if
    # Each distributed library, with the name of its API
-   put revDataFromQuery(tab, return, pConnection, \
+   put oxtDataFromQuery(tab, return, pConnection, \
          "SELECT DISTINCT s.api_name, d.library_name FROM oxtdist.dictionary_data d" && \
          "JOIN oxtdist.apis s ON s.api_id = d.api_id") into tPairs
    if tPairs is empty or tPairs begins with "revdberr" then
       return "no distributed libraries" & return & tPairs
    end if
 
-   revExecuteSQL pConnection, "BEGIN TRANSACTION"
+   oxtExecuteSQL pConnection, "BEGIN TRANSACTION"
    if the result is not a number then
       return "unable to begin" & return & the result
    end if
 
    # The distributed APIs the cache lacks
-   revExecuteSQL pConnection, "INSERT INTO main.apis(api_name) SELECT DISTINCT api_name" && \
+   oxtExecuteSQL pConnection, "INSERT INTO main.apis(api_name) SELECT DISTINCT api_name" && \
          "FROM oxtdist.apis WHERE api_name IS NOT NULL AND api_name NOT IN" && \
          "(SELECT api_name FROM main.apis WHERE api_name IS NOT NULL)"
    if the result is not a number then
@@ -138,7 +138,7 @@ private function ideDocsMergeAttached pConnection
       end if
       put item 1 of tPair into tAPI
       put item 2 of tPair into tLibrary
-      revExecuteSQL pConnection, "DELETE FROM main.dictionary_data WHERE library_name = :1" && \
+      oxtExecuteSQL pConnection, "DELETE FROM main.dictionary_data WHERE library_name = :1" && \
             "AND api_id IN (SELECT api_id FROM main.apis WHERE api_name = :2)", "tLibrary", "tAPI"
       if the result is not a number then
          put "unable to remove the entries of" && tLibrary & return & the result into tFailed
@@ -147,7 +147,7 @@ private function ideDocsMergeAttached pConnection
 
    # ...and the distributed ones come in, under the cache's id for their API
    if tFailed is empty then
-      revExecuteSQL pConnection, "INSERT INTO main.dictionary_data(api_id, library_name," && \
+      oxtExecuteSQL pConnection, "INSERT INTO main.dictionary_data(api_id, library_name," && \
             "entry_name, entry_type, entry_data) SELECT (SELECT min(a.api_id) FROM main.apis a" && \
             "WHERE a.api_name = s.api_name), d.library_name, d.entry_name, d.entry_type," && \
             "d.entry_data FROM oxtdist.dictionary_data d JOIN oxtdist.apis s ON s.api_id = d.api_id"
@@ -157,13 +157,13 @@ private function ideDocsMergeAttached pConnection
    end if
 
    if tFailed is empty then
-      revExecuteSQL pConnection, "COMMIT"
+      oxtExecuteSQL pConnection, "COMMIT"
       if the result is not a number then
          put "unable to commit" & return & the result into tFailed
       end if
    end if
    if tFailed is not empty then
-      revExecuteSQL pConnection, "ROLLBACK"
+      oxtExecuteSQL pConnection, "ROLLBACK"
    end if
    return tFailed
 end ideDocsMergeAttached
@@ -187,7 +187,7 @@ command ideDocsInitialize pDistributed
    end if
    put sConnectionsA[tKey] into tConnection
    
-   if tConnection is among the items of revOpenDatabases() then
+   if tConnection is among the items of oxtOpenDatabases() then
       return tConnection
    end if
    
@@ -203,7 +203,7 @@ command ideDocsInitialize pDistributed
    -- adds an extension's docs. With no busy timeout another copy's lookup
    -- failed at once with "The database file is locked", and its Script Editor
    -- showed no suggested handlers. Wait up to kDocsBusyTimeout ms instead.
-   revExecuteSQL tConnection, "PRAGMA busy_timeout =" && kDocsBusyTimeout
+   oxtExecuteSQL tConnection, "PRAGMA busy_timeout =" && kDocsBusyTimeout
    if tKey is "cache" then
       ideDocsRefreshCache tConnection, tLocation
    end if
@@ -224,7 +224,7 @@ private function __fetchDocsData pAPI, pLibraryName, pEntryName, pType
    local tSQL, tAPIID, tResult
    if pAPI is not empty then
       put "SELECT api_id FROM apis WHERE api_name = :1" into tSQL
-      put revDataFromQuery(comma, return, tConnection, tSQL, "pAPI") into tAPIID
+      put oxtDataFromQuery(comma, return, tConnection, tSQL, "pAPI") into tAPIID
       
       put the result into tResult
       if tResult is not a number then
@@ -265,7 +265,7 @@ private function __fetchDocsData pAPI, pLibraryName, pEntryName, pType
    put tWhereString after tSQL
 
    # Execute the query, keeping the record set ID.
-   put revQueryDatabase(tConnection, tSql, "tAPIID", "pLibraryName", "pEntryName", "pType") into tRecordSet
+   put oxtQueryDatabase(tConnection, tSql, "tAPIID", "pLibraryName", "pEntryName", "pType") into tRecordSet
    if the result is not a number then
       return "entry" && pEntryName && "not found" & return & the result
    end if
@@ -274,19 +274,19 @@ private function __fetchDocsData pAPI, pLibraryName, pEntryName, pType
    local tCount, tMoreRecords, tData, tLibrary
    put true into tMoreRecords
    repeat while tMoreRecords
-      get revDatabaseColumnNamed(tRecordSet, "entry_data", "tData")
+      get oxtDatabaseColumnNamed(tRecordSet, "entry_data", "tData")
       if tData is not empty then 
-         get revDatabaseColumnNamed(tRecordSet, "library_name", "tLibrary")
+         get oxtDatabaseColumnNamed(tRecordSet, "library_name", "tLibrary")
          add 1 to tCount
          put tData into tDataSet[tCount]["data"]
          put tLibrary into tDataSet[tCount]["library"]
       end if
-      revMoveToNextRecord tRecordSet
+      oxtMoveToNextRecord tRecordSet
       put the result into tMoreRecords
    end repeat
    
    # Close the record set
-   revCloseCursor tRecordSet
+   oxtCloseCursor tRecordSet
    
    return tDataSet
 end __fetchDocsData
@@ -509,7 +509,7 @@ function ideDocsFetchLibraryNames
    
    local tRecordSet, tData, tDataSet, tSQL
    put "SELECT library_name FROM dictionary_data" into tSQL
-   put revQueryDatabase(tConnection, tSQL) into tRecordSet
+   put oxtQueryDatabase(tConnection, tSQL) into tRecordSet
    if the result is not a number then
       return "error fetching library names" & return & the result
    end if
@@ -519,14 +519,14 @@ function ideDocsFetchLibraryNames
    put true into tMoreRecords
    repeat while tMoreRecords
       add 1 to tCount
-      get revDatabaseColumnNamed(tRecordSet, "library_name", "tData")
+      get oxtDatabaseColumnNamed(tRecordSet, "library_name", "tData")
       put true into tDataSet[tData]
-      revMoveToNextRecord tRecordSet
+      oxtMoveToNextRecord tRecordSet
       put the result into tMoreRecords
    end repeat
 
    # Close the record set
-   revCloseCursor tRecordSet
+   oxtCloseCursor tRecordSet
 
    combine tDataSet with return as set
    sort tDataSet
@@ -593,16 +593,16 @@ on ideDocsUpdateDatabase pAPI, pLibraryA, pDistributed
    put the result into tConnection
    
    local tResult
-   revExecuteSQL tConnection,"BEGIN TRANSACTION"
+   oxtExecuteSQL tConnection,"BEGIN TRANSACTION"
    dispatch "revDocsUpdateDatabase" to stack "revDocsParser" with tConnection, pAPI, pLibraryA
    put the result into tResult
    
    if tResult is not empty then
-      revExecuteSQL tConnection,"ROLLBACK"
+      oxtExecuteSQL tConnection,"ROLLBACK"
       return tResult
    end if
    
-   revExecuteSQL tConnection, "COMMIT"
+   oxtExecuteSQL tConnection, "COMMIT"
    return empty
 end ideDocsUpdateDatabase
 
@@ -632,12 +632,12 @@ command ideDocsRemoveLibrary pAPI, pLibraryName
    if there is a file tSource then
       # SQLite reads an attached file's name as UTF-8
       put textEncode(tSource, "UTF-8") into tSourceUTF8
-      revExecuteSQL tConnection, "ATTACH DATABASE :1 AS oxtdist", "tSourceUTF8"
+      oxtExecuteSQL tConnection, "ATTACH DATABASE :1 AS oxtdist", "tSourceUTF8"
       put the result is a number into tAttached
    end if
    put ideDocsRemoveAttached(tConnection, pAPI, pLibraryName, tAttached) into tFailed
    if tAttached then
-      revExecuteSQL tConnection, "DETACH DATABASE oxtdist"
+      oxtExecuteSQL tConnection, "DETACH DATABASE oxtdist"
    end if
    return tFailed
 end ideDocsRemoveLibrary
@@ -646,17 +646,17 @@ private function ideDocsRemoveAttached pConnection, pAPI, pLibraryName, pAttache
    local tFailed, tCount
 
    # A cache made before any extension wrote to it has no tables
-   revExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS apis(api_id integer primary key, api_name text)"
+   oxtExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS apis(api_id integer primary key, api_name text)"
    if the result is not a number then
       return "unable to create table 'apis'" & return & the result
    end if
-   revExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS dictionary_data(api_id integer," && \
+   oxtExecuteSQL pConnection, "CREATE TABLE IF NOT EXISTS dictionary_data(api_id integer," && \
          "library_name text, entry_name text, entry_type text, entry_data blob)"
    if the result is not a number then
       return "unable to create table 'dictionary_data'" & return & the result
    end if
 
-   revExecuteSQL pConnection, "BEGIN TRANSACTION"
+   oxtExecuteSQL pConnection, "BEGIN TRANSACTION"
    if the result is not a number then
       return "unable to begin" & return & the result
    end if
@@ -667,17 +667,17 @@ private function ideDocsRemoveAttached pConnection, pAPI, pLibraryName, pAttache
    # The distributed entries of a library of that name under that API, if
    # the distributed file has any (a file that is no dictionary has none)
    if tFailed is empty and pAttached then
-      put revDataFromQuery(tab, return, pConnection, "SELECT count(*) FROM oxtdist.dictionary_data d" && \
+      put oxtDataFromQuery(tab, return, pConnection, "SELECT count(*) FROM oxtdist.dictionary_data d" && \
             "JOIN oxtdist.apis s ON s.api_id = d.api_id WHERE d.library_name = :1 AND s.api_name = :2", \
             "pLibraryName", "pAPI") into tCount
       if tCount is an integer and tCount > 0 then
-         revExecuteSQL pConnection, "INSERT INTO main.apis(api_name) SELECT :1 WHERE NOT EXISTS" && \
+         oxtExecuteSQL pConnection, "INSERT INTO main.apis(api_name) SELECT :1 WHERE NOT EXISTS" && \
                "(SELECT 1 FROM main.apis WHERE api_name = :1)", "pAPI"
          if the result is not a number then
             put "unable to add the API" && pAPI & return & the result into tFailed
          end if
          if tFailed is empty then
-            revExecuteSQL pConnection, "INSERT INTO main.dictionary_data(api_id, library_name," && \
+            oxtExecuteSQL pConnection, "INSERT INTO main.dictionary_data(api_id, library_name," && \
                   "entry_name, entry_type, entry_data) SELECT (SELECT min(a.api_id) FROM main.apis a" && \
                   "WHERE a.api_name = s.api_name), d.library_name, d.entry_name, d.entry_type," && \
                   "d.entry_data FROM oxtdist.dictionary_data d JOIN oxtdist.apis s ON s.api_id = d.api_id" && \
@@ -690,13 +690,13 @@ private function ideDocsRemoveAttached pConnection, pAPI, pLibraryName, pAttache
    end if
 
    if tFailed is empty then
-      revExecuteSQL pConnection, "COMMIT"
+      oxtExecuteSQL pConnection, "COMMIT"
       if the result is not a number then
          put "unable to commit" & return & the result into tFailed
       end if
    end if
    if tFailed is not empty then
-      revExecuteSQL pConnection, "ROLLBACK"
+      oxtExecuteSQL pConnection, "ROLLBACK"
    end if
    return tFailed
 end ideDocsRemoveAttached

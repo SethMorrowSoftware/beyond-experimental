@@ -24,7 +24,7 @@ on initialize
    
    -- Decide whether user is permitted to do HTML5 deployment
    local tHaveLicense
-   if revLicenseType() is "community" then
+   if oxtLicenseType() is "community" then
       put true into tHaveLicense
    else if ("HTML5" is among the items of line 5 of the revLicenseInfo) then
       put true into tHaveLicense
@@ -126,7 +126,7 @@ private command __EnsureWebSettings
    -- The heading, with its line
    put __CopyControl(the long id of field "Icon Label" of tWindows, "emscriptenPageHeading") into tControl
    set the htmlText of tControl to "<p><b>Web Page</b></p>"
-   revFontApplySystemStyle tControl, empty, "bold"
+   oxtFontApplySystemStyle tControl, empty, "bold"
    put __CopyControl(the long id of graphic id 1620 of tWindows, "emscriptenPageLine") into tControl
    
    -- A label for each setting, as the Windows card's "Application Icon:"

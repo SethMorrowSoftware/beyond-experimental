@@ -366,12 +366,12 @@ command selectionUpdate
    # OK-2009-10-05: Optimized this a little. The previous call to update was doing quite a bit of stuff
    # that is not required here. I factored out the stuff that we actually need into a new method, which
    # is now called instead.
-   -- send "update tTrueString" to group "Toolbar" of stack (revTargetStack(the long id of me))
-   send "updateSelectedHandler tTrueString" to group "Toolbar" of stack (revTargetStack(the long id of me))
+   -- send "update tTrueString" to group "Toolbar" of stack (oxtTargetStack(the long id of me))
+   send "updateSelectedHandler tTrueString" to group "Toolbar" of stack (oxtTargetStack(the long id of me))
    # Update the left bar in the same way as the toolbar is updated
    # OK-2009-10-05: Some more optimization here, the update method was doing a lot of stuff that is not
    # needed, so I added a more specific method to handle this situation.
-   send "updateSelectedHandler" to group "Left Bar" of stack (revTargetStack(the long id of me))
+   send "updateSelectedHandler" to group "Left Bar" of stack (oxtTargetStack(the long id of me))
    unlock screen
    pass selectionUpdate
 end selectionUpdate
@@ -386,7 +386,7 @@ command setObject pObjectId, pDontSendCallbacks
 
    if getObjectID() is not empty and tRuggedObjectId is getObjectID() then
       if not pDontSendCallbacks then
-         seSendCallbacks getObjectID(), the name of stack (revTargetStack(the long id of me))
+         seSendCallbacks getObjectID(), the name of stack (oxtTargetStack(the long id of me))
       end if
       exit setObject
    end if
@@ -416,7 +416,7 @@ command setObject pObjectId, pDontSendCallbacks
    unlock screen
    
    if not pDontSendCallbacks then
-      seSendCallbacks getObjectID(), the name of stack (revTargetStack(the long id of me))
+      seSendCallbacks getObjectID(), the name of stack (oxtTargetStack(the long id of me))
    end if
 end setObject
 
@@ -717,7 +717,7 @@ private function scriptProtected
    end if
    
    local tStack
-   put revTargetStack(getObjectID())  into tStack
+   put oxtTargetStack(getObjectID())  into tStack
    
    # think this may be wrong...
    --   if the passKey of stack tStack is not the password of stack tStack then
@@ -1686,7 +1686,7 @@ command findMarkResult pStart, pEnd, pInteractive
    # OK-2009-02-20: Bug 7732 - The left bar needs updating as showing a find result can change the current handler.
    local tFalseString
    put false into tFalseString
-   send "update tFalseString" to group "Left Bar" of stack (revTargetStack(the long id of me))
+   send "update tFalseString" to group "Left Bar" of stack (oxtTargetStack(the long id of me))
    
    put getObjectID() into sLastFindObject
    put pStart & comma & pEnd into sLastFindLocation
@@ -1769,7 +1769,7 @@ end findObjectList
 private function findGetObjectOwner pObject, pType
    # Start with the object itself
    local tObject
-   put revRuggedId(pObject) into tObject
+   put oxtRuggedId(pObject) into tObject
    
    repeat
       # First check if the current object is of the type we want, if so, return it
@@ -1787,7 +1787,7 @@ private function findGetObjectOwner pObject, pType
       end if
       
       # This means the object was not of the type we wanted, but it does have an owner, so we check its owner.
-      put revRuggedId(the long owner of tObject) into tObject
+      put oxtRuggedId(the long owner of tObject) into tObject
    end repeat
    
    # Should never get here...
@@ -1798,7 +1798,7 @@ private function findListObjectsOnCard pObject
    # pObject if pObject is a card, and the card owning pObject otherwise.
    local tCard
    if word 1 of the name of pObject is "stack" then
-      put revRuggedId(the long id of this card of pObject) into tCard
+      put oxtRuggedId(the long id of this card of pObject) into tCard
    else
       put findGetObjectOwner(pObject, "card") into tCard
    end if
@@ -1838,11 +1838,11 @@ private function findListObjectsOnStackAndSubstacks pObject, pIncludeStackfiles,
       if the mainstack of tParentStack is the short name of tParentStack then
          put tParentStack into tMainstack
       else
-         put revRuggedId(the long id of stack (the mainstack of tParentStack)) into tMainstack
+         put oxtRuggedId(the long id of stack (the mainstack of tParentStack)) into tMainstack
       end if
    end if
    
-   findDispatchCallback pCallback, pCallbackTarget, "Listing: " & revRuggedId(the long id of stack tMainstack)
+   findDispatchCallback pCallback, pCallbackTarget, "Listing: " & oxtRuggedId(the long id of stack tMainstack)
    if the result is "cancel" then
       put the result into rCancelled
       return empty
@@ -1860,7 +1860,7 @@ private function findListObjectsOnStackAndSubstacks pObject, pIncludeStackfiles,
          
          lock messages
          if there is a stack tPath then
-            findDispatchCallback pCallback, pCallbackTarget, "Listing: " & revRuggedId(the long id of stack tPath)
+            findDispatchCallback pCallback, pCallbackTarget, "Listing: " & oxtRuggedId(the long id of stack tPath)
             if the result is "cancel" then
                put the result into rCancelled
                return empty
@@ -1926,7 +1926,7 @@ private function findListObjectsOnAllAvailableStacks pCallback, pCallbackTarget,
    local tList
    repeat for each line tMainstack in tMainstacks
       
-      findDispatchCallback pCallback, pCallbackTarget, "Listing: " & revRuggedId(the long id of stack tMainstack)
+      findDispatchCallback pCallback, pCallbackTarget, "Listing: " & oxtRuggedId(the long id of stack tMainstack)
       if the result is "cancel" then
          put the result into rCancelled
          return empty
@@ -1952,7 +1952,7 @@ private function findListObjectsOnAllAvailableStacks pCallback, pCallbackTarget,
          
          lock messages
          if there is a stack tPath then
-            findDispatchCallback pCallback, pCallbackTarget, "Listing: " & revRuggedId(the long id of stack tPath)
+            findDispatchCallback pCallback, pCallbackTarget, "Listing: " & oxtRuggedId(the long id of stack tPath)
             if the result is "cancel" then
                put the result into rCancelled
                return empty
@@ -1979,7 +1979,7 @@ private function findListObjectsOnAllStacksAndSubstacks pCallback, pCallbackTarg
    
    local tList
    repeat for each line tMainstack in tMainstacks
-      findDispatchCallback pCallback, pCallbackTarget, "Listing: " & revRuggedId(the long id of stack tMainstack)
+      findDispatchCallback pCallback, pCallbackTarget, "Listing: " & oxtRuggedId(the long id of stack tMainstack)
       if the result is "cancel" then
          put the result into rCancelled
          return empty
@@ -2024,7 +2024,7 @@ private function findBuildSearch pQuery, pIsRegExp, pUseWildcard, pWholeMatch, p
       put the long id of the focusedObject into tFocusedObject
       
       local tStack
-      put revTargetStack(tFocusedObject) into tStack
+      put oxtTargetStack(tFocusedObject) into tStack
       
       if tStack is "revSEFind" then
          send "getSearchString" to stack "revSEFind"
@@ -2465,7 +2465,7 @@ command replaceAll pQuery, pString, pIsRegExp, pUseWildCards, pWholeMatch, pIgno
    
    repeat for each line tObject in tObjectList
       if pCallback is not empty then
-         findDispatchCallback pCallback, pCallbackTarget, "Replacing: " & revRuggedId(the long id of tObject)
+         findDispatchCallback pCallback, pCallbackTarget, "Replacing: " & oxtRuggedId(the long id of tObject)
          if the result is "cancel" then
             return tReplacementCount
          end if
@@ -2948,8 +2948,8 @@ function revIDEListSearchObjectTree pRootObject, pObeyDontSearch, pMarked, pIncl
    # Set the HCAddressing property of the owning stack of pRootObject to false, as this will mess
    # up everything otherwise.
    local tOldHCAddressing
-   put the hcAddressing of stack revTargetStack(pRootObject) into tOldHCAddressing
-   set the hcAddressing of stack revTargetStack(pRootObject) to false
+   put the hcAddressing of stack oxtTargetStack(pRootObject) into tOldHCAddressing
+   set the hcAddressing of stack oxtTargetStack(pRootObject) to false
    
    # If the root object is a mainstack, we add the stack itself, then all its substacks if applicable
    local tResult
@@ -2990,7 +2990,7 @@ function revIDEListSearchObjectTree pRootObject, pObeyDontSearch, pMarked, pIncl
          break
    end switch
    
-   set the hcAddressing of stack revTargetStack(pRootObject) to tOldHCAddressing
+   set the hcAddressing of stack oxtTargetStack(pRootObject) to tOldHCAddressing
    
    return tResult
 end revIDEListSearchObjectTree

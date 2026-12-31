@@ -281,15 +281,15 @@ on revIDEDeveloperExtensionAddResourceFile pExtensionFolder, pResourcePath, pTyp
    set the itemdelimiter to slash
    switch pType
       case "icon"
-         revCopyFile pResourcePath, pExtensionFolder & slash & "icon.png"
+         oxtCopyFile pResourcePath, pExtensionFolder & slash & "icon.png"
       case "retina_icon"
-         revCopyFile pResourcePath, pExtensionFolder & slash & "icon@extra-high.png"
+         oxtCopyFile pResourcePath, pExtensionFolder & slash & "icon@extra-high.png"
       case "api"
-         revCopyFile pResourcePath, pExtensionFolder & slash & "api.lcdoc"
+         oxtCopyFile pResourcePath, pExtensionFolder & slash & "api.lcdoc"
       case "guide"
-         revCopyFile pResourcePath, pExtensionFolder & slash & "guide.md"
+         oxtCopyFile pResourcePath, pExtensionFolder & slash & "guide.md"
       default
-         revCopyFile pResourcePath, tResourceFolder & slash & item -1 of pResourcePath
+         oxtCopyFile pResourcePath, tResourceFolder & slash & item -1 of pResourcePath
    end switch
    
    if the result is not empty then
@@ -309,7 +309,7 @@ on revIDEDeveloperExtensionAddResourceFolder pExtensionFolder, pResourceFolder
       create folder tResourceFolder
    end if
    
-   revCopyFolder pResourceFolder, pExtensionFolder & slash & "resources"
+   oxtCopyFolder pResourceFolder, pExtensionFolder & slash & "resources"
    if the result is not empty then
       __revIDEDeveloperExtensionSendError "Failed to copy folder:" && the result
    end if
@@ -622,14 +622,14 @@ private function __fetchMetadatum pXmlId, pKey
       
    else
       -- Find a corresponding node for a generic metadatum
-      put revXmlMatchingNode(pXmlId, "/package", "metadata", "key", pKey, 1) into tNode
+      put oxtXMLMatchingNode(pXmlId, "/package", "metadata", "key", pKey, 1) into tNode
       
    end if
    
    if tNode is empty or tNode begins with "xmlerr" then
       return tNode
    end if
-   return textDecode(revXMLNodeContents(pXmlId, tNode), "utf-8")
+   return textDecode(oxtXMLNodeContents(pXmlId, tNode), "utf-8")
 end __fetchMetadatum
 
 private command __revIDEDeveloperCompileModule pFolder, pFile, pSupportFiles, pTargetFolder

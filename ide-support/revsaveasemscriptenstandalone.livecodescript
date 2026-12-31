@@ -112,7 +112,7 @@ command revSaveAsEmscriptenStandalone pStack, pOutputFolder, pSettings
       
       logDebug "top", "Archive:" && tBuildZip
       
-      revZipOpenArchive tBuildZip, "write"
+      oxtZipOpenArchive tBuildZip, "write"
       
       if the result is not empty then
          throw "could not create standalone archive"
@@ -125,7 +125,7 @@ command revSaveAsEmscriptenStandalone pStack, pOutputFolder, pSettings
       repeat for each element tZipTemplateFile in getStandaloneTemplateFiles()
          put tZipTemplateFolder & slash & tZipTemplateFile into tZipTemplatePath
          logDebug "template", "Storing" && tZipTemplatePath
-         revZipAddUncompressedItemWithFile tBuildZip, tZipTemplateFile, tZipTemplatePath
+         oxtZipAddUncompressedItemWithFile tBuildZip, tZipTemplateFile, tZipTemplatePath
          if the result is not empty then
             throw "could not store template files in standalone archive"
          end if
@@ -157,7 +157,7 @@ command revSaveAsEmscriptenStandalone pStack, pOutputFolder, pSettings
       storeAssets tBuildZip, tResolvedFileData, tStandalonePath, tBaseFolder
       
       -- Close zip file
-      revZipCloseArchive tBuildZip
+      oxtZipCloseArchive tBuildZip
       if the result is not empty then
          throw "could not create standalone archive:" && the result
       end if
@@ -193,7 +193,7 @@ command revSaveAsEmscriptenStandalone pStack, pOutputFolder, pSettings
       
       -- Cleanup on failure
       if there is a folder pOutputFolder then
-         revDeleteFolder pOutputFolder
+         oxtDeleteFolder pOutputFolder
       end if
    end try
    
@@ -256,7 +256,7 @@ private command storeDeployedStack pZip, pDeployPath, pBuildFolder, pMainStack, 
    put it into tDeployData
    close file tTempDeployPath
    
-   revZipAddUncompressedItemWithData pZip, pDeployPath, "tDeployData"
+   oxtZipAddUncompressedItemWithData pZip, pDeployPath, "tDeployData"
    if the result is not empty then
       throw "could not store startup stack in standalone archive:" && the result
    end if
@@ -746,7 +746,7 @@ private command storeAssets pZip, pFileData, pStandalonePath, pBaseFolder
       logDebug "asset", "Storing" && tFileInfo["resolved"]
       
       put pStandalonePath & slash & tFileInfo["dest"] into tZipPath
-      revZipAddUncompressedItemWithFile pZip, tZipPath, tFileInfo["resolved"]
+      oxtZipAddUncompressedItemWithFile pZip, tZipPath, tFileInfo["resolved"]
       if the result is not empty then
          throw "could not store asset file in standalone archive"
       end if
@@ -1036,7 +1036,7 @@ private command storeDesktopFonts pBuildZip
       if item -1 of tFile is not "ttf" then next repeat
       set the itemDelimiter to comma
       logDebug "template", "Storing desktop font" && tFolder & slash & tFile
-      revZipAddUncompressedItemWithFile pBuildZip, "boot/standalone/" & tFile, tFolder & slash & tFile
+      oxtZipAddUncompressedItemWithFile pBuildZip, "boot/standalone/" & tFile, tFolder & slash & tFile
       if the result is not empty then
          throw "could not store the desktop fonts in standalone archive"
       end if
@@ -1136,7 +1136,7 @@ end isPermittedDeployment
 
 -- Check if deploying a commercial standalone
 private function isCommercialDeployment
-   if revLicenseType() is "community" then
+   if oxtLicenseType() is "community" then
       return false
    else
       return true

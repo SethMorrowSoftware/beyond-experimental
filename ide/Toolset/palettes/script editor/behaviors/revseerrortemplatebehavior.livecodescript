@@ -73,7 +73,7 @@ on itemInit pInfo
    end if
    
    -- OXT-Beyond: a row's own space is the list's (revIDEListGround)
-   set the backgroundColor of me to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
+   set the backgroundColor of me to revIDEListGround(the long id of stack (oxtTargetStack(the long id of me)))
    
    -- OXT-Beyond: "No errors occurred" is said on the pane itself; before,
    -- it stood on a strip of the fields' colour, as an error's row does

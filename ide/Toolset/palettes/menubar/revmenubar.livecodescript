@@ -1749,8 +1749,8 @@ function buildMenuContext  --returns array to build menus
    if the selectedField is not empty then
       local tSelField, tTargetStack
       put the long id of the selectedField into tSelField 
-      put revTargetStack(tSelField) into tTargetStack
-      if revFilterStacksList(tTargetStack) is tTargetStack then
+      put oxtTargetStack(tSelField) into tTargetStack
+      if oxtFilterStacksList(tTargetStack) is tTargetStack then
          put true into tEnableText
          put "text" into tTextMenuSelection
       else
@@ -2523,7 +2523,7 @@ constant kWindowMenuNotPalettes = "Menubar,Tools,Message Box,Project Browser,Ins
 -- Community Stacks, Share Stack, Components, the web IDE's Home and the
 -- Card Navigator. OXT-Beyond Experimental: and the windows of Deploy to
 -- Server (Experimental)... (the Deploy, Try Out and Users windows of the
--- Beyond Remote kit), which revStackNameIsIDEStack takes for the IDE's
+-- Beyond Remote kit), which oxtStackNameIsIDEStack takes for the IDE's
 constant kWindowMenuIDEWindows = "revHub,revLearn,revAcademy,revAcademyStage,revReleaseNotes,revAbout,revCommunityStacks,revShareStack,revComponents,revComponentsProgress,revWebHome,Card Navigator,BeyondRemoteDeploy,BeyondRemoteTryOut,BeyondRemoteUsers"
 
 -- OXT-Beyond: the lines of the Window menu for the IDE's windows that are
@@ -2842,7 +2842,7 @@ on revMenubarPopupContextualMenu pTargets
    local tTarget, tTargetStack
    if pTargets is not empty then put the long id of (line 1 of pTargets) into tTarget
    else put the long id of the target into tTarget 
-   put revTargetStack(tTarget) into tTargetStack
+   put oxtTargetStack(tTarget) into tTargetStack
    put empty into sMenuTarget
    repeat for each line tLine in pTargets
       if sMenuTarget is empty then put tLine into sMenuTarget
@@ -4279,15 +4279,15 @@ private function revMenubarOpenAbout
 end revMenubarOpenAbout
 
 on mbOpenOnlineDict  --tp 24-1, open online dictionary in default browser
-   -- revGoURL "https://openxtalk-org.github.io/OpenXTalk_Syntax_Dictionary/" -- relocated to not use github.io
+   -- oxtGoURL "https://openxtalk-org.github.io/OpenXTalk_Syntax_Dictionary/" -- relocated to not use github.io
    -- (.io domains are commonly blocked as nuisance domains by various ISPs)
-   -- revGoURL "https://www.openxtalk.net/oxt/classic-dictionary/api.html"
+   -- oxtGoURL "https://www.openxtalk.net/oxt/classic-dictionary/api.html"
    -- OXT-Beyond: this IDE's own Dictionary, xTalk Script and xTalk Builder,
    -- on the project's web pages beside the web IDE (tools/pages/
    -- build_dictionary.py makes it from each release's web IDE), instead of
    -- the classic one, which calls itself the LiveCode Dictionary
    -- (richmond62; seth's choice 12A of 2026-10-31)
-   revGoURL kOnlineDictionaryURL
+   oxtGoURL kOnlineDictionaryURL
 end mbOpenOnlineDict
 
 on mbOpenUnlock  --tp 07-06-2026, 'Unlock and Remove FX'
@@ -4700,7 +4700,7 @@ on mbSwitchedAway
          put word 1 of wdIter into line (the number of lines in tByWDOne +1) of tByWDOne
       end repeat 
       replace return with "," in tByWDOne
-      put revLoadedStacks("all") into tAdditList  --tp 24-11, gather all names of active IDE windows
+      put oxtLoadedStacks("all") into tAdditList  --tp 24-11, gather all names of active IDE windows
       put "" into tByWDTwo
       repeat for each line wdIter in tAdditList
          if there is a stack wdIter then put word 1 of the title of stack wdIter into line (the number of lines in tByWDTwo +1) of tByWDTwo

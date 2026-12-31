@@ -1,0 +1,55 @@
+Name: oxtXMLTrees
+
+Type: function
+
+Syntax: oxtXMLTrees()
+
+Summary:
+<return|Returns> a list of all <XML tree|XML trees> in memory.
+
+Associations: xml library
+
+Introduced: 2.0
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Security: disk
+
+Example:
+oxtXMLTrees()
+
+Example:
+if myTree is not among the lines of oxtXMLTrees() then loadTree myTree
+
+Returns:
+The <oxtXMLTrees> <function> returns a list of tree IDs, one per <line>.
+
+Description:
+Use the <oxtXMLTrees> <function> to find out which <XML tree|XML trees>
+have been created, or when you want to perform an action on all the 
+<XML tree|XML trees> you're working with.
+
+Each tree ID is the number returned by the <oxtXMLCreateTree> or
+<oxtXMLCreateTreeFromFile> <function> when you created the <XML tree>.
+
+If the <oxtXMLTrees> <function> encounters an error, it <return|returns>
+an error message starting with "xmlerr".
+
+>*Important:*  The <oxtXMLTrees> <function> is part of the 
+> <XML library>. To ensure that the <function> works in a 
+> <standalone application>, you must include this 
+> <OpenXTalk custom library|custom library> when you create your 
+> <standalone application|standalone>. In the Inclusions pane of the 
+> <Standalone Application Settings> window, make sure the "XML" 
+> checkbox is checked.
+
+References: oxtXMLDeleteAllTrees (command), function (control structure),
+oxtXMLCreateTreeFromFile (function), oxtXMLCreateTree (function),
+Standalone Application Settings (glossary),
+standalone application (glossary), XML tree (glossary), return (glossary),
+OpenXTalk custom library (glossary), line (keyword), XML library (library)
+
+Tags: text processing
+

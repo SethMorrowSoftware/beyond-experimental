@@ -30,7 +30,7 @@ command paneOpenControl
    # in the default stack, even when the "create in me" form is used.
    local tOldDefaultStack
    put the defaultStack into tOldDefaultStack
-   set the defaultStack to revTargetStack(the long id of me)
+   set the defaultStack to oxtTargetStack(the long id of me)
    
    lock messages
    # Main view Field

@@ -498,11 +498,11 @@ end __extensionInstallRemoveOlderVersions
 
 private command __extensionPackageExtract pPackage, pTargetFolder
    # Extract the icon,docs and executable module into the folder
-   revZipOpenArchive pPackage, "read"
+   oxtZipOpenArchive pPackage, "read"
    
    # Work out the root of the zip
    local tZipItems, tZipRoot
-   put revZipEnumerateItems(pPackage) into tZipItems
+   put oxtZipEnumerateItems(pPackage) into tZipItems
    if the last char of line 1 of tZipItems is "/" then
       put line 1 of tZipItems into tZipRoot
    else
@@ -515,10 +515,10 @@ private command __extensionPackageExtract pPackage, pTargetFolder
    repeat for each line tFile in tZipItems
       put pTargetFolder & slash & item 1 to -2 of tFile into tDirectory
       revIDEEnsurePath(tDirectory)
-      revZipExtractItemToFile pPackage, tFile, pTargetFolder & slash & tFile
+      oxtZipExtractItemToFile pPackage, tFile, pTargetFolder & slash & tFile
    end repeat 
    
-   revZipCloseArchive pPackage
+   oxtZipCloseArchive pPackage
 end __extensionPackageExtract
 
 # Extract the extension files
@@ -546,7 +546,7 @@ private command __extensionInstallCopyInterfaceFile pCacheIndex, pName, pInstall
       put revIDESpecialFolderPath("user extensions") & slash & \
             "interface" into tTargetFolder
       revIDEEnsurePath tTargetFolder
-      revCopyFile tInterfacePath, tTargetFolder & slash & tInterfaceFile
+      oxtCopyFile tInterfacePath, tTargetFolder & slash & tInterfaceFile
    end if
 end __extensionInstallCopyInterfaceFile
 
@@ -588,7 +588,7 @@ on __extensionInstallFinalise pCacheIndex, pTypeId
       put revIDESpecialFolderPath("downloading extensions") & slash & \
             pTypeId & ".lce" into tTempInstallPackage
       if there is a file tTempInstallPackage then
-         revDeleteFile tTempInstallPackage
+         oxtDeleteFile tTempInstallPackage
       end if
    end if
    
@@ -627,14 +627,14 @@ private command __extensionUninstallDeleteFiles pCacheIndex, pName, pInstallPath
    
    # Make sure the path contains the folder extension as a check before deleting a folder
    if pInstallPath begins with revIDESpecialFolderPath("user extensions") then
-      revDeleteFolder pInstallPath
+      oxtDeleteFolder pInstallPath
    end if
    
    # AL-2015-03-15: [[ Bug 15008 ]] Delete interface file from interface folder
    local tInterfaceFile
    put pName & ".lci" into tInterfaceFile
    if there is a file (revIDESpecialFolderPath("user extensions") & slash & "interface" & slash & tInterfaceFile) then
-      revDeleteFile revIDESpecialFolderPath("user extensions") & slash & "interface" & slash & tInterfaceFile
+      oxtDeleteFile revIDESpecialFolderPath("user extensions") & slash & "interface" & slash & tInterfaceFile
    end if
 end __extensionUninstallDeleteFiles
 
@@ -734,7 +734,7 @@ private command __extensionUninstallDeleteDocs pName, pDocsA
    if tCacheFolder is not empty and pName is not "IDE" and \
          there is a folder (tCacheFolder & slash & pName) then
       try
-         revDeleteFolder tCacheFolder & slash & pName
+         oxtDeleteFolder tCacheFolder & slash & pName
       catch tError
       end try
    end if
@@ -782,9 +782,9 @@ private function __extensionPropertyInfoFromManifest pId, pManifestPath
    if not there is a file pManifestPath then return empty
    # Create the XML tree
    local tXMLTree, tProperties, tExtensionData, tPropertyNodes
-   put revXMLCreateTreeFromFile(pManifestPath,true,true,false) into tXMLTree
+   put oxtXMLCreateTreeFromFile(pManifestPath,true,true,false) into tXMLTree
    
-   put revXMLChildNames(tXMLTree,"package",return,"property",true) into tPropertyNodes
+   put oxtXMLChildNames(tXMLTree,"package",return,"property",true) into tPropertyNodes
    
    local tCacheID
    put __extensionCacheID("name", pID) into tCacheId
@@ -792,11 +792,11 @@ private function __extensionPropertyInfoFromManifest pId, pManifestPath
    local tPropertyNames, tPropertyXMLData, tPropNameList, tMaxOrder
    repeat for each line tPropertyNode in tPropertyNodes      
       local tName
-      put revXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"name") into tName
+      put oxtXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"name") into tName
       put __extensionPropertyGet(tCacheId, tName) into tPropertyXMLData[tName]["data"]
-      put revXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"set") into \
+      put oxtXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"set") into \
             tPropertyXMLData[tName]["set"]
-      put revXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"get") into \
+      put oxtXMLAttribute(tXMLTree,"package" & "/" & tPropertyNode,"get") into \
             tPropertyXMLData[tName]["get"]
       put tName into tPropNameList[tPropertyNode]
       put max(tMaxOrder, tPropertyXMLData[tName]["data"]["order"]) into tMaxOrder
@@ -852,10 +852,10 @@ private function __extensionPropertyInfoFromManifest pId, pManifestPath
    # Fetch property override metadata
    local tMetadataValue, tMetadataKey
    local tMetadataNodes, tMetadataA, tDataA
-   put revXMLChildNames(tXMLTree, "package",return,"metadata",true) into tMetadataNodes
+   put oxtXMLChildNames(tXMLTree, "package",return,"metadata",true) into tMetadataNodes
    repeat for each line tMetadata in tMetadataNodes
-      put revXMLAttribute(tXMLTree,"package" & "/" & tMetadata,"key") into tMetadataKey
-      put revXMLNodeContents(tXMLTree,"package" & "/" & tMetadata) into tMetadataValue
+      put oxtXMLAttribute(tXMLTree,"package" & "/" & tMetadata,"key") into tMetadataKey
+      put oxtXMLNodeContents(tXMLTree,"package" & "/" & tMetadata) into tMetadataValue
       if tMetadataValue is empty or tMetadataValue begins with "xmlerr" then
          put empty into tMetadataValue
       end if
@@ -882,7 +882,7 @@ private function __extensionPropertyInfoFromManifest pId, pManifestPath
    
    __ProcessInspectorMetadata tPropertyDataA
    
-   revXMLDeleteTree tXMLTree
+   oxtXMLDeleteTree tXMLTree
    return tPropertyDataA
 end __extensionPropertyInfoFromManifest
 

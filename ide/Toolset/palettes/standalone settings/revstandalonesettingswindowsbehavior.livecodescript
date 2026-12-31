@@ -61,7 +61,7 @@ end preOpenCard
 
 private command initializeFonts
    repeat for each item tLabelFieldName in "Icon Label,Version Label,UAC Label"
-      revFontApplySystemStyle the long id of field tLabelFieldName of me, empty, "bold"
+      oxtFontApplySystemStyle the long id of field tLabelFieldName of me, empty, "bold"
    end repeat
 end initializeFonts
 

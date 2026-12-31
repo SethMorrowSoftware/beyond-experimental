@@ -1,0 +1,47 @@
+Name: oxtBrowserMakeTextBigger
+
+Synonyms: xbrowser_maketextbigger
+
+Type: command
+
+Syntax: oxtBrowserMakeTextBigger <instanceId>
+
+Syntax: XBrowser_MakeTextBigger [<instanceId>]
+
+Summary:
+Makes the text bigger in the specified browser
+
+Introduced: 2.8.1
+
+OS: mac, windows
+
+Platforms: desktop
+
+Security: network
+
+Example:
+oxtBrowserMakeTextBigger tBrowserId
+
+Parameters:
+instanceId:
+The integer identifier of a browser object
+
+The result:
+The <oxtBrowserMakeTextBigger> command puts empty into the result.
+
+Description:
+The oxtBrowserMakeTextBigger command increases the size of the text in
+the browser specified by the <instanceId>.
+
+>*Cross-platform note:*  On a Windows system, executing the
+> <oxtBrowserMakeTextBigger> command is equivalent to increasing the
+> text size via the View -&gt; Text Size menu in Internet Explorer menu.
+> On an OS X system it is equivalent to inceasing the text by clicking
+> on View -&gt; Make Text Bigger.
+
+>*Note:* For general information on using the browser library, see the
+> notes in the <oxtBrowserOpen> <function> reference.
+
+References: oxtBrowserMakeTextSmaller (command),
+oxtBrowserOpen (function), function (glossary)
+

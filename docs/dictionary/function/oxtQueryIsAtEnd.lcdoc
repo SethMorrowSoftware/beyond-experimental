@@ -1,0 +1,45 @@
+Name: oxtQueryIsAtEnd
+
+Synonyms: revdb_iseof
+
+Type: function
+
+Syntax: oxtQueryIsAtEnd(<recordSetID>)
+
+Summary:
+Returns whether the end of a record set has been reached or not.
+
+Introduced: 2.9
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Security: disk, network
+
+Example:
+repeat until oxtQueryIsAtEnd(tCursor)
+  ...
+  oxtMoveToNextRecord tCursor
+end repeat
+
+Parameters:
+recordSetID:
+The number returned by the oxtQueryDatabase function when the record set
+was created
+
+Returns:
+The <oxtQueryIsAtEnd> function returns true if the <oxtMoveToNextRecord>
+<command> has been called with the cursor pointing to the last record.
+
+Description:
+Use the <oxtQueryIsAtEnd> function to stop when you reach the end of a
+record set.
+
+If the operation is not successful, the <oxtQueryIsAtEnd> function
+returns an error message that begins with the string "revdberr"
+
+References: oxtMoveToNextRecord (command),
+oxtMoveToNextRecord (command), oxtQueryIsAtStart (function),
+command (glossary)
+

@@ -43,7 +43,7 @@ private command ensureListObject
    local tObject
    if listObject() is empty then
       lock messages
-      copy group "List Template" of card "Templates" of stack (revTargetStack(the long id of me)) to me
+      copy group "List Template" of card "Templates" of stack (oxtTargetStack(the long id of me)) to me
       put the long id of it into tObject
       unlock messages
       
@@ -59,7 +59,7 @@ private command ensureListObject
    set the cItemTemplate of tObject to itemTemplate()
    -- OXT-Beyond: the pane's own colour; on macOS in the dark appearance the
    -- list was a lighter grey than the pane (revIDEListGround)
-   set the backgroundColor of tObject to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
+   set the backgroundColor of tObject to revIDEListGround(the long id of stack (oxtTargetStack(the long id of me)))
 end ensureListObject
 
 # Parameters
@@ -170,7 +170,7 @@ end updateScrollbar
 # of the control must handle the itemInit message.
 private function itemTemplate
    local tStackName
-   put revTargetStack(the long id of me) into tStackName
+   put oxtTargetStack(the long id of me) into tStackName
    return the long id of group "Error Template" of card "Templates" of stack tStackName
 end itemTemplate
 

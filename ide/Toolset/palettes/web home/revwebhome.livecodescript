@@ -4110,13 +4110,13 @@ end hmWebDo
 private command hmWebSay
    local tError
    try
-      revSpeak field "webSay"
+      oxtSpeak field "webSay"
       put sNow + 2600 into sWeb["sayUntil"]
-      if the number of lines of revSpeechVoices() is 0 then
+      if the number of lines of oxtSpeechVoices() is 0 then
          hmStatus hmPick("Speaking with the browser's voice (if you hear nothing, this browser has no voices yet).", \
                "Speaking with the computer's voice (if you hear nothing, it has no voices installed)."), "ok"
       else
-         hmStatus "Speaking with one of" && the number of lines of revSpeechVoices() && "voices.", "ok"
+         hmStatus "Speaking with one of" && the number of lines of oxtSpeechVoices() && "voices.", "ok"
       end if
    catch tError
       hmStatus hmPick("This browser could not speak:", "This computer could not speak:") && hmErrorText(tError), "bad"

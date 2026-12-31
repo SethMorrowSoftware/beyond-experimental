@@ -667,7 +667,7 @@ command revSEDisplayExecutionError pError, pObject
       revSEGetCurrentObject
       put the result into tObject
    else
-      put revRuggedId(pObject) into tObject
+      put oxtRuggedId(pObject) into tObject
    end if
    
    # Because this can be called by the debugger, we must not allow an execution
@@ -770,13 +770,13 @@ function seDebugContexts
       --      end if
       
       local tStack
-      put revTargetStack(tObject) into tStack
+      put oxtTargetStack(tObject) into tStack
       
       if the short name of stack tStack is the short name of me then
          next repeat
       end if
       
-      if the short name of stack revTargetStack(tArray["object"]) is the short name of me then
+      if the short name of stack oxtTargetStack(tArray["object"]) is the short name of me then
       	next repeat
       end if
       
@@ -1019,7 +1019,7 @@ function seBreakpointDisplayInformation pObject, pLine
    end if
    
    local tObject
-   put revRuggedId(pObject) into tObject
+   put oxtRuggedId(pObject) into tObject
    
    local tBreakpoints
    put revDebuggerListBreakpoints(tObject) into tBreakpoints
@@ -1584,7 +1584,7 @@ private command applyScript pObject, pIgnoreErrors, @rCompilationErrors
       set the explicitVariables to tOldExplicitVariables
       
       local tStack
-      put revTargetStack(pObject) into tStack
+      put oxtTargetStack(pObject) into tStack
       revIDESetEdited tStack
       
       # OK-2008-08-19 : Bug 6947 - The script checksum is updated regardless of whether or not the compilation succeeded,
@@ -1743,7 +1743,7 @@ command actionApplySaveAndClose
    
    -- the stack actionSave saves, by the name the IDE keeps its edits by
    local tStack
-   put revTargetStack(tObject) into tStack
+   put oxtTargetStack(tObject) into tStack
    
    actionApplyAndSave
    
@@ -1824,7 +1824,7 @@ command actionSave
    put the result into tObject
    
    local tStack
-   put revTargetStack(tObject) into tStack
+   put oxtTargetStack(tObject) into tStack
    
    if tStack is not empty then
       if the effective filename of stack tStack is not empty then
@@ -1890,7 +1890,7 @@ command actionPrint
    put the result into tObject
    
    local tHeader
-   put the name of tObject & " (id " & the id of tObject & ")" & return & " of stack " & quote & revTargetStack(tObject) & quote into tHeader
+   put the name of tObject & " (id " & the id of tObject & ")" & return & " of stack " & quote & oxtTargetStack(tObject) & quote into tHeader
    
    local tFooter
    put "<%the time%> <%the date%> <%pagenumber%>" into tFooter
@@ -1907,14 +1907,14 @@ command actionPrint
    
    # This doesn't actually show the dialog, it sets two script locals in the printing library.
    # This particular call ensures that the print dialog is shown, but the page setup one is not.
-   revShowPrintDialog false, true
+   oxtShowPrintDialog false, true
    
    # Choose a title for the print job.
    local tTitle
    put "Script of " & seFriendlyObject(tObject) into tTitle
    set the printTitle to tTitle
    
-   revPrintText tHtml, tHeader, tFooter, revSEGetPrintTemplate()
+   oxtPrintText tHtml, tHeader, tFooter, revSEGetPrintTemplate()
    reset the templateField
 end actionPrint
 

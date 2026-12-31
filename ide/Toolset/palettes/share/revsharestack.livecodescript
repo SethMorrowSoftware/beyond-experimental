@@ -290,26 +290,26 @@ command revShareStackPack pStack, pInfo, pFolder, pPicture
       if pPicture is not empty then
          put pPicture into url ("binfile:" & tWork & slash & "screenshot.png")
       end if
-      revZipOpenArchive tZip, "write"
+      oxtZipOpenArchive tZip, "write"
       if the result is not empty then
          throw "the package could not be made in" && pFolder && "(" & the result & ")"
       end if
-      revZipAddItemWithFile tZip, tPath & "listing.json", tWork & slash & "listing.json"
+      oxtZipAddItemWithFile tZip, tPath & "listing.json", tWork & slash & "listing.json"
       if the result is not empty then throw "the package could not be written (" & the result & ")"
-      revZipAddItemWithFile tZip, tPath & tName, tWork & slash & "stack"
+      oxtZipAddItemWithFile tZip, tPath & tName, tWork & slash & "stack"
       if the result is not empty then throw "the package could not be written (" & the result & ")"
       if pPicture is not empty then
-         revZipAddItemWithFile tZip, tPath & "screenshot.png", tWork & slash & "screenshot.png"
+         oxtZipAddItemWithFile tZip, tPath & "screenshot.png", tWork & slash & "screenshot.png"
          if the result is not empty then throw "the package could not be written (" & the result & ")"
       end if
-      revZipCloseArchive tZip
+      oxtZipCloseArchive tZip
       if the result is not empty then
          throw "the package could not be finished (" & the result & ")"
       end if
    catch tError
       -- (a half-made package is no use to anybody)
       try
-         revZipCloseArchive tZip
+         oxtZipCloseArchive tZip
       end try
       if there is a file tZip then
          delete file tZip

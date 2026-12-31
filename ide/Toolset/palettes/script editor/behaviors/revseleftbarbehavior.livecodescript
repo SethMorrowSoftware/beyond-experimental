@@ -66,7 +66,7 @@ command update pDontUpdateSelectedHandler, pClearFilter
    put the result into tCurrentObject
    
    set the cObject of tObject to tCurrentObject
-   set the cCaller of tObject to the long id of stack (revTargetStack(the long id of me))
+   set the cCaller of tObject to the long id of stack (oxtTargetStack(the long id of me))
    
    set the cMaxWidth of tObject to the width of me
    set the cMinWidth of tObject to the width of me

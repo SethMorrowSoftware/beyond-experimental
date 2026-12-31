@@ -1,0 +1,39 @@
+Name: oxtXMLRPC_GetParamCount
+
+Type: function
+
+Syntax: oxtXMLRPC_GetParamCount(<XMLRPCdocumentID>)
+
+Summary:
+Returns the number of parameters from an XML-RPC document structure.
+
+Associations: xml-rpc library
+
+Introduced: 2.5
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Security: disk, process
+
+Example:
+local tParamCount
+put oxtXMLRPC_GetParamCount(tResponse) into tParamCount
+
+Parameters:
+XMLRPCdocumentID (integer):
+The number returned by the <oxtXMLRPC_CreateRequest> when you created the
+<XML-RPC> request, or the successful <oxtXMLRPC_Execute> function when you
+executed an <XML-RPC> request.
+
+Returns (integer): The number of parameters contained in an <XML-RPC>
+document structure.
+
+Description:
+Use <oxtXMLRPC_GetParamCount> to get the number of parameters contained in
+the structure of an <XML-RPC> document.
+
+References: oxtXMLRPC_AddParam (command), oxtXMLRPC_Execute (function)
+oxtXMLRPC_CreateRequest (function), XML-RPC (glossary),
+XML-RPC library (library)

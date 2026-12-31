@@ -101,7 +101,7 @@ command deployDo pTargetStack, pBrowser
       
       put sHTTPFileSpace & slash & tSettings["name"] into tBuildFolder
       if there is a folder tBuildFolder then
-         revDeleteFolder tBuildFolder
+         oxtDeleteFolder tBuildFolder
       end if
       create folder tBuildFolder
       
@@ -127,7 +127,7 @@ command deployDo pTargetStack, pBrowser
    end if
    
    if tError is not empty and there is a folder tBuildFolder then
-      revDeleteFolder tBuildFolder
+      oxtDeleteFolder tBuildFolder
    end if
    
    if "revStandaloneProgress" is among the lines of the openStacks then

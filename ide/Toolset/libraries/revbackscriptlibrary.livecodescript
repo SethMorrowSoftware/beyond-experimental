@@ -161,10 +161,10 @@ on revCheckQuit
    -- closes any active database connections
    local tActiveDatabase, tWorkaround
    try
-      put revdb_connections() into tActiveDatabase
+      put oxtdb_connections() into tActiveDatabase
       if tActiveDatabase is not empty then
          repeat for each item i in tActiveDatabase
-            get revdb_disconnect(i)
+            get oxtdb_disconnect(i)
          end repeat
       end if
    catch tJunk
@@ -215,14 +215,14 @@ function revCheckEdit pTarget
       return false
    end if
    
-   if the cantmodify of stack revTargetstack(pTarget) is true then return false -- cant edit if stack is locked (tperry 30-11-24)
+   if the cantmodify of stack oxtTargetStack(pTarget) is true then return false -- cant edit if stack is locked (tperry 30-11-24)
    
    if (pTarget is not empty and the effective cantSelect of pTarget) or \
          (pTarget is empty and the effective cantSelect of the target) then
       return false
    end if
    
-   if the mode of stack revTargetstack(pTarget) is not 1 then
+   if the mode of stack oxtTargetStack(pTarget) is not 1 then
       return false
    end if
    
@@ -671,7 +671,7 @@ on revNewButton pTarget
          set the height of pTarget to the cButtonHeight of  stack "revPreferences"
       end if
    end if
-   set the defaultStack to revTargetStack(pTarget)
+   set the defaultStack to oxtTargetStack(pTarget)
    
    local tName
    if the cREVGeneral["viewerobject"] of pTarget is true then
@@ -739,7 +739,7 @@ end newImage
 on newEPS
    
    local tStack
-   put revTargetStack(the long id of the target) into tStack
+   put oxtTargetStack(the long id of the target) into tStack
    lock screen
    set the width of the target to (the width of stack tStack / 2)
    set the height of the target to (the height of stack tStack / 2)
@@ -1370,7 +1370,7 @@ private function _revScriptEditorsNew pStack
       put the result into tTargetObjects
       
       repeat for each line tTargetObject in tTargetObjects
-         if revTargetStack(tTargetObject) is among the lines of tStacks then
+         if oxtTargetStack(tTargetObject) is among the lines of tStacks then
             put tEditor & return after tFoundEditors
          end if
       end repeat
@@ -1859,7 +1859,7 @@ on revClearAllBreakPoints
    
    local tStacksList
    put the mainStacks into tStacksList
-   put revFilterStacksList(tStacksList) into tStacksList
+   put oxtFilterStacksList(tStacksList) into tStacksList
    
    local tList
    repeat for each line l in tStacksList
@@ -1980,7 +1980,7 @@ private function _revScriptEditorNew pObject
       send "revSEGetTargetObjects" to tEditor
       put the result into tTargetObjects
       
-      if revRuggedId(pObject) is among the lines of tTargetObjects then
+      if oxtRuggedId(pObject) is among the lines of tTargetObjects then
          put the short name of tEditor into tFoundEditor
          exit repeat
       end if
@@ -2020,7 +2020,7 @@ function revBrowserTopStack
    put the num of lines in tOpenStacks + 1 into tNotOpenOffset
    
    local tLoadedStacks
-   put revLoadedStacks("preference") into tLoadedStacks
+   put oxtLoadedStacks("preference") into tLoadedStacks
    set the wholeMatches to true
    
    local tStacksList
@@ -2096,7 +2096,7 @@ on revSEDelayTogglePalettes pShow
       put the focusedObject into tObject
       if tObject is not empty then
          local tStack
-         put revTargetStack(tObject) into tStack
+         put oxtTargetStack(tObject) into tStack
          if tStack is "Answer dialog" or "revVariableWatcher" is in tStack or \
                "revMessageWatcher" is in tStack or revSEStackIsScriptEditor(tStack) then
             exit revSEDelayTogglePalettes
@@ -2184,7 +2184,7 @@ on revImportImageFile pStack
    
    try
       local tFilePaths
-      put revAnswerFiles("image", "Select an image file to import:") into tFilePaths
+      put oxtAnswerFiles("image", "Select an image file to import:") into tFilePaths
       if tFilePaths is empty then
          exit revImportImageFile
       end if
@@ -2268,7 +2268,7 @@ on revUpdateAOControls pTarget
    global gREVStackName
    
    local tTargetStack
-   put revTargetStack(pTarget) into tTargetStack
+   put oxtTargetStack(pTarget) into tTargetStack
    
    local tHCAddressing
    put the hcAddressing of stack tTargetStack into tHCAddressing
@@ -2278,7 +2278,7 @@ on revUpdateAOControls pTarget
    if revIDEAppBrowserStack() is not empty then
       send "revClearControlCache pTarget" to stack (revIDEAppBrowserStack())
       if the mode of stack (revIDEAppBrowserStack()) is not 0 \
-            and revTargetStack(pTarget) is gREVStackName \
+            and oxtTargetStack(pTarget) is gREVStackName \
             and the short name of this cd of stack (revIDEAppBrowserStack()) is "Cards and Controls" then
          
          if lUpdateAOControlsTimerID is not empty then cancel lUpdateAOControlsTimerID
@@ -2393,13 +2393,13 @@ function revDatabaseDriverList
    -- MW-2013-06-13: [[ CloneAndRun ]] Special-case when not an installation.
    if revEnvironmentIsInstalled() then
       # OK-2007-09-24 : Legacy driver support. Unfortunately the legacy driver support also includes a legacy revDB external,
-      # which does not support the revGetDatabaseDriverPath function. So if legacy drivers are to be used, we need to revert to the old
+      # which does not support the oxtGetDatabaseDriverPath function. So if legacy drivers are to be used, we need to revert to the old
       # way of listing the drivers. Because the setting does not take place until LiveCode is restarted, we can't just check it 
-      # directly, so instead we simply attempt to call the function revGetDatabaseDriverPath and assume if its not there that legacy drivers
+      # directly, so instead we simply attempt to call the function oxtGetDatabaseDriverPath and assume if its not there that legacy drivers
       # are in use.
       local tDriverPaths
       try
-         put revGetDatabaseDriverPath() into tDriverPaths
+         put oxtGetDatabaseDriverPath() into tDriverPaths
       catch tError
          put revEnvironmentExternalsPath() & "/Legacy/Database Drivers" into tDriverPaths
          put return & revEnvironmentUserExternalsPath() & "/Legacy/Database Drivers" after tDriverPaths
@@ -2914,7 +2914,7 @@ function revCheckLockedInspectors pStacksList
   repeat for each line l in tOpenStacks
     if word 1 of l is "revPropertyPalette" then
       repeat for each line m in the cREVLinked of stack l
-        if revTargetStack(m) is among the lines of pStacksList
+        if oxtTargetStack(m) is among the lines of pStacksList
         then return "Close any Object Inspectors locked to objects in this stack or its substacks."
       end repeat
     end if
@@ -2927,7 +2927,7 @@ function revCheckScriptEditors pStacksList
   put the openStacks into tOpenStacks
   repeat for each line l in tOpenStacks
     if word 1 of l is "revScriptEditor" then
-      put revTargetStack(the cTargetObject of this cd of stack l) into tStack
+      put oxtTargetStack(the cTargetObject of this cd of stack l) into tStack
       if tStack is among the lines of pStacksList
       then return "Close any open Script Editors for any objects in this stack or its substacks."
     end if
@@ -3064,7 +3064,7 @@ command revIDEHandleMouseUp pWhich, pTarget
     return "exit"
   end if
   
-  if the cREVGetsUpdate of stack revTargetStack(tTarget) is not empty and the backPattern of tTarget is 200921 then
+  if the cREVGetsUpdate of stack oxtTargetStack(tTarget) is not empty and the backPattern of tTarget is 200921 then
     set the backPattern of tTarget to empty
   end if
    
@@ -3085,15 +3085,15 @@ end revIDEHandleMouseUp
 command revIDEHandleCloseStackRequest   pTarget
    local tFocusedObject
    put the focusedObject into tFocusedObject
-   if word 1 of tFocusedObject is "field" and word 1 of revTargetStack(tFocusedObject) is "revPropertyPalette" then
+   if word 1 of tFocusedObject is "field" and word 1 of oxtTargetStack(tFocusedObject) is "revPropertyPalette" then
       send "closeField" to tFocusedObject
    end if
    
    # OK-2008-02-27 : Bug 5915
-   if revSaveCheck(revTargetStack(pTarget)) then
+   if revSaveCheck(oxtTargetStack(pTarget)) then
       if gREVSuppressMessages and not (gREVSuppressMessages and revOKTarget()) then
          lock messages
-         close stack revTargetStack(pTarget)
+         close stack oxtTargetStack(pTarget)
          unlock messages
       else
          return "pass"
@@ -3326,7 +3326,7 @@ command revIDEHandleNewStack pTarget
    local tStack
    if revIDEAppBrowserStack() is not empty then
       if the mode of stack (revIDEAppBrowserStack()) is not 0 then
-         put revTargetStack(the long id of stack tStackName) into tStack
+         put oxtTargetStack(the long id of stack tStackName) into tStack
          send "revNewStack tStack" to stack (revIDEAppBrowserStack())
       end if
    end if
@@ -3351,7 +3351,7 @@ command revOpenStacks
             put "*.rev" into filterstring
       end switch
    else put "*.rev" into filterstring
-   get revAnswerFiles("stack","Open stack:")
+   get oxtAnswerFiles("stack","Open stack:")
    if it is not empty then
       local tStacksToOpen
       put it into tStacksToOpen

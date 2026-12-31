@@ -4577,7 +4577,7 @@ on revIDEEditScriptOfObject pObject
       
       # First obtain a correct object reference. The reason for this is edit group mode
       local tObject
-      put revRuggedId(pObject) into tObject
+      put oxtRuggedId(pObject) into tObject
       
       # Update the currently editing objects
       revIDEStartEditingScript pObject
@@ -4602,7 +4602,7 @@ on revIDEEditScriptOfObject pObject
       
       # MW-2012-02-21: If we are editing the "Template Stack" behavior then we create a new
       #   window in 'special' mode.
-      if revRuggedId(the long id of stack revIDEScriptEditorBehavior("stack")) is tObject then
+      if oxtRuggedId(the long id of stack revIDEScriptEditorBehavior("stack")) is tObject then
          revEditScriptInNewWindow pObject, true
          exit revIDEEditScriptOfObject
       end if
@@ -4624,7 +4624,7 @@ on revIDEEditScriptOfObject pObject
          # Do not allow a script editor to edit its own objects, force a new window
          # this makes debugging the script editor easier.
          local tStack
-         put revTargetStack(tObject) into tStack
+         put oxtTargetStack(tObject) into tStack
          if tEditor is empty then
             revEditScriptInNewWindow pObject
          else if tStack is the short name of tEditor then
@@ -5907,8 +5907,8 @@ A stack is considered part of the IDE if any of the following are satisfied:
 * Its _ideoverride property is true
 **/
 function revIDEStackNameIsIDEStack pStackName
-   -- call revStackNameIsIDEStack in revcommonlibrary
-   return revStackNameIsIDEStack(pStackName)
+   -- call oxtStackNameIsIDEStack in revcommonlibrary
+   return oxtStackNameIsIDEStack(pStackName)
 end revIDEStackNameIsIDEStack
 
 function revIDEItemiseArray pArray
@@ -7252,7 +7252,7 @@ on revIDESetTableProperty pObject, pProperty, pValue
          
          # Only change the contents if this was a table or is becoming one
          if pValue or tWasTableObject then
-         revDisplayFormattedData pObject
+         oxtDisplayFormattedData pObject
          end if
          
          if pValue then
@@ -7597,7 +7597,7 @@ command revIDESetImageFilename pObjectID, pProperty, pFilename
    if revIDEGetPreference("cImageFileRelative") is not false then
       local tStackPath, tFilePath
       set the itemDelimiter to "/"
-      put item 1 to -2 of the filename of stack revTargetStack(pObjectID) into tStackPath
+      put item 1 to -2 of the filename of stack oxtTargetStack(pObjectID) into tStackPath
       if tStackPath is not empty then
          put revCalculateRelativePath(tStackPath, pFilename) into tFilePath
          if tFilePath begins with "./" then delete char 1 to 2 of tFilePath
@@ -7792,19 +7792,19 @@ References: revIDEPlugins (function)
 */
 function revIDEGetAllPlugins
    local tUserPlugins
-   put revAbsoluteFolderListing(revEnvironmentUserPluginsPath()) into tUserPlugins
+   put oxtAbsoluteFolderListing(revEnvironmentUserPluginsPath()) into tUserPlugins
    
    local tEnvironmentPlugins
-   put revAbsoluteFolderListing(revEnvironmentPluginsPath()) into tEnvironmentPlugins
+   put oxtAbsoluteFolderListing(revEnvironmentPluginsPath()) into tEnvironmentPlugins
    
    local tFinal
-   put revCombineFilePaths(tUserPlugins,tEnvironmentPlugins) into tFinal
+   put oxtCombineFilePaths(tUserPlugins,tEnvironmentPlugins) into tFinal
    
    local tDevelopmentPlugins
-   put revAbsoluteFolderListing(revEnvironmentDevelopmentPluginsPath()) into tDevelopmentPlugins
+   put oxtAbsoluteFolderListing(revEnvironmentDevelopmentPluginsPath()) into tDevelopmentPlugins
    
    if tDevelopmentPlugins is not empty then
-      put revCombineFilePaths(tFinal,tDevelopmentPlugins) into tFinal
+      put oxtCombineFilePaths(tFinal,tDevelopmentPlugins) into tFinal
    end if
    return tFinal
 end revIDEGetAllPlugins
@@ -8723,7 +8723,7 @@ end revIDEActionNewMainstack
 on revIDEActionNewCard
    local tFilterStack
    put the short name of the topStack into tFilterStack
-   if revFilterStacksList(tFilterStack) is empty then 
+   if oxtFilterStacksList(tFilterStack) is empty then 
       revIDEActionNewMainstack "default"
    end if
    set the defaultStack to the topStack 
@@ -10403,7 +10403,7 @@ function revIDEConvertDrawingToGraphics pImage
    try
       -- made where the image is: in its group, or on its card, which is
       -- the card on show when its context menu is
-      set the defaultStack to revTargetStack(pImage)
+      set the defaultStack to oxtTargetStack(pImage)
       if word 1 of tOwner is "group" then
          create group (tName && "graphics") in tOwner
       else
@@ -12010,8 +12010,8 @@ on revIDEPrintField pFieldID
       set the printTitle to tStackName
    end if
    
-   revShowPrintDialog false,true
-   revPrintField line 1 of pFieldID
+   oxtShowPrintDialog false,true
+   oxtPrintField line 1 of pFieldID
 end revIDEPrintField
 
 on revIDEUndo
@@ -12074,7 +12074,7 @@ on revIDECut
          select empty
          unlock messages
       end if
-      set the defaultStack to revTargetStack(the long id of the selectedImage)
+      set the defaultStack to oxtTargetStack(the long id of the selectedImage)
       cut
       unlock screen
       exit revIDECut
@@ -12107,7 +12107,7 @@ on revIDECopy
       if the selectedText is not empty then
          select empty
       end if
-      set the defaultStack to revTargetStack(the long id of the selectedImage)
+      set the defaultStack to oxtTargetStack(the long id of the selectedImage)
    end if
    copy
 end revIDECopy
@@ -12254,7 +12254,7 @@ on revIDEActionClear
    lock messages
    # Clear the selection in image selection context
    if the selectedImage is not empty then
-      set the defaultStack to revTargetStack(the long id of the selectedImage)
+      set the defaultStack to oxtTargetStack(the long id of the selectedImage)
       delete
       exit revIDEActionClear
    end if
@@ -12345,7 +12345,7 @@ on revIDESelectAll
    # In image selection context, select all creates a selection around the entire rect of the image
    if the selectedImage is not empty then
       lock screen
-      set the defaultStack to revTargetStack(the long id of the selectedImage)
+      set the defaultStack to oxtTargetStack(the long id of the selectedImage)
       local tRect
       put the rect of the selectedImage into tRect
       choose select tool
@@ -12356,7 +12356,7 @@ on revIDESelectAll
 
    # In text selection context, ensure the target field is the focused one
    if the selectedField is not empty \
-         and revTargetStack(the focusedObject) is revTargetStack(the long id of the selectedField) then
+         and oxtTargetStack(the focusedObject) is oxtTargetStack(the long id of the selectedField) then
       if the lockText of the selectedField then exit to top
       select text of the selectedField
    else
@@ -13807,7 +13807,7 @@ on revIDERotateGraphics pGraphics, pAngle
    
    lock screen
    repeat for each line tLine in pGraphics
-      revRotatePoly tLine, pAngle
+      oxtRotatePoly tLine, pAngle
    end repeat
    revIDESetTool "pointer"
    unlock screen
@@ -16056,19 +16056,19 @@ end ideCorePropertyInspectorRefreshPropertyLabels
 ##################################################
 
 on revIDESetGeometry pObject, pProperty, pGeometryArray
-   revSetGeometryObject pObject
+   oxtSetGeometryObject pObject
    repeat for each key tKey in pGeometryArray["geometry"]
-      revSetGeometry tKey, pGeometryArray["geometry"][tKey]
+      oxtSetGeometry tKey, pGeometryArray["geometry"][tKey]
    end repeat
-   revClearExtraGeometrySettings
+   oxtClearExtraGeometrySettings
 end revIDESetGeometry
 
 function revIDEGetGeometry pObject, pProperty
    local tValue
 
-   revSetGeometryObject pObject
+   oxtSetGeometryObject pObject
    put pObject into tValue["object"]
-   put revGetGeometry() into tValue["geometry"]
+   put oxtGetGeometry() into tValue["geometry"]
    return tValue
 end revIDEGetGeometry
 
@@ -16486,7 +16486,7 @@ function revIDEObjectSelectionMenu pTargetObjects, pTypeFilter
       
       global gRevShowStacks
       if not gREVShowStacks then 
-         put revFilterStacksList(tStackList) into tStackList
+         put oxtFilterStacksList(tStackList) into tStackList
       end if
       put empty into tStacks
       repeat for each line l in tStackList

@@ -254,7 +254,7 @@ on inspectorTreeMenuDisplay
    set the defaultStack to tDefaultStack
    
    if gREVShowStacks then put the openStacks into tOpenStacks
-   else put revFilterStacksList(the openStacks) into tOpenStacks
+   else put oxtFilterStacksList(the openStacks) into tOpenStacks
    put empty into tStacks
    local tCheck
    repeat for each line l in tOpenStacks

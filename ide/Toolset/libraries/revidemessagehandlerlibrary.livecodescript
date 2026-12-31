@@ -327,7 +327,7 @@ on moveStack pLeft, pTop
    local tMenuBar, tStack
    if the platform is "MacOS" then -- prevent stack getting stuck under menu bar
       put revIDEPaletteToStackName("menubar") into tMenuBar
-      put revTargetStack() into tStack
+      put oxtTargetStack() into tStack
       -- OXT-Beyond: not the menu bar itself. Preferences can make it a
       -- window with a title bar, which is dragged, and its top is always
       -- above its own bottom, so a drag set it its height and 20 lower.

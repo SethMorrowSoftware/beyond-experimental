@@ -2090,9 +2090,9 @@ command revInternal__InitialiseUserLibraries
    local tEnvironmentIcons, tUserIcons, tList
    
    revInternal__Log "Enter", "User Libraries Initialisation"
-   put revAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
-   put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
-   put revCombineFilePaths(tUserIcons,tEnvironmentIcons) into tList
+   put oxtAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
+   put oxtAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
+   put oxtCombineFilePaths(tUserIcons,tEnvironmentIcons) into tList
    
    lock messages
    

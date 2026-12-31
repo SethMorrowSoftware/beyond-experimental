@@ -44,7 +44,7 @@ on arrowKey pDirection, pTarget
    // SN-2015-06-25: [[ Bug 15515 ]] <the target> is the name of the target
    if word 1 of pTarget is "button" and the arm of pTarget then pass arrowKey
    
-   if the navigationArrows and (not revOKTarget() and (the optionKey is down or (the selectedField is empty and (the selObj) is empty) or (the selectedField is not empty and revTargetStack(the long id of the selectedField) is not the short name of the topStack))) then
+   if the navigationArrows and (not revOKTarget() and (the optionKey is down or (the selectedField is empty and (the selObj) is empty) or (the selectedField is not empty and oxtTargetStack(the long id of the selectedField) is not the short name of the topStack))) then
       set the defaultStack to the topStack
       if pDirection is "left" then pass arrowKey to top
       if pDirection is "right" then pass arrowKey to top
@@ -54,7 +54,7 @@ on arrowKey pDirection, pTarget
    if the selectedField is not empty and (not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget())) then pass arrowKey
    
    local tStack
-   put revTargetStack(line 1 of (the selObj)) into tStack
+   put oxtTargetStack(line 1 of (the selObj)) into tStack
    
    if the mode of stack tStack is 1 \
          and (tStack is line 1 of the openStacks or tStack is the short name of the topStack) \
@@ -139,7 +139,7 @@ on commandKeyDown pWhich
    -- don't send to menu bar to avoid duplicates if enabled
    --message box keyboard shortcuts
    if the short name of the focusedObject is "Message Field" \
-         and revTargetStack(the focusedObject) is "Message Box" \
+         and oxtTargetStack(the focusedObject) is "Message Box" \
          and pWhich is among the items of "P,N,U" then
       pass commandKeyDown
    end if 
@@ -159,7 +159,7 @@ on commandKeyDown pWhich
    
    --keyboard shortcut in Script Editor
    if the short name of the focusedObject is "Script" \
-         and char 1 to -2 of revTargetStack(the focusedObject) is "revPropertyPalette" \
+         and char 1 to -2 of oxtTargetStack(the focusedObject) is "revPropertyPalette" \
          and pWhich is "F" then
       pass commandKeyDown
    end if
@@ -167,7 +167,7 @@ on commandKeyDown pWhich
    if the optionKey is down and pWhich is "S" and the shiftKey is not down then
       --command-option-S saves all stacks
       local tOpenStacks
-      put revFilterStacksList(the openStacks) into tOpenStacks
+      put oxtFilterStacksList(the openStacks) into tOpenStacks
       repeat for each line tStack in tOpenStacks
          if the effective fileName of stack tStack is not empty
          then revSave tStack
@@ -284,7 +284,7 @@ on returnKey
   if not errorDisplayIsTopmost() then
     if the tool is "pointer tool" and (the selObj) is not empty \
         and (((the selectedLine) is empty and (the selectedText) is empty) \
-        or the short name of the topStack is revTargetStack(line 1 of (the selObj)))
+        or the short name of the topStack is oxtTargetStack(line 1 of (the selObj)))
     then send "mouseDoubleUp" to the selObj
   end if
   
@@ -331,7 +331,7 @@ on tabKey
    local tStack
    
    if tFocusObject is not empty then
-      put revTargetStack(the focusedObject) into tStack
+      put oxtTargetStack(the focusedObject) into tStack
       if the mainstack of stack tStack is the short name of revScriptEditorMain() then
          pass tabKey
       end if
