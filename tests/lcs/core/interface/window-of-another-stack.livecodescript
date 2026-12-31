@@ -26,8 +26,6 @@ constant kBelow = "WindowOfAnotherBelow"
 constant kFirst = "WindowOfAnotherFirst"
 constant kSecond = "WindowOfAnotherSecond"
 constant kRect = "200,150,500,350"
--- (how long a system may take to do what it is asked for)
-constant kMoment = 200
 
 on TestSetup
    TestSkipIfNot "ui"
@@ -43,6 +41,14 @@ on TestTearDown
    end repeat
 end TestTearDown
 
+-- What a system may take to do what it is asked for. (On Android a "wait" sees
+-- to one or two of the events that are due, and each of these stacks has several)
+private command _Settle
+   repeat 30 times
+      wait 10 milliseconds with messages
+   end repeat
+end _Settle
+
 private command _Open
    local tName
    repeat for each item tName in kBelow, kFirst, kSecond
@@ -50,7 +56,7 @@ private command _Open
       set the rect of stack tName to kRect
       go stack tName
    end repeat
-   wait kMoment milliseconds with messages
+   _Settle
 end _Open
 
 private function _IsOpen pName
@@ -65,13 +71,13 @@ on TestTheStackBelowComesBack
    put "end mouseEnter" after tScript
    set the script of card 1 of stack kFirst to tScript
    go stack kSecond in window of stack kFirst
-   wait kMoment milliseconds with messages
+   _Settle
    TestAssertIs "the stack that took the window is open, the other is not", \
          _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "true,false,true"
 
    set the cMouseCame of stack kFirst to false
    close stack kSecond
-   wait kMoment milliseconds with messages
+   _Settle
    TestAssertIs "the stack below is the only one left", \
          _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "false,false,true"
    TestAssert "the closed stack does not have the mouse", the mouseStack is not kFirst
@@ -86,11 +92,11 @@ on TestStacksThatTookAWindowAreDeleted
       go stack kSecond in window of stack kFirst
       go stack kFirst in window of stack kSecond
       delete stack (item 1 of tStacks)
-      wait kMoment milliseconds with messages
+      _Settle
       delete stack (item 2 of tStacks)
-      wait kMoment milliseconds with messages
+      _Settle
       go stack kBelow
-      wait kMoment milliseconds with messages
+      _Settle
       TestAssertIs "the stack below is open", _IsOpen(kBelow), true
       TestAssertIs "and at the front", line 1 of the openStacks, kBelow
       delete stack kBelow
