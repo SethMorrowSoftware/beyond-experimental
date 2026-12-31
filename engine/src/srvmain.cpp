@@ -563,7 +563,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 // THIS IS MAC SPECIFIC AT THE MOMENT BUT SHOULD WORK ON LINUX
 
 	// On OSX, argv and envp are encoded as UTF8
-	OXTStringRef *t_new_argv;
+	OXTStringRef *t_new_argv = nil;
 	/* UNCHECKED */ OXTMemoryNewArray(argc, t_new_argv);
 	
 	for (int t_arg = 0; t_arg < argc; t_arg++)
@@ -571,7 +571,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[t_arg], strlen(argv[t_arg]), kOXTStringEncodingUTF8, false, t_new_argv[t_arg]);
 	}
 	
-	OXTStringRef *t_new_envp;
+	OXTStringRef *t_new_envp = nil;
 	/* UNCHECKED */ OXTMemoryNewArray(1, t_new_envp);
 	
 	uindex_t t_env = 0;
