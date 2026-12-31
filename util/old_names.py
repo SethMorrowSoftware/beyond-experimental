@@ -17,14 +17,16 @@
 
 """The list of the engine's old names, as a platform's linker takes it.
 
-  old_names.py LIST PROGRAM SYSTEM OUTPUT
+  old_names.py --program=PROGRAM --system=SYSTEM LIST OUTPUT
 
 LIST is engine/old-names.txt, PROGRAM engine or lc-run, SYSTEM linux,
 android, mac or win. The linker gives the program the old name of each
 function beside its new one: two names for one address, no second function.
-Run by engine/old-names.gyp.
+Run by engine/old-names.gyp. (The first two are options because gyp takes
+every other word for a path when it writes a project for Visual Studio.)
 """
 
+import argparse
 import sys
 
 SYSTEMS = ('android', 'linux', 'mac', 'win')
@@ -71,11 +73,16 @@ def for_linker(old, system):
 
 
 def main(argv):
-    source, program, system, output = argv
-    with open(source, encoding='ascii') as f:
-        old = chosen(read_list(f.read()), program, system)
-    with open(output, 'w', encoding='ascii', newline='\n') as f:
-        f.write(for_linker(old, system))
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--program', required=True)
+    parser.add_argument('--system', required=True)
+    parser.add_argument('list')
+    parser.add_argument('output')
+    options = parser.parse_args(argv)
+    with open(options.list, encoding='ascii') as f:
+        old = chosen(read_list(f.read()), options.program, options.system)
+    with open(options.output, 'w', encoding='ascii', newline='\n') as f:
+        f.write(for_linker(old, options.system))
     return 0
 
 

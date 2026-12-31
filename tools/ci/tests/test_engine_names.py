@@ -55,7 +55,8 @@ class ANameTest(unittest.TestCase):
 
     def test_a_name_that_others_know_stays(self):
         for name in ('MCExternalInitialize', '_MCExternalInitialize', '_MCCustomPrinterCreate', 'MCPATH',
-                     'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN', 'MCUs_per_row', 'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
+                     'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN', 'MCUs_per_row',
+                     'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
                      'F_MCI_SEND_STRING', 'PE_MCISENDSTRING_BADPARAM'):
             self.assertEqual(names.new_name(name), name)
 
@@ -202,6 +203,19 @@ class OldNamesTest(unittest.TestCase):
         self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'linux'), 'MCA = OXTA;\nkMCB = kOXTB;\n')
         self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'mac'), '_OXTA _MCA\n_kOXTB _kMCB\n')
         self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'win'), 'EXPORTS\n\tMCA=OXTA\n\tkMCB=kOXTB\n')
+
+    def test_as_the_build_runs_it(self):
+        action = read('engine', 'old-names.gypi').split("'action':")[1].split(']')[0]
+        words = [w.replace('<(old_names_program)', 'lc-run').replace('<(OS)', 'win')
+                 for w in re.findall(r"'([^']*)'", action)][2:]
+        # gyp makes a path of a word without a hyphen when it writes a
+        # project for Visual Studio (for "win" the path of engine/win)
+        self.assertEqual(words, ['--program=lc-run', '--system=win', 'old-names.txt', '<(old_names_file).def'])
+        with tempfile.TemporaryDirectory() as folder:
+            made = os.path.join(folder, 'lc-run.def')
+            self.assertEqual(old_names.main(words[:2] + [LIST, made]), 0)
+            with open(made, encoding='ascii') as f:
+                self.assertEqual(f.read(), old_names.for_linker(old_names.chosen(self.names, 'lc-run', 'win'), 'win'))
 
     def test_every_engine_and_lc_run_are_linked_with_them(self):
         engine = read('engine', 'engine.gyp')

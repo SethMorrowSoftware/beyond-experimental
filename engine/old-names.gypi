@@ -53,9 +53,9 @@
 						[
 							'<(old_names_python)',
 							'../util/old_names.py',
+							'--program=<(old_names_program)',
+							'--system=<(OS)',
 							'old-names.txt',
-							'<(old_names_program)',
-							'<(OS)',
 							'<(old_names_file).def',
 						],
 					},
