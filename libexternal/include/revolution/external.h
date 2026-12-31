@@ -57,6 +57,7 @@ typedef struct _OXTRectangle32
 	unsigned int width;
 	unsigned int height;
 } OXTRectangle32;
+typedef OXTRectangle32 MCRectangle32; /* an old name, kept */
 
 // Function:
 //   SendCardMessage
@@ -488,6 +489,8 @@ extern void ShowImageByLongIdUTF8(const char *p_long_id, int *r_success);
 // IM-2014-03-06: [[ revBrowserCEF ]] Definition of runloop action callback & action ref
 typedef void (*OXTRunloopActionCallback)(void *context);
 typedef void *OXTRunloopActionRef;
+typedef OXTRunloopActionCallback MCRunloopActionCallback; /* an old name, kept */
+typedef OXTRunloopActionRef MCRunloopActionRef; /* an old name, kept */
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Register the callback to run during the engine's run loop
 extern void AddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef *r_action, int *r_success);

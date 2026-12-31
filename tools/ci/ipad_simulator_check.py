@@ -325,10 +325,19 @@ def label_of(state, name):
 
 class Record:
     """What the page posted, in order, each event with the time it came
-    (got, the wall clock here)"""
+    (got, the wall clock here).
+
+    Safari can load the page twice: when simctl openurl does not answer
+    and the page is asked for again, the first asking may still be carried
+    out before the second. Each load counts its time from 0, so a word of
+    the first load ("not full screen", 21 s after it loaded) would be read
+    as one of the second's at that time. That failed the iOS 18.5 check on
+    31 Dec 2026, with a page that stayed full screen. Only what the newest
+    load posted counts, then; everything() has the rest."""
 
     def __init__(self):
         self.events = []
+        self.load = None
         self.lock = threading.Lock()
 
     def add(self, events):
@@ -336,14 +345,21 @@ class Record:
             for e in events:
                 if isinstance(e, dict):
                     self.events.append(dict(e, got=time.time()))
+                    if e.get('kind') == 'loaded':
+                        self.load = e.get('load')
 
     def mark(self):
         with self.lock:
             return len(self.events)
 
     def since(self, i=0):
+        """What the newest load of the page posted since the mark"""
         with self.lock:
-            return list(self.events[i:])
+            return [e for e in self.events[i:] if e.get('load') == self.load]
+
+    def everything(self):
+        with self.lock:
+            return list(self.events)
 
     def wait(self, test, seconds, since=0):
         """The first event since the mark that passes test, within the
@@ -713,7 +729,11 @@ def check(sim, record, commands, url, out=None):
     mapping = solve(pairs)
     log('  the page on the screen: %r' % mapping)
 
-    # 2. the Phone tab
+    # 2. the Phone tab (of the page that was tapped: when Safari loaded the
+    # page twice, the second may still be starting the stack)
+    home = record.wait(lambda e: is_state(e) and e.get('card') == 'Home' and fills(e), 60)
+    if not expect('the page that was tapped shows the Phone Starter', home is not None, latest()):
+        return problems
     phone_tab = mapping.to_mac(*tab_point(home, 'Phone'))
     i, touch = tap(phone_tab)
     phone = record.wait(lambda e: is_state(e) and e.get('card') == 'Phone', 8, since=i)
@@ -828,7 +848,7 @@ def drive(site, udid, out, port):
         server.server_close()
         if out:
             with open(os.path.join(out, 'events.json'), 'w', encoding='utf-8') as f:
-                json.dump(record.since(), f, indent=1)
+                json.dump(record.everything(), f, indent=1)
 
 
 def main(argv=None):

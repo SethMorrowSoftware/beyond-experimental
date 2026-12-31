@@ -1338,7 +1338,7 @@ bool OXTStringFormatV(OXTStringRef& r_string, const char *p_format, va_list p_ar
                         
     #ifdef _WIN32
                     case 'I':
-                        // OXTVC-specific integer size specifiers
+                        // MSVC-specific integer size specifiers
                         if (strncmp(t_format_ptr, "I64", 3))
                         {
                             t_type_count = &t_llong_arg_count;

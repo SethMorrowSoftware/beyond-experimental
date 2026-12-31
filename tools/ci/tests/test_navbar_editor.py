@@ -136,7 +136,7 @@ class TheSheet(unittest.TestCase):
         # as the widget's colours go dark: the engine's own answer
         # (or the editor's, on Linux, where that is always light)
         dark = lcb_handler(self.source, 'sheetIsDark')
-        self.assertIn('OXTWidgetGetMyAppearanceIsDark(tDark)', dark)
+        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', dark)  # an old name, kept
         self.assertIn('return tDark or mEditModeDark', dark)
         self.assertIn('metadata editModeDark.user_visible is "false"', self.source)
         paint = lcb_handler(self.source, 'sheetPaint')

@@ -195,6 +195,18 @@ class Compared(Reports):
                 self.assertEqual('is gone: what was made' in printed, expected == 1)
         self.assertEqual(self.compare(before, after, '--removed', listed)[0], 2)
 
+    def test_a_name_that_was_removed_from_one_file(self):
+        before = {'engine.exe': make_pe(['oldOne', 'oldTwo']), 'bin/tool.exe': make_pe(['oldOne'])}
+        after = {'engine.exe': make_pe(['oldOne', 'oldTwo']), 'bin/tool.exe': make_pe(['newOne'])}
+        without = {'engine.exe': make_pe(['oldTwo']), 'bin/tool.exe': make_pe(['newOne'])}
+        with tempfile.TemporaryDirectory() as temp:
+            listed = os.path.join(temp, 'removed.txt')
+            for text, expected in (('*tool*:old*\n', (0, 1)), ('engine*:old*\n', (1, 1)), ('old*\n', (0, 0))):
+                with open(listed, 'w', encoding='utf-8') as f:
+                    f.write(text)
+                self.assertEqual(tuple(self.compare(before, new, '--fail-on-missing', '--removed', listed)[0]
+                                       for new in (after, without)), expected, text)
+
     def test_chromiums_own_files_do_not_count(self):
         before = {'Externals/CEF/libcef.dll': make_pe(['cef_one', 'cef_two']), 'Externals/CEF/vulkan-1.dll': make_pe()}
         after = {'Externals/CEF/libcef.dll': make_pe(['cef_two'])}

@@ -59,12 +59,12 @@ class Objects(unittest.TestCase):
             'sSet b 0000000000000000 0000000000000004',
             'OXTset B 0000000000000000 0000000000000004',
             'kNames R 0000000000000000 0000000000000004',
-            '_ZTV7OXTThing V 0000000000000000 0000000000000028',
-            '_ZZN7OXTThing4sizeEvE4once V 0000000000000000 0000000000000008',
-            '_ZN7OXTThing4sizeEv W 0000000000000000 0000000000000006',
+            '_ZTV8OXTThing V 0000000000000000 0000000000000028',
+            '_ZZN8OXTThing4sizeEvE4once V 0000000000000000 0000000000000008',
+            '_ZN8OXTThing4sizeEv W 0000000000000000 0000000000000006',
             '_Z3twov U         ',
             'gdk_perhaps w         ', '']))
-        self.assertEqual(has, {'_Z3onev', 'OXTset', 'kNames', '_ZTV7OXTThing'})
+        self.assertEqual(has, {'_Z3onev', 'OXTset', 'kNames', '_ZTV8OXTThing'})
         self.assertEqual(needs, {'_Z3twov', 'gdk_perhaps'})
 
     def test_what_the_compiler_adds_is_no_link(self):

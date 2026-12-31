@@ -102,7 +102,7 @@ class TheSources(unittest.TestCase):
         self.assertGreater(len(tables), 14)
         self.assertEqual(len(tables), len(set(tables)))
         for kind in tables:
-            name = 'exec-interface-%s.cpp' % files.get(kind, kind[2:].lower())
+            name = 'exec-interface-%s.cpp' % files.get(kind, kind[len('OXT'):].lower())
             with self.subTest(kind=kind):
                 self.assertIn(kind + '::kProperties', self.found.get(name, []))
 

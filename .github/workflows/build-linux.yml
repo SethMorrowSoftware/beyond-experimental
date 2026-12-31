@@ -28,7 +28,8 @@
 #
 # Checks: the build output's files, the glibc floor of every ELF file, the
 # server engine running a script, what the engine's source files need of each
-# other (tools/ci/engine_links.py), and the IDE compile check of the
+# other (tools/ci/engine_links.py; x86_64's goes up as the artifact
+# engine-links, for the codebase map), and the IDE compile check of the
 # checkout's IDE with the new development engine
 # (tools/ci/run_livecode_check.py compile --repo-layout).
 #
@@ -892,6 +893,24 @@ jobs:
       - name: What the engine's files need of each other
         if: matrix.arch == 'x86_64'
         run: python3 tools/ci/engine_links.py check --build build-linux-"$ARCH"/livecode
+
+      # The same for the codebase map (tools/codebase-map), which draws the
+      # engine's layers from it: pages.yml takes the one of main's newest build
+      - name: Write down what they need, for the codebase map
+        if: matrix.arch == 'x86_64'
+        run: |
+          python3 tools/ci/engine_links.py report --build build-linux-"$ARCH"/livecode \
+            --out "$RUNNER_TEMP/engine-links.txt" --json engine-links.json
+          python3 tools/codebase-map/engine_layers.py engine-links.json
+
+      - name: Upload what they need
+        if: matrix.arch == 'x86_64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-links
+          path: engine-links.json
+          if-no-files-found: error
+          retention-days: 90
 
       # The IDE compile check (tools/ci/ide-compile-check.livecodescript,
       # the baseline of tools/ci/ide-compile-baseline.txt plus its Linux
@@ -3709,6 +3728,30 @@ jobs:
             echo "::error::the everyday IDE tasks failed in ${failed[*]}"
             exit 1
           fi
+
+      # Beyond Checkup, the stack that people run to see how OXT-Beyond does on
+      # their own computers (tools/checkup/README.md): made for this version
+      # by the package's engine, and run in it from its beginning to its
+      # report. It fails when a part finds a problem here, or when the report
+      # has a name of this machine in it
+      - name: Beyond Checkup
+        id: checkup
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' ide ') }}
+        timeout-minutes: 15
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' python3 tools/ci/checkup_check.py --install "$OXT_ROOT" \
+            --platform "linux-$ARCH" --out "$RUNNER_TEMP/logs/checkup"
+
+      # The stack itself, for whoever wants to run it with this build: the
+      # same for every system
+      - name: Upload Beyond Checkup
+        if: ${{ !cancelled() && steps.checkup.outcome == 'success' && matrix.arch == 'x86_64' && contains(matrix.checks, ' ide ') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: beyond-checkup
+          path: ${{ runner.temp }}/logs/checkup/Beyond Checkup.oxtstack
+          if-no-files-found: error
+          retention-days: 14
 
       # How long the IDE's standalone builder takes for Mac Intel, Windows
       # and Linux 64 at once, step by step, a one-button stack alone and

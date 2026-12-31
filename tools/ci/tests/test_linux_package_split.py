@@ -90,6 +90,8 @@ CHECKS = (
     'IDE screenshots, light',
     'IDE screenshots, dark',
     'Everyday IDE tasks, light and dark',
+    'Beyond Checkup',
+    'Upload Beyond Checkup',
     'Standalone build speed',
     'Menu marks, other dark GTK themes',
     'IDE screenshots, review page',

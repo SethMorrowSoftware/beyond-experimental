@@ -60,7 +60,7 @@ def has(source, name, file):
             return True
         body = re.search(r'\bclass\s+%s\b[^;{]*\{(.*?)\n\}' % owner, code, re.S)
         return bool(body and re.search(r'\b%s\s*\(' % function, body.group(1)))
-    if file.endswith('.h') and re.fullmatch(r'MC[A-Z]\w+', name) and re.search(r'\bclass\s+%s\b' % name, code):
+    if file.endswith('.h') and re.fullmatch(r'OXT[A-Z]\w+', name) and re.search(r'\bclass\s+%s\b' % name, code):
         return bool(re.search(r'\bclass\s+%s\b[^;{]*\{' % name, code))
     return bool(re.search(r'\b%s\b' % re.escape(name), code))
 
@@ -90,10 +90,10 @@ class ScriptPipeline(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(REPO, path)))
 
     def test_no_name_of_the_engine_stands_without_a_file(self):
-        """An engine's name (MC..., ES_...) has its file somewhere on the page"""
+        """An engine's name (OXT..., ES_...) has its file somewhere on the page"""
         placed = {name for name, _ in names(self.page)}
         tables = set(re.findall(r'\bES_\w+', self.page)) | {'OXTResult'}
-        for name in sorted(set(re.findall(r'`(MC\w+(?:::\w+)?)`', self.page)) - tables):
+        for name in sorted(set(re.findall(r'`(OXT\w+(?:::\w+)?)`', self.page)) - tables):
             with self.subTest(name=name):
                 self.assertIn(name, placed)
 

@@ -43,6 +43,10 @@ To run the xTalk Script tests:
 The tests are run automatically as the web page loads, and the TAP log
 output is shown in the browser.
 
+### Running tests on people's computers
+
+Beyond Checkup is a stack that anybody can run in their own copy of OXT-Beyond: it runs about a third of the xTalk Script tests in engines without windows, does some checks and benchmarks of its own, and ends in a report that they can post on the forum. Only the files that [tools/checkup/tests.txt](../../tools/checkup/tests.txt) lists run there, and the list says what a test may not do to be on it. See [tools/checkup](../../tools/checkup/README.md).
+
 ## Writing Tests
 
 If at all possible, please add tests whenever make a change to OXT-Beyond -- whether it's a feature added, a bug fixed, or a behaviour tweaked.

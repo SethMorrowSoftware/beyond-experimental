@@ -4147,6 +4147,9 @@ on tour_window_colours
    tourMouseAway
    tourInFront tMain
    tourInFront tSub
+   -- (no caret in the field of the window in front: it is further from the
+   -- fill than the words are, so while it showed it was taken for them)
+   focus on nothing
    tourShotRect item 1 to 2 of the effective rect of stack tMain & "," & item 3 to 4 of the effective rect of stack tSub, \
          "04d-window-colours"
    -- points of the card, clear of any words (and of the edges, where the
