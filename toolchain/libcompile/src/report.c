@@ -22,6 +22,7 @@
 #include <report.h>
 #include <literal.h>
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -171,7 +172,7 @@ static void _PrintPosition(intptr_t p_position)
     GetRowOfPosition(p_position, &t_row);
     GetFileOfPosition(p_position, &t_file);
     GetFilePath(t_file, &t_path);
-    fprintf(stderr, "%s:%ld:%ld: ", t_path, t_row, t_column);
+    fprintf(stderr, "%s:%" PRIdPTR ":%" PRIdPTR ": ", t_path, t_row, t_column);
 }
 
 /* Print the source code line that contains p_position, and another

@@ -393,6 +393,7 @@ static bool ParserSkipToken(ParserRef self, TokenType p_token, bool& r_skipped, 
 
 static bool ParserMatchKeywords(ParserRef self, ParserKeyword *p_keywords, ParserKeyword& r_matched)
 {
+	uint32_t t_count = 0;
 	for(uint32_t i = 0; p_keywords[i] != kParserKeyword__None; i++)
 	{
 		bool t_found;
@@ -404,15 +405,13 @@ static bool ParserMatchKeywords(ParserRef self, ParserKeyword *p_keywords, Parse
 			r_matched = p_keywords[i];
 			return true;
 		}
+		
+		t_count++;
 	}
 	
-	const char *t_keyword_cstrings[16];
-	for(uint32_t i = 0; i < 16; i++)
-	{
+	const char *t_keyword_cstrings[16] = {};
+	for(uint32_t i = 0; i < t_count && i < 15; i++)
 		t_keyword_cstrings[i] = s_parser_keyword_strings[p_keywords[i]];
-		if (t_keyword_cstrings[i] == nil)
-			break;
-	}
 	
 	const Token *t_token;
 	if (!ScannerRetrieve(self -> scanner, t_token))
@@ -821,7 +820,7 @@ static bool ParserReduceParameterDefinition(ParserRef self)
 		t_parameter_type = kParameterTypeOut;
 	else if (t_keyword == kParserKeywordInOut)
 		t_parameter_type = kParameterTypeInOut;
-	else if (t_keyword == kParserKeywordRef)
+	else
 		t_parameter_type = kParameterTypeRef;
 		
 	if (!t_is_optional)

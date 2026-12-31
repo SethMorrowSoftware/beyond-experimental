@@ -210,33 +210,6 @@ static int CompareNodePrecedence(Node *p_left, Node *p_right)
 	return 0;
 }
 
-static intptr_t GetNodeArity(Node *p_node)
-{
-    if (p_node -> kind == kNodeKindOperand)
-        return 0;
-    
-    if (p_node -> kind >= kNodeKindLeftBinaryOperator)
-        return 2;
-    
-    return 1;
-}
-
-static void PrintNodeList(Node *p_node)
-{
-    while(p_node != NULL)
-    {
-        if (p_node -> kind == kNodeKindOperand)
-            fprintf(stderr, "<%ld>", p_node -> operand . value);
-        else
-        {
-            fprintf(stderr, "{%d(%ld):", p_node -> kind, p_node -> operator . arity);
-            PrintNodeList(p_node -> operator . arguments);
-            fprintf(stderr, "}");
-        }
-        p_node = p_node -> next;
-    }
-}
-
 /*void BeginOperatorExpression(void)
 {
     Nest *t_nest;
