@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "clock.h"
 #include "colornames.h"
-#include "mcsemaphore.h"
+#include "oxtsemaphore.h"
 #include "dllst.h"
 #include "filedefs.h"
 #include "graphics.h"

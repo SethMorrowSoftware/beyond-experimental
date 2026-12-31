@@ -31,7 +31,7 @@
 #include "scriptpt.h"
 #include "statemnt.h"
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptcontexts.h"
 #include "scriptdebugger.h"
 #include "exec-keywords.h"

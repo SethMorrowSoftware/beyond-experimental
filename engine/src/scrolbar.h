@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	SCROLLBAR_H
 #define	SCROLLBAR_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 #define MIN_THUMB_SIZE 8
 

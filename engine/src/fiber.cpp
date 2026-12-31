@@ -23,7 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "fiber.h"
 
-#include "mcmanagedpthread.h"
+#include "oxtmanagedpthread.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

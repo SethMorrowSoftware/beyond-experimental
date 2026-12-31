@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "license.h"
 #include "osspec.h"
-#include "revbuild.h"
+#include "oxtbuild.h"
 
 #include "lnxdc.h"
 #include "lnx-window.h"

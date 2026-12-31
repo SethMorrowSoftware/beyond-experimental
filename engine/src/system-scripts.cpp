@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "currentstacks.h"
 #include "files-settings.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "osspec.h"
 #include "scriptresult.h"
 #include "stack.h"

@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "util.h"
 #include "date.h"

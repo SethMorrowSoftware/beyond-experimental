@@ -46,7 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "cursors.h"
 #include "interface-settings.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "redraw.h"
 #include "scrollmessages.h"
 #include "line.h"

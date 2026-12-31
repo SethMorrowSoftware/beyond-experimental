@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "scriptresult.h"
 #include "engine-settings.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "variable.h"
 #include "osspec.h"
 
@@ -2763,7 +2763,7 @@ void OXTStringsExecSort(OXTExecContext& ctxt, Sort_type p_dir, Sort_type p_form,
         t_temp_items = new (nothrow) OXTValueRef[p_count];
         // QC 24321: the keys are evaluated with errors locked, as before;
         // when the sort ends in an error, the first failing key's lines
-        // are added to it (mcerror.h, OXTErrorKeyCapture)
+        // are added to it (oxterror.h, OXTErrorKeyCapture)
         OXTErrorKeyCapture t_capture;
         {
             OXTErrorsLocked t_locked;

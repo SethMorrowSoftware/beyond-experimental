@@ -60,6 +60,16 @@ private command _Check pDescription, pExpected
    put empty into sTold
 end _Check
 
+-- Until something is told: a phone that is busy takes its time for a move
+private command _WaitForIt
+   local tEnd
+   put the milliseconds + 5000 into tEnd
+   repeat until sTold is not empty or the milliseconds > tEnd
+      wait 20 milliseconds with messages
+   end repeat
+   wait 50 milliseconds with messages
+end _WaitForIt
+
 on TestTeardown
    unlock messages
    _Unmake
@@ -194,12 +204,12 @@ on TestWhatComesInAWait
    lock messages
    create button "b"
    move button "b" to 200,200 in 20 milliseconds without waiting
-   wait 100 milliseconds with messages
+   _WaitForIt
    _Check "a move that ends with the lock on", "moveStopped"
    TestAssertIs "   and the lock is still on", the lockMessages, true
    unlock messages
    move button "b" to 100,200 in 20 milliseconds without waiting
-   wait 100 milliseconds with messages
+   _WaitForIt
    _Check "a move that ends without it", "moveStopped"
 end TestWhatComesInAWait
 

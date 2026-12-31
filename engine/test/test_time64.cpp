@@ -16,20 +16,20 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "gtest/gtest.h"
 
-// mctime64.h gives 32-bit Linux (time_t of 32 bits) the dates of the 64-bit
+// oxttime64.h gives 32-bit Linux (time_t of 32 bits) the dates of the 64-bit
 // builds. Where the host's time_t has 64 bits, the host's C library is the
 // answer it must give: its universal time for every second, and its local
 // time from 1902 on, with the native range narrowed to what a 32-bit time_t
 // holds, so that the code a 32-bit engine runs outside that range runs here.
 // Before 1902 the zone keeps its offset of December 1901, which differs from
 // a 64-bit C library where the zone's earlier entries (local mean time)
-// apply; that is documented in mctime64.h and not compared.
+// apply; that is documented in oxttime64.h and not compared.
 
 #if defined(__linux__)
 
 // (The header is written for the C library of Linux: Windows' struct tm has
 // no tm_gmtoff)
-#include "mctime64.h"
+#include "oxttime64.h"
 
 #include <stdlib.h>
 #include <string.h>

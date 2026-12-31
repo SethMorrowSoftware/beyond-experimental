@@ -218,6 +218,13 @@ lcs: core/engine/message-path: TestAStackInUseThatIsDeleted  # 9.6.3 goes on to 
 lcs: core/engine/message-path: TestRemoveAllScripts  # 9.6.3 stops at "remove all scripts from front" or "back" when there are none; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/other-programs: TestALanguageThatIsNotThere  # 9.6.3 says nothing about a language that is not there on Android; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/engine/other-programs: TestRequest  # 9.6.3 sets "it" to nothing at all for a request that is not supported, and crashes; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/engine/oxt-words: TestOxtAvailableHandlers  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtAvailableVariables  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtBehaviorUses  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtLibraryMapping  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtLicense  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtScriptDescription  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
+lcs: core/engine/oxt-words: TestOxtWordsBesideTheOldOnes  # 9.6.3 knows only the names with rev: the ones with oxt are new in OXT-Beyond's engine
 lcs: core/engine/properties-prop: TestEffectivePropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfCreatedEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)

@@ -9,11 +9,68 @@ engine this was in the 1990s:
 | `MCStack`, `MCStringRef`, `MCStringCopy()` | `OXTStack`, `OXTStringRef`, `OXTStringCopy()` |
 | `kMCTrue`, `__MCString`, `MC_DLLEXPORT` | `kOXTTrue`, `__OXTString`, `OXT_DLLEXPORT` |
 | `MCscreen`, `MCS_open()`, `MCU_strtol()` | `OXTscreen`, `OXTS_open()`, `OXTU_strtol()` |
+| the files `mcstring.h`, `mcio.cpp`, `MCBlock.h`, `revbuild.h` | `oxtstring.h`, `oxtio.cpp`, `OXTBlock.h`, `oxtbuild.h` |
+| the Mac's Objective-C classes `com_runrev_livecode_MCWindow`, `com_livecode_MCObjcDelegate` | `OXTWindow`, `OXTObjcDelegate` |
 
 The rule has no exceptions but those below, so a name in an old bug
 report, a crash report or LiveCode Community's source is found by reading
 `OXT` for its `MC`. Nothing else changed with it: the functions are the
 same, and the machine code is.
+
+## Where the renaming stands
+
+The state on 31 December 2026, for whoever goes on with it. The names from
+MetaCard (`MC`, `mc`) and Runtime Revolution (`rev`) go step by step, the
+engine first. Each step is a pull request of its own that also brings this
+page up to date.
+
+| Step | What gets a new name | State |
+| --- | --- | --- |
+| 1 | The names in the engine's code: `MCStack` | done ([#74](https://github.com/oxt-beyond/beyond-experimental-dev/pull/74)) |
+| 2 | The engine's source files, and the Mac's Objective-C classes | done ([#79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79)) |
+| 3 | The engine's own words in scripts: `the revAvailableHandlers` | done ([#79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79)) |
+| 4 | The commands and functions that programs use, of the IDE's libraries and of the externals: `revCopyFile`, `revOpenDatabase`. 513 names | written and tested on Linux; the next pull request |
+| 5 | The IDE's own handlers: `revIDEGetPreference`. 1,529 names, in its script files and in 34 of its windows in the binary format | written and tested on Linux; follows step 4 |
+| 6 | Identifiers that begin with `com.livecode` or `com.runrev`: the kinds of the extensions, the Java classes of the Android engine | not started. It has to be decided first if they change at all, since stacks, installed extensions and apps have them stored |
+
+**It is in Experimental only.** OXT-Beyond's main branch has the old names.
+What comes from there gets the new ones on the way in ("Merging source that
+has the old names", below). The renaming goes to OXT-Beyond only when it is
+decided that it moves there, not with a fix that is taken over.
+
+**The old names go on working**, for each step in another way:
+
+- 1 and 2: the linker gives the functions that a compiled extension or an
+  external can ask for their old names too ("What keeps its old name").
+- 3: both words are in the engine's table ("Words of the script language").
+- 4 and 5: a script can say that its handlers answer to a second name, with
+  the line `alias "rev*" for "oxt*"`, which is new in the engine with step 4.
+  Each library and each script of the IDE gets that line, and an external
+  has both names in its table. An engine from before has no such line, so a
+  library that the standalone builder puts into a standalone keeps its old
+  names in writing.
+
+**Left alone in steps 4 and 5**, on purpose:
+
+- The messages that a plugin or a program gets, such as
+  `revSelectedObjectChanged` and `revXMLStartTree`: they have handlers for
+  them by that name.
+- `revInitialisationLibrary`, `revhtml5urllibrary` and the Data Grid's
+  library: they go into standalones as they are.
+- Four of the IDE's windows, which have a stack file format that a save would
+  change: Page Setup (`revpagesetup.rev`), the editor of custom properties
+  (`com.livecode.pi.customprops.livecode`), and `scripts.rev` and
+  `Shortcut Reference.rev` of the documentation. They call the IDE by the old
+  names.
+- The names of the IDE's stacks and files, `revMenuBar` for one, which
+  scripts and settings have in quotation marks.
+- The lessons and the examples, which people also open in a release from
+  before. They can have the new names once a release has them.
+
+**When a release is made from this**, the runtimes that it offers for other
+platforms have to be built from it too, or only the old names work in the
+standalones made with them. The app engine for Android can be LiveCode
+Community 9.6.3's, which never has the new ones.
 
 ## What keeps its old name
 
@@ -42,14 +99,41 @@ Other people's work knows some of the names, and it goes on working.
   libraries.
 - **Three types in `libexternal/include/revolution/external.h`**, which
   has both names of them.
-- **The Mac's Objective-C classes** `com_runrev_livecode_MC...`: an
-  application's Info.plist names one.
+- **The Mac's class of an application**, `com_runrev_livecode_MCApplication`,
+  beside the new `OXTApplication`: the Info.plist of an application that was
+  built before names it.
+- **`com_runrev_livecode_nativeViewId`** and the three methods like it, by
+  which an external's view and the window that it is in know each other on a
+  Mac (`engine/src/mac-window.mm`, `revbrowser/src/osxbrowser.mm`).
 - **Text that something outside the engine sees**: the names of the
   windows' classes on Windows, `MCPATH` and `MCNOFILES` in the
   environment, and what scripts can read.
 
 A line with the words "an old name, kept" in a comment is left alone by
 the script below.
+
+## Words of the script language
+
+The engine's own properties that begin with `rev` have a second word that
+begins with `oxt`: `the oxtAvailableHandlers` is `the
+revAvailableHandlers`. Both are in `engine/src/lextable.cpp`, with the
+same number, and the old one stays for good. The Dictionary has the entry
+under the new word, and the old one is its synonym.
+
+- A script that is to run in an older version or another xTalk engine too
+  has to use the old word. There the new one gives empty (`the
+  oxtAvailableHandlers of me`), or the script does not compile (`the
+  oxtLicenseInfo`).
+- A widget has such a property as a custom one, or not at all, and it goes
+  on having it by its old name (`lookup_name_for_prop` in
+  `exec-interface-widget.cpp`).
+- `mcEncrypt`, `revRelicense` and `revRuntimeBehaviour` do nothing any more
+  and have no new word. `exit to metacard` has one from long ago, `exit to
+  top`. The `mci` of `mciSendString` is Windows' Media Control Interface.
+- A new word of the engine takes its name from scripts: they cannot declare
+  a variable by it. So it begins with `oxt`, and `tests/lcs/core/engine/oxt-words`
+  fails if a word for a command or a function begins like that, which would
+  take the name of a handler.
 
 ## Merging source that has the old names
 

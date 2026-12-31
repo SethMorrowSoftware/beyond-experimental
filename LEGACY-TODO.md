@@ -57,7 +57,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
 - [engine/src/globals.cpp:354](engine/src/globals.cpp#L354) `FIXME use OXTProperListRef`
-- [engine/src/mcsemaphore.h:65](engine/src/mcsemaphore.h#L65) `FIXME mark as explicit`
+- [engine/src/oxtsemaphore.h:65](engine/src/oxtsemaphore.h#L65) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
 - [engine/src/widget.lcb:1502](engine/src/widget.lcb#L1502) `FIXME not implemented`
@@ -147,9 +147,9 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [engine/src/font.cpp:417](engine/src/font.cpp#L417) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
 - [engine/src/font.cpp:442](engine/src/font.cpp#L442) `Another ugly hack - this time, to avoid incoming strings being coerced`
 - [engine/src/line.h:50](engine/src/line.h#L50) `Dirty hack`
-- [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
-- [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
-- [engine/src/mcutility.h:289](engine/src/mcutility.h#L289) `inline char *OXT_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
+- [engine/src/mac-dialog.mm:435](engine/src/mac-dialog.mm#L435) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
+- [engine/src/mac-dialog.mm:456](engine/src/mac-dialog.mm#L456) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
+- [engine/src/oxtutility.h:289](engine/src/oxtutility.h#L289) `inline char *OXT_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
 - [engine/src/paragraf.h:182](engine/src/paragraf.h#L182) `Dirty hack until we have a proper styled text object...`
 
 <a id="hack-ide"></a>
@@ -315,7 +315,7 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/mac-keyboard.mm:168](engine/src/mac-keyboard.mm#L168) `0x47 */ kOXTPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
 - [engine/src/mac-keyboard.mm:235](engine/src/mac-keyboard.mm#L235) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
 - [engine/src/mac-keyboard.mm:265](engine/src/mac-keyboard.mm#L265) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-menu.mm:1912](engine/src/mac-menu.mm#L1912) `COCOA-TODO: Abstract Command/Control switching.`
+- [engine/src/mac-menu.mm:1911](engine/src/mac-menu.mm#L1911) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:38](engine/src/mac-surface.mm#L38) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:223](engine/src/mac-surface.mm#L223) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:265](engine/src/mac-surface.mm#L265) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
@@ -347,7 +347,6 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/mblandroidmisc.cpp:1394](engine/src/mblandroidmisc.cpp#L1394) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:474](engine/src/mblandroidstore.cpp#L474) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:586](engine/src/mblandroidstore.cpp#L586) `TODO - handle errors`
-- [engine/src/mcio.cpp:284](engine/src/mcio.cpp#L284) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
 - [engine/src/mixin-refcounted.h:58](engine/src/mixin-refcounted.h#L58) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:66](engine/src/mixin-refcounted.h#L66) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:74](engine/src/mixin-refcounted.h#L74) `TODO: atomic ops`
@@ -390,6 +389,7 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/object.h:1566](engine/src/object.h#L1566) `TODO[C++11] OXTObjectPartHandle(OXTObjectPartHandle&& other) = deafult;`
 - [engine/src/object.h:1579](engine/src/object.h#L1579) `TODO[C++11] OXTObjectPartHandle& operator=(const OXTObjectPartHandle&) = default;`
 - [engine/src/object.h:1586](engine/src/object.h#L1586) `TODO[C++11] OXTObjectPartHandle& operator=(OXTObjectPartHandle&&) = default;`
+- [engine/src/oxtio.cpp:284](engine/src/oxtio.cpp#L284) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1029](engine/src/paragraf.cpp#L1029) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1195](engine/src/paragraf.cpp#L1195) `TODO: find out if ICU break iterator makes this redundant`

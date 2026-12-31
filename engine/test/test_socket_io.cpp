@@ -39,7 +39,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "exec.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "object.h"
 #include "param.h"
 #include "undolst.h"

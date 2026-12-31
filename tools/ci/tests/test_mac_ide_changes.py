@@ -63,7 +63,7 @@ IDE_FILES = (
     'engine/src/mac-window.mm',
     'engine/src/osxstack.cpp',
     'engine/src/coretextfonts.mm',
-    'engine/src/mctheme.cpp',
+    'engine/src/oxttheme.cpp',
     'engine/src/desktop-stack.cpp',
     'engine/src/platform-window.cpp',
     'engine/src/native-layer-mac.mm',

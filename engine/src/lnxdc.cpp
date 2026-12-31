@@ -45,7 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "lnxpsprinter.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "notify.h"
 

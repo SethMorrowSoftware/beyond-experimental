@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dllst.h"
 #include "object.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "group.h"
 
 class OXTObjptr : public OXTDLlist

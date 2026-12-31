@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	OXTEPS_H
 #define	OXTEPS_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 class OXTEPS;
 typedef OXTObjectProxy<OXTEPS>::Handle OXTEPSHandle;

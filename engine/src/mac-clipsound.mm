@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "clipsound.h"
 
-@interface com_runrev_livecode_MCSoundDelegate: NSObject<NSSoundDelegate>
+@interface OXTSoundDelegate: NSObject<NSSoundDelegate>
 {
     bool m_has_ended;
 }
@@ -41,7 +41,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 @end
 
-@implementation com_runrev_livecode_MCSoundDelegate
+@implementation OXTSoundDelegate
 
 - (bool)hasEnded
 {
@@ -86,7 +86,7 @@ public:
 
 private:
     NSSound *m_sound;
-    com_runrev_livecode_MCSoundDelegate *m_delegate;
+    OXTSoundDelegate *m_delegate;
     // Without windows (-ui) the main run loop does not run, so the sound never says that it
     // has finished, and "is playing" is true for ever. It is taken to have finished a second
     // after it is due to. 0 means that it says so itself.
@@ -102,7 +102,7 @@ bool MacClipSound::start(const OXTClipSamples& p_samples, uint2 p_loudness, bool
     m_sound = [[NSSound alloc] initWithData: [NSData dataWithBytes: t_file . data() length: t_file . size()]];
     if (m_sound == nil)
         return false;
-    m_delegate = [[com_runrev_livecode_MCSoundDelegate alloc] init];
+    m_delegate = [[OXTSoundDelegate alloc] init];
     [m_sound setDelegate: m_delegate];
     [m_sound setVolume: p_loudness / 100.0];
     [m_sound setLoops: p_looping];

@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	COLORS_H
 #define	COLORS_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 class OXTColors;
 typedef OXTObjectProxy<OXTColors>::Handle OXTColorsHandle;

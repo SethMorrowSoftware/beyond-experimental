@@ -44,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cardlst.h"
 #include "dispatch.h"
 #include "property.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "date.h"
 #include "printer.h"
@@ -57,7 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "ans.h"
 #include "font.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "license.h"
 

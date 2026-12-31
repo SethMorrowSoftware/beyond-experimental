@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 
 #include "exec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "ans.h"
 #include "stack.h"
 #include "stacklst.h"

@@ -17,7 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_W32_THEME_CLASSES__
 #define __OXT_W32_THEME_CLASSES__
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include <uxtheme.h>
 

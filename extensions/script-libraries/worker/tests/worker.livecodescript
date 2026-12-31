@@ -42,6 +42,10 @@ local sStopped
 local sArrived
 -- A count kept by a timer of this stack's
 local sTicks
+-- The temporary folder's before a test. An engine that was killed leaves the
+-- folders of its workers there, and Windows soon gives another engine the
+-- number that its process had
+local sFoldersBefore
 
 constant kWaitSeconds = 60
 
@@ -63,6 +67,7 @@ on TestSetup
    put empty into sStopped
    put 0 into sArrived
    put 0 into sTicks
+   put folders(specialFolderPath("temporary")) into sFoldersBefore
 end TestSetup
 
 on TestTearDown
@@ -237,6 +242,15 @@ on countATick
    send "countATick" to me in 10 milliseconds
 end countATick
 
+-- The name of the folder that the worker has, or empty
+private function folderOf pWorker
+   local tFolders
+   put folders(specialFolderPath("temporary")) into tFolders
+   filter tFolders with ("oxt-worker-" & the processID & "-" & pWorker & "-*")
+   filter tFolders where each is not among the lines of sFoldersBefore
+   return tFolders
+end folderOf
+
 -- Wait for a call's message. True if it came, once.
 private function isAnswered pCall
    local tUntil
@@ -408,8 +422,7 @@ on TestRequestsSentAsFiles
 
    -- The worker deletes each file when it has read it, and its folder is
    -- deleted when it ends
-   put folders(specialFolderPath("temporary")) into tFolders
-   filter tFolders with ("oxt-worker-" & the processID & "-" & tWorker & "-*")
+   put folderOf(tWorker) into tFolders
    TestAssert "the worker has a folder for them", the number of lines of tFolders is 1
    TestAssert "with nothing left in it", files(specialFolderPath("temporary") & "/" & tFolders) is empty
    if the platform is not "Win32" then
@@ -450,8 +463,7 @@ on TestRepliesSentAsFiles
    TestAssert "and progress", isAnswered(tReport) and sProgress[tReport][3]["value"] is "step 3"
 
    -- The stack deletes each file when it has read it
-   put folders(specialFolderPath("temporary")) into tFolders
-   filter tFolders with ("oxt-worker-" & the processID & "-" & tWorker & "-*")
+   put folderOf(tWorker) into tFolders
    TestAssert "the replies were in the worker's folder", the number of lines of tFolders is 1
    TestAssert "and none is left there", files(specialFolderPath("temporary") & "/" & tFolders) is empty
    workerStop tWorker
@@ -482,8 +494,7 @@ on TestALotOfDataThroughThePipes
    TestAssert "megabytes reach the worker through its input", isAnswered(tLength) and sAnswers[tLength]["result"] is the number of bytes of tBytes
    TestAssert "and come back through its output", isAnswered(tEcho) and sAnswers[tEcho]["error"] is empty
    TestAssert "the same", sAnswers[tEcho]["result"] is tBytes
-   put folders(specialFolderPath("temporary")) into tFolders
-   filter tFolders with ("oxt-worker-" & the processID & "-" & tWorker & "-*")
+   put folderOf(tWorker) into tFolders
    TestAssert "with no folder made for the worker", tFolders is empty
    dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with empty
 end TestALotOfDataThroughThePipes

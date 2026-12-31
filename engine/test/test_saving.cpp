@@ -22,7 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 
 #include "group.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include <string>
 
@@ -55,7 +55,7 @@ protected:
 
 } // namespace
 
-// Whose characters the native text is (mcio.cpp): a byte of the file says so
+// Whose characters the native text is (oxtio.cpp): a byte of the file says so
 
 TEST_F(saving, text_of_this_system)
 {

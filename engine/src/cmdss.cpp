@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "filedefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "scriptpt.h"
 
@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cmds.h"
 #include "visual.h"
 #include "chunk.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "dispatch.h"
 #include "stack.h"

@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "aclip.h"
 #include "dispatch.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "stack.h"
 #include "util.h"
 #include "vclip.h"

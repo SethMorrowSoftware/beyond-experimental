@@ -17,7 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_CONTROLDRAG__
 #define __OXT_CONTROLDRAG__
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 // What the pointer has hold of: the control that it moves, sizes or draws, from the press on
 // it until the button comes up. There is one pointer, and so one such control. The control

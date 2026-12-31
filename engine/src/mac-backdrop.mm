@@ -182,8 +182,8 @@ void OXTPlatformRaiseWindowsWithBackdrop(void)
         if (t_window == nil || t_window == t_backdrop)
             continue;
 
-        if (![t_window isKindOfClass: [com_runrev_livecode_MCWindow class]] &&
-            ![t_window isKindOfClass: [com_runrev_livecode_MCPanel class]])
+        if (![t_window isKindOfClass: [OXTWindow class]] &&
+            ![t_window isKindOfClass: [OXTPanel class]])
             continue;
 
         if ([t_window parentWindow] != nil || [t_window isSheet] || [t_window isMiniaturized])

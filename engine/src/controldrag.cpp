@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "stack.h"
 #include "card.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "control-host.h"
 #include "controldrag.h"
 #include "undolst.h"
@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptflow.h"
 #include "globals.h"
 #include "inputstate.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "interface-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////

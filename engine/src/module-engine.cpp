@@ -26,7 +26,7 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "object.h"
 #include "stack.h"
@@ -53,7 +53,7 @@
 #include "widget-ref.h"
 #include "filepath.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -14,7 +14,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// OXT-Beyond: the lists of what is wrong (mcerror.h), and what becomes of an
+// OXT-Beyond: the lists of what is wrong (oxterror.h), and what becomes of an
 // error that no script caught (uncaughterror.h). What a script gets from an error
 // is in tests/lcs/core/execution/errors.livecodescript.
 
@@ -30,7 +30,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "param.h"
 #include "saveprops.h"

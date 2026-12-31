@@ -22,9 +22,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	BUTTON_H
 #define	BUTTON_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "stack.h"
-#include "mctristate.h"
+#include "oxttristate.h"
 
 #define AQUA_FUDGE 8
 

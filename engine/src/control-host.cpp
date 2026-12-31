@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "card.h"
 #include "control-host.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "scrolbar.h"
 #include "stack.h"
 #include "templateobjects.h"

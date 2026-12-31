@@ -25,11 +25,11 @@
 					[
 						'../util/encode_version.pl',
 						'../version',
-						'include/revbuild.h.in',
+						'include/oxtbuild.h.in',
 					],
 					'outputs':
 					[
-						'<(SHARED_INTERMEDIATE_DIR)/include/revbuild.h',
+						'<(SHARED_INTERMEDIATE_DIR)/include/oxtbuild.h',
 					],
 					
 					'action':

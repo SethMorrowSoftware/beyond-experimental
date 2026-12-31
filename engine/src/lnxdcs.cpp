@@ -45,7 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "interface-settings.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "osspec.h"
 
 #include "lnx-appearance.h"
@@ -54,7 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "license.h"
-#include "revbuild.h"
+#include "oxtbuild.h"
 #include "mode.h"
 #include "variable.h"
 

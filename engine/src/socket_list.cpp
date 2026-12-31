@@ -27,8 +27,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "clock.h"
 #include "command-host.h"
-#include "mcio.h"
-#include "mcstring.h"
+#include "oxtio.h"
+#include "oxtstring.h"
 #include "network-settings.h"
 #include "osspec.h"
 #include "socket.h"

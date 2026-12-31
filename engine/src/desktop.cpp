@@ -31,7 +31,7 @@
 
 #include "exec.h"
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -46,7 +46,7 @@
 #include "card.h"
 #include "debug.h"
 #include "dispatch.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "field.h"
 #include "graphics_util.h"
 #include "redraw.h"

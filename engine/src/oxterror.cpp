@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "exec-context.h"
 
@@ -235,7 +235,7 @@ void OXTError::adderrorowner(const OXTObjectHandle &p_owner)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// QC 24321: see mcerror.h
+// QC 24321: see oxterror.h
 
 OXTErrorKeyCapture *OXTErrorKeyCapture::s_current = nil;
 

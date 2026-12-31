@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "hndlrlst.h"
 #include "scriptpt.h"
@@ -53,7 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "socket.h"
-#include "mcssl.h"
+#include "oxtssl.h"
 
 #include "license.h"
 #include "mode.h"

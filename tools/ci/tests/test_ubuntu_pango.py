@@ -59,5 +59,43 @@ class Fetch(unittest.TestCase):
             self.fetch([None] * (ubuntu_pango.ATTEMPTS * len(ubuntu_pango.SOURCES)))
 
 
+class Keep(unittest.TestCase):
+    """fetch with a folder the packages stay in (--keep)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.keep = os.path.join(folder.name, 'keep')
+        self.work = folder.name
+        self.asked = []
+
+        def urlopen(url, timeout):
+            self.asked.append(url)
+            return io.BytesIO(b'deb')
+
+        patch = mock.patch('urllib.request.urlopen', urlopen)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def fetch(self):
+        deb = ubuntu_pango.fetch('p/x.deb', DIGEST, self.work, self.keep)
+        self.assertEqual(deb, os.path.join(self.keep, 'x.deb'))
+        with open(deb, 'rb') as f:
+            self.assertEqual(f.read(), b'deb')
+
+    def test_the_second_run_asks_nobody(self):
+        self.fetch()
+        self.assertEqual(len(self.asked), 1)
+        self.fetch()
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_kept_file_that_is_not_the_package_is_not_used(self):
+        os.makedirs(self.keep)
+        with open(os.path.join(self.keep, 'x.deb'), 'wb') as f:
+            f.write(b'half')
+        self.fetch()
+        self.assertEqual(len(self.asked), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

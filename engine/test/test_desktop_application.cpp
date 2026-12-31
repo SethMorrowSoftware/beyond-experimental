@@ -29,7 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 #include "actions.h"
 #include "button.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "scriptresult.h"
 #include "scrolbar.h"
 #include "stacklst.h"

@@ -23,7 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define __OXT_OSX_THEME__
 
 #ifndef __OXT_THEME__
-#include "mctheme.h"
+#include "oxttheme.h"
 #endif
 
 #include "theme-geometry.h"

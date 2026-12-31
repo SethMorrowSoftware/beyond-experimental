@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "currentstacks.h"
 #include "card.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "globals.h"
 #include "printer.h"

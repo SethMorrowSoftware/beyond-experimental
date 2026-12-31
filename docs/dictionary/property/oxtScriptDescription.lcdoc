@@ -1,0 +1,79 @@
+Name: oxtScriptDescription
+
+Synonyms: revScriptDescription
+
+Type: property
+
+Syntax: get the [effective] oxtScriptDescription of <object>
+
+Summary:
+Describes the <script> of an <object(glossary)> in an <array>: its
+<handler|handlers>, <variable|variables> and <constant|constants>.
+
+Associations: stack, card, field, button, graphic, scrollbar, player,
+image, group
+
+Introduced: 9.0
+
+OS: mac, windows, linux, android, html5
+
+Platforms: desktop, server, mobile
+
+Example:
+local tScript, tName
+put the oxtScriptDescription of button "Go" into tScript
+repeat for each key tName in tScript["handlers"]
+   put tName && "begins on line" && tScript["handlers"][tName]["start_line"] & return after msg
+end repeat
+
+Value:
+The <oxtScriptDescription> of an <object(glossary)> is an <array> with
+these keys:
+
+- "valid": whether the script has no error. If it is false, the array
+has no other key
+- "constants": an array of the constants declared outside the handlers,
+with their names as its keys
+- "locals": a numbered array of the names of the script local variables
+- "globals": a numbered array of the names of the global variables
+declared outside the handlers
+- "handlers": an array with the names of the handlers as its keys. Each
+element is an array too
+
+The array of a handler has these keys:
+
+- "type": command, function, getprop, setprop, before or after
+- "is_private": whether it is a private handler
+- "parameters": a numbered array of the names of its parameters
+- "start_line" and "end_line": the lines of the script on which it
+begins and ends
+- "constants", "locals" and "globals": what the handler declares
+
+This property is read-only and cannot be set.
+
+Description:
+Use the <oxtScriptDescription> <property> to read what a <script>
+declares without taking its text apart.
+
+If two handlers have the same name, such as a getProp and a setProp
+handler of one property, the array has the last of them. The
+<oxtAvailableHandlers> <property> lists both.
+
+The effective oxtScriptDescription is a numbered array of all objects
+that a message sent to the object could reach. Each element is an array
+with two keys: "object" is the long ID of an object, and "description"
+is the description of its script.
+
+>*Note:* The word <oxtScriptDescription> was added in OXT-Beyond
+> 0.2.10-experimental.5. It is the newer name of revScriptDescription,
+> and both do the same. An earlier version, or another xTalk engine,
+> does not know the new word and gives empty for it, without an error:
+> in a script that has to run there too, use revScriptDescription.
+
+References: array (glossary), constant (glossary), handler (glossary),
+object (glossary), property (glossary), script (glossary),
+variable (glossary), oxtAvailableHandlers (property),
+oxtAvailableVariables (property)
+
+Tags: properties
+

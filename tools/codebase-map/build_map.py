@@ -263,16 +263,16 @@ def engine_analysis(root, links=None, links_commit=''):
                        subsystems=sorted(set(engine_subsys(u) for u in users))))
     gl.sort(key=lambda x: (-x['files'], x['name']))
     # engine messages (OXTM_*) and which sources send each
-    msgs = re.findall(r'\{\s*"([^"]+)"\s*,\s*&(OXTM_\w+)\s*\}', texts.get('mcstring.cpp', ''))
+    msgs = re.findall(r'\{\s*"([^"]+)"\s*,\s*&(OXTM_\w+)\s*\}', texts.get('oxtstring.cpp', ''))
     messages = []
     for text, sym in msgs:
-        users = [f for f in sources if f != 'mcstring.cpp' and sym in tokens[f]]
+        users = [f for f in sources if f != 'oxtstring.cpp' and sym in tokens[f]]
         messages.append(dict(name=text, symbol=sym, senders=len(users),
                              sender_files=users[:12]))
     # development-mode-only properties (the IDE relies on them)
-    # IDE-facing properties: the rev* and _* properties of the lexer table
+    # IDE-facing properties: the rev*, oxt* and _* properties of the lexer table
     # (revAvailableHandlers, _ideOverride, ...), which exist for the IDE.
-    devprop_names = re.findall(r'\{\s*"((?:rev|_)[a-z_]+)"\s*,\s*TT_PROPERTY', texts['lextable.cpp'])
+    devprop_names = re.findall(r'\{\s*"((?:rev|oxt|_)[a-z_]+)"\s*,\s*TT_PROPERTY', texts['lextable.cpp'])
     top_headers = sorted(headers, key=lambda h: (-reach[h], h))[:40]
     titles = dict((i, t) for i, t, _ in engine_layers.SUBJECTS)
     return dict(

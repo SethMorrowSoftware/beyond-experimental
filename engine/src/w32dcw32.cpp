@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "redraw.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "globals.h"
 #include "currentstacks.h"

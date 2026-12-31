@@ -15,7 +15,7 @@ class OXTMacPlatformSurface;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCPendingAppleEvent: NSObject
+@interface OXTPendingAppleEvent: NSObject
 {
     AppleEvent m_event;
     AppleEvent m_reply;
@@ -26,9 +26,8 @@ class OXTMacPlatformSurface;
 
 @end
 
-@compatibility_alias OXTPendingAppleEvent com_runrev_livecode_MCPendingAppleEvent;
 
-@interface com_runrev_livecode_MCApplicationDelegate: NSObject<NSApplicationDelegate>
+@interface OXTApplicationDelegate: NSObject<NSApplicationDelegate>
 {
 	int m_argc;
 	OXTStringRef *m_argv;
@@ -83,7 +82,6 @@ class OXTMacPlatformSurface;
 
 @end
 
-@compatibility_alias OXTApplicationDelegate com_runrev_livecode_MCApplicationDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -98,20 +96,20 @@ enum
 
 // MW-2014-04-22: [[ Bug 12259 ]] Override sendEvent so that we always get a chance
 //   at the MouseSync event.
-@interface com_runrev_livecode_MCApplication: NSApplication
+@interface OXTApplication: NSApplication
 
 - (void)sendEvent:(NSEvent *)event;
 
 @end
 
-@protocol com_runrev_livecode_MCMovingFrame <NSObject>
+@protocol OXTMovingFrame <NSObject>
 
 - (NSRect)movingFrame;
 - (void)setMovingFrame:(NSRect)p_moving_frame;
 
 @end
 
-@interface com_runrev_livecode_MCWindow: NSWindow <com_runrev_livecode_MCMovingFrame>
+@interface OXTWindow: NSWindow <OXTMovingFrame>
 {
 	bool m_can_become_key : 1;
     NSRect m_moving_frame;
@@ -131,7 +129,7 @@ enum
 
 void OXTMacPlatformWindowWindowMoved(NSWindow *p_self, OXTPlatformWindowRef p_window);
 
-@interface com_runrev_livecode_MCPanel: NSPanel  <com_runrev_livecode_MCMovingFrame>
+@interface OXTPanel: NSPanel  <OXTMovingFrame>
 {
 	bool m_can_become_key : 1;
     bool m_is_popup : 1;
@@ -163,7 +161,7 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 // SN-2014-12-05: [[ Bug 14019 ]] Interface declaration moved to be available from mac-menu.mm
 
 // SN-2014-10-20: [[ Bug 13628 ]] ColorDelegate to react when the colour picker window is closed
-@interface com_runrev_livecode_MCColorPanelDelegate: NSObject<NSWindowDelegate>
+@interface OXTColorPanelDelegate: NSObject<NSWindowDelegate>
 {
     NSButton *mCancelButton;
     NSButton *mOkButton;
@@ -191,11 +189,10 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTColorPanelDelegate com_runrev_livecode_MCColorPanelDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCWindowDelegate: NSObject<NSWindowDelegate>
+@interface OXTWindowDelegate: NSObject<NSWindowDelegate>
 {
 	OXTMacPlatformWindow *m_window;
     
@@ -242,11 +239,10 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTWindowDelegate com_runrev_livecode_MCWindowDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCWindowContainerView: NSView
+@interface OXTWindowContainerView: NSView
 {
     OXTMacPlatformWindow *m_window;
 }
@@ -261,9 +257,8 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTWindowContainerView com_runrev_livecode_MCWindowContainerView;
 
-@interface com_runrev_livecode_MCWindowView: NSView
+@interface OXTWindowView: NSView
 {
     OXTMacPlatformWindow *m_window;
     
@@ -349,7 +344,7 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 @end
 
 // (mac-mouse.mm)
-@interface com_runrev_livecode_MCWindowView (Mouse)
+@interface OXTWindowView (Mouse)
 
 - (void)mouseDown: (NSEvent *)event;
 - (void)mouseUp: (NSEvent *)event;
@@ -377,7 +372,7 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 @end
 
 // (mac-keyboard.mm)
-@interface com_runrev_livecode_MCWindowView (Keyboard) <NSTextInputClient>
+@interface OXTWindowView (Keyboard) <NSTextInputClient>
 
 - (void)flagsChanged: (NSEvent *)event;
 
@@ -406,11 +401,10 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTWindowView com_runrev_livecode_MCWindowView;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCMenuDelegate: NSObject<NSMenuDelegate>
+@interface OXTMenuDelegate: NSObject<NSMenuDelegate>
 {
 	OXTPlatformMenuRef m_menu;
 }
@@ -437,9 +431,8 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTMenuDelegate com_runrev_livecode_MCMenuDelegate;
 
-@interface com_runrev_livecode_MCAppMenuDelegate: NSObject<NSMenuDelegate>
+@interface OXTAppMenuDelegate: NSObject<NSMenuDelegate>
 
 - (id)init;
 - (void)dealloc;
@@ -462,7 +455,6 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void);
 
 @end
 
-@compatibility_alias OXTAppMenuDelegate com_runrev_livecode_MCAppMenuDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 

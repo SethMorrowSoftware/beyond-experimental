@@ -2,7 +2,7 @@
 // (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
 // Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
-#include "revbuild.h"
+#include "oxtbuild.h"
 
 // OXT-Beyond: application icon adapted from OpenXTalk Lite's icon
 // (made by Installer/oxt-beyond/branding/make-branding.ps1; same as ide/OXT-Beyond.ico)

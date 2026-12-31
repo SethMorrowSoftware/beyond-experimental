@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "sellst.h"
 #include "undolst.h"
@@ -50,7 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "field.h"
 #include "paragraf.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "osspec.h"
 #include "redraw.h"
 #include "notify.h"

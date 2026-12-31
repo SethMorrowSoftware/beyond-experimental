@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "stack.h"
 #include "card.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "param.h"
 #include "handler.h"

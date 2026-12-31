@@ -5,7 +5,7 @@ engine/src/hashedstrings.cpp
 engine/src/encodederrors.cpp
 engine/src/startupstack.cpp
 engine/src/linuxstubs.cpp
-engine/include/revbuild.h
+engine/include/oxtbuild.h
 lcidlc/src/EncodedSupport.c
 lcidlc/src/EncodedJavaSupport.c
 */derived_src/*

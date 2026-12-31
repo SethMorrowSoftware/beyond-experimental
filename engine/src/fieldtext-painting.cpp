@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "scrolbar.h"
 #include "scrollmessages.h"
@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "OXTBlock.h"
 #include "util.h"
 #include "font.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "context.h"
 #include "interface-settings.h"
 #include "globals.h"

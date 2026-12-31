@@ -137,6 +137,7 @@ on:
       - 'config/emscripten-version'
       - 'tools/ci/i386-container.sh'
       - 'tools/ci/build-web.sh'
+      - 'tools/ci/ubuntu_pango.py'
       - 'tools/oxt/external-assets.json'
       - 'tools/oxt/xtalk-extensions.json'
   # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
@@ -2957,19 +2958,39 @@ jobs:
       # The same check with Ubuntu 26.04's Pango (1.57), fetched from a
       # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py, which takes a
       # package from Ubuntu's archive or Launchpad when the snapshot server
-      # fails, and asks all three again after a wait): up to
+      # fails, and asks all three again after a wait; the packages stay in
+      # the cache, since on 2026-12-31 none of the three answered): up to
       # 0.2.8-dp.2.1 the engine ended there when a font file it loaded had
       # a family that differs only in case from one the machine had (the
       # IDE's "fontawesome" beside fonts-font-awesome's "FontAwesome": the
       # Extension Builder crashed on opening, issue #639). The runner's
       # Pango 1.52 never crashed on it. x86_64 only: the packages are amd64
+      - name: Restore Ubuntu 26.04's Pango packages
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        id: pango-cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/pango-debs
+          key: ubuntu-pango-${{ hashFiles('tools/ci/ubuntu_pango.py') }}
+          restore-keys: ubuntu-pango-
+
       - name: Font file check with Ubuntu 26.04's Pango
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        id: pango-fonts
         timeout-minutes: 10
         run: |
-          /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04"
+          /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04" --keep ~/pango-debs
           LD_LIBRARY_PATH="$RUNNER_TEMP/pango-26.04" /usr/bin/python3 tools/ci/fontfile_check.py \
             --engine "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --log "$RUNNER_TEMP/logs/fontfile-check-pango-26.04.log"
+
+      - name: Save Ubuntu 26.04's Pango packages to the cache
+        if: ${{ !cancelled() && contains(matrix.checks, ' system ') && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/pango-debs
+          key: ubuntu-pango-${{ hashFiles('tools/ci/ubuntu_pango.py') }}
 
       # The drawing diff (tools/ci/drawing_diff.py): this build's standalone
       # and the newest release's make the same text (Latin to emoji, in the

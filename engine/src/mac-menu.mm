@@ -1089,7 +1089,7 @@ struct OXTPlatformMenu
 static OXTPlatformMenuRef s_menubar = nil;
 
 // The delegate for the app menu.
-static com_runrev_livecode_MCAppMenuDelegate *s_app_menu_delegate = nil;
+static OXTAppMenuDelegate *s_app_menu_delegate = nil;
 
 // The platform menu of an NSMenu, or nil if it is not one of the engine's.
 static OXTPlatformMenuRef OXTPlatformMenuRefOfNSMenu(NSMenu *p_menu);
@@ -1105,7 +1105,7 @@ enum OXTShadowedItemTags
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCMenuDelegate
+@implementation OXTMenuDelegate
 
 - (id)initWithPlatformMenuRef: (OXTPlatformMenuRef)p_menu_ref
 {
@@ -1294,7 +1294,7 @@ enum OXTShadowedItemTags
 
 @end
 
-@implementation com_runrev_livecode_MCAppMenuDelegate
+@implementation OXTAppMenuDelegate
 
 - (id)init
 {
@@ -1418,13 +1418,12 @@ enum OXTShadowedItemTags
 // result in 'menuSelect' messages, but instead propagate a keyDown/keyUp
 // message which the engine handles.
 
-@interface com_runrev_livecode_MCMenuHandlingKeys: NSMenu
+@interface OXTMenuHandlingKeys: NSMenu
 
 - (BOOL)performKeyEquivalent: (NSEvent *)event;
 
 @end
 
-@compatibility_alias OXTMenuHandlingKeys com_runrev_livecode_MCMenuHandlingKeys;
 
 // SN-2014-12-16: [[ Bug 14185 ]] Functions to save and restore the selected quit state
 uint32_t s_quitting_state_count = 0;
@@ -1468,7 +1467,7 @@ void OXTMacPlatformUnlockMenuSelect(void)
 	s_menu_select_lock -= 1;
 }
 
-@implementation com_runrev_livecode_MCMenuHandlingKeys
+@implementation OXTMenuHandlingKeys
 
 - (BOOL)performKeyEquivalent: (NSEvent *)event
 {
@@ -1559,7 +1558,7 @@ static OXTPlatformMenuRef OXTPlatformMenuRefOfNSMenu(NSMenu *p_menu)
 	if (p_menu == nil)
 		return nil;
 	id t_delegate = [p_menu delegate];
-	if (![t_delegate isKindOfClass: [com_runrev_livecode_MCMenuDelegate class]])
+	if (![t_delegate isKindOfClass: [OXTMenuDelegate class]])
 		return nil;
 	return [(OXTMenuDelegate *)t_delegate platformMenuRef];
 }
@@ -2060,7 +2059,7 @@ static void OXTPlatformStartUsingMenuAsMenubar(OXTPlatformMenuRef p_menu)
 		return;
 	
 	if (s_app_menu_delegate == nil)
-		s_app_menu_delegate = [[com_runrev_livecode_MCAppMenuDelegate alloc] init];
+		s_app_menu_delegate = [[OXTAppMenuDelegate alloc] init];
 	
 	// Initialize the application menu (which is always index 0). The application
 	// menu has structure:

@@ -121,7 +121,7 @@
 					# OXT-Beyond: a browser loads no libraries, so the web
 					# engine links OpenSSL into itself, as the server engine
 					# does (kernel-server.gyp), rather than the stubs that
-					# load it (src/mcssl.cpp). The stubs would define its
+					# load it (src/oxtssl.cpp). The stubs would define its
 					# functions a second time.
 					'OS == "emscripten"',
 					{

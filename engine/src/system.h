@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_SYSTEM__
 #define __OXT_SYSTEM__
 
-#include "mcio.h"
+#include "oxtio.h"
 #include "osspec.h"
 
 #if !defined(_WINDOWS_SERVER) && !defined(_WINDOWS_DESKTOP)

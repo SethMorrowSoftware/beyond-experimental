@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "executionerrors.h"
 #include "internal.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "mode.h"
 #include "osspec.h"
 #include "parseerrors.h"

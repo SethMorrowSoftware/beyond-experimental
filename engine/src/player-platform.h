@@ -27,7 +27,7 @@
 
 #ifdef FEATURE_PLATFORM_PLAYER
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "platform.h"
 #include "player-interface.h"
 

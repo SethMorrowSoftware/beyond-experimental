@@ -29,7 +29,7 @@
 
 #include "exec.h"
 #include "executionerrors.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "parseerrors.h"
 #include "scriptpt.h"

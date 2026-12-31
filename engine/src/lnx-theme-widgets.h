@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #define __LNX_THEME_WIDGETS_H__
 
 #include "lnxgtkthemedrawing.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

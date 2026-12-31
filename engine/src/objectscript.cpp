@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "hndlrlst.h"
 #include "interface-settings.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "objectscript.h"
 #include "parentscript.h"

@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "util.h"
@@ -42,10 +42,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "field.h"
 #include "aclip.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "param.h"
 #include "globals.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "interface-settings.h"
 #include "context.h"
 #include "osspec.h"

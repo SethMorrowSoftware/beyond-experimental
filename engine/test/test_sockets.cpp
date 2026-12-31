@@ -29,8 +29,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "command-host.h"
 #include "exec.h"
-#include "mcio.h"
-#include "mcstring.h"
+#include "oxtio.h"
+#include "oxtstring.h"
 #include "network-settings.h"
 #include "notify.h"
 #include "object.h"

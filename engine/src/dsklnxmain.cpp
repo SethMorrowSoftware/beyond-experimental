@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "globals.h"
 #include "engine-settings.h"
 #include "mainloop.h"

@@ -26,7 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "dispatch.h"
 #include "globals.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "messagepath.h"
 #include "osspec.h"
 #include "saveprops.h"

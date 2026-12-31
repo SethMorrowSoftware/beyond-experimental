@@ -218,7 +218,7 @@ extern int64_t OXTS_fsize(IO_handle stream);
 ///////////////////////////////////////////////////////////////////////////////
 
 // These are the definitions of the common fake IO methods called by the
-// platform dependent methods. Their implementation can be found in mcio.cpp.
+// platform dependent methods. Their implementation can be found in oxtio.cpp.
 
 int64_t OXTS_fake_fsize(IO_handle stream);
 int64_t OXTS_fake_tell(IO_handle stream);

@@ -2,7 +2,7 @@
 // (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
 // Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
-#include "revbuild.h"
+#include "oxtbuild.h"
 
 111	ICON	DISCARDABLE	"standalone.ico"
 112	ICON	DISCARDABLE	"document.ico"

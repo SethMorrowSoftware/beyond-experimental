@@ -50,7 +50,7 @@ def read(*path):
 
 
 def uses(**wanted):
-    """{file: {other: names}} from exec='mcerror': exec.cpp uses mcerror.cpp."""
+    """{file: {other: names}} from exec='oxterror': exec.cpp uses oxterror.cpp."""
     found = dict((name + '.cpp', dict((o + '.cpp', ['_Z4used' + o]) for o in others.split()))
                  for name, others in wanted.items())
     for others in list(found.values()):
@@ -60,7 +60,7 @@ def uses(**wanted):
 
 
 # A small engine with a file or two in most of the layers
-ENGINE = dict(mcerror='', exec='mcerror', uidc='exec', sockets='', object='uidc', control='object', field='control',
+ENGINE = dict(oxterror='', exec='oxterror', uidc='exec', sockets='', object='uidc', control='object', field='control',
               image='control', card='field image cardhelp', cardhelp='card', stack='card', dispatch='stack',
               stackfile='dispatch', chunk='stackfile execengine', execengine='chunk', cmds='chunk', mode='sockets')
 
@@ -75,7 +75,7 @@ class Layers(unittest.TestCase):
     def test_a_file_stands_where_the_highest_that_it_needs_does(self):
         found, takes, said = self.stand(uses(**ENGINE))
         self.assertEqual(list(found.items()), [
-            ('Script language', ['exec.cpp', 'mcerror.cpp']),
+            ('Script language', ['exec.cpp', 'oxterror.cpp']),
             ('Services', ['mode.cpp', 'sockets.cpp', 'uidc.cpp']),
             ('What all objects derive from', ['object.cpp']),
             ('What all controls share', ['control.cpp']),
