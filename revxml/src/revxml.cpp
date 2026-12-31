@@ -2503,8 +2503,6 @@ static int
 xpathBufferCat(xmlBufferPtr pBuf, const xmlChar *pStr, char *pCharDelimiter) {
 	if (pBuf == NULL)
 		return(-1);
-	if (pBuf->alloc == XML_BUFFER_ALLOC_IMMUTABLE)
-		return -1;
 	if (pStr == NULL)
 		return -1;
 	xmlBufferAdd(pBuf, pStr, -1);

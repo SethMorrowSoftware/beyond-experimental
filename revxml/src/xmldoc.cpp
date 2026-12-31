@@ -102,6 +102,38 @@ Bool CXMLDocument::allowcallbacks = False;
 unsigned int CXMLDocument::maxamplification = CXMLDocument::kDefaultMaxAmplification;
 char CXMLDocument::errorbuf[256] = "";
 
+// Whether an entity might be declared where it was not read: the DOCTYPE
+//   names an external subset, or refers to a parameter entity (which only
+//   libxml2's own record of the parse tells; it has no call for it)
+static bool mayBeDeclaredElsewhere(xmlParserCtxtPtr p_ctxt)
+{
+	const xmlChar *t_name, *t_system_id, *t_public_id;
+	if (xmlCtxtGetDocTypeDecl(p_ctxt, &t_name, &t_system_id, &t_public_id) == 0 &&
+		(t_system_id != NULL || t_public_id != NULL))
+		return true;
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+	return p_ctxt -> hasPErefs != 0;
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+}
+
+// libxml2's own handlers for the start and the end of an element, which put
+//   the element into the tree (SAX version 1, as our own handlers are)
+static const xmlSAXHandler& treeHandlers(void)
+{
+	static const xmlSAXHandler s_handlers = []
+	{
+		xmlSAXHandler t_handlers = {};
+		xmlSAXVersion(&t_handlers, 1);
+		return t_handlers;
+	}();
+	return s_handlers;
+}
+
 // A reference to an entity that is not declared. libxml2 2.9 made a
 //   reference node for one only when the entity might be declared where it
 //   was not read (an external subset or a parameter entity, and the
@@ -116,7 +148,7 @@ static void referenceCallback(void *ctx, const xmlChar *name)
 {
 	xmlParserCtxtPtr t_ctxt = (xmlParserCtxtPtr)ctx;
 	if (t_ctxt != NULL &&
-		(t_ctxt -> standalone == 1 || (t_ctxt -> hasExternalSubset == 0 && t_ctxt -> hasPErefs == 0)) &&
+		(t_ctxt -> standalone == 1 || !mayBeDeclaredElsewhere(t_ctxt)) &&
 		(t_ctxt -> myDoc == NULL || xmlGetDocEntity(t_ctxt -> myDoc, name) == NULL))
 		return;
 	xmlSAX2Reference(ctx, name);
@@ -319,7 +351,7 @@ void CXMLDocument::startElementCallback(void *ctx,
         //HS-2010-10-11: [[ Bug 7586 ]] Reinstate libxml2 to create name spaces. Implement new liveCode commands to suppress name space creation.
         if (XML_ProcessNameSpaces)
         {
-		    xmlSAX2StartElement(ctx,fullname,t_atts);
+		    treeHandlers() . startElement(ctx,fullname,t_atts);
         }
         else
         {
@@ -336,7 +368,7 @@ void CXMLDocument::endElementCallback(void *ctx,
 	if (allowcallbacks)
 		revxml_sax_end_element(ctx, name);
 	if (buildtree)
-		xmlSAX2EndElement(ctx,name);
+		treeHandlers() . endElement(ctx,name);
 }
 
 

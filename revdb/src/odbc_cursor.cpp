@@ -451,7 +451,7 @@ Bool DBCursor_ODBC::getFieldsInformation()
 	}
 	
 	maxrows = 1;
-	SQLSetStmtOption(ODBC_res, SQL_ROWSET_SIZE, 1);
+	SQLSetStmtAttr(ODBC_res, SQL_ROWSET_SIZE, (SQLPOINTER)1, 0);
 	
 	return True;
 }
