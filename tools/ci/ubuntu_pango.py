@@ -38,6 +38,11 @@ them. When every source failed for the moment (an answer of 408, 425, 429
 or 5xx, or a failed connection), they are asked again, ATTEMPTS rounds in
 all, DELAYS apart; when none has the package, it is not asked for again.
 
+On 2026-12-31 none of the three gave the runners a package for more than
+an hour, and the checks that asked then failed. So --keep names a folder the packages stay
+in, which the workflows keep between runs (actions/cache): a package that
+is there with its SHA-256 is not asked for at all.
+
 Exit status 0 when every library is in the folder, 1 otherwise.
 """
 
@@ -132,12 +137,23 @@ def _download(path):
     raise AssertionError('not reached')
 
 
-def fetch(path, digest, work):
+def fetch(path, digest, work, keep=None):
+    """The file of the package at path: the one in the folder keep, when it
+    has the SHA-256 digest, or a new one, written to keep when that is given
+    and to work when not."""
+    if keep is not None:
+        kept = os.path.join(keep, os.path.basename(path))
+        if os.path.isfile(kept):
+            with open(kept, 'rb') as f:
+                if hashlib.sha256(f.read()).hexdigest() == digest:
+                    return kept
     url, data = _download(path)
     got = hashlib.sha256(data).hexdigest()
     if got != digest:
         raise RuntimeError('%s: SHA-256 %s, not %s' % (url, got, digest))
-    deb = os.path.join(work, os.path.basename(path))
+    folder = work if keep is None else keep
+    os.makedirs(folder, exist_ok=True)
+    deb = os.path.join(folder, os.path.basename(path))
     with open(deb, 'wb') as f:
         f.write(data)
     return deb
@@ -146,6 +162,7 @@ def fetch(path, digest, work):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--out', required=True, help='the folder for the libraries')
+    ap.add_argument('--keep', help='a folder the packages stay in, to be used again by the next run')
     args = ap.parse_args(argv)
 
     out = os.path.abspath(args.out)
@@ -153,7 +170,7 @@ def main(argv=None):
     work = tempfile.mkdtemp(prefix='oxt-ubuntu-pango-')
     try:
         for path, digest in PACKAGES:
-            deb = fetch(path, digest, work)
+            deb = fetch(path, digest, work, args.keep)
             root = os.path.join(work, 'root')
             subprocess.run(['dpkg-deb', '-x', deb, root], check=True)
         libs = os.path.join(work, 'root', 'usr', 'lib', 'x86_64-linux-gnu')

@@ -1161,13 +1161,32 @@ jobs:
           /usr/bin/python3 tools/ci/fontfile_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/fontfile-check.log"
 
+      - name: Restore Ubuntu 26.04's Pango packages
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'system' }}
+        id: pango-cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/pango-debs
+          key: ubuntu-pango-${{ hashFiles('tools/ci/ubuntu_pango.py') }}
+          restore-keys: ubuntu-pango-
+
       - name: Font file check with Ubuntu 26.04's Pango
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'system' }}
+        id: pango-fonts
         timeout-minutes: 10
         run: |
-          /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04"
+          /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04" --keep ~/pango-debs
           LD_LIBRARY_PATH="$RUNNER_TEMP/pango-26.04" /usr/bin/python3 tools/ci/fontfile_check.py \
             --engine "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --log "$RUNNER_TEMP/logs/fontfile-check-pango-26.04.log"
+
+      - name: Save Ubuntu 26.04's Pango packages to the cache
+        if: ${{ !cancelled() && steps.pango-fonts.outcome == 'success' && steps.pango-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/pango-debs
+          key: ubuntu-pango-${{ hashFiles('tools/ci/ubuntu_pango.py') }}
 
       # The release draws its controls with GTK 2 and its theme, so pixels may
       # differ where a theme draws, and nowhere else (--other-theme): not in
