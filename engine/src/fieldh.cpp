@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "paragraf.h"
 #include "cdata.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "util.h"
 #include "OXTBlock.h"

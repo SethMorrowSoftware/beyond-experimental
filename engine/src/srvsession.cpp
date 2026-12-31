@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "util.h"
-#include "mcssl.h"
+#include "oxtssl.h"
 
 #include "variable.h"
 

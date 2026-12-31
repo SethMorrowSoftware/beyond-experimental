@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "context.h"
 #include "metacontext.h"

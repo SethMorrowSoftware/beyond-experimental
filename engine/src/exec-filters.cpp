@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 
 #include "util.h"
 #include "urlencoding.h"

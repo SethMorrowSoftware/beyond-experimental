@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "sysdefs.h"
 #include "filedefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "osspec.h"
 #include "parsedef.h"
 

@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "currentstacks.h"
 #include "image.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object-host.h"
 #include "player.h"
 #include "sellst.h"

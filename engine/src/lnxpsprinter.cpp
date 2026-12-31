@@ -24,11 +24,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "filedefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "templateobjects.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "util.h"
 #include "object.h"
 #include "context.h"
@@ -39,7 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
  
 #include "card.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "font.h"
 

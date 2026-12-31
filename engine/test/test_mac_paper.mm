@@ -30,7 +30,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "graphics.h"
 #include "graphicscontext.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "osxtheme.h"
 #include "util.h"
 

@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	FIELD_H
 #define	FIELD_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "exec-interface-types.h"
 #include "exec-property.h"
 #include "exec-interface.h"

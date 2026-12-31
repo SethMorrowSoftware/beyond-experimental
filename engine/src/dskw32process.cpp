@@ -28,7 +28,7 @@
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "system.h"
 
 #include "command-host.h"
@@ -38,7 +38,7 @@
 #include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "text.h"
 #include "notify.h"

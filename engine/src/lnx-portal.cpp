@@ -24,7 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "engine-settings.h"
 #include "image.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "mode.h"
 #include "osspec.h"
 

@@ -36,7 +36,7 @@
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "system.h"
 
 
@@ -48,9 +48,9 @@
 #include "clock.h"
 #include "system.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "stack.h"
 #include "handler.h"
 #include "dispatch.h"

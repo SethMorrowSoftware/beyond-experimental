@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "license.h"
 #include "util.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "osspec.h"
 
 #include "external.h"

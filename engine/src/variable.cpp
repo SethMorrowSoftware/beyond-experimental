@@ -26,15 +26,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "handler.h"
 #include "hndlrlst.h"
 
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptdebugger.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "scriptobject.h"
 #include "osspec.h"
 #include "variable.h"

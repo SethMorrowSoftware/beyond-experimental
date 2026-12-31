@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "util.h"
@@ -47,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "vclip.h"
 #include "hndlrlst.h"
 #include "handler.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "field.h"
 #include "scrolbar.h"
 #include "graphic.h"
@@ -71,7 +71,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "context.h"
 
 #include "exec.h"

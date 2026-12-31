@@ -60,7 +60,7 @@ int platform_main(int argc, char *argv[], char *envp[])
     
 	// Create the normal NSApplication object.
 	NSApplication *t_application;
-	t_application = [com_runrev_livecode_MCApplication sharedApplication];
+	t_application = [OXTApplication sharedApplication];
 	
 	// Register for reconfigurations.
 	CGDisplayRegisterReconfigurationCallback(display_reconfiguration_callback, nil);
@@ -98,8 +98,8 @@ int platform_main(int argc, char *argv[], char *envp[])
 	t_new_envp[i] = nil;
 	
 	// Setup our delegate
-	com_runrev_livecode_MCApplicationDelegate *t_delegate;
-	t_delegate = [[com_runrev_livecode_MCApplicationDelegate alloc] initWithArgc: argc argv: t_new_argv envp: t_new_envp];
+	OXTApplicationDelegate *t_delegate;
+	t_delegate = [[OXTApplicationDelegate alloc] initWithArgc: argc argv: t_new_argv envp: t_new_envp];
 	
 	// Assign our delegate
 	[t_application setDelegate: t_delegate];

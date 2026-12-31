@@ -38,9 +38,9 @@
 #include "processtable.h"
 #include "system.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "variable.h"
 #include "uidc.h"
 

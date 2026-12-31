@@ -321,7 +321,7 @@ class TheEngine(unittest.TestCase):
                       '\t\tif (t_menu && !IsMacLFAM())\n\t\t\treturn;', self.legacy)
         self.assertIn('\telse\n\t\treturn;', self.legacy)
         # (which is a Mac's look only)
-        self.assertRegex(read('engine', 'src', 'mctheme.h'),
+        self.assertRegex(read('engine', 'src', 'oxttheme.h'),
                          r'inline bool IsMacLFAM\(void\) \{ return [^\n]* == LF_NATIVEMAC; \}')
 
     def test_a_name_on_a_macs_face(self):

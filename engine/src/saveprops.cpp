@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "inputstate.h"
 #include "interface-settings.h"
 #include "lockmessages.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "menustate.h"
 #include "messagepath.h"
 #include "redraw.h"

@@ -29,12 +29,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "handler.h"
 #include "hndlrlst.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "messagepath.h"
 #include "object.h"
 #include "scriptresult.h"
 
-#include "mcstring.h"
+#include "oxtstring.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

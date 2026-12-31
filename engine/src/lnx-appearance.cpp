@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "filedefs.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "globals.h"
 #include "interface-settings.h"
 #include "stack.h"

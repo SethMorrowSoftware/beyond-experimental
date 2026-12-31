@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "globals.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "mode.h"
 #include "osspec.h"
 #include "variable.h"

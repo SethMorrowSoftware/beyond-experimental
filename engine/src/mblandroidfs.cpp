@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mblandroidutil.h"
 #include "startup.h"
 
-#include "mcstring.h"
+#include "oxtstring.h"
 
 #include <sys/stat.h>
 #include <dirent.h>

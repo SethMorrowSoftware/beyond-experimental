@@ -277,7 +277,7 @@ OXT_DLLEXPORT_DEF void *OXTObjcObjectGetAutoreleasedId(const OXTObjcObjectRef p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCObjcObjectActionProxy: NSObject
+@interface OXTObjcObjectActionProxy: NSObject
 {
     OXTHandlerRef m_handler;
     OXTValueRef m_context;
@@ -288,7 +288,7 @@ OXT_DLLEXPORT_DEF void *OXTObjcObjectGetAutoreleasedId(const OXTObjcObjectRef p_
 - (void)action:(id)sender;
 @end
 
-@implementation com_runrev_livecode_MCObjcObjectActionProxy
+@implementation OXTObjcObjectActionProxy
 - (id)initWithHandlerRef:(OXTHandlerRef)aHandler context:(OXTValueRef)aContext
 {
     self = [super init];
@@ -366,8 +366,8 @@ OXT_DLLEXPORT_DEF OXTObjcObjectRef OXTObjcObjectCreateActionProxy(OXTHandlerRef 
         return nullptr;
     }
 
-    com_runrev_livecode_MCObjcObjectActionProxy *t_proxy =
-            [[com_runrev_livecode_MCObjcObjectActionProxy alloc] initWithHandlerRef:p_handler context:p_context];
+    OXTObjcObjectActionProxy *t_proxy =
+            [[OXTObjcObjectActionProxy alloc] initWithHandlerRef:p_handler context:p_context];
     
     OXTObjcObjectRef t_proxy_object = nullptr;
     if (!OXTObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
@@ -395,7 +395,7 @@ OXT_DLLEXPORT_DEF uintptr_t OXTObjcObjectGetActionProxySelector(void)
 #endif
 #include <objc/runtime.h>
 
-@interface com_livecode_MCObjcDelegate: NSObject
+@interface OXTObjcDelegate: NSObject
 {
     OXTArrayRef m_handlers;
     OXTValueRef m_context;
@@ -408,7 +408,7 @@ OXT_DLLEXPORT_DEF uintptr_t OXTObjcObjectGetActionProxySelector(void)
 
 @end
 
-@interface com_livecode_MCObjcFormalDelegate: com_livecode_MCObjcDelegate
+@interface OXTObjcFormalDelegate: OXTObjcDelegate
 {
     Protocol *m_protocol;
 }
@@ -418,7 +418,7 @@ OXT_DLLEXPORT_DEF uintptr_t OXTObjcObjectGetActionProxySelector(void)
 
 @end
 
-@interface com_livecode_MCObjcInformalDelegate: com_livecode_MCObjcDelegate
+@interface OXTObjcInformalDelegate: OXTObjcDelegate
 {
     OXTArrayRef m_protocol;
 }
@@ -696,7 +696,7 @@ static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_m
     return static_cast<OXTHandlerRef>(t_handler);
 }
 
-@implementation com_livecode_MCObjcFormalDelegate
+@implementation OXTObjcFormalDelegate
 - (id)initForProtocol:(Protocol *)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
     self = [super initWithHandlerMapping:aHandlerMapping withContext:aContext];
@@ -727,7 +727,7 @@ static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_m
 
 @end
 
-@implementation com_livecode_MCObjcInformalDelegate
+@implementation OXTObjcInformalDelegate
 
 - (id)initForProtocol:(OXTArrayRef)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
@@ -766,7 +766,7 @@ static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_m
 
 @end
 
-@implementation com_livecode_MCObjcDelegate
+@implementation OXTObjcDelegate
 
 - (id)initWithHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
@@ -1120,8 +1120,8 @@ bool OXTObjcCreateDelegateWithContext(OXTStringRef p_protocol_name, OXTArrayRef 
     if (!__AllRequiredProtocolMethodsImplemented(p_handler_mapping, NO, t_protocol))
         return false;
     
-    com_livecode_MCObjcFormalDelegate *t_proxy =
-    [[com_livecode_MCObjcFormalDelegate alloc] initForProtocol: t_protocol withHandlerMapping:p_handler_mapping withContext:p_context];
+    OXTObjcFormalDelegate *t_proxy =
+    [[OXTObjcFormalDelegate alloc] initForProtocol: t_protocol withHandlerMapping:p_handler_mapping withContext:p_context];
     
     OXTObjcObjectRef t_proxy_object = nullptr;
     if (!OXTObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
@@ -1202,8 +1202,8 @@ bool OXTObjcCreateInformalDelegateWithContext(OXTProperListRef p_foreign_handler
             return false;
     }
     
-    com_livecode_MCObjcInformalDelegate *t_proxy =
-    [[com_livecode_MCObjcInformalDelegate alloc]
+    OXTObjcInformalDelegate *t_proxy =
+    [[OXTObjcInformalDelegate alloc]
         initForProtocol: *t_selector_mapping_final
         withHandlerMapping:p_handler_mapping
         withContext:p_context];

@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "font.h"
 #include "util.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 
 #include "lnxdc.h"
 #include "lnxflst.h"

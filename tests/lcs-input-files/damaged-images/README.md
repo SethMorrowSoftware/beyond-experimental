@@ -52,7 +52,7 @@ script.
 | `pixels-past-its-colours.xwd` | a 4 x 1 XWD of 8 bits a pixel with one colour, and three pixels (1, 100 and 255) that name none | (0.2.9) loaded, with the colours of those three read from past the end of a table of one |
 | `name-with-no-end.xwd` | a 4 x 1 XWD whose name, `Terminal`, has no zero after it | (0.2.9) loaded. What followed the name in memory was read as part of it, up to the next zero there: `import` gives it to the image |
 
-Since the fixes (`engine/src/ijpg.cpp`, `ibmp.cpp`, `mcio.cpp`, `irle.cpp`,
+Since the fixes (`engine/src/ijpg.cpp`, `ibmp.cpp`, `oxtio.cpp`, `irle.cpp`,
 `igif.cpp` and `ifile.cpp`), a JPEG that
 ends early is not read, as the short one cut in its pixels was not: the
 reader stops with an error at the end of the file. Cut in its header, it is

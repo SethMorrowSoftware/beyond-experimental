@@ -27,7 +27,7 @@
 
 #include "handler.h"
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "globals.h"
 #include "hooks.h"

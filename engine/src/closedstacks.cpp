@@ -24,7 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "lockmessages.h"
 #include "closedstacks.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "stack.h"
 
 #include <vector>

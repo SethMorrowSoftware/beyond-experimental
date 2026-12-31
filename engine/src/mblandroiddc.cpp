@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "printer.h"
@@ -60,7 +60,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 #include <jni.h>
-#include "mcmanagedpthread.h"
+#include "oxtmanagedpthread.h"
 #include <android/log.h>
 #include <android/bitmap.h>
 #include <GLES3/gl3.h>

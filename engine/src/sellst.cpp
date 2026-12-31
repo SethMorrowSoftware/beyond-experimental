@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "image.h"
 #include "widget.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "selectedobjects.h"
 #include "sellst.h"
 #include "undolst.h"

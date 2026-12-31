@@ -77,7 +77,7 @@ class ShowBorderDoc(unittest.TestCase):
                       "owner's color with a border too.", entry)
         self.assertRegex(read(os.path.join(SRC, 'mblmain.cpp')),
                          r'OXTTheme \*OXTThemeCreateNative\(void\)\s*\{\s*return nil;\s*\}')
-        self.assertIn('void OXTThemeClear(void)\n{\n\ts_current . look = LF_MOTIF;\n', read(os.path.join(SRC, 'mctheme.cpp')))
+        self.assertIn('void OXTThemeClear(void)\n{\n\ts_current . look = LF_MOTIF;\n', read(os.path.join(SRC, 'oxttheme.cpp')))
         self.assertIn('\tOXTThemeClear();\n', read(os.path.join(SRC, 'globals.cpp')))
 
     def test_the_inspector_s_words(self):

@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "font.h"
 #include "platform.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "context.h"
 #include "uidc.h"
 #include "globals.h"

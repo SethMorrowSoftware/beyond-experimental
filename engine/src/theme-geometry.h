@@ -17,7 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_THEME_GEOMETRY__
 #define __OXT_THEME_GEOMETRY__
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

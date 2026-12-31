@@ -26,11 +26,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// Choosing the look of the controls, for which the theme of the system is made. mctheme.cpp keeps
+// Choosing the look of the controls, for which the theme of the system is made. oxttheme.cpp keeps
 // what has been chosen.
 
 static OXTThemeCreateCallback s_create = nil;

@@ -2887,7 +2887,7 @@ class OneSystem(unittest.TestCase):
         for rel in files:
             self.assertTrue(starts(paths, rel), rel)
         self.assertTrue(starts(paths, 'engine/src/mblandroidnew.cpp'))
-        self.assertFalse(starts(paths, 'engine/src/mcstring.cpp'))
+        self.assertFalse(starts(paths, 'engine/src/oxtstring.cpp'))
 
     def test_builder_workflow_runs_the_java_layer(self):
         workflow = read('.github', 'workflows', 'android.yml')

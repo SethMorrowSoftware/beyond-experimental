@@ -24,7 +24,7 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "util.h"
@@ -37,11 +37,11 @@
 #include "card.h"
 #include "field.h"
 #include "aclip.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "param.h"
 #include "globals.h"
 #include "scriptresult.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"

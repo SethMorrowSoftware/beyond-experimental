@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "lockmessages.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 #include "scrollmessages.h"
 

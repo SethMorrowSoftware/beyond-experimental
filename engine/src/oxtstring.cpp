@@ -22,8 +22,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globdefs.h"
 #include "objdefs.h"
-#include "mcstring.h"
-#include "revbuild.h"
+#include "oxtstring.h"
+#include "oxtbuild.h"
 
 const uint1 OXTisotranslations[256] =
     {

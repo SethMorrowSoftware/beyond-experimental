@@ -125,7 +125,7 @@ class MacWindowDetachTest(unittest.TestCase):
             'the destructor must detach both views before anything else:\n' + body)
 
     def test_view_detach_clears_window(self):
-        for cls in ('com_runrev_livecode_MCWindowView', 'com_runrev_livecode_MCWindowContainerView'):
+        for cls in ('OXTWindowView', 'OXTWindowContainerView'):
             impl = implementation(self.text, cls)
             bodies = {sel: body for sel, body in methods(impl)}
             detach = [b for s, b in bodies.items() if 'detachPlatformWindow' in s]
@@ -133,14 +133,14 @@ class MacWindowDetachTest(unittest.TestCase):
             self.assertRegex(detach[0], r'm_window\s*=\s*nil', cls)
 
     def test_detached_view_is_not_a_text_input_client(self):
-        impl = implementation(self.text, 'com_runrev_livecode_MCWindowView')
+        impl = implementation(self.text, 'OXTWindowView')
         bodies = [b for s, b in methods(impl) if re.search(r'\)\s*inputContext$', s)]
         self.assertEqual(len(bodies), 1, 'the view must override inputContext')
         body = bodies[0]
         self.assertRegex(body, r'if\s*\(\s*m_window\s*==\s*nil\s*\)\s*return\s+nil')
 
     def test_view_methods_check_the_window(self):
-        impl = implementation(self.text, 'com_runrev_livecode_MCWindowView')
+        impl = implementation(self.text, 'OXTWindowView')
         found = methods(impl)
         self.assertGreater(len(found), 60, 'methods() found too few methods to trust')
         bad = [sel for sel, body in found if unchecked_uses(body)]

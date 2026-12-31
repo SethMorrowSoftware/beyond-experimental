@@ -21,11 +21,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The certificates that the system trusts, and the ones that were called back, copied
 // from where it keeps them (mac-certificates.cpp, w32-certificates.cpp). Linux and
-// Android have them in files, which mcssl.cpp reads
+// Android have them in files, which oxtssl.cpp reads
 bool export_system_root_cert_stack(STACK_OF(X509) *&r_x509_stack);
 bool export_system_crl_stack(STACK_OF(X509_CRL) *&r_crl_stack);
 
-// (mcssl.cpp)
+// (oxtssl.cpp)
 void free_x509_stack(STACK_OF(X509) *p_stack);
 void free_x509_crl_stack(STACK_OF(X509_CRL) *p_stack);
 

@@ -25,9 +25,9 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "exec.h"
 #include "param.h"
 

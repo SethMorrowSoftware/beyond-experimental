@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cardlst.h"
 #include "sellst.h"
 #include "handler.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "param.h"
 #include "util.h"
 #include "player.h"

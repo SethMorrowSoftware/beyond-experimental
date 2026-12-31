@@ -48,7 +48,7 @@ static NSString *s_capture_session_state_strings[] =
 	@"error"
 };
 
-@interface com_runrev_rrecapture_CaptureSession : NSObject
+@interface OXTCaptureSession : NSObject
 {
 	// Mutex for thread-interactions
 	NSLock *m_lock;
@@ -150,7 +150,7 @@ static NSString *s_capture_session_state_strings[] =
 
 @end
 
-@compatibility_alias CaptureSession com_runrev_rrecapture_CaptureSession;
+@compatibility_alias CaptureSession OXTCaptureSession;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -184,7 +184,7 @@ static void QTCaptureFileOutputSetCompressionForType(QTCaptureFileOutput *self, 
 	}
 }
 
-@implementation com_runrev_rrecapture_CaptureSession
+@implementation OXTCaptureSession
 
 - (id)init
 {

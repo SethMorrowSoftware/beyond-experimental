@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Changes:
 //    2009-06-25 MW Added implementation of OXTS_fakeopencustom and related
 //                  changes to stream handling methods.
-//    2009-06-30 MW Refactored fake custom implementation to mcio.cpp and added
+//    2009-06-30 MW Refactored fake custom implementation to oxtio.cpp and added
 //                  new hooks (tell, seek_cur).
 //
 ////////////////////////////////////////////////////////////////////////////////
@@ -41,19 +41,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "object.h"
 #include "stack.h"
 #include "card.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "param.h"
 #include "handler.h"
 #include "util.h"
 #include "ports.cpp"
 #include "socket.h"
-#include "mcssl.h"
+#include "oxtssl.h"
 #include "securemode.h"
 #include "mode.h"
 #include "player.h"

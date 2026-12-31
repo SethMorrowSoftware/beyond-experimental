@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "player.h"
 #include "stacklst.h"
 #include "util.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "startup.h"

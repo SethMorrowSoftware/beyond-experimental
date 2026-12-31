@@ -22,7 +22,7 @@
 #ifndef __OXT_WIDGET__
 #define __OXT_WIDGET__
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 #include "libscript/script.h"
 #include "module-engine.h"

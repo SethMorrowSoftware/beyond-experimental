@@ -59,7 +59,7 @@ on:
       - engine/engine-sources.gypi
       - 'engine/src/java/**'
       - 'engine/src/mblandroid*.cpp'
-      - engine/src/mcssl.cpp
+      - engine/src/oxtssl.cpp
       - engine/src/mode_standalone.cpp
       - engine/src/native-layer-android.cpp
       - libbrowser/src/libbrowser_android.cpp

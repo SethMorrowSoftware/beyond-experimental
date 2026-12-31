@@ -26,9 +26,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "mcerror.h"
-#include "mcssl.h"
-#include "mcstring.h"
+#include "oxterror.h"
+#include "oxtssl.h"
+#include "oxtstring.h"
 #include "osspec.h"
 #include "randomnumbers.h"
 #include "scriptpt.h"

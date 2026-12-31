@@ -103,13 +103,12 @@ static bool folder_path_from_initial_path(OXTStringRef p_path, OXTStringRef &r_f
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCOpenSaveDialogDelegate: NSObject
+@interface OXTOpenSaveDialogDelegate: NSObject
 
 - (void)panelDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo;
 
 @end
 
-@compatibility_alias OXTOpenSaveDialogDelegate com_runrev_livecode_MCOpenSaveDialogDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -123,7 +122,7 @@ struct OXTMacPlatformDialogNest
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCOpenSaveDialogDelegate
+@implementation OXTOpenSaveDialogDelegate
 
 - (void)panelDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo
 {
@@ -340,7 +339,7 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCFileDialogAccessoryView : NSView<NSOpenSavePanelDelegate>
+@interface OXTFileDialogAccessoryView : NSView<NSOpenSavePanelDelegate>
 {
 	NSTextField *m_label;
 	NSPopUpButton *m_options;
@@ -368,9 +367,8 @@ static bool hfs_code_to_string(unsigned long p_code, char *r_string)
 
 @end
 
-@compatibility_alias OXTFileDialogAccessoryView com_runrev_livecode_MCFileDialogAccessoryView;
 
-@implementation com_runrev_livecode_MCFileDialogAccessoryView
+@implementation OXTFileDialogAccessoryView
 
 - (id)initWithPanel: (NSSavePanel *)panel
 {
@@ -714,7 +712,7 @@ static OXTColorPanelDelegate* s_color_dialog_delegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCColorPanelDelegate
+@implementation OXTColorPanelDelegate
 
 -(id) initWithColorPanel: (NSColorPanel*) p_panel
              contentView: (NSView*) p_view
@@ -955,7 +953,7 @@ void OXTPlatformBeginColorDialog(OXTStringRef p_title, const OXTColor& p_color)
     NSView* t_pickerView = [t_colorPicker contentView];
     
     s_color_dialog_result = kOXTPlatformDialogResultContinue;
-    s_color_dialog_delegate = [[com_runrev_livecode_MCColorPanelDelegate alloc] initWithColorPanel:t_colorPicker
+    s_color_dialog_delegate = [[OXTColorPanelDelegate alloc] initWithColorPanel:t_colorPicker
                                                                                        contentView:t_pickerView];
     
     // Set the color picker attributes

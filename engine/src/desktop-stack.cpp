@@ -29,7 +29,7 @@
 
 #include "exec.h"
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "globals.h"
 #include "lockmessages.h"
 #include "startup.h"

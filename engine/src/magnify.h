@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	MAGNIFY_H
 #define	MAGNIFY_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 class OXTMagnify;
 typedef OXTObjectProxy<OXTMagnify>::Handle OXTMagnifyHandle;

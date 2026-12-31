@@ -25,10 +25,10 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "util.h"
 #include "urlencoding.h"

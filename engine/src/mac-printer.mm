@@ -31,13 +31,12 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface com_runrev_livecode_MCPrintDialogDelegate: NSObject
+@interface OXTPrintDialogDelegate: NSObject
 
 - (void)printDialogDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo;
 
 @end
 
-@compatibility_alias OXTPrintDialogDelegate com_runrev_livecode_MCPrintDialogDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -57,7 +56,7 @@ struct OXTMacPlatformPrintDialogNest
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCPrintDialogDelegate
+@implementation OXTPrintDialogDelegate
 
 - (void)printDialogDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo
 {

@@ -51,7 +51,7 @@ void OXTAVPlayerRemovePanningFilter(AVPlayer *p_player);
 
 class OXTAVFoundationPlayer;
 
-@interface com_runrev_livecode_MCAVFoundationPlayerObserver: NSObject
+@interface OXTAVFoundationPlayerObserver: NSObject
 {
     OXTAVFoundationPlayer *m_av_player;
 }
@@ -71,7 +71,7 @@ class OXTAVFoundationPlayer;
 
 @end
 
-@interface com_runrev_livecode_MCAVFoundationPlayerView : NSView
+@interface OXTAVFoundationPlayerView : NSView
 
 - (void)dealloc;
 
@@ -149,7 +149,7 @@ private:
 	AVPlayer *m_player;
     AVPlayerItemVideoOutput *m_player_item_video_output;
     CVDisplayLinkRef m_display_link;
-    com_runrev_livecode_MCAVFoundationPlayerView *m_view;
+    OXTAVFoundationPlayerView *m_view;
     uint32_t m_selection_start, m_selection_finish;
     uint32_t m_selection_duration;
     uint32_t m_buffered_time;
@@ -172,7 +172,7 @@ private:
     CMTime m_next_frame_time;
     CMTime m_observed_time;
     
-    com_runrev_livecode_MCAVFoundationPlayerObserver *m_observer;
+    OXTAVFoundationPlayerObserver *m_observer;
     
     id m_time_observer_token;
     
@@ -198,7 +198,7 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCAVFoundationPlayerObserver
+@implementation OXTAVFoundationPlayerObserver
 
 - (id)initWithPlayer: (OXTAVFoundationPlayer *)player
 {
@@ -275,7 +275,7 @@ private:
 
 /////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCAVFoundationPlayerView
+@implementation OXTAVFoundationPlayerView
 
 - (void)dealloc
 {
@@ -320,8 +320,8 @@ OXTAVFoundationPlayer::OXTAVFoundationPlayer(void)
     //   an AVPlayer until we load, so that starts off as nil and we create a PlayerView
     //   with zero frame.
     m_player = nil;
-    m_view = [[com_runrev_livecode_MCAVFoundationPlayerView alloc] initWithFrame: NSZeroRect];
-	m_observer = [[com_runrev_livecode_MCAVFoundationPlayerObserver alloc] initWithPlayer: this];
+    m_view = [[OXTAVFoundationPlayerView alloc] initWithFrame: NSZeroRect];
+	m_observer = [[OXTAVFoundationPlayerObserver alloc] initWithPlayer: this];
     
     m_lock = [[NSLock alloc] init];
     

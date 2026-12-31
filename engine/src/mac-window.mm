@@ -62,7 +62,7 @@ static OXTRectangle OXTRectangleFromNSRect(const NSRect &p_rect)
 
 static bool s_lock_responder_change = false;
 
-@implementation com_runrev_livecode_MCWindow
+@implementation OXTWindow
 
 - (id)initWithContentRect:(NSRect)contentRect styleMask:(NSUInteger)windowStyle backing:(NSBackingStoreType)bufferingType defer:(BOOL)deferCreation
 {
@@ -150,11 +150,11 @@ static bool s_lock_responder_change = false;
 
 @end
 
-@implementation com_runrev_livecode_MCPanel
+@implementation OXTPanel
 
 // SN-2014-10-01: [[ Bug 13522 ]] Popup menus changed to inherit NSPanel instead of NSWindow,
 //   allowing us to set the workWhenModal to true.
-//   All the popup-specific code has been moved from com_runrev_livecode_MCWindow to com_runrev_livecode_MCPanel
+//   All the popup-specific code has been moved from OXTWindow to OXTPanel
 
 // MW-2014-06-11: [[ Bug 12451 ]] When we 'popup' a window we install a monitor to catch
 //   other mouse events outside the host window. This allows us to close them and still
@@ -353,7 +353,7 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *self, OXTPlatformWindowRef p_wind
         NSScreen * t_screen = [[NSScreen screens] objectAtIndex:0];
         t_rect . origin . y = [t_screen frame] . size . height - t_rect . origin . y - t_rect . size . height;
         
-        [(NSWindow <com_runrev_livecode_MCMovingFrame> *)self setMovingFrame:NSRectFromCGRect(t_rect)];
+        [(NSWindow <OXTMovingFrame> *)self setMovingFrame:NSRectFromCGRect(t_rect)];
         
         ((OXTMacPlatformWindow *)p_window) -> ProcessDidMove();
     }
@@ -362,7 +362,7 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *self, OXTPlatformWindowRef p_wind
     CFRelease(t_window_id_array);
 }
 
-@implementation com_runrev_livecode_MCWindowDelegate
+@implementation OXTWindowDelegate
 
 - (id)initWithPlatformWindow: (OXTMacPlatformWindow *)window
 {
@@ -431,7 +431,7 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *self, OXTPlatformWindowRef p_wind
     
     NSWindow * t_window = m_window -> GetHandle();
     if ([t_window respondsToSelector: @selector(setMovingFrame:)])
-        [((NSWindow <com_runrev_livecode_MCMovingFrame> *)t_window) setMovingFrame:[t_window frame]];
+        [((NSWindow <OXTMovingFrame> *)t_window) setMovingFrame:[t_window frame]];
     
     if (!m_window -> IsSynchronizing())
     {
@@ -537,7 +537,7 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *self, OXTPlatformWindowRef p_wind
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCWindowView
+@implementation OXTWindowView
 
 //////////
 
@@ -1015,7 +1015,7 @@ void OXTMacPlatformWindowWindowMoved(NSWindow *self, OXTPlatformWindowRef p_wind
 
 @end
 
-@implementation com_runrev_livecode_MCWindowContainerView
+@implementation OXTWindowContainerView
 
 - (id)initWithPlatformWindow:(OXTMacPlatformWindow *)window
 {
@@ -1172,7 +1172,7 @@ void OXTMacPlatformWindow::ProcessDidMove(void)
 	
 	// Get the window's new content rect.
 	NSRect t_new_cocoa_content;
-	t_new_cocoa_content = [m_window_handle contentRectForFrameRect: [(NSWindow <com_runrev_livecode_MCMovingFrame>*)m_window_handle movingFrame]];
+	t_new_cocoa_content = [m_window_handle contentRectForFrameRect: [(NSWindow <OXTMovingFrame>*)m_window_handle movingFrame]];
 	
 	// Map from cocoa coords.
 	OXTRectangle t_content;
@@ -1327,15 +1327,15 @@ void OXTMacPlatformWindow::DoRealize(void)
 	// (Note that NSPanel is a subclass of NSWindow)
     // MW-2014-04-30: [[ Bug 12328 ]] Don't defer window creation, otherwise we don't have a windowId.
 	if (t_window_level == kCGFloatingWindowLevel)
-		m_panel_handle = [[com_runrev_livecode_MCPanel alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
+		m_panel_handle = [[OXTPanel alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
     // SN-2014-10-01: [[ Bug 13522 ]] We want all the pulldown menus to work, even when there is a modal window.
     else if (t_window_level == kCGPopUpMenuWindowLevel)
     {
-		m_panel_handle = [[com_runrev_livecode_MCPanel alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
+		m_panel_handle = [[OXTPanel alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
         [m_panel_handle setWorksWhenModal: YES];
     }
 	else
-		m_window_handle = [[com_runrev_livecode_MCWindow alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
+		m_window_handle = [[OXTWindow alloc] initWithContentRect: t_cocoa_content styleMask: t_window_style backing: NSBackingStoreBuffered defer: NO];
     
     // AL-2014-07-23: [[ Bug 12131 ]] Explicitly set frame, since initWithContentRect
     //  assumes content is on primary screen.
@@ -1359,13 +1359,13 @@ void OXTMacPlatformWindow::DoRealize(void)
 	}
     
     if (m_delegate == nil)
-        m_delegate = [[com_runrev_livecode_MCWindowDelegate alloc] initWithPlatformWindow: this];
+        m_delegate = [[OXTWindowDelegate alloc] initWithPlatformWindow: this];
 	[m_window_handle setDelegate: m_delegate];
 	
     m_container_view = [[OXTWindowContainerView alloc] initWithPlatformWindow: this];
     [m_container_view setAutoresizesSubviews: NO];
     
-	m_view = [[com_runrev_livecode_MCWindowView alloc] initWithPlatformWindow: this];
+	m_view = [[OXTWindowView alloc] initWithPlatformWindow: this];
     [m_container_view addSubview: m_view];
     
 	[m_window_handle setContentView: m_container_view];
@@ -2026,7 +2026,7 @@ void OXTPlatformSwitchFocusToView(OXTPlatformWindowRef p_window, uint32_t p_id)
 		if (t_next_view != nil)
 			t_view = t_next_view;
 	}*/
-	[(com_runrev_livecode_MCWindow *)(t_window -> GetHandle()) makeFirstResponder: t_view];
+	[(OXTWindow *)(t_window -> GetHandle()) makeFirstResponder: t_view];
 	s_lock_responder_change = false;
 }
 

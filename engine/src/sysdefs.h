@@ -100,7 +100,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define FEATURE_PLATFORM_URL 1
 
 // OXT-Beyond: the web engine has OpenSSL's ciphers, for encrypt, decrypt,
-// the cipherNames and RSA (mcssl.cpp), but no sockets for SSL to secure,
+// the cipherNames and RSA (oxtssl.cpp), but no sockets for SSL to secure,
 // which OXTSSL would build (opensslsocket.cpp)
 #define OXTSSL_CRYPTO
 

@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "globals.h"
 #include "startup.h"
@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "system.h"
 #include "dispatch.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "exec.h"
 #include "object.h"
@@ -54,7 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #ifdef _IREVIAM
 
-#include "revbuild.h"
+#include "oxtbuild.h"
 #include <sys/resource.h>
 #include "srvdebug.h"
 

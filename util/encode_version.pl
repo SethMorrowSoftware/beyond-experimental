@@ -20,7 +20,7 @@ my @variables = <VARIABLES>;
 close VARIABLES;
 
 # Open the template header
-open TEMPLATE, "<" . $inputDir . "/include/revbuild.h.in"
+open TEMPLATE, "<" . $inputDir . "/include/oxtbuild.h.in"
 	or die "Could not open template header: $!";
 my @template = <TEMPLATE>;
 close TEMPLATE;
@@ -40,7 +40,7 @@ foreach $variable (@variables)
 $output =~ s/\$GIT_REVISION/${gitRevision}/g;
 
 # Create the output file
-open OUTPUT, ">" . $outputDir . "/include/revbuild.h"
+open OUTPUT, ">" . $outputDir . "/include/oxtbuild.h"
 	or die "Could not open output file: $!";
 print OUTPUT $output;
 close OUTPUT;

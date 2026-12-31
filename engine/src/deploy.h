@@ -21,7 +21,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_DEPLOY__
 #define __OXT_DEPLOY__
 
-#include "mcio.h"
+#include "oxtio.h"
 #include "license.h"
 
 ////////////////////////////////////////////////////////////////////////////////

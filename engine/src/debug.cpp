@@ -24,13 +24,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "hndlrlst.h"
 #include "handler.h"
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "stack.h"
 #include "card.h"

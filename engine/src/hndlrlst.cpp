@@ -32,12 +32,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "keywords.h"
 #include "literal.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptcontexts.h"
 #include "scriptobject.h"
 #include "util.h"
 #include "variable.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 
 #include "engine-settings.h"
 

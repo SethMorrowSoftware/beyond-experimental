@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "filedefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "exec.h"
 
@@ -34,9 +34,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "cmds.h"
 #include "chunk.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "aclip.h"
 #include "aclipexport.h"
 #include "vclip.h"
@@ -57,7 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "regex.h"
 
 #include "socket.h"
-#include "mcssl.h"
+#include "oxtssl.h"
 
 #include "iquantization.h"
 #include "variable.h"

@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	IMAGE_H
 #define	IMAGE_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "imagebitmap.h"
 #include "graphics.h"
 #include "exec-property.h"

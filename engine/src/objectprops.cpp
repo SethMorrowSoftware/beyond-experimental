@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
 #include "dispatch.h"
@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "handler.h"
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptcontexts.h"
 #include "param.h"
 #include "font.h"
@@ -61,7 +61,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "messagepath.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "redraw.h"
 
 #include "license.h"

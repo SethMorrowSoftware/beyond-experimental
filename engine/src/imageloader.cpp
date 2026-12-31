@@ -21,7 +21,7 @@
 #include "prefix.h"
 
 #include "filedefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "imagebitmap.h"
 #include "imageloader.h"

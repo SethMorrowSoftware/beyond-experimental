@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	GROUP_H
 #define	GROUP_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 class OXTScrollbar;
 

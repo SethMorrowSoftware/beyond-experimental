@@ -17,7 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_W32_THEME_PARTS__
 #define __OXT_W32_THEME_PARTS__
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

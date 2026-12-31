@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "util.h"
 #include "object.h"
@@ -57,7 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 #endif
 
-#include "mcssl.h"
+#include "oxtssl.h"
 #if defined(OXTSSL) && (defined(TARGET_PLATFORM_MACOS_X) || defined(_WIN32))
 #include "systemcertificates.h"
 #endif

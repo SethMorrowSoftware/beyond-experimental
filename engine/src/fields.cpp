@@ -37,7 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "scrolbar.h"
 #include "control-host.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "date.h"
 #include "font.h"
@@ -135,7 +135,7 @@ Exec_stat OXTField::sort(OXTExecContext &ctxt, uint4 parid, Chunk_term type,
         extern void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nitems, int form, OXTValueRef p_input, OXTExpression *by, OXTErrorKeyCapture *p_capture);
         
         // QC 24321: when the sort ends in an error, the first failing
-        // key's lines are added to it (mcerror.h)
+        // key's lines are added to it (oxterror.h)
         OXTErrorKeyCapture t_capture;
         for (size_t i = 0; i < t_lines.size(); i++)
         {

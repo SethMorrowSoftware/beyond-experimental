@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "param.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "globals.h"
 #include "scriptresult.h"
