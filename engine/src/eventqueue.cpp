@@ -1009,18 +1009,6 @@ static bool OXTEventQueuePostAtFront(OXTEventType p_type, OXTEvent*& r_event)
 
 //////////
 
-bool OXTEventQueuePostNotify(OXTEventQueueNotifyCallback p_callback, void *p_state)
-{
-	OXTEvent *t_event;
-	if (!OXTEventQueuePost(kOXTEventTypeNotify, t_event))
-		return false;
-
-	t_event -> notify . callback = p_callback;
-	t_event -> notify . state = p_state;
-
-	return true;
-}
-
 //////////
 
 // IM-2014-02-14: [[ HiDPI ]] Post backing scale changes with window reshape message
@@ -1210,47 +1198,6 @@ bool OXTEventQueuePostImeCompose(OXTStack *p_stack, bool p_enabled, uint32_t p_o
 	OXTMemoryCopy(t_new_chars, p_chars, sizeof(uint16_t) * p_char_count);
 
 	return true;
-}
-
-bool OXTEventQueuePostQuitApp(void)
-{
-	OXTEvent *t_event;
-	return OXTEventQueuePost(kOXTEventTypeQuitApp, t_event);
-}
-
-bool OXTEventQueuePostSuspendApp(void)
-{
-	OXTEvent *t_event;
-	return OXTEventQueuePost(kOXTEventTypeSuspendApp, t_event);
-}
-
-bool OXTEventQueuePostResumeApp(void)
-{
-	OXTEvent *t_event;
-	return OXTEventQueuePost(kOXTEventTypeResumeApp, t_event);
-}
-
-bool OXTEventQueuePostUpdateMenu(OXTObjectHandle p_target)
-{
-	OXTEvent *t_event;
-	if (!OXTEventQueuePost(kOXTEventTypeUpdateMenu, t_event))
-		return false;
-    
-	t_event -> menu . target = p_target.ExternalRetain();
-    
-	return true;
-}
-
-bool OXTEventQueuePostMenuPick(OXTObjectHandle p_target, OXTStringRef p_string)
-{
-	OXTEvent *t_event;
-	if (!OXTEventQueuePost(kOXTEventTypeMenuPick, t_event))
-		return false;
-
-	t_event -> menu . target = p_target.ExternalRetain();
-    
-    // SN-2014-06-23: pick updated to StringRef
-	return OXTStringCopy(p_string, t_event -> menu . pick . string);
 }
 
 bool OXTEventQueuePostCustom(OXTCustomEvent *p_event)
@@ -1497,127 +1444,6 @@ bool OXTEventQueuePostMotion(OXTStack *p_stack, OXTEventMotionType p_type, uint3
 	t_event -> motion . type = p_type;
 	
 	return true;	
-}
-
-bool OXTEventQueuePostAccelerationChanged(double x, double y, double z, double t)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeAcceleration)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeAcceleration, t_event))
-		return false;
-	
-	t_event -> acceleration . x = x;
-	t_event -> acceleration . y = y;
-	t_event -> acceleration . z = z;
-	t_event -> acceleration . t = t;
-	
-	return true;	
-}
-
-bool OXTEventQueuePostOrientationChanged(void)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeOrientation)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeOrientation, t_event))
-		return false;
-	
-	return true;
-}
-
-bool OXTEventQueuePostLocationChanged(void)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeLocation)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeLocation, t_event))
-		return false;
-	
-	t_event -> location . error = nil;
-	
-	return true;
-}
-
-bool OXTEventQueuePostLocationError(void)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeLocation)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeLocation, t_event))
-		return false;
-	
-	t_event -> location . error = "";
-	
-	return true;
-}
-
-bool OXTEventQueuePostHeadingChanged(void)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeHeading)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeHeading, t_event))
-		return false;
-	
-	t_event -> location . error = nil;
-	
-	return true;
-}
-
-bool OXTEventQueuePostHeadingError(void)
-{
-	OXTEvent *t_event;
-	t_event = nil;
-	for(OXTEvent *t_new_event = s_first_event; t_new_event != nil; t_new_event = t_new_event -> next)
-		if (t_new_event -> type == kOXTEventTypeHeading)
-		{
-			t_event = t_new_event;
-			break;
-		}
-	
-	if (t_event == nil &&
-		!OXTEventQueuePost(kOXTEventTypeHeading, t_event))
-		return false;
-	
-	t_event -> location . error = "";
-	
-	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

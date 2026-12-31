@@ -2432,21 +2432,10 @@ void OXTFilesExecReadFromFileOrDriverAtEndFor(OXTExecContext& ctxt, bool p_drive
 	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, p_at, true, p_count, p_unit_type, p_max_wait, p_time_units);
 }
 
-void OXTFilesExecReadFromFileOrDriverAtEndForLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units)
-{
-	OXTFilesExecReadFromFileOrDriverFor(ctxt, p_driver, true, p_file, 0, true, p_count, p_unit_type, p_max_wait, p_time_units);
-}
-
 void OXTFilesExecReadFromFileOrDriverAtEndUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
 {
 	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, p_at, true, p_max_wait, p_time_units);
 }
-
-void OXTFilesExecReadFromFileOrDriverAtEndUntilLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, OXTStringRef p_sentinel, double p_max_wait, int p_time_units)
-{
-	OXTFilesExecReadFromFileOrDriverUntil(ctxt, p_driver, true, p_file, p_sentinel, 0, true, p_max_wait, p_time_units);
-}
-
 
 void OXTFilesExecReadFromProcess(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_sentinel, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units, uint2 p_repeat_form)
 {
@@ -2764,11 +2753,6 @@ void OXTFilesExecWriteToFileOrDriverAtEnd(OXTExecContext& ctxt, OXTNameRef p_fil
 	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
 }
 
-void OXTFilesExecWriteToFileOrDriverAtEndLegacy(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, intenum_t p_eof)
-{
-	OXTFilesExecWriteToFileOrDriver(ctxt, p_file, p_data, true, p_unit_type, 0, false);
-}
-
 // The encoding "write to process" puts the text into.
 //
 // A process keeps the file encoding it was opened with (kOXTFileEncoding...,
@@ -2891,11 +2875,6 @@ void OXTFilesExecSeekInFile(OXTExecContext& ctxt, OXTNameRef p_file, bool is_end
 }
 
 void OXTFilesExecSeekToEofInFile(OXTExecContext& ctxt, OXTNameRef p_file)
-{
-	OXTFilesExecSeekInFile(ctxt, p_file, true, false, 0);
-}
-
-void OXTFilesExecSeekToEofInFileLegacy(OXTExecContext& ctxt, intenum_t p_eof, OXTNameRef p_file)
 {
 	OXTFilesExecSeekInFile(ctxt, p_file, true, false, 0);
 }

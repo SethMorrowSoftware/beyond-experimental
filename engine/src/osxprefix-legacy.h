@@ -21,6 +21,3 @@
 
 extern uint1 OXTS_langidtocharset(uint2 langid);
 extern uint2 OXTS_charsettolangid(uint1 charset);
-
-extern void OXTS_multibytetounicode(const char *s, uint4 len, char *d, uint4 destbufferl, uint4 &destlen, uint1 charset);
-extern void OXTS_unicodetomultibyte(const char *s, uint4 len, char *d, uint4 destbufferl, uint4 &destlen, uint1 charset);

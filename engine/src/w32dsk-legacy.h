@@ -20,10 +20,3 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 extern unsigned char OXTS_langidtocharset(unsigned short langid);
 extern unsigned short OXTS_charsettolangid(unsigned char charset);
-
-extern void OXTS_unicodetomultibyte(const char *s, unsigned int len, char *d,
-                            unsigned int destbufferlength, unsigned int &destlen,
-                            unsigned char charset);
-extern void OXTS_multibytetounicode(const char *s, unsigned int len, char *d,
-                            unsigned int destbufferlength, unsigned int &destlen,
-                            unsigned char charset);

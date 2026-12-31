@@ -56,13 +56,11 @@ class OXTImageRep;
 
 OXTImageRep *OXTImageRepRetain(OXTImageRep *p_image_rep);
 void OXTImageRepRelease(OXTImageRep *p_image_rep);
-bool OXTImageRepCreateWithPath(OXTStringRef p_path, OXTImageRep *&r_image_rep);
 bool OXTImageRepCreateWithData(OXTDataRef p_data, OXTImageRep *&r_image_rep);
 bool OXTImageRepCreateWithPixels(OXTDataRef p_pixels, uint32_t p_width, uint32_t p_height, OXTGPixelFormat p_format, bool p_premultiplied, OXTImageRep *&r_image_rep);
 bool OXTImageRepGetGeometry(OXTImageRep *p_image_rep, uint32_t &r_width, uint32_t &r_height);
 bool OXTImageRepGetMetadata(OXTImageRep *p_image_rep, OXTArrayRef &r_metadata);
 bool OXTImageRepGetDensity(OXTImageRep *p_image_rep, double &r_density);
-bool OXTImageRepGetFrameDuration(OXTImageRep *p_image_rep, uint32_t p_frame, uint32_t &r_duration);
 bool OXTImageRepGetMetadata(OXTImageRep *p_image_rep, OXTArrayRef &r_metadata);
 
 bool OXTImageRepLock(OXTImageRep *p_image_rep, uint32_t p_index, OXTGFloat p_density, OXTGImageFrame &r_frame);

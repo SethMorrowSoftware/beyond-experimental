@@ -113,6 +113,13 @@ on:
         type: string
         required: false
         default: ''
+      memory_check:
+        description: >-
+          Have Android check the app's memory in the script tests: a use of
+          memory that was freed stops the app at once
+        type: boolean
+        required: false
+        default: false
 
 # (actions: to take an earlier run's engine, when this run builds none)
 permissions:
@@ -395,7 +402,7 @@ jobs:
 
       - name: Build the engine and the externals
         timeout-minutes: 120
-        run: tools/ci/build-android.sh "$ARCH" android-runtime
+        run: tools/ci/build-android.sh "$ARCH" android-runtime 2>&1 | tee "$RUNNER_TEMP/build-output.log"
 
       - name: Check what Android and the builder ask of them
         run: python3 tools/ci/android_engine.py check android-runtime --abi "$ABI"
@@ -414,6 +421,13 @@ jobs:
           path: android-runtime/
           if-no-files-found: error
           retention-days: 14
+
+      # A second. After the upload, so that a failure leaves the engine to
+      # look at. For one architecture: all are made from the same sources.
+      # What to do about a new warning is at the top of the script.
+      - name: No new compiler warnings
+        if: matrix.arch == 'arm64'
+        run: python3 tools/ci/compiler_warnings.py check --system android --log "$RUNNER_TEMP/build-output.log"
 
       - name: Upload the build logs
         if: failure()
@@ -883,11 +897,14 @@ jobs:
       # (its result kept), so that each run shows that the way back in works
       - name: Run the tests
         timeout-minutes: 100
+        env:
+          MEMORY_CHECK: ${{ inputs.memory_check }}
         run: |
-          flag=()
-          [ "$ENGINE" = beyond ] && flag=(--check-engine "$WORK/engine")
+          flag=(--timeout 60)
+          [ "$MEMORY_CHECK" = true ] && flag=(--timeout 240 --memory-check)
+          [ "$ENGINE" = beyond ] && flag+=(--check-engine "$WORK/engine")
           python3 tools/ci/android_tests.py run --work "$WORK/tests-$ENGINE" --serial emulator-5554 --sdk "$SDK" \
-            --engine "$ENGINE" --timeout 60 --again-check "${flag[@]}"
+            --engine "$ENGINE" --again-check "${flag[@]}"
 
       # The drawing diff on Android (tools/ci/drawing_diff_android.py): the
       # cases of tools/ci/drawing-diff.livecodescript, the same as on the

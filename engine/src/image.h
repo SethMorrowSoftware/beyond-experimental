@@ -71,7 +71,6 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_bitmap, OXTImageMetadata *p_metadata, IO_handle p_stream, uindex_t &r_bytes_written);
 
 bool OXTImageEncodeBMP(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written);
-bool OXTImageDecodeBMPStruct(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *&r_bitmap);
 
 bool OXTImageEncodeRawTrueColor(OXTImageBitmap *p_bitmap, IO_handle p_stream, Export_format p_format, uindex_t &r_bytes_written);
 bool OXTImageEncodeRawIndexed(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written);
@@ -127,15 +126,6 @@ bool OXTImageDecode(const uint8_t *p_data, uindex_t p_size, OXTBitmapFrame *&r_f
 bool OXTImageCreateClipboardData(OXTImageBitmap *p_bitmap, OXTDataRef &r_data);
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(TARGET_PLATFORM_WINDOWS)
-bool OXTImageBitmapToDIB(OXTImageBitmap *p_bitmap, OXTWinSysHandle &r_dib);
-bool OXTImageBitmapToV5DIB(OXTImageBitmap *p_bitmap, OXTWinSysHandle &r_dib);
-bool OXTImageBitmapToMetafile(OXTImageBitmap *p_bitmap, OXTWinSysMetafileHandle &r_metafile);
-bool OXTImageBitmapToEnhancedMetafile(OXTImageBitmap *p_bitmap, OXTWinSysEnhMetafileHandle &r_metafile);
-#elif defined(TARGET_PLATFORM_MACOS_X)
-bool OXTImageBitmapToPICT(OXTImageBitmap *p_bitmap, OXTMacSysPictHandle &r_pict);
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -250,13 +240,8 @@ public:
 	void apply_fill_paint(OXTGContextRef p_context, OXTPatternRef p_pattern, const OXTColor &p_color);
 	void apply_stroke_paint(OXTGContextRef p_context, OXTPatternRef p_pattern, const OXTColor &p_color);
 
-	void battson(OXTContext *ctxt, uint2 depth);
-
 	void fillimage(const OXTRectangle &drect);
 	void eraseimage(const OXTRectangle &drect);
-
-	OXTRectangle getopaqueregion(uint1 p_threshold = 0);
-	void croptoopaque();
 
 	void selimage();
 
@@ -637,7 +622,6 @@ public:
 	void flipsel(Boolean ishorizontal);
 
 	void compute_gravity(OXTRectangle &trect, int2 &xorigin, int2 &yorigin);
-	void compute_offset(OXTRectangle &p_rect, int16_t &r_xoffset, int16_t &r_yoffset);
 	void finishcropping(void);
 	void crop(OXTRectangle *newrect);
 	void createbrush(Properties which);
@@ -669,10 +653,8 @@ public:
 	OXTWindowShape *makewindowshape(const OXTGIntegerSize &p_size);
 	
 #if defined(_MAC_DESKTOP)
-	CGImageRef makeicon(uint4 p_width, uint4 p_height);
 	CGImageRef converttodragimage(void);
 #elif defined(_WINDOWS_DESKTOP)
-	OXTWinSysIconHandle makeicon(uint4 p_width, uint4 p_height);
 	void converttodragimage(OXTDataRef& r_output);
 #endif
 
@@ -680,10 +662,6 @@ public:
 
 	//OXTString getrawdata(void);
     void getrawdata(OXTDataRef& r_data);
-    
-    // PM-2014-12-12: [[ Bug 13860 ]] Allow exporting referenced images to album
-    void getimagefilename(OXTStringRef &r_filename);
-    bool isReferencedImage(void);
     
 	OXTImage *next()
 	{

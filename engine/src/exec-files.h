@@ -113,11 +113,6 @@ void OXTFilesExecSeekToEofInFile(OXTExecContext& ctxt, OXTNameRef p_file);
 void OXTFilesExecSeekAbsoluteInFile(OXTExecContext& ctxt, int64_t p_to, OXTNameRef p_file);
 void OXTFilesExecSeekRelativeInFile(OXTExecContext& ctxt, int64_t p_by, OXTNameRef p_file);
 
-void OXTFilesExecReadFromFileOrDriverAtEndForLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void OXTFilesExecReadFromFileOrDriverAtEndUntilLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
-void OXTFilesExecSeekToEofInFileLegacy(OXTExecContext& ctxt, intenum_t p_eof);
-void OXTFilesExecWriteToFileOrDriverAtEndLegacy(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, intenum_t p_eof);
-
 void OXTFilesExecCreateFolder(OXTExecContext& ctxt, OXTStringRef p_filename);
 void OXTFilesExecCreateAlias(OXTExecContext& ctxt, OXTStringRef p_target_filename, OXTStringRef p_alias_filename);
 

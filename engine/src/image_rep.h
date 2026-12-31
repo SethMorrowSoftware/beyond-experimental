@@ -122,7 +122,6 @@ public:
 	static void SetCacheLimit(uint32_t p_limit)	{ s_cache_limit = p_limit; }
 	static uint32_t GetCacheLimit() { return s_cache_limit; }
 
-	static void FlushCache();
 	static void FlushCacheToLimit();
     
 protected:

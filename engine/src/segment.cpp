@@ -107,12 +107,6 @@ coord_t OXTSegment::GetContentLength()
     return m_ContentWidth;
 }
 
-int16_t OXTSegment::GetContentHeight() const
-{
-    // TODO: implement
-    return 0;
-}
-
 // OXT-Beyond: a line ends at a space, or beside an ideograph. A word that is
 // wider than the line went on out of sight. Scripts that are written without
 // spaces mark where a line can end: with a zero width space (U+200B), or, as

@@ -43,13 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void FreeNotification(OXTNotification &p_notification)
-{
-    OXTValueRelease(p_notification.body);
-    OXTValueRelease(p_notification.action);
-    OXTValueRelease(p_notification.user_info);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void OXTParameterDeleteList(OXTParameter *p_params)

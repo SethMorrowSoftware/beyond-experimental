@@ -12,6 +12,8 @@ the HTML5 standalones that the IDE makes; it is built on Linux, and
 [Building the web engine](#14-building-the-web-engine) describes it.
 The upstream LiveCode instructions for other platforms are still in
 `docs/development/`, but they are not maintained for this project.
+How the engine's source is put together, and where to look for what,
+is in the [guide to the untangled engine](docs/development/engine-guide.md).
 
 The engine is built with Visual Studio 2022's C++ compiler (toolset
 v143), and so are the prebuilt third-party libraries it links. A few
@@ -1667,6 +1669,25 @@ when they come to use another one, and `update` takes away those that they use
 no more. It takes `next` away when all of them are free. (What all objects
 derive from came free that way.)
 
+[`tools/ci/compiler_warnings.py`](tools/ci/compiler_warnings.py) keeps new
+compiler warnings out. The build prints many old ones. They have been read, and
+[`compiler-warnings-baseline.json`](tools/ci/compiler-warnings-baseline.json)
+has how many of which kind each file has on Linux (x86-64), macOS, Windows
+(x86-64), Android (arm64) and the web. A build there fails when a file has more,
+and says which lines have that kind of warning. The top of the script says what
+to do then. To ask it at home, keep what the build prints:
+
+```bash
+make -C build-linux-x86_64/livecode LiveCode-all BUILDTYPE=Release -Otarget -j"$(nproc)" 2>&1 | tee build.log
+python3 tools/ci/compiler_warnings.py check --system linux --log build.log
+```
+
+It counts what that build compiled, so after a small change only the files that
+were compiled again are looked at. `update` in place of `check` makes the list
+shorter by what is gone, from the log of a whole build. The log of a build on
+GitHub will do as well. The list only gets shorter: `CI checks` fails when a pull
+request lets more through than `main` does.
+
 ### Standalone check
 
 [`tools/ci/standalone_check.py`](tools/ci/standalone_check.py) builds a
@@ -2657,6 +2678,15 @@ look at a few tests again without the rest, start the workflow by hand
 ("Run workflow") on the branch, with a part of their names as `filter`,
 and with the id of an earlier run whose engine will do as `engine_run`:
 nothing is built then.
+
+When the app stops now and then, in one test or another, tick
+`memory_check` there (`run --memory-check`). Android's own C library then
+fills the memory that the app frees and keeps it for a while, so that a use
+of it stops the app each time, and at the place that is wrong, and says it
+when something was written past a block. In December 2026 a stack that was
+used after it was deleted had stopped the app once in some 25 runs, in the
+test after the one that did it; with the check it stopped in each run. The
+check needs an emulator whose adb can be root (an image without Google Play).
 
 An emulator is about fifteen times slower than a computer in the tests that
 make many stacks, and a test is stopped after 60 seconds. A test that goes

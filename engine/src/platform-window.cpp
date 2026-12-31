@@ -37,9 +37,6 @@ OXTPlatformWindow::OXTPlatformWindow(void)
 	
 	m_references = 1;
 	
-	m_attachments = nil;
-	m_attachment_count = 0;
-	
 	OXTMemoryClear(&m_changes, sizeof(m_changes));
 	m_style = kOXTPlatformWindowStyleDocument;
     // SN-2014-06-23: Title updated to StringRef
@@ -92,8 +89,6 @@ OXTPlatformWindow::~OXTPlatformWindow(void)
 	
     // MERG-2015-10-11: [[ DocumentFilename ]] documentFilename property
     OXTValueRelease(m_document_filename);
-    
-	free(m_attachments);
 }
 
 void OXTPlatformWindow::Retain(void)
@@ -503,37 +498,11 @@ void OXTPlatformWindow::MapPointFromWindowToScreen(OXTPoint p_window_point, OXTP
 
 //////////
 
-void OXTPlatformWindow::AttachObject(void *p_object, OXTPlatformWindowAttachmentCallback p_callback)
-{
-	/* UNCHECKED */ OXTMemoryResizeArray(m_attachment_count + 1, m_attachments, m_attachment_count);
-	m_attachments[m_attachment_count - 1] . object = p_object;
-	m_attachments[m_attachment_count - 1] . callback = p_callback;
-	
-	if (m_is_visible)
-		p_callback(p_object, true);
-}
-
-void OXTPlatformWindow::DetachObject(void *p_object)
-{
-	for(uindex_t i = 0; i < m_attachment_count; i++)
-		if (m_attachments[i] . object == p_object)
-		{
-			if (m_is_realized)
-				m_attachments[i] . callback(m_attachments[i] . object, false);
-			OXTMemoryMove(m_attachments + i, m_attachments + i + 1, (m_attachment_count - i - 1) * sizeof(m_attachments[0]));
-			m_attachment_count -= 1;
-			return;
-		}
-}
-
 void OXTPlatformWindow::RealizeAndNotify(void)
 {
     m_is_realized = true;
 	
     DoRealize();
-	
-	for(uindex_t i = 0; i < m_attachment_count; i++)
-		m_attachments[i] . callback(m_attachments[i] . object, true);
 }
 
 //////////
@@ -755,11 +724,6 @@ void OXTPlatformSetWindowContentRect(OXTPlatformWindowRef p_window, OXTRectangle
 void OXTPlatformGetWindowContentRect(OXTPlatformWindowRef p_window, OXTRectangle& r_content_rect)
 {
 	p_window -> GetProperty(kOXTPlatformWindowPropertyContentRect, kOXTPlatformPropertyTypeRectangle, &r_content_rect);
-}
-
-void OXTPlatformSetWindowFrameRect(OXTPlatformWindowRef p_window, OXTRectangle p_frame_rect)
-{
-	p_window -> SetProperty(kOXTPlatformWindowPropertyFrameRect, kOXTPlatformPropertyTypeRectangle, &p_frame_rect);
 }
 
 void OXTPlatformGetWindowFrameRect(OXTPlatformWindowRef p_window, OXTRectangle& r_frame_rect)

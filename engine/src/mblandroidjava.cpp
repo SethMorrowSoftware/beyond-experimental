@@ -807,22 +807,6 @@ bool OXTJavaListAppendStringRef(JNIEnv *env, jobject p_list, OXTStringRef p_stri
     return t_success;
 }
 
-bool OXTJavaListAppendInt(JNIEnv *env, jobject p_list, jint p_int)
-{
-    bool t_success = true;
-    jobject t_integer = nil;
-    
-    t_success = OXTJavaIntegerFromInt(env, p_int, t_integer);
-    
-    if (t_success)
-        t_success = OXTJavaListAppendObject(env, p_list, t_integer);
-    
-    if (t_integer != nil)
-        env->DeleteLocalRef(t_integer);
-    
-   return t_success;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // MM-2012-02-22: Added ability to create Java maps
 
@@ -1556,31 +1540,6 @@ static const char *native_sigchar_to_javasig(char p_sigchar)
     return return_type_to_java_sig(native_sigchar_to_returntype(p_sigchar));
 }
 
-static bool build_java_signature(const char *p_signature, char*& r_signature, uint32_t& r_param_count)
-{
-	uint32_t t_param_count;
-	t_param_count = 0;
-    
-	const char *t_return_type;
-	t_return_type = native_sigchar_to_javasig(*p_signature++);
-    
-	char *t_jsig;
-	OXTCStringClone("(", t_jsig);
-	while(*p_signature != '\0')
-	{
-		OXTCStringAppend(t_jsig, native_sigchar_to_javasig(*p_signature));
-		t_param_count += 1;
-		p_signature += 1;
-	}
-    
-	OXTCStringAppendFormat(t_jsig, ")%s", t_return_type);
-    
-	r_signature = t_jsig;
-	r_param_count = t_param_count;
-    
-	return true;
-}
-
 void OXTJavaMethodParamsFree(JNIEnv *env, OXTJavaMethodParams *p_params, bool p_global_refs)
 {
     if (p_params != nil)
@@ -1606,99 +1565,6 @@ void OXTJavaMethodParamsFree(JNIEnv *env, OXTJavaMethodParams *p_params, bool p_
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool OXTJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname, OXTJavaType p_fieldtype, void *r_value)
-{
-    bool t_success = true;
-    jfieldID t_field_id = nil;
-    
-    jclass t_class;
-    t_class = env->GetObjectClass(p_object);
-
-    t_field_id = env->GetFieldID(t_class, p_fieldname, return_type_to_java_sig(p_fieldtype));
-    t_success = (t_field_id != nil);
-    
-    if (t_success)
-    {
-        switch (p_fieldtype)
-        {
-            case kOXTJavaTypeInt:
-                *((int*)r_value) = env->GetIntField(p_object, t_field_id);
-                break;
-                
-            case kOXTJavaTypeLong:
-                *((int64_t*)r_value) = env->GetLongField(p_object, t_field_id);
-                break;
-                
-            case kOXTJavaTypeBoolean:
-                *((bool*)r_value) = env->GetBooleanField(p_object, t_field_id);
-                break;
-                
-            case kOXTJavaTypeFloat:
-                *((float*)r_value) = env->GetFloatField(p_object, t_field_id);
-                break;
-                
-            case kOXTJavaTypeDouble:
-                *((double*)r_value) = env->GetDoubleField(p_object, t_field_id);
-                break;
-                
-            case kOXTJavaTypeCString:
-            {
-                jstring t_jstring = nil;
-                char *t_cstring = nil;
-                t_jstring = (jstring)env->GetObjectField(p_object, t_field_id);
-                t_success = OXTJavaStringToNative(env, t_jstring, t_cstring);
-                if (t_success)
-                    *((char**)r_value) = t_cstring;
-                env->DeleteLocalRef(t_jstring);
-                break;
-            }
-                
-            case kOXTJavaTypeOXTString:
-            {
-                /* UNIMPLEMENTED */
-                t_success = false;
-                break;
-            }
-                
-            case kOXTJavaTypeOXTStringUnicode:
-            {
-                /* UNIMPLEMENTED */
-                t_success = false;
-                break;
-            }
-            
-			case kOXTJavaTypeOXTStringRef:
-            {
-                /* UNIMPLEMENTED */
-                t_success = false;
-                break;
-            }
-            
-            case kOXTJavaTypeByteArray:
-            {
-                /* UNIMPLEMENTED */
-                t_success = false;
-                break;
-            }
-                
-            case kOXTJavaTypeObject:
-            case kOXTJavaTypeList:
-            {
-                *((jobject*)r_value) = env->GetObjectField(p_object, t_field_id);
-                break;
-            }
-                
-            default:
-                t_success = false;
-                break;
-        }
-    }
-    
-    env->DeleteLocalRef(t_class);
-    
-    return t_success;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

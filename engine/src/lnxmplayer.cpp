@@ -580,18 +580,6 @@ void MPlayer::seek(void)
 	write_command(OXTSTR("frame_step"));
 }
 
-void MPlayer::osd (uint4 p_level = 0)
-{
-	OXTAutoStringRef t_pause_cmd;
-	if (OXTStringFormat(&t_pause_cmd, "pausing_keep_force osd %d", p_level))
-		write_command (*t_pause_cmd);
-}
-
-void MPlayer::osd(void)
-{
-	write_command(OXTSTR("pausing_keep_force osd"));
-}
-
 void MPlayer::quit(void)
 {
 	// OXT-Beyond: GStreamer has no process to wait for

@@ -34,8 +34,6 @@ public:
     
     OXTWidgetRef AsWidget(void);
     
-    OXTNameRef GetKind(void) const;
-    
     //// NORMAL METHODS
     
     bool HasProperty(OXTNameRef property);
@@ -107,9 +105,6 @@ public:
     
     OXTGPoint MapPointToGlobal(OXTGPoint point);
     OXTGPoint MapPointFromGlobal(OXTGPoint point);
-    
-    OXTGRectangle MapRectToGlobal(OXTGRectangle rect);
-    OXTGRectangle MapRectFromGlobal(OXTGRectangle rect);
     
     //// VIRTUAL METHODS
     
@@ -222,7 +217,6 @@ private:
 };
 
 OXTWidgetBase *OXTWidgetAsBase(OXTWidgetRef widget);
-OXTWidgetRoot *OXTWidgetAsRoot(OXTWidgetRef widget);
 OXTWidgetChild *OXTWidgetAsChild(OXTWidgetRef widget);
 
 void *OXTWidgetEnter(OXTScriptInstanceRef instance, void *host_ptr);

@@ -95,9 +95,6 @@ enum OXTStackFullscreenMode
 	kOXTStackFullscreenShowAll,		// "showAll"	whole stack is shown, scaled to take up as much screen space as possible. Visible areas outside the stack rect will be drawn.
 };
 
-extern const char *OXTStackFullscreenModeToString(OXTStackFullscreenMode p_mode);
-extern bool OXTStackFullscreenModeFromString(const char *p_string, OXTStackFullscreenMode &r_mode);
-
 #define kOXTStackFullscreenModeDefault (kOXTStackFullscreenResize)
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -507,8 +504,6 @@ public:
 	
 	// Translate local stack coords to view space
 	OXTPoint view_viewtostackloc(const OXTPoint &p_loc) const;
-	// Translate view coords to local stack space
-	OXTPoint view_stacktoviewloc(const OXTPoint &p_loc) const;
 
 	// Return the stack -> view coordinates transform
 	OXTGAffineTransform view_getviewtransform(void) const;
@@ -563,17 +558,12 @@ public:
 	
 	bool view_need_redraw(void) const { return m_view_need_redraw; }
 	
-	// IM-2013-10-14: [[ FullscreenMode ]] Clear any pending updates of the view
-	void view_reset_updates(void);
 	// IM-2013-10-14: [[ FullscreenMode ]] Mark the given view region as needing redrawn
 	void view_dirty_rect(const OXTRectangle &p_rect);
 	// IM-2013-10-14: [[ FullscreenMode ]] Request a redraw of the marked areas
 	void view_updatewindow(void);
 	// IM-2013-10-14: [[ FullscreenMode ]] Ensure the view content is up to date
 	void view_apply_updates(void);
-	
-	// IM-2013-12-05: [[ PixelScale ]] Update view window geometry to scaled view rect
-	void view_sync_window_geometry(void);
 	
 	// IM-2014-01-07: [[ StackScale ]] Get / Set the content scale of the stack
 	// IM-2014-01-16: [[ StackScale ]] Move stack scale factor to view abstraction
@@ -683,7 +673,6 @@ public:
 	Boolean isiconic();
 	Boolean isediting();
 	Tool gettool(OXTObject *optr) const;
-	void hidecursor();
 	void setcursor(OXTCursorRef newcursor, Boolean force);
 	OXTCursorRef getcursor();
 	// (virtual: a script that ends asks for it with the class of the stack only)
@@ -752,7 +741,6 @@ public:
 	}
 
 	Boolean takewindow(OXTStack *sptr);
-	Boolean setwindow(Window w);
 
 	void kfocusset(OXTControl *target);
 	OXTStack *clone();
@@ -760,7 +748,6 @@ public:
 	Boolean checkid(uint4 cardid, uint4 controlid);
 	IO_stat saveas(const OXTStringRef, uint32_t p_version = UINT32_MAX);
 	OXTStack *findname(Chunk_term type, OXTNameRef);
-	OXTStack *findid(Chunk_term type, uint4 inid, Boolean alt);
 	void setmark();
 	void clearmark();
 	void setbackground(uint4 p_id);
@@ -843,7 +830,6 @@ public:
 	IO_stat save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
 	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	Exec_stat resubstack(OXTStringRef p_data);
 	OXTCard *getcardid(uint4 inid);
 	OXTCard *findcardbyid(uint4 p_id);
 
@@ -1165,7 +1151,6 @@ public:
 	}
 	
 	OXTRectangle recttoroot(const OXTRectangle& orect);
-	OXTRectangle rectfromroot(const OXTRectangle& rrect);
 	
 	virtual void enablewindow(bool p_enable);
 	bool haswindow(void);

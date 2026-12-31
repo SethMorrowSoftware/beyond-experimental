@@ -114,7 +114,6 @@ void OXTSensorSetLocationSampleLimit(size_t p_limit);
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTSensorPostChangeMessage(OXTSensorType p_sensor);
-void OXTSensorPostErrorMessage(OXTSensorType p_sensor, OXTStringRef p_error);
 
 // MM-2012-03-13: Added intialize and finalize calls to sensor module.
 void OXTSensorInitialize(void);

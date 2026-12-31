@@ -37,7 +37,6 @@ public:
 	IO_stat ReadU64(uint64_t& r_value);
 	IO_stat ReadS8(int8_t& r_value);
 	IO_stat ReadS16(int16_t& r_value);
-	IO_stat ReadS32(int32_t& r_value);
 	IO_stat ReadFloat32(float& r_value);
 	IO_stat ReadFloat64(double& r_value);
 	IO_stat ReadNameRefNew(OXTNameRef& r_value, bool p_supports_unicode);

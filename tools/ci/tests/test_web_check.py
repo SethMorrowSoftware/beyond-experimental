@@ -872,9 +872,28 @@ class TheUnpackCheck(unittest.TestCase):
         self.assertEqual(big.compress_type, zipfile.ZIP_DEFLATED)
         self.assertGreater(big.file_size, 3 * 65536)
         self.assertEqual(z.read(big).splitlines()[-1], b'line %d' % web_check.UNPACK_BIG_LINES)
+        # and two to damage, whole as yet
+        self.assertEqual([z.read(folder + name) for name in web_check.UNPACK_DAMAGED], [b'Whole', b'packed ' * 100])
         # and what make_standalone added before, stored as the builder stores it
         self.assertEqual(infos['boot/standalone/Font.ttf'].compress_type, zipfile.ZIP_STORED)
         self.assertEqual(infos['boot/__startup.data'].compress_type, zipfile.ZIP_STORED)
+
+    def test_two_files_are_damaged(self):
+        import zipfile
+        import zlib
+        before = self.standalone()
+        web_check.damage_files(os.path.join(self.tmp, 'site'))
+        with zipfile.ZipFile(os.path.join(self.tmp, 'site', 'standalone.zip')) as z:
+            names = [web_check.UNPACK_FOLDER + '/' + name for name in web_check.UNPACK_DAMAGED]
+            with self.assertRaisesRegex(zipfile.BadZipFile, 'Bad CRC-32'):
+                z.read(names[0])
+            with self.assertRaisesRegex(zlib.error, 'invalid block type'):
+                z.read(names[1])
+            # and nothing else is
+            self.assertEqual(z.namelist(), before.namelist())
+            for name in z.namelist():
+                if name not in names:
+                    z.read(name)
 
     def test_the_check_is_expected_with_the_files(self):
         checks, problems, lines = web_check.expected_checks({}, True, True, True)
@@ -906,15 +925,17 @@ class TheUnpackCheck(unittest.TestCase):
         self.assertIn('url ("binfile:" & tFolder & "/many/" & tName & ".txt") is tName', body)
         self.assertIn('repeat with tCount = 1 to %d' % web_check.UNPACK_BIG_LINES, body)
         self.assertIn('put "line" && tCount & numToChar(10) after tWant', body)
-        self.assertIn('probeCheck "unpack", tFound is %d and tCase is "first|first" and tBig is tWant'
-                      % web_check.UNPACK_MANY, body)
+        self.assertIn('probeCheck "unpack", tFound is %d and tCase is "first|first" and tBig is tWant '
+                      'and tDamaged is "whole|true"' % web_check.UNPACK_MANY, body)
+        self.assertIn('put url ("binfile:" & tFolder & "/%s") & "|" & there is a file (tFolder & "/%s") into tDamaged'
+                      % web_check.UNPACK_DAMAGED, body)
         self.assertIn('set the caseSensitive to true', body)
 
     def test_the_runtime_mode_packs_them(self):
         check = read('tools', 'ci', 'web_check.py')
         main = check.split('\ndef main(', 1)[1]
-        self.assertIn("make_standalone(runtime, js, wasm, html, startup, site, files=unpack_files(unpack_folder))",
-                      main)
+        self.assertIn("make_standalone(runtime, js, wasm, html, startup, site, files=unpack_files(unpack_folder))\n"
+                      "            damage_files(site)\n", main)
         self.assertIn('unpack = True', main.split("if mode == 'runtime':", 1)[1].split("elif mode == 'ide':", 1)[0])
 
 

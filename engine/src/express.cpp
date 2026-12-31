@@ -372,32 +372,6 @@ Parse_stat OXTExpression::get6params(OXTScriptPoint &sp, OXTExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat OXTExpression::getvariableparams(OXTScriptPoint &sp, uint32_t p_min_params, uint32_t p_param_count, ...)
-{
-	Parse_stat t_stat = PS_NORMAL;
-	
-	OXTExpression *earray[MAX_EXP];
-	uint16_t ecount = 0;
-	
-	va_list t_params;
-	va_start(t_params, p_param_count);
-	
-	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount < p_min_params || ecount > p_param_count)
-	{
-		freeexps(earray, ecount);
-		t_stat = PS_ERROR;
-	}
-	else
-	{
-		for (uint32_t i = 0; i < p_param_count; i++)
-			*(va_arg(t_params, OXTExpression **)) = (i < ecount) ? earray[i] : NULL;
-	}
-
-	va_end(t_params);
-	
-	return t_stat;
-}
-
 Parse_stat OXTExpression::getparams(OXTScriptPoint &sp, OXTParameter **params)
 {
 	initpoint(sp);

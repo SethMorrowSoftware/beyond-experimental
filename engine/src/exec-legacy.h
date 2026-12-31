@@ -91,17 +91,6 @@ void OXTLegacySetBufferMode(OXTExecContext& ctxt, OXTStringRef p_value);
 void OXTLegacyGetMultiEffect(OXTExecContext& ctxt, bool& r_value);
 void OXTLegacySetMultiEffect(OXTExecContext& ctxt, bool p_value);
 
-void OXTLegacyGetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value);
-void OXTLegacySetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef value);
-void OXTLegacyGetPrintTextFont(OXTExecContext& ctxt, OXTValueRef& r_value);
-void OXTLegacySetPrintTextFont(OXTExecContext& ctxt, OXTValueRef value);
-void OXTLegacyGetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value);
-void OXTLegacySetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef value);
-void OXTLegacyGetPrintTextSize(OXTExecContext& ctxt, OXTValueRef& r_value);
-void OXTLegacySetPrintTextSize(OXTExecContext& ctxt, OXTValueRef value);
-void OXTLegacyGetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value);
-void OXTLegacySetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef value);
-
 void OXTLegacyGetEditScripts(OXTExecContext& ctxt, OXTValueRef& r_value);
 void OXTLegacySetEditScripts(OXTExecContext& ctxt, OXTValueRef p_value);
 void OXTLegacyGetColorWorld(OXTExecContext& ctxt, OXTValueRef& r_value);

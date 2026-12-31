@@ -123,7 +123,7 @@ objc_id_copy(const OXTForeignTypeDescriptor*, void *from, void *to)
 static bool
 objc_id_equal(const OXTForeignTypeDescriptor*, void *from, void *to, bool& r_equal)
 {
-    r_equal = *static_cast<void **>(to) == *static_cast<void **>(to);
+    r_equal = *static_cast<void **>(from) == *static_cast<void **>(to);
     return true;
 }
 

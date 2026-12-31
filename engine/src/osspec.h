@@ -52,10 +52,9 @@ extern void OXTS_preinit();
 extern void OXTS_init();
 extern void OXTS_shutdown();
 extern void OXTS_seterrno(int value);
-extern int OXTS_geterrno(void);
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-// OXTS_geterrno and OXTS_seterrno go to the errno of one thread or fiber directly, as looking for
-// the right one each time would make arithmetic slow. So this has to be called whenever scripts
+// OXTS_seterrno goes to the errno of one thread or fiber directly, as looking for the right
+// one each time would make arithmetic slow. So this has to be called whenever scripts
 // begin to run on another one.
 extern void OXTWindowsUseErrnoOfThisThread(void);
 // Whether that was done
@@ -185,12 +184,6 @@ extern Boolean OXTS_resolvealias(OXTStringRef p_path, OXTStringRef& r_resolved);
 extern void OXTS_doalternatelanguage(OXTStringRef script, OXTStringRef language);
 extern bool OXTS_alternatelanguages(OXTListRef& r_list);
 
-extern void OXTS_nativetoutf16(const char *p_native, uint4 p_native_length, unsigned short *&p_utf16, uint4& p_utf16_length);
-extern void OXTS_utf16tonative(const unsigned short *p_utf16, uint4 p_utf16_length, char *&p_native, uint4& p_native_length);
-
-extern void OXTS_nativetoutf8(const char *p_native, uint4 p_native_length, char *&p_utf8, uint4& p_utf16_length);
-extern void OXTS_utf8tonative(const char *p_utf8, uint4 p_uitf8_length, char *&p_native, uint4& p_native_length);
-
 extern void OXTS_getlocaldatetime(OXTDateTime& x_datetime);
 extern bool OXTS_datetimetouniversal(OXTDateTime& x_datetime);
 extern bool OXTS_datetimetolocal(OXTDateTime& x_datetime);
@@ -243,7 +236,6 @@ extern void OXTS_setplayloudness(uint2 p_loudness);
 ///////////////////////////////////////////////////////////////////////////////
 
 extern bool OXTS_init_sockets();
-extern bool OXTS_compare_host_domain(OXTStringRef p_host_a, OXTStringRef p_host_b);
 extern OXTSocket *OXTS_open_socket(OXTNameRef name, OXTNameRef from, Boolean datagram, OXTObject *o, OXTNameRef m, Boolean secure, Boolean sslverify, OXTStringRef sslcertfile, OXTNameRef p_end_hostname);
 extern void OXTS_close_socket(OXTSocket *s);
 extern OXTDataRef OXTS_read_socket(OXTSocket *s, OXTExecContext &ctxt, uint4 length, const char *until, OXTNameRef m);

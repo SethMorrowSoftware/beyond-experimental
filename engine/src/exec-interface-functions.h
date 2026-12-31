@@ -260,8 +260,6 @@ void OXTInterfaceExecPopupWidget(OXTExecContext &ctxt, OXTNameRef p_kind, OXTPoi
 void OXTInterfaceExecPopupButton(OXTExecContext& ctxt, OXTButton *p_target, OXTPoint *p_at);
 void OXTInterfaceExecDrawerStack(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
 void OXTInterfaceExecDrawerStackByName(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
-void OXTInterfaceExecDrawerStackLegacy(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
-void OXTInterfaceExecDrawerStackByNameLegacy(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
 void OXTInterfaceExecSheetStack(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack);
 void OXTInterfaceExecSheetStackByName(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack);
 void OXTInterfaceExecOpenStack(OXTExecContext& ctxt, OXTStack *p_target, int p_mode);
@@ -566,8 +564,6 @@ void OXTInterfaceSetTool(OXTExecContext& ctxt, OXTStringRef p_value);
 void OXTInterfaceGetScreenRect(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTRectangle& r_value);
 void OXTInterfaceGetScreenRects(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTStringRef& r_value);
 
-void OXTInterfaceEvalHelpStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
-void OXTInterfaceEvalHomeStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTInterfaceEvalSelectedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTInterfaceEvalTopStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTInterfaceEvalClickStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
@@ -586,7 +582,6 @@ void OXTInterfaceEvalBinaryStackAsObject(OXTExecContext& ctxt, OXTStringRef p_da
 void OXTInterfaceEvalDefaultStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTInterfaceEvalStackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack);
 void OXTInterfaceEvalStackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack);
-void OXTInterfaceEvalStackByValue(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_stack);
 void OXTInterfaceEvalSubstackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack);
 void OXTInterfaceEvalSubstackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack);
 void OXTInterfaceEvalAudioClipOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_ordinal_type, OXTObjectPtr& r_clip);
@@ -631,8 +626,6 @@ void OXTInterfaceMarkObject(OXTExecContext& ctxt, OXTObjectPtr p_object, Boolean
 void OXTInterfaceMarkContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, Boolean wholechunk, OXTMarkedText& r_mark);
 void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Functions p_function, bool p_whole_chunk, OXTMarkedText& r_mark);
 void OXTInterfaceMarkCharsOfField(OXTExecContext& ctxt, OXTObjectPtr t_field, OXTCRef *character, OXTMarkedText &x_mark);
-
-void OXTInterfaceEvalTextOfContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, OXTStringRef &r_text);
 
 void OXTInterfaceExecMarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object);
 void OXTInterfaceExecUnmarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object);

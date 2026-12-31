@@ -38,11 +38,6 @@
 // Android design cheatsheet: http://petrnohejl.github.io/Android-Cheatsheet-For-Graphic-Designers/
 // Android theming values: https://github.com/android/platform_frameworks_base/tree/master/core/res/res/values
 
-bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&)
-{
-    return false;
-}
-
 bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, int& r_int)
 {
     // The only integer property currently implemented for Android is text size

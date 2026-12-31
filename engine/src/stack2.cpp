@@ -251,15 +251,6 @@ void OXTStack::uniconify()
 	}
 }
 
-void OXTStack::hidecursor()
-{
-	if (OXTInputGetMouseStack() == this)
-	{
-		cursor = OXTCursorsGetStandard(PI_NONE);
-		OXTscreen->setcursor(window, cursor);
-	}
-}
-
 void OXTStack::setcursor(OXTCursorRef newcursor, Boolean force)
 {
 	if (window == NULL)
@@ -490,22 +481,16 @@ Boolean OXTStack::takewindow(OXTStack *sptr)
 	//   to perform any shared window initialisation.
     window = (Window)this;
 	openwindow(False);
+
+	// The other stack has no window any more, so nothing says later that its
+	// window closes. It must leave the list of windows here: it stayed, and
+	// came to the front, closed or deleted, when this one's window closed.
+	OXTscreen -> closewindow((Window)sptr);
 #endif
     
 	// IM-2016-08-16: [[ Bug 18153 ]] send OnAttach to this stack
 	OnAttach();
 
-	return True;
-}
-
-Boolean OXTStack::setwindow(Window w)
-{
-	OXTRectangle t_rect;
-	if (!OXTscreen->getwindowgeometry(window, t_rect))
-		return False;
-	rect = t_rect;
-	window = w;
-	state |= CS_FOREIGN_WINDOW;
 	return True;
 }
 
@@ -642,14 +627,6 @@ OXTStack *OXTStack::findname(Chunk_term type, OXTNameRef p_name)
 	}
 
 	return NULL;
-}
-
-OXTStack *OXTStack::findid(Chunk_term type, uint4 inid, Boolean alt)
-{
-	if (type == CT_STACK && (inid == obj_id || (alt && inid == altid)))
-		return this;
-	else
-		return NULL;
 }
 
 void OXTStack::setmark()

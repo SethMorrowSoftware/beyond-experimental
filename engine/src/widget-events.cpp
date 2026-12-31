@@ -656,31 +656,6 @@ void OXTWidgetEventManager::event_cancel_touches(OXTWidgetRef p_widget)
     }
 }
 
-void OXTWidgetEventManager::event_gesture_begin(OXTWidget* p_widget)
-{
-    // Not implemented
-}
-
-void OXTWidgetEventManager::event_gesture_end(OXTWidget* p_widget)
-{
-    // Not implemented
-}
-
-void OXTWidgetEventManager::event_gesture_magnify(OXTWidget* p_widget, real32_t p_factor)
-{
-    // Not implemented
-}
-
-void OXTWidgetEventManager::event_gesture_rotate(OXTWidget* p_widget, real32_t p_radians)
-{
-    // Not implemented
-}
-
-void OXTWidgetEventManager::event_gesture_swipe(OXTWidget* p_widget, real32_t p_delta_x, real32_t p_delta_y)
-{
-    // Not implemented
-}
-
 void OXTWidgetEventManager::event_dnd_drop(OXTWidget* p_widget)
 {
     //p_widget->OnDragDrop();
@@ -715,18 +690,7 @@ void OXTWidgetEventManager::widget_disappearing(OXTWidgetRef p_widget)
     event_cancel_touches(p_widget);
 }
 
-void OXTWidgetEventManager::widget_sync(void)
-{
-    if (!m_check_mouse_focus)
-        return;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-OXTWidgetRef OXTWidgetEventManager::GetGrabbedWidget(void) const
-{
-    return m_mouse_grab;
-}
 
 OXTWidgetRef OXTWidgetEventManager::GetTargetWidget(void) const
 {

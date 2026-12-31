@@ -347,19 +347,6 @@ void OXTImage::compute_gravity(OXTRectangle &trect, int2 &xorigin, int2 &yorigin
     //OXTLog("compute gravity: rect(%d,%d,%d,%d) x(%d) y(%d)", trect.x, trect.y, trect.width, trect.height, xorigin, yorigin);
 }
 
-void OXTImage::compute_offset(OXTRectangle &p_rect, int16_t &r_xoffset, int16_t &r_yoffset)
-{
-	uint32_t t_pixwidth, t_pixheight;
-	getgeometry(t_pixwidth, t_pixheight);
-	if (state & CS_SIZE && state & CS_EDITED && (t_pixwidth != rect.width || t_pixheight != rect.height))
-		compute_gravity(p_rect, r_xoffset, r_yoffset);
-	else
-	{
-		r_xoffset = p_rect.x - rect.x;
-		r_yoffset = p_rect.y - rect.y;
-	}
-}
-
 void OXTImage::crop(OXTRectangle *newrect)
 {
 	OXTRectangle oldrect;

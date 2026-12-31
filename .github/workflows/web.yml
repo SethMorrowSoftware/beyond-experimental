@@ -317,7 +317,7 @@ jobs:
           source "$EMSDK/emsdk_env.sh"
           ccache --zero-stats
           # emcc runs its compiler through ccache
-          EM_COMPILER_WRAPPER=ccache tools/ci/build-web.sh web-runtime
+          EM_COMPILER_WRAPPER=ccache tools/ci/build-web.sh web-runtime 2>&1 | tee "$RUNNER_TEMP/build-output.log"
           ccache --show-stats
 
       # Two seconds. Before the runtime goes to the cache: with a runtime from
@@ -325,6 +325,12 @@ jobs:
       - name: What the engine's files need of each other
         if: steps.build.outcome == 'success'
         run: python3 tools/ci/engine_links.py check --build build-emscripten/livecode --nm "$EMSDK/upstream/bin/llvm-nm"
+
+      # A second (ccache prints the warnings of what it has compiled before).
+      # What to do about a new warning is at the top of the script.
+      - name: No new compiler warnings
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 tools/ci/compiler_warnings.py check --system web --log "$RUNNER_TEMP/build-output.log"
 
       # Also after a failed build: what compiled is kept for the next run
       - name: Save the compiler cache

@@ -138,9 +138,6 @@ public:
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Fetches the textFont property of the block, or returns
 	//   false if none is set.
 	bool gettextfont(OXTNameRef& r_textfont) const;
-	// MW-2012-02-17: [[ SplitTextAttrs ]] Fetches the textFont property of the block, or returns
-	//   false if none is set.
-	bool gettextfont(const char*& r_textfont) const;
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Fetches the textSize property of the block, or returns
 	//   false if none is set.
 	bool gettextsize(uint2& r_textsize) const;

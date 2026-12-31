@@ -3639,45 +3639,6 @@ void OXTButton::allocicons()
 	         sizeof(macrbhilitetrackdata));
 }
 
-static void closeicon(OXTImage *&icon)
-{
-	if (icon != NULL)
-	{
-		icon->close();
-		icon->set_gif(NULL, 0);
-		delete icon;
-		icon = NULL;
-	}
-}
-
-void OXTButton::freeicons()
-{
-	closeicon(macrb);
-	closeicon(macrbtrack);
-	closeicon(macrbhilite);
-	closeicon(macrbhilitetrack);
-}
-
-// MW-2012-02-16: [[ IntrinsicUnicode ]] This method switches all the text in
-//   the button to or from unicode (to unicode if 'to_unicode' is set).
-void OXTButton::switchunicode(bool p_to_unicode)
-{
-	if (p_to_unicode)
-		m_font_flags |= FF_HAS_UNICODE;
-	else
-		m_font_flags &= ~FF_HAS_UNICODE;
-}
-
-// MW-2012-02-16: [[ IntrinsicUnicode ]] This method attempts to coerce the text in
-//   button to native, but only if no information is lost as a result.
-void OXTButton::trytochangetonative(void)
-{
-	if (!hasunicode())
-		return;
-
-	switchunicode(false);
-}
-
 OXTStack * OXTButton::getmenu()
 {
     return menu;

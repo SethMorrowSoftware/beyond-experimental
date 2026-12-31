@@ -344,75 +344,6 @@ void OXTParagraph::resolvetextdirections()
     }
 }
 
-uint8_t OXTParagraph::firststrongisolate(uindex_t p_offset) const
-{
-    // From TR9:
-    //  P1. Split the text into separate paragraphs. A paragraph separator is
-    //      kept with the previous paragraph. Within each paragraph, apply all
-    //      the other rules of this algorithm. (Already done by this stage)
-    //
-    //  P2. In each paragraph, find the first character of type L, AL, or R
-    //      while skipping over any characters between an isolate initiator and
-    //      its matching PDI or, if it has no matching PDI, the end of the
-    //      paragraph.
-    //
-    //  P3. If a character is found in P2 and it is of type AL or R, then set
-    //      the paragraph embedding level to one; otherwise, set it to zero
-    
-    bool t_found = false;
-    uindex_t t_depth = 0;
-    uint8_t t_level = 0;
-    while (!t_found && p_offset < OXTStringGetLength(*m_text))
-    {
-        codepoint_t t_char;
-        t_char = OXTStringGetCharAtIndex(*m_text, p_offset);
-        
-        // Get the surrogate pair, if required
-        uindex_t t_increment = 1;
-        codepoint_t t_low;
-        if (OXTUnicodeCodepointIsHighSurrogate(t_char) &&
-            OXTUnicodeCodepointIsLowSurrogate(t_low = OXTStringGetCharAtIndex(*m_text, p_offset + 1)))
-        {
-            t_char = OXTUnicodeSurrogatesToCodepoint(t_char, t_low);
-            t_increment = 2;
-        }
-        
-        // Get the directional category for this codepoint
-        int32_t t_dir;
-        t_dir = OXTUnicodeGetIntegerProperty(t_char, kOXTUnicodePropertyBidiClass);
-        
-        // Is this an isolate initiator?
-        if (t_dir == kOXTUnicodeDirectionLeftToRightIsolate
-            || t_dir == kOXTUnicodeDirectionRightToLeftIsolate)
-        {
-            t_depth++;
-        }
-        
-        // Is this an isolate terminator?
-        if (t_dir == kOXTUnicodeDirectionPopDirectionalIsolate && t_depth > 0)
-        {
-            t_depth--;
-        }
-        
-        // Is this a codepoint with a strong direction?
-        if (t_depth == 0 && t_dir == kOXTUnicodeDirectionLeftToRight)
-        {
-            t_level = 0;
-            t_found = true;
-        }
-        else if (t_depth == 0 && (t_dir == kOXTUnicodeDirectionRightToLeft
-                    || t_dir == kOXTUnicodeDirectionRightToLeftArabic))
-        {
-            t_level = 1;
-            t_found = true;
-        }
-        
-        p_offset += t_increment;
-    }
-    
-    return t_level;
-}
-
 bool OXTParagraph::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor)
 {
 	bool t_continue;
@@ -779,38 +710,6 @@ void OXTParagraph::join(bool p_preserve_zero_length_styles_if_zero)
 	
 	// MP-2013-09-02: [[ FasterField ]] Joining two paragraphs requires layout.
 	needs_layout = true;
-}
-
-void OXTParagraph::replacetextwithparagraphs(findex_t p_start, findex_t p_finish, OXTParagraph *p_pglist)
-{
-    // Remove characters to replace
-    deletestring(p_start, p_finish);
-
-    // Split the paragraph if needed
-    if (p_start < OXTStringGetLength(*m_text))
-        split(p_start);
-
-    // Append the right part of the split to the end
-    // of p_pglist if it exists
-    if (next() != this)
-    {
-        // p_pglist must be inserted between this and next()
-        // t_last_paragraph is meant to point to the last
-        // paragraph of p_pglist
-        OXTParagraph *t_last_paragraph = p_pglist;
-        for (; t_last_paragraph -> next() != p_pglist; t_last_paragraph = t_last_paragraph -> prev())
-            ;
-        t_last_paragraph -> append(next());
-    }
-
-    // Append p_pglist to this if this is not the only, empty paragraph
-    if (OXTStringIsEmpty(*m_text) && next() == this)
-    {
-        OXTParagraph *t_old = this;
-        delete t_old;
-    }
-    else
-        append(p_pglist);
 }
 
 void OXTParagraph::split() //split paragraphs on return
@@ -1933,24 +1832,6 @@ void OXTParagraph::settext(OXTStringRef p_string)
 	blocks->SetRange(0, OXTStringGetLength(*m_text));
 }
 
-void OXTParagraph::resettext(OXTStringRef p_string)
-{
-    m_text.Reset();
-	/* UNCHECKED */ OXTStringMutableCopy(p_string, &m_text);
-	findex_t i, l;
-	if (blocks == NULL)
-	{
-		blocks = new (nothrow) OXTBlock;
-		blocks->setparent(this);
-
-		state |= PS_LINES_NOT_SYNCHED;
-	}
-	
-	// Trim the last block so that it does not extend past the paragraph
-	blocks->prev()->GetRange(i, l);
-	blocks->prev()->SetRange(i, OXTU_max(gettextlength() - i, 0));
-}
-
 Boolean OXTParagraph::isselection()
 {
 	return startindex != endindex || state & (PS_FRONT | PS_BACK);
@@ -2107,69 +1988,6 @@ Boolean OXTParagraph::gethilite()
 	return (state & PS_HILITED) != 0;
 }
 
-Boolean OXTParagraph::getvisited(findex_t si)
-{
-	OXTBlock *bptr = indextoblock(si, False);
-	return bptr->getvisited();
-}
-
-OXTStringRef OXTParagraph::getlinktext(findex_t si)
-{
-	OXTBlock *bptr = indextoblock(si, False);
-	return bptr->getlinktext();
-}
-
-OXTStringRef OXTParagraph::getimagesource(findex_t si)
-{
-	OXTBlock *bptr = indextoblock(si, False);
-	return bptr->getimagesource();
-}
-
-OXTStringRef OXTParagraph::getmetadataatindex(findex_t si)
-{
-	OXTBlock *bptr = indextoblock(si, False);
-	return bptr->getmetadata();
-}
-
-// This method returns the state of a given block flag in the specified range.
-// If the flag is the same on all the range, the state is returned in 'state'
-// and true is the result. Otherwise, false is the result.
-bool OXTParagraph::getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_state)
-{
-	// Clamp the upper index to the textsize.
-	if (ei > gettextlength())
-		ei = gettextlength();
-	
-	// Get the block and make appropriate adjustments to ensure we are looking
-	// at the right one.
-	OXTBlock *bptr = indextoblock(si, False);
-	findex_t i, l;
-	bptr->GetRange(i, l);
-	if (si == ei && si == i && l != 0 && bptr != blocks)
-	{
-		bptr = bptr -> prev();
-		bptr -> GetRange(i, l);
-	}
-	
-	// Now loop through all the blocks until we reach the end, checking to see
-	// if the states are all equal.
-	bool t_state;
-	t_state = bptr -> getflag(flag);
-	while(i + l < ei)
-	{
-		bptr = bptr -> next();
-		
-		// If the block is of zero size, we ignore it.
-		if (bptr -> GetLength() != 0 && bptr -> getflag(flag) != t_state)
-			return false;
-
-		bptr->GetRange(i, l);
-	}
-	
-	r_state = t_state;
-	return true;
-}
-
 // This method accumulates the ranges of the paragraph that have 'flagged' set
 // to true. The output is placed in ep as a return-delimited list, with indices
 // This method accumulates the ranges of the paragraph that have 'flagged' set
@@ -2248,22 +2066,6 @@ void OXTParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei
 		bptr -> GetRange(i, l);
 	}
     t_ranges . Take(r_ranges . ranges, r_ranges . count);
-}
-
-void OXTParagraph::setvisited(findex_t si, findex_t ei, Boolean v)
-{
-	OXTBlock *bptr = indextoblock(si, False);
-	findex_t i, l;
-	do
-	{
-		if (v)
-			bptr->setvisited();
-		else
-			bptr->clearvisited();
-		bptr->GetRange(i, l);
-		bptr = bptr->next();
-	}
-	while (i + l < ei);
 }
 
 bool OXTParagraph::imagechanged(OXTImage *p_image, bool p_deleting)

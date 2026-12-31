@@ -140,21 +140,6 @@ void OXTFrameDeallocate(void *p_block, size_t p_size)
     t_list.count += 1;
 }
 
-void OXTFrameDrainForThread(void)
-{
-    for(size_t i = 0; i < kOXTFrameBlockListCount; i++)
-    {
-        OXTFrameBlockList& t_list = s_frame_blocks[i];
-        while(t_list.head != nullptr)
-        {
-            OXTFrameBlock *t_block = t_list.head;
-            t_list.head = t_block->next;
-            ::operator delete(t_block);
-        }
-        t_list.count = 0;
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTVariable::createwithname(OXTNameRef p_name, OXTVariable*& r_var)
@@ -355,11 +340,6 @@ Boolean OXTVariable::isclear(void) const
     return value . type == kOXTExecValueTypeNone;
 }
 
-Boolean OXTVariable::isfree(void) const
-{
-	return value . type == kOXTExecValueTypeNone;
-}
-
 Boolean OXTVariable::isarray(void) const
 {
 	return value . type == kOXTExecValueTypeArrayRef;
@@ -476,12 +456,6 @@ OXTValueRef OXTVariable::getvalueref(OXTSpan<OXTNameRef> p_path, bool p_case_sen
 		return t_value;
 
 	return kOXTEmptyString;
-}
-
-bool OXTVariable::copyasexecvalue(OXTExecValue& r_value)
-{
-    OXTExecTypeCopy(value, r_value);
-    return true;
 }
 
 OXTExecValue OXTVariable::getexecvalue(void)
@@ -902,14 +876,6 @@ bool OXTVariable::replace(OXTExecContext& ctxt, OXTValueRef p_replacement, OXTRa
     return replace_string(ctxt, *t_replacement, p_range, p_path);
 }
 
-bool OXTVariable::deleterange(OXTExecContext& ctxt, OXTRange p_range)
-{
-    if (value . type == kOXTExecValueTypeDataRef)
-        return replace_data(ctxt, kOXTEmptyData, p_range, {});
-    
-    return replace_string(ctxt, kOXTEmptyString, p_range, {});
-}
-
 bool OXTVariable::deleterange(OXTExecContext& ctxt, OXTRange p_range, OXTSpan<OXTNameRef> p_path)
 {
     if (OXTValueGetTypeCode(getvalueref(p_path, ctxt . GetCaseSensitive())) == kOXTValueTypeCodeData)
@@ -976,11 +942,6 @@ bool OXTVariable::converttomutablearray(void)
 	}
 
 	return true;
-}
-
-bool OXTVariable::converttoarrayofstrings(OXTExecContext& ctxt)
-{
-	return false;
 }
 
 bool OXTVariable::converttomutablestring(OXTExecContext& ctxt)
@@ -1355,20 +1316,6 @@ OXTValueRef OXTContainer::get_valueref()
 bool OXTContainer::clear(void)
 {
 	return set_valueref(kOXTEmptyString);
-}
-
-bool OXTContainer::set_real(double p_real)
-{
-    if (m_path_length == 0)
-    {
-        m_variable -> setnvalue(p_real);
-        return true;
-    }
-    
-	OXTAutoNumberRef t_number;
-	if (!OXTNumberCreateWithReal(p_real, &t_number))
-		return false;
-	return set_valueref(*t_number);
 }
 
 OXTSpan<OXTNameRef> OXTContainer::getpath()

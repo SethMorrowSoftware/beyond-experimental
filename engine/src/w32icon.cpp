@@ -227,7 +227,7 @@ static void clear_menu(HMENU p_menu)
 
 		if (t_info . dwItemData != 0)
 			// SN-2014-08-28: [[ Bug 13289 ]] dwItemData is a unichar_t pointer
-			delete (unichar_t *)t_info . dwItemData;
+			OXTMemoryDeleteArray((unichar_t *)t_info . dwItemData);
 	}
 }
 
@@ -273,7 +273,10 @@ static HMENU create_menu(MenuItemDescriptor *p_items)
 		if (t_item -> disabled)
 			t_info . fState |= MFS_DISABLED;
 		
-		t_info . dwItemData = (DWORD)t_tag;
+		// OXT-Beyond: as wide as an address. A DWORD kept the lower half of it
+		// on 64-bit Windows, and picking an item, or setting the menu anew,
+		// then read or freed memory that was never the tag's.
+		t_info . dwItemData = (ULONG_PTR)t_tag;
 		
 		if (t_item -> submenu != NULL)
 			t_info . hSubMenu = create_menu(t_item -> submenu);
@@ -394,12 +397,6 @@ static HMENU create_icon_menu(OXTStringRef p_menu)
 	delete_menu_descriptor(t_items);
 
 	return t_menu;
-}
-
-static void destroy_icon_menu(HMENU p_menu)
-{
-	clear_menu(p_menu);
-	DestroyMenu(p_menu);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

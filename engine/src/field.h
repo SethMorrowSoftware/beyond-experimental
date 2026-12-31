@@ -437,7 +437,6 @@ public:
 	OXTParagraph *getparagraphs(void) {return paragraphs;}
 	void gettabs(uint2 *&t, uint2 &n, Boolean &fixed);
     void gettabaligns(intenum_t *&t, uint16_t &n);
-	void getlisttabs(int32_t& r_first, int32_t& r_second);
 
 	uint2 getfwidth() const;
 	uint2 getfheight() const;
@@ -454,8 +453,6 @@ public:
 	int32_t getfixedheight(void) const { return fixedheight; }
     
     OXTTextDirection gettextdirection() const { return text_direction; }
-
-	bool getshowlines(void) const;
 
 	void removecursor();
 	void drawcursor(OXTContext *context, const OXTRectangle &drect);
@@ -486,7 +483,6 @@ public:
 	void clearfound();
 	void updateparagraph(Boolean flow, Boolean redrawall, Boolean dodraw = True);
 	void joinparagraphs();
-	void fnop(Field_translations function, OXTStringRef p_string, KeySym key);
 	// (virtual, as the ones for a composition are: an input method of the system types so)
 	virtual void finsertnew(Field_translations function, OXTStringRef p_string, KeySym key);
 	// OXT-Beyond: the undo record of typed text (finsertnew and freturn)
@@ -510,7 +506,6 @@ public:
 	virtual void startcomposition();
 	virtual void stopcomposition(Boolean del, Boolean force);
 	virtual void setcompositioncursoroffset(findex_t coffset);
-	void setcompositionconvertingrange(findex_t si, findex_t ei);
     bool getcompositionrange(findex_t& si, findex_t& ei);
 	void deletecomposition();
 	Boolean getcompositionrect(OXTRectangle &r, findex_t offset);

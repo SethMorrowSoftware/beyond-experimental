@@ -131,11 +131,6 @@ NSEvent *OXTMacPlatformGetLastMouseEvent(void)
 	return s_mouse.last_event;
 }
 
-void OXTMacPlatformClearLastMouseEvent(void)
-{
-	OXTMacPlatformSetLastMouseEvent(nil);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTPlatformGetMouseButtonState(uindex_t p_button)

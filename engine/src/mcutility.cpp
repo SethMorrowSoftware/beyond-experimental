@@ -108,15 +108,6 @@ int4 OXTU_strncasecmp(const char *one, const char *two, size_t n)
 	return 0;
 }
 
-bool OXTU_strcaseequal(const char *a, const char *b)
-{
-	if (a == b)
-		return true;
-	if (a == NULL || b == NULL)
-		return false;
-	return OXTU_strcasecmp(a, b) == 0;
-}
-
 Boolean OXTU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode)
 {
 	const char *startptr = sptr;
@@ -194,15 +185,6 @@ Boolean OXTString::operator !=(const OXTString &two) const
 	if (sptr == two.sptr)
 		return False;
 	return (Boolean)(OXTU_strncasecmp(sptr, two.sptr, length) != 0);
-}
-
-Boolean OXTString::equalexactly(const OXTString& other) const
-{
-	if (length != other.length)
-		return False;
-	if (sptr == other.sptr)
-		return True;
-	return (Boolean)(strncmp(sptr, other.sptr, length) == 0);
 }
 
 void OXTU_break_string(const OXTString &s, OXTString *&ptrs, uint2 &nptrs,
