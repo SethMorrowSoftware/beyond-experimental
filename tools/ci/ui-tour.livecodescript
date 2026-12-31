@@ -11601,9 +11601,9 @@ on tour_dictionary_online
    set the defaultStack to "oxt_ui_tour"
    lock messages
    create invisible button "oxt_ui_tour_url"
-   set the script of it to "on revGoURL pURL" & return & \
+   set the script of it to "on oxtGoURL pURL" & return & \
          "   set the cTourURL of stack " & quote & "oxt_ui_tour" & quote & " to pURL" & return & \
-         "end revGoURL"
+         "end oxtGoURL"
    unlock messages
    set the defaultStack to tDefault
    set the cTourURL of stack "oxt_ui_tour" to empty

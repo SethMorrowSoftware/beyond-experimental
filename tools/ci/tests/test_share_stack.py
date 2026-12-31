@@ -156,11 +156,11 @@ class Window(unittest.TestCase):
         pack = handler(self.text, 'revShareStackPack')
         self.assertIn('put "stacks/" & tSlug & "/" & tVersion & "/" into tPath', pack)
         for name in ('tPath & "listing.json"', 'tPath & tName', 'tPath & "screenshot.png"'):
-            self.assertIn('revZipAddItemWithFile tZip, %s' % name, pack)
-        self.assertEqual(pack.count('revZipAddItemWithFile'), 3)
+            self.assertIn('oxtZipAddItemWithFile tZip, %s' % name, pack)
+        self.assertEqual(pack.count('oxtZipAddItemWithFile'), 3)
         # refused before anything is written
-        self.assertLess(pack.index('revShareStackCheck(pStack)'), pack.index('revZipOpenArchive'))
-        self.assertLess(pack.index('revShareStackProblems(pInfo)'), pack.index('revZipOpenArchive'))
+        self.assertLess(pack.index('revShareStackCheck(pStack)'), pack.index('oxtZipOpenArchive'))
+        self.assertLess(pack.index('revShareStackProblems(pInfo)'), pack.index('oxtZipOpenArchive'))
         # the stack's file is read and never written or saved
         self.assertNotIn('save ', code(pack))
         self.assertNotIn('into url ("binfile:" & tFile)', pack)

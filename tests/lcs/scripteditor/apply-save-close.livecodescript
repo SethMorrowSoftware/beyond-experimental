@@ -75,7 +75,7 @@ on TestSetup
          "command revSEGetCurrentObject" & return & "return the cObject of me" & return & "end revSEGetCurrentObject" & return & \
          "command compileScript pObject" & return & "logIt pObject" & return & "logIt 'compile'" & return & \
          "return the cErrors of me" & return & "end compileScript" & return & \
-         "function revTargetStack pObject" & return & "return the cStack of me" & return & "end revTargetStack" & return & \
+         "function oxtTargetStack pObject" & return & "return the cStack of me" & return & "end oxtTargetStack" & return & \
          "function revIDEStackIsEdited pStack" & return & "return the cEdited of me" & return & "end revIDEStackIsEdited" & return & \
          "command actionApplyAndSave" & return & "logIt 'save'" & return & \
          "set the cEdited of me to the cSaveFails of me" & return & "end actionApplyAndSave" & return & \

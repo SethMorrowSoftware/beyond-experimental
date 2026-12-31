@@ -1,4 +1,10 @@
 ﻿script "revprintlibrary"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
+-- The names the handlers of this library had before go on working
+alias "rev*" for "oxt*"
 
 on extensionInitialize
    if the target is me then

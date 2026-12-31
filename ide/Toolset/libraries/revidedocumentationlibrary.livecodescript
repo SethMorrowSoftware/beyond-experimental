@@ -302,9 +302,33 @@ private function __ideDocsFetchData pAPI, pLibraryName, pEntryName, pType
       put tDataA[tCount]["library"] into tDecodedDataA[tCount]["library"]
    end repeat
    
+   # OXT-Beyond: a handler that began with "rev" has its entry under the name
+   # that begins with "oxt", with the older one as a synonym
+   if tDecodedDataA is empty and pEntryName begins with "rev" then
+      put __ideDocsFetchData(pAPI, pLibraryName, "oxt" & char 4 to -1 of pEntryName, pType) into tDataA
+      repeat for each key tCount in tDataA
+         if ideDocsEntryHasSynonym(tDataA[tCount], pEntryName) then
+            put tDataA[tCount] into tDecodedDataA[the number of elements of tDecodedDataA + 1]
+         end if
+      end repeat
+   end if
+   
    # Return the decoded array
    return tDecodedDataA
 end __ideDocsFetchData
+
+/*
+Whether the Dictionary's entry <pEntryA>, an array, has the synonym <pName>
+*/
+function ideDocsEntryHasSynonym pEntryA, pName
+   local tSynonym
+   if pEntryA["synonyms"] is an array then
+      repeat for each element tSynonym in pEntryA["synonyms"]
+         if tSynonym is pName then return true
+      end repeat
+   end if
+   return false
+end ideDocsEntryHasSynonym
 
 private function ideDocsFetchElementOfType pAPI, pLibraryName, pEntryName, pType, pElement
    local tDataA

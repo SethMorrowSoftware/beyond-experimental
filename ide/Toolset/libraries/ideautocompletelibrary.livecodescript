@@ -511,8 +511,36 @@ private function ideAutocomplete_DocNames pConnection
    if tNames begins with "revdberr" then
       return empty
    end if
-   return tNames
+   return tNames & return & ideAutocomplete_OlderNames(pConnection)
 end ideAutocomplete_DocNames
+
+-- Returns the older names, that begin with "rev", of the handlers whose names
+-- begin with "oxt" now: the Dictionary has them as synonyms.  One per line as
+-- name, tab, type.
+private function ideAutocomplete_OlderNames pConnection
+   local tCursor, tData, tType, tEntryA, tSynonym, tNames
+   put oxtQueryDatabase(pConnection, "SELECT entry_type, entry_data FROM dictionary_data " & \
+         "WHERE entry_name LIKE 'oxt%' AND library_name NOT LIKE '%Builder' " & \
+         "AND entry_type IN ('command','function','property')") into tCursor
+   if tCursor is not a number then
+      return empty
+   end if
+   repeat until oxtQueryIsAtEnd(tCursor)
+      get oxtDatabaseColumnNamed(tCursor, "entry_type", "tType")
+      get oxtDatabaseColumnNamed(tCursor, "entry_data", "tData")
+      put arrayDecode(tData) into tEntryA
+      if tEntryA["synonyms"] is an array then
+         repeat for each element tSynonym in tEntryA["synonyms"]
+            if tSynonym begins with "rev" then
+               put tSynonym & tab & tType & return after tNames
+            end if
+         end repeat
+      end if
+      oxtMoveToNextRecord tCursor
+   end repeat
+   oxtCloseCursor tCursor
+   return tNames
+end ideAutocomplete_OlderNames
 
 -- Merges two word lists, ignoring case; where both have the same word the
 -- spelling in pPreferred wins.
@@ -1682,7 +1710,7 @@ private function ideAutocomplete_DocSyntax pName, pKind
    return tSyntax
 end ideAutocomplete_DocSyntax
 
-private function ideAutocomplete_DocSyntaxFrom pConnection, pName, pKind
+private function ideAutocomplete_DocSyntaxFrom pConnection, pName, pKind, pOlderName
    -- pName has already been checked to be a plain identifier
    local tCursor, tData, tEntryA, tSyntax, tForm, tCount, tIndex
    put oxtQueryDatabase(pConnection, "SELECT entry_data FROM dictionary_data WHERE entry_name = '" & pName & \
@@ -1695,6 +1723,14 @@ private function ideAutocomplete_DocSyntaxFrom pConnection, pName, pKind
       put arrayDecode(tData) into tEntryA
    end if
    oxtCloseCursor tCursor
+   -- The older name of a handler, that begins with "rev", is a synonym of the
+   -- newer one
+   if tEntryA is empty and pName begins with "rev" then
+      return ideAutocomplete_DocSyntaxFrom(pConnection, "oxt" & char 4 to -1 of pName, pKind, pName)
+   end if
+   if pOlderName is not empty and not ideDocsEntryHasSynonym(tEntryA, pOlderName) then
+      return empty
+   end if
    
    if tEntryA["syntax"] is not an array then
       return empty

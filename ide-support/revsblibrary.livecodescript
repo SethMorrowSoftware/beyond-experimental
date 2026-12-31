@@ -2609,8 +2609,59 @@ private command prependToStringList pValue, @xList
    addToStringList false, pValue, xList
 end prependToStringList
 
+-- OXT-Beyond: the handlers of the IDE's libraries have names that begin with
+-- "oxt" (oxtCopyFile). They answer to the names they had before too, that
+-- began with "rev", because the library has the line
+--
+--    alias "rev*" for "oxt*"
+--
+-- The engine of a standalone can be an earlier one, that doesn't know this
+-- line and has no externals with the new names: LiveCode Community 9.6.3's,
+-- which Android apps have unless their settings say otherwise, or that of an
+-- earlier runtime for another platform. So a standalone gets the library with
+-- the names from before, as in every earlier version, and it answers to the
+-- new ones as well where the engine knows the line.
+local sStandaloneLibrariesA
+
+-- The file of the library pStackName that goes into a standalone: its own, or
+-- a copy with the names from before
+function revSBStandaloneLibraryFile pStackName
+   local tFile, tScript, tCopy
+   put the effective filename of stack pStackName into tFile
+   if not (tFile ends with ".livecodescript") then return tFile
+   put textDecode(url ("binfile:" & tFile), "UTF-8") into tScript
+   replace numToChar(13) & return with return in tScript
+   if __LibraryAlias("rev", "oxt") is not among the lines of tScript then return tFile
+   
+   put sStandaloneLibrariesA[tFile] into tCopy
+   if tCopy is empty then
+      put the tempname into tCopy
+      put tCopy into sStandaloneLibrariesA[tFile]
+   end if
+   put replaceText(tScript, "\boxt(?=[A-Z]|db_)", "rev") into tScript
+   replace __LibraryAlias("rev", "oxt") with __LibraryAlias("oxt", "rev") in tScript
+   put textEncode(tScript, "UTF-8") into url ("binfile:" & tCopy)
+   if the result is not empty then
+      throw "Standalone: could not write a copy of the library" && pStackName & ":" && the result
+   end if
+   return tCopy
+end revSBStandaloneLibraryFile
+
+private function __LibraryAlias pOther, pName
+   return "alias" && quote & pOther & "*" & quote && "for" && quote & pName & "*" & quote
+end __LibraryAlias
+
+-- After a build: the copies are of no use any more
+command revSBDeleteStandaloneLibraryFiles
+   local tCopy
+   repeat for each element tCopy in sStandaloneLibrariesA
+      if there is a file tCopy then delete file tCopy
+   end repeat
+   put empty into sStandaloneLibrariesA
+end revSBDeleteStandaloneLibraryFiles
+
 private command __LoadStackOnStartup pStackName, @xAuxStackFiles, @xStartupScript, @xGeneratedStartupScript
-   appendToStringList the effective filename of stack pStackName, xAuxStackFiles
+   appendToStringList revSBStandaloneLibraryFile(pStackName), xAuxStackFiles
    appendToStringList "revInternal__LoadLibrary" && quote & pStackName & quote, xStartupScript
    
    -- allow libraries to generate some additional startup script
@@ -3339,6 +3390,18 @@ on initialiseSearchForInclusions
       put "revOpenDatabase.*\(.*" & quote & tDB & quote & comma \
             & "revdb_connect.*\(.*" & quote & tDB & quote into sPatternsA[tDBName]["Regex"]
       put "databaseDrivers" into sPatternsA[tDBName]["Key"]
+   end repeat
+   
+   # The handlers answer to a name that begins with oxt too
+   local tLib, tKind, tPattern
+   repeat for each line tLib in the keys of sPatternsA
+      repeat for each item tKind in "Root,Script,Regex"
+         repeat for each item tPattern in sPatternsA[tLib][tKind]
+            if tPattern begins with "rev" then
+               put comma & "oxt" & char 4 to -1 of tPattern after sPatternsA[tLib][tKind]
+            end if
+         end repeat
+      end repeat
    end repeat
    
    put true into sSearchInitialised

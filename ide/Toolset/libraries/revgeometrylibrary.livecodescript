@@ -3,6 +3,9 @@
 -- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
 -- Tom Perry (2023); its Git history and CHANGELOG.md say what changed.
 
+-- The names the handlers of this library had before go on working
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is me then
       insert the script of me into back

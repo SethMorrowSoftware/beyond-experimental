@@ -200,8 +200,8 @@ class NoShellTools(unittest.TestCase):
                     r'shell\("zip', r'shell\("cd '):
             self.assertIsNone(re.search(bad, src), bad)
         build = handler(src, 'buildAPK')
-        self.assertIn('revZipOpenArchive', build)
-        self.assertIn('revZipAddItemWithFile', build)
+        self.assertIn('oxtZipOpenArchive', build)
+        self.assertIn('oxtZipAddItemWithFile', build)
 
 
 class Manifest(unittest.TestCase):
@@ -386,7 +386,7 @@ class AppBundle(unittest.TestCase):
         build = handler(self.src, 'androidBuildBundle')
         steps = ['pathToAapt2(), "convert", "--output-format", "proto", "-o", tProtoFile, pApkFile',
                  'put androidBundleModulePath(tItem) into tPath',
-                 'revZipAddUncompressedItemWithData tModuleFile, tPath, "tData"',
+                 'oxtZipAddUncompressedItemWithData tModuleFile, tPath, "tData"',
                  'put textEncode(androidBundleConfig(), "UTF-8") into url ("binfile:" & tConfigFile)',
                  r'pathToJava\(\), "-jar", pBundletool, "build-bundle", "--modules", tModuleFile,\s+'
                  r'"--config", tConfigFile, "--output", pBundleFile']
@@ -557,7 +557,7 @@ class AppBundle(unittest.TestCase):
         self.assertIn('quote & "uncompressedGlob" & quote & ": [ " & quote & "assets/**" & quote & " ]"', config)
         # the assets the bundle keeps stored are the ones the package stores
         assets = handler(self.src, 'addAssetsToArchive')
-        self.assertIn('revZipAddUncompressedItemWithFile pArchive, "assets/" & tFile["name"]', assets)
+        self.assertIn('oxtZipAddUncompressedItemWithFile pArchive, "assets/" & tFile["name"]', assets)
         self.assertNotRegex(assets, r'revZipAddItemWith')
 
     def test_units_run(self):

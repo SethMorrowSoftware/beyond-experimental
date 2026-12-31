@@ -50,9 +50,9 @@ on TestSetup
    create invisible stack "ScriptEditorPrintColoursFront"
    create button "Front" in card 1 of stack "ScriptEditorPrintColoursFront"
    put the long id of it into sFront
-   set the script of sFront to "on revPrintText pText" & return & \
-         "   set the cPrinted of me to pText" & return & "end revPrintText" & return & \
-         "on revShowPrintDialog" & return & "end revShowPrintDialog" & return & \
+   set the script of sFront to "on oxtPrintText pText" & return & \
+         "   set the cPrinted of me to pText" & return & "end oxtPrintText" & return & \
+         "on oxtShowPrintDialog" & return & "end oxtShowPrintDialog" & return & \
          "function revIDEAppearanceIsDark" & return & \
          "   return the cDark of me is true" & return & "end revIDEAppearanceIsDark"
    insert the script of sFront into front

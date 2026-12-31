@@ -227,19 +227,19 @@ class GeometryCache(unittest.TestCase):
     def test_the_cache_is_made_only_on_a_card_that_uses_it(self):
         lib = read(GEOMETRY)
         resize = code(handler(lib, 'on', 'resizeStack'))
-        self.assertEqual(resize.count('revCacheGeometry'), 1)
-        m = re.search(r'if revGeoCardUsesGeometry\(the long id of this card of stack REVTargetStack\(\)\) then\n'
-                      r'\s*revCacheGeometry\n\s*else\n'
+        self.assertEqual(resize.count('oxtCacheGeometry'), 1)
+        m = re.search(r'if oxtGeoCardUsesGeometry\(the long id of this card of stack oxtTargetStack\(\)\) then\n'
+                      r'\s*oxtCacheGeometry\n\s*else\n'
                       r'\s*put empty into lGeometryObject\n\s*put empty into lOrigWidth\n'
                       r'\s*put empty into lOrigHeight\n\s*end if', resize)
-        self.assertTrue(m, 'the guarded revCacheGeometry')
-        uses = code(handler(lib, 'function', 'revGeoCardUsesGeometry'))
+        self.assertTrue(m, 'the guarded oxtCacheGeometry')
+        uses = code(handler(lib, 'function', 'oxtGeoCardUsesGeometry'))
         self.assertIn('if "cREVGeometryCache" is among the lines of the customPropertySets of pCard then return true',
                       uses)
         self.assertIn('if "cREVGeometry" is among the lines of the customPropertySets of control i of pCard then '
                       'return true', uses)
-        # the locals the else empties are the ones revCacheGeometry empties
-        cache = code(handler(lib, 'on', 'revCacheGeometry'))
+        # the locals the else empties are the ones oxtCacheGeometry empties
+        cache = code(handler(lib, 'on', 'oxtCacheGeometry'))
         for local in ('lGeometryObject', 'lOrigWidth', 'lOrigHeight'):
             self.assertIn('put empty into %s' % local, cache)
 

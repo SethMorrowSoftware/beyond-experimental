@@ -514,7 +514,7 @@ class OwnLibrariesNotTheUsers(unittest.TestCase):
     stack that Home's stackFiles name, as an ordinary stack, and the Project
     Browser and the App Browser listed it as the user's. A library left out
     on the web is either not asked for there, or known as the IDE's by its
-    name and file (revInternal__IDEToolsetStackFile). The web tour's
+    name and file (oxtInternal__IDEToolsetStackFile). The web tour's
     own-libraries step checks the lists in the IDE."""
 
     def read(self, *path):
@@ -530,8 +530,8 @@ class OwnLibrariesNotTheUsers(unittest.TestCase):
 
     def test_none_is_loaded_as_a_stack_of_the_user_s(self):
         library = self.read('ide', 'Toolset', 'libraries', 'revcommonlibrary.livecodescript')
-        known = library.split('\nprivate function revInternal__IDEToolsetStackFile pStackName\n', 1)[1]
-        known = known.split('\nend revInternal__IDEToolsetStackFile', 1)[0]
+        known = library.split('\nprivate function oxtInternal__IDEToolsetStackFile pStackName\n', 1)[1]
+        known = known.split('\nend oxtInternal__IDEToolsetStackFile', 1)[0]
         known = dict(re.findall(r'case "([^"]+)"\n\s*return "([^"]+)"', known))
         for path in known.values():
             self.assertTrue(os.path.isfile(os.path.join(REPO, 'ide', *path.strip('/').split('/'))), path)

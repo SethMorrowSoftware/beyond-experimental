@@ -547,6 +547,8 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       if pTarget contains "build" then
          androidWarnLocalNetwork tTargetAPI, pSettings["android,application permissions"], tStackFiles["full"]
       end if
+      -- Whoever is trying the app has to know of this one, too
+      androidWarnNewNames pSettings["android,engine"], tStackFiles["full"]
       
       local tUsesFeature, tUsesPermission, tFeatures, tPermissions, tAd
       repeat for each key tFeature in pSettings["android,device capabilities"]
@@ -2228,6 +2230,37 @@ end androidWarnLocalNetwork
 function androidUsesSockets pStackFile
    return matchText(pStackFile, "(?i)\b(open\s+((secure|datagram)\s+)?socket|accept\s+((secure|datagram)\s+)?connections)\b")
 end androidUsesSockets
+
+-- OXT-Beyond: LiveCode Community 9.6.3's engine for Android and its externals
+-- have the names that begin with "rev", and not the newer ones for the same
+-- (oxtXMLCreateTree), so an app with that engine stops at the first of them.
+-- The builder says it. Warns, never changes the build.
+command androidWarnNewNames pEngine, pStackFiles
+   local tFile, tName
+   if pEngine is not among the items of ",9.6.3" then exit androidWarnNewNames
+   repeat for each line tFile in pStackFiles
+      put androidNewName(url ("binfile:" & tFile)) into tName
+      if tName is not empty then
+         revStandaloneAddWarning "Android: the app's scripts use" && tName & ", which the LiveCode 9.6.3 engine that" && \
+               "this stack is built with does not know; write" && "rev" & char 4 to -1 of tName & "," && \
+               "or tick the OXT-Beyond engine in the Android standalone settings"
+         exit repeat
+      end if
+   end repeat
+end androidWarnNewNames
+
+-- The first word in a stack's file that begins as the newer names do and is
+-- not the name of a handler in it, or empty
+function androidNewName pStackFile
+   local tRest, tName, tFrom, tTo
+   put pStackFile into tRest
+   repeat while matchChunk(tRest, "\b(oxt(?:[A-Z]|db_)\w+)", tFrom, tTo)
+      put char tFrom to tTo of tRest into tName
+      if not matchText(pStackFile, "(?i)\b(?:on|command|function|getProp|setProp)\s+" & tName & "\b") then return tName
+      delete char 1 to tTo of tRest
+   end repeat
+   return empty
+end androidNewName
 
 -- OXT-Beyond: whether the runtime's Java layer (its Classes jar) is ready
 -- for the default target: it sends the back callback to the stack's backKey

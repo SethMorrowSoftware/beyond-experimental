@@ -130,16 +130,16 @@ class WindowMenu(unittest.TestCase):
 
     def test_the_other_windows_are_the_ides(self):
         # each a stack of the IDE's Toolset: a script-only stack of that
-        # name, or one revStackNameIsIDEStack knows by its file
+        # name, or one oxtStackNameIsIDEStack knows by its file
         named = set()
         for path in glob.glob(os.path.join(TOOLSET, 'palettes', '**', '*.livecodescript'), recursive=True):
             first = read(path).split('\n', 1)[0]
             m = re.match(r'script "([^"]+)"', first)
             if m:
                 named.add(m.group(1))
-        toolset_files = handler(read(COMMONLIB), 'revInternal__IDEToolsetStackFile')
+        toolset_files = handler(read(COMMONLIB), 'oxtInternal__IDEToolsetStackFile')
         # (and the Beyond Remote kit's windows, by their files in the kit)
-        kit_windows = handler(read(COMMONLIB), 'revInternal__IsRemoteKitWindow')
+        kit_windows = handler(read(COMMONLIB), 'oxtInternal__IsRemoteKitWindow')
         academy = read(os.path.join(TOOLSET, 'palettes', 'academy', 'revacademy.livecodescript'))
         for name in constant(self.menubar, 'kWindowMenuIDEWindows'):
             known = name in named or ('case "%s"' % name) in toolset_files \

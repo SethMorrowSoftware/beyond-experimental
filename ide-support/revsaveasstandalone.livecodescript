@@ -2118,6 +2118,7 @@ command revReset
    delete variable sGenericNumber        -- a simple counter for the generic file naming
    delete variable sStandaloneSettingsA  -- a copy of the cRevStandaloneSettings of stack pFolder
    delete variable sIconA                -- array for icons
+   revSBDeleteStandaloneLibraryFiles
    set the directory to sResetA["Directory"]
    set the fileType to sResetA["fileType"]
    unlock messages

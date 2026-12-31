@@ -4,6 +4,9 @@
 -- Seth Morrow (2026) and Tom Perry (2023-2026); its Git history and
 -- CHANGELOG.md say what changed.
 
+-- The names the handlers of this library had before go on working
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is me then
       insert the script of me into back

@@ -102,7 +102,7 @@ class ASourceTest(unittest.TestCase):
                      'tools/ci/compiler-warnings-baseline.json'):
             self.assertIsNotNone(names.change_for(path), path)
         for path in ('engine/src/canvas.lcb', 'thirdparty/libjpeg/src/jcarith.c', 'CHANGELOG.md',
-                     'docs/guides/Builder Language Reference.md', 'engine/old-names.txt', 'ide/tests/x.livecodescript'):
+                     'docs/notes/bugfix-13857.md', 'engine/old-names.txt', 'ide/tests/x.livecodescript'):
             self.assertIsNone(names.change_for(path), path)
 
     def test_a_script_has_them_in_comments_only(self):
@@ -271,6 +271,114 @@ class OldNamesTest(unittest.TestCase):
         self.assertGreater(len(found), 20)
         for name, function in found:
             self.assertRegex(function, r'\b%s\)?$' % old_names.new_name(name))
+
+
+LIBRARIES = ['ide/Toolset/libraries/rev%slibrary.livecodescript' % name for name in (
+    'animation', 'common', 'database', 'geometry', 'print', 'profiles', 'table', 'xmlrpc')]
+EXTERNALS = ('revbrowser/src/revbrowser.cpp', 'revdb/src/revdb.cpp', 'revspeech/src/revspeech.cpp',
+             'revvideograbber/src/revvideograbber.cpp', 'revxml/src/revxml.cpp', 'revzip/src/revzip.cpp')
+HANDLER = re.compile(r'^[ \t]*(private[ \t]+)?(?:on|command|function|getProp|setProp|before|after)[ \t]+(\w+)', re.I | re.M)
+
+
+def row_names(path):
+    """The rows of an external's table: command or function, name, and what is called."""
+    return re.findall(r'^[ \t]*EXTERNAL_DECLARE_(\w+)\([ \t]*"(\w+)",[ \t]*(\w+)', read(path), re.M)
+
+
+class HandlersTest(unittest.TestCase):
+    """The commands and functions that began with rev begin with oxt."""
+
+    def test_a_script(self):
+        new = {'revcopyfile': 'oxtCopyFile', 'revprofile': 'oxtProfile'}
+        for old, now in (
+                ('REVCopyFile tFile, revCopyFileTo -- revCopyFile, as before', 'oxtCopyFile tFile, revCopyFileTo -- oxtCopyFile, as before'),
+                ('on revCopyFile\nend revcopyfile', 'on oxtCopyFile\nend oxtCopyFile'),
+                ('/* revCopyFile\n"revCopyFile" */', '/* oxtCopyFile\n"oxtCopyFile" */'),
+                ('send "revCopyFile" to me -- "revCopyFile"', 'send "revCopyFile" to me -- "oxtCopyFile"'),
+                ('put "a -- b" & revCopyFile("#")', 'put "a -- b" & oxtCopyFile("#")'),
+                ('put "not closed revCopyFile\nrevCopyFile', 'put "not closed revCopyFile\noxtCopyFile'),
+                # a property that a stack has by that name
+                ('set the revProfile of me to x', 'set the revProfile of me to x'),
+                ('getProp revProfile', 'getProp oxtProfile')):
+            self.assertEqual(names.rename_script(old, new), now)
+
+    def test_a_page_of_the_documentation(self):
+        new = {'revcopyfile': 'oxtCopyFile'}
+        self.assertEqual(names.rename_doc('Name: revCopyFile\n\nSynonyms: revCopyFile\n\n<revCopyFile> `revCopyFile`', new),
+                         'Name: oxtCopyFile\n\nSynonyms: revCopyFile\n\n<oxtCopyFile> `oxtCopyFile`')
+        self.assertEqual(names.rename_doc('**revCopyFile**', new), '**oxtCopyFile**')
+        self.assertEqual(names.renamed_path('docs/dictionary/command/revCopyFile.lcdoc'),
+                         'docs/dictionary/command/oxtCopyFile.lcdoc')
+        self.assertEqual(names.renamed_path('docs/dictionary/message/revXMLStartTree.lcdoc'),
+                         'docs/dictionary/message/revXMLStartTree.lcdoc')
+
+    def test_which_scripts(self):
+        for path in ('ide/Toolset/libraries/revcommonlibrary.livecodescript', 'ide-support/revsblibrary.livecodescript'):
+            self.assertIsNotNone(names.change_for(path), path)
+        # an earlier engine runs them, or they are there to call the old names
+        for path in ('ide/Extensions/org.openxtalk.plugin.mcpbridge/mcpbridge.livecodescript',
+                     'extensions/script-libraries/drawing/drawing.livecodescript',
+                     'ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript',
+                     'ide-support/revdocsparser.livecodescript', 'ide/tests/core/enginewords.livecodescript'):
+            self.assertIsNone(names.change_for(path), path)
+
+    def test_every_library_answers_to_the_names_from_before(self):
+        listed = names.handlers()
+        for path in LIBRARIES:
+            with self.subTest(path):
+                script = read(path)
+                self.assertIn('\nalias "rev*" for "oxt*"\n', script.replace('\r\n', '\n'))
+                handlers = [(private, name) for private, name in HANDLER.findall(script)]
+                self.assertEqual([name for _, name in handlers if name.lower().startswith('rev')], [])
+                new = {name for _, name in handlers if name.startswith('oxt')}
+                self.assertTrue(new)
+                self.assertEqual(new - set(listed.values()), set(), 'in tools/old-handler-names.txt by the old name')
+
+    def test_a_library_can_have_the_old_names_back(self):
+        # revSBStandaloneLibraryFile makes rev of every oxt with a capital or db_ after it, for a standalone
+        back = re.compile(r'\boxt(?=[A-Z]|db_)')
+        listed = set(names.handlers().values())
+        self.assertIn(r'"\boxt(?=[A-Z]|db_)"', read('ide-support', 'revsblibrary.livecodescript'))
+        for path in LIBRARIES:
+            words = {word for word in re.findall(r'\w+', read(path)) if word.startswith('oxt')}
+            self.assertEqual({word for word in words if back.match(word)}, words & listed, path)
+
+    def test_every_external_has_both_names(self):
+        listed = names.handlers()
+        for path in EXTERNALS:
+            with self.subTest(path):
+                rows = row_names(path)
+                old = [row for row in rows if row[1].startswith('rev')]
+                new = [row for row in rows if row[1].startswith('oxt')]
+                self.assertTrue(old)
+                self.assertEqual([(kind, 'oxt' + name[3:], call) for kind, name, call in old], new)
+                self.assertEqual({name for _, name, _ in new} - set(listed.values()), set())
+
+    def test_the_list(self):
+        with open(names.HANDLERS, encoding='utf-8') as f:
+            listed = [line for line in f.read().splitlines() if not line.startswith('#')]
+        self.assertEqual(listed, sorted({name.lower(): name for name in listed}.values(), key=str.lower))
+        self.assertTrue(all(re.match(r'rev\w+$', name) for name in listed))
+        there = {name.lower() for path in LIBRARIES for _, name in HANDLER.findall(read(path))}
+        there |= {name.lower() for path in EXTERNALS for _, name, _ in row_names(path)}
+        self.assertEqual({'oxt' + name[3:].lower() for name in listed} - there, set(), 'no handler of that name')
+
+    def test_the_dictionary_has_the_old_name_as_a_synonym(self):
+        folder = os.path.join(REPO, 'docs', 'dictionary')
+        listed = {new: old for old, new in names.handlers().items()}
+        found = 0
+        for kind in ('command', 'function', 'property'):
+            for file in sorted(os.listdir(os.path.join(folder, kind))):
+                name = file[:-len('.lcdoc')]
+                self.assertNotIn(name.lower(), listed.values(), file)
+                if name not in listed:
+                    continue
+                found += 1
+                text = read('docs', 'dictionary', kind, file)
+                synonyms = names.SYNONYMS.search(text).group()[len('Synonyms:'):].split(',')
+                self.assertEqual(synonyms[0].strip().lower(), listed[name], file)
+                self.assertRegex(text, r'^Name: %s\s' % name)
+        self.assertGreater(found, 190)
 
 
 if __name__ == '__main__':
