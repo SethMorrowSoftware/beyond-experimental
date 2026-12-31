@@ -67,10 +67,14 @@ private function __CoveredBy pRect
    return the result
 end __CoveredBy
 
+-- (On a phone a stack fills the screen, whatever its rect is set to, so there
+-- each of them covers the menu bar)
 on TestStackElsewhere
-   TestAssert "a stack below the menu bar", __CoveredBy("300,200,1000,640") is false
-   TestAssert "one that begins where it ends", __CoveredBy("0,75,600,500") is false
-   TestAssert "one to the right of it", __CoveredBy("926,0,1300,500") is false
+   local tFillsScreen
+   put the environment is "mobile" into tFillsScreen
+   TestAssert "a stack below the menu bar", __CoveredBy("300,200,1000,640") is tFillsScreen
+   TestAssert "one that begins where it ends", __CoveredBy("0,75,600,500") is tFillsScreen
+   TestAssert "one to the right of it", __CoveredBy("926,0,1300,500") is tFillsScreen
 end TestStackElsewhere
 
 on TestStackOverIt
