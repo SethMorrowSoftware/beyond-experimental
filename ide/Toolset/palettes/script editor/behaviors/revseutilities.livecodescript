@@ -16,6 +16,9 @@
 #
 ################################################################################
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    set the behavior of stack "revSETemplate" of me to the long id of stack oxtIDEScriptEditorBehavior("stack")
    send "setBehaviors" to stack "revSETemplate" of me

@@ -59,6 +59,9 @@ local sPlace, sModule, sPages, sPlaced, sPending
 # Places
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- The five places, in the sidebar's order: key, label, icon and accent.
 -- The hosted stacks read them from the cHubPlaces of me.
 private function hbPlaces

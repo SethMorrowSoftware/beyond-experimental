@@ -7,6 +7,10 @@
 local sExtensions, sExtensionProperties, sModuleVersion
 
 constant kExtensionUtils = "com.livecode.library.extension-utils"
+
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 private function __PathToExtensionUtils
    set the itemdelimiter to "."
    return oxtIDESpecialFolderPath("extensions") & slash & \

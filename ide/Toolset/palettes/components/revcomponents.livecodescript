@@ -77,6 +77,9 @@ local sFollowed
 # Opening
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Opens the window on pMode ("runtimes" or "extensions"), and on the
 -- component pId when given, with the components pSelect (ids, a comma or
 -- a line apart) ticked when given

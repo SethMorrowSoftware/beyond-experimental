@@ -205,7 +205,7 @@ command mbInsertLogger
    local tScript, tDefault, tError, tMessage
    repeat for each item tMessage in "mouseDownInBackdrop,mouseUpInBackdrop,suspendStack,resumeStack," & \
          "moveStack,menuPick,mouseDown,mouseUp,mouseRelease,mbSwitchedAway,mbSwitchedBack,mbIDEWindows," & \
-         "mbCheckMacUp,unIconifyStack,iconifyStack,revIDEStackBelowMenuBar,revMenubarBuildMenus," & \
+         "mbCheckMacUp,unIconifyStack,iconifyStack,oxtIDEStackBelowMenuBar,oxtMenubarBuildMenus," & \
          "suspend,resume,closeStackRequest"
       put "on" && tMessage & return & \
             "   mbLogMessage" && quote & tMessage & quote & return & \

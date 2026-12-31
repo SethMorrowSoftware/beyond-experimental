@@ -77,6 +77,9 @@ local sRelayout, sPlaced
 # Opening and closing
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Opens Learn at pSection (and, for the lessons and guides, page pPage),
 -- or brings it to the front there
 command oxtLearnShow pSection, pPage

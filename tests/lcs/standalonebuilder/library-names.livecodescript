@@ -2,7 +2,7 @@ script "TestStandaloneBuilderLibraryNames"
 /*
 The handlers of the IDE's libraries have names that begin with "oxt", and answer to the
 ones that begin with "rev", which they had before. A standalone gets a library as it was
-before (revSBStandaloneLibraryFile in ide-support/revsblibrary.livecodescript), because its
+before (oxtSBStandaloneLibraryFile in ide-support/revsblibrary.livecodescript), because its
 engine can be an earlier one: the Android engine of LiveCode Community 9.6.3 for one.
 */
 
@@ -57,14 +57,14 @@ end _Declared
 
 on TestTheLibraryOfAStandaloneHasTheOldNames
    local tName, tFile, tScript, tCopyFile, tCopy, tOld, tFirst, tHandlers, tCopyButton
-   _Handlers TestGetEngineRepositoryPath() & "/ide-support/revsblibrary.livecodescript", "function revSBStandaloneLibraryFile," & \
-         "private function __LibraryAlias,command revSBDeleteStandaloneLibraryFiles"
+   _Handlers TestGetEngineRepositoryPath() & "/ide-support/revsblibrary.livecodescript", "function oxtSBStandaloneLibraryFile," & \
+         "private function __LibraryAlias,command oxtSBDeleteStandaloneLibraryFiles"
    put the long id of button "handlers" into tHandlers
    lock messages
    repeat for each line tFile in _Libraries()
       put url ("file:" & tFile) into tScript
       put the short name of stack tFile into tName
-      dispatch function "revSBStandaloneLibraryFile" to tHandlers with tName
+      dispatch function "oxtSBStandaloneLibraryFile" to tHandlers with tName
       put the result into tCopyFile
       delete stack tName
       put url ("file:" & tCopyFile) into tCopy
@@ -92,15 +92,15 @@ on TestTheLibraryOfAStandaloneHasTheOldNames
          delete tCopyButton
       end if
    end repeat
-   dispatch "revSBDeleteStandaloneLibraryFiles" to tHandlers
+   dispatch "oxtSBDeleteStandaloneLibraryFiles" to tHandlers
    TestAssertIs "the copies are gone after the build", there is a file tCopyFile, false
 end TestTheLibraryOfAStandaloneHasTheOldNames
 
 on TestAndroidWarnsOfNewNames
    local tFile, tStack
    _Handlers TestGetEngineRepositoryPath() & "/ide-support/revsaveasandroidstandalone.livecodescript", "command androidWarnNewNames,function androidNewName"
-   put the script of button "handlers" & return & "on revStandaloneAddWarning pText" & return & \
-         "set the cWarning of button" && quote & "handlers" & quote && "to pText" & return & "end revStandaloneAddWarning" into tStack
+   put the script of button "handlers" & return & "on oxtStandaloneAddWarning pText" & return & \
+         "set the cWarning of button" && quote & "handlers" & quote && "to pText" & return & "end oxtStandaloneAddWarning" into tStack
    set the script of button "handlers" to tStack
 
    put the tempname into tFile

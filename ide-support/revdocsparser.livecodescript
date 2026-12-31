@@ -4,6 +4,11 @@
 -- Seth Morrow (2026) and Brian Milby (2026); its Git history and
 -- CHANGELOG.md say what changed.
 
+-- The names here are the older ones, because an earlier engine runs this script
+-- when the documentation is built. The IDE calls them by the newer names, which
+-- this line gives them. (An earlier engine takes no notice of it)
+alias "oxt*" for "rev*"
+
 /* 
 Tests the features of the inline documentation parser & display
 

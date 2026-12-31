@@ -1,5 +1,13 @@
 ﻿script "revMessageBoxMultipleLinesMessageBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026), Emily-Elizabeth Howard (2026) and docmeth02 (2026);
+-- its Git history and CHANGELOG.md say what changed.
+
 local lHistory, lHistoryIndex, lNumInHistory, lMatchingHistory, lNumMatching, lMatchingIndex
+
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
 
 on enterInField
    ideMessageBoxExecuteScript(the text of me)

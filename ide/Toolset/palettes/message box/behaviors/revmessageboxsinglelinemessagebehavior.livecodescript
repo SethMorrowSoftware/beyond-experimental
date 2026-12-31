@@ -6,6 +6,9 @@
 
 local lHistory, lHistoryIndex, lNumInHistory, lMatchingHistory, lNumMatching, lMatchingIndex
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on returnInField
    ideMessageBoxExecuteScript(the text of me)
    if the result is not empty then

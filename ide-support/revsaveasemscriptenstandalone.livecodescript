@@ -23,6 +23,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- Support for creating HTML5 standalones using Emscripten
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 private command logDebug pStep, pMessage
    write "[" & pStep & "]" && pMessage & return to stderr
 end logDebug

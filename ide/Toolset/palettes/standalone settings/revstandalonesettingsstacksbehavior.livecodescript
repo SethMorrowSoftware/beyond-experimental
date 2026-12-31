@@ -3,6 +3,9 @@
 -- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
 -- Tom Perry (2026); its Git history and CHANGELOG.md say what changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenCard
    lock messages
    

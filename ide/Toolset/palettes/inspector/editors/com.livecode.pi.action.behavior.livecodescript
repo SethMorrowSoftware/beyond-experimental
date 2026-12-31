@@ -1,4 +1,8 @@
 ﻿script "com.livecode.pi.action.behavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /**
 This editor simply consists of a button. Its label is set to the
 label of the property to which it is associated. Clicking the 

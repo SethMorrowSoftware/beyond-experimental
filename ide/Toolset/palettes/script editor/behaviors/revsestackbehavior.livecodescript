@@ -5,6 +5,9 @@
 -- Emily-Elizabeth Howard (2026); its Git history and CHANGELOG.md say what
 -- changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on setBehaviors
    set the behavior of group "Editor" of me to the long id of stack oxtIDEScriptEditorBehavior("editor")
    set the behavior of group "Menubar" of me to the long id of stack oxtIDEScriptEditorBehavior("menubar")

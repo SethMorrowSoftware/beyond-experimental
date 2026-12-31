@@ -99,6 +99,9 @@ local sSite
 -- when this version has no release (cpFindNightly)
 local sNightly
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is not me then
       pass extensionInitialize

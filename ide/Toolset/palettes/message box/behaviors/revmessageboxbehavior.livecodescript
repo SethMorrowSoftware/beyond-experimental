@@ -18,6 +18,9 @@ constant kExternalErrorCode = 0
 
 local sLastMsg
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on setAsBehavior pTarget
    set the behavior of pTarget to the long id of this me
    setBehaviors

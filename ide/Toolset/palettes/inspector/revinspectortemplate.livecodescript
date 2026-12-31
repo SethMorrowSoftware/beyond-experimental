@@ -5,6 +5,10 @@
 
 local sSelectedObjects, sObjectTypes
 local sInspectorLock
+
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    put false into sInspectorLock
    put oxtIDESelectedObjects() into sSelectedObjects

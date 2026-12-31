@@ -454,6 +454,9 @@ local sMatch
 local sStandInNames
 local sStandInFunctions
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- The IDE loads this library at startup (revInternal__LoadLibrary, which
 -- sends extensionInitialize); without these handlers it was loaded but
 -- never put in the message path, so File > Import Stack could not call it

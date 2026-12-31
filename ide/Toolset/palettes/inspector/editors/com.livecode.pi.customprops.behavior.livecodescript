@@ -6,6 +6,9 @@
 
 local sPropSet, sHilitePath, sReselect
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on editorInitialize
    put empty into sPropSet
    put false into sReselect

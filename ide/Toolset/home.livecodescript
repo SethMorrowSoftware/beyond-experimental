@@ -9,6 +9,9 @@ constant kImportantTextColor = "#FF8B00"
 global gForkName
 global IDEBootTimeInSeconds
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on startup
    oxtSetTestEnvironment($TRAVIS is true)
    

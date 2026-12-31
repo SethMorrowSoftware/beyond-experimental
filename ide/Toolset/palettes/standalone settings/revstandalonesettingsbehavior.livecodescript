@@ -4,6 +4,9 @@
 -- Seth Morrow (2026) and Tom Perry (2024-2026); its Git history and
 -- CHANGELOG.md say what changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    local tLicenseType
    
@@ -656,7 +659,7 @@ end canIncludeStackFiles
 on hUpdateHeights
    local tSelectedOpt
    -- I'm fed up with this messing me about, so I'm going to correct it here properly!
-   --put the short name of the current card of stack "revStandAloneSettings" && the ticks -- debug
+   --put the short name of the current card of stack "revStandaloneSettings" && the ticks -- debug
    put the short name of the current card of stack "revStandAloneSettings" into tSelectedOpt
    if tSelectedOpt is "Android" then 
       set the rect of stack "revStandaloneSettings" to (item 1 of the rect of stack "revStandaloneSettings"), (item 2 of the rect of stack "revStandaloneSettings"), (item 3 of the rect of stack "revStandaloneSettings"), (item 2 of the rect of stack "revStandaloneSettings" +700)

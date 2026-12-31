@@ -114,6 +114,9 @@ local sMode, sKept
 # The gallery's address and key
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 function oxtCommunityStacksSite
    return kSite
 end oxtCommunityStacksSite

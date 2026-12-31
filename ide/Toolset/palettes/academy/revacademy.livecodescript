@@ -156,6 +156,9 @@ local sTag
 # Opening and closing
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Opens the Academy at a course (its id, or its number) and a lesson (its
 -- id, or 0 for the course's first page), or brings it to the front there.
 -- With neither, it opens where the learner left it.

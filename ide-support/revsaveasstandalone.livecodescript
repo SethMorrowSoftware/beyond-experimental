@@ -24,6 +24,9 @@
 #
 #####################################################################
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- OXT-Beyond Experimental (Beyond Remote, tools/remote): the scripts of a
 -- build that are marked to stay on a server, one a line, or empty. A
 -- script is marked by a line of its own that reads

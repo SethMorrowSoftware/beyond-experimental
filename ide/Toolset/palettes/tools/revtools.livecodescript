@@ -82,6 +82,9 @@ local sAppearanceMsg, sAppearanceTries
 -- since makes it again (ideExtensionsChanged, openStack)
 local sToolsWidgetSig
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    if the cREVLaunching of stack "Home" is true then set the blendlevel of this stack to 99 -- tperry 1/5/24
    

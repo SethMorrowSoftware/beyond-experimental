@@ -4,6 +4,9 @@
 -- Seth Morrow (2026), Terry Little (2023) and Tom Perry (2023-2024); its
 -- Git history and CHANGELOG.md say what changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on setAsBehavior pTarget
    set the behavior of pTarget to the long id of this me
 end setAsBehavior

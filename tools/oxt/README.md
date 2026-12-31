@@ -93,7 +93,7 @@ and `builder/package_compiler.livecodescript` (Windows: `TargetFolder`,
 
 | installed path | class | repository path | package.txt |
 |---|---|---|---|
-| `Toolset/libraries/` + the 9 ide-support scripts (revdeploylibrary{android,emscripten}, revdocsparser, revhtml5urllibrary, revliburl, oxtSaveAs{,android,emscripten}standalone, revsblibrary) | ide | `ide-support/<name>` | Toolset: `stack`/`file ide-support:...` |
+| `Toolset/libraries/` + the 9 ide-support scripts (revdeploylibrary{android,emscripten}, revdocsparser, revhtml5urllibrary, revliburl, revsaveasstandalone, revsaveasandroidstandalone, revsaveasemscriptenstandalone, revsblibrary) | ide | `ide-support/<name>` | Toolset: `stack`/`file ide-support:...` |
 | `Toolset/palettes/dictionary/api.sqlite` | junk | | zero-byte file nothing refers to |
 | `Toolset/**` | ide | `ide/Toolset/**` | Toolset: `rfolder ide:Toolset` |
 | `Plugins/**` | ide | `ide/Plugins/**` | Plugins |
@@ -1220,6 +1220,11 @@ tool stops with the name of the file to rename. `x-2.txt` comes before
 `x.txt`, because `-` comes before `.`; `x_2.txt` comes after it. Images and
 clones are different: to change an image again, or a property that a clone
 patch sets, change that patch itself.
+
+The patches `00-oxt-names-*.txt` come first. They gave the scripts the names
+of handlers that begin with `oxt`
+([engine-names.md](../../docs/development/engine-names.md)), so every other
+patch has the new names, also in the text that it replaces.
 
 A property patch file names a stack file and, for one or more objects, a
 property with the value the file has and the new one, for example a colour

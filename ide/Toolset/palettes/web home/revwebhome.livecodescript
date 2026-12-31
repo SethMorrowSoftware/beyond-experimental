@@ -98,6 +98,9 @@ local sDark, sAppearanceMsg, sAppearanceTries
 # Opening and closing
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    get hmReadAppearance()
    hmBuild

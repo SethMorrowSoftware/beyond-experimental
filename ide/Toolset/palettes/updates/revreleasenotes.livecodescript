@@ -68,6 +68,9 @@ local sRunning
 # Opening and closing
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Opens the window, or brings it to the front
 command oxtReleaseNotesShow
    if the mode of me is 0 then

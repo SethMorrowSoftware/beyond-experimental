@@ -121,7 +121,7 @@ class MessageBoxColours(unittest.TestCase):
         changed = box.split('\non ideSystemAppearanceChanged\n', 1)[1].split('\nend ideSystemAppearanceChanged', 1)[0]
         self.assertIn('__RecolorizeMessages', changed)
         again = box.split('\ncommand __RecolorizeMessages\n', 1)[1].split('\nend __RecolorizeMessages', 1)[0]
-        self.assertEqual(again.count('dispatch "revSEColorizeField" to stack "revSEUtilities" with tField'), 2)
+        self.assertEqual(again.count('dispatch "oxtSEColorizeField" to stack "revSEUtilities" with tField'), 2)
         self.assertIn('field "message" of card "Single Line" of me', again)
         self.assertIn('field "script" of card "Multiple Lines" of me', again)
 
@@ -129,9 +129,9 @@ class MessageBoxColours(unittest.TestCase):
         line = self.read('ide', 'Toolset', 'palettes', 'message box', 'behaviors',
                          'revmessageboxsinglelinemessagebehavior.livecodescript')
         self.assertNotIn('_internal script colorize', line)
-        for name in ('revNextLine', 'revPrevLine'):
+        for name in ('oxtNextLine', 'oxtPrevLine'):
             body = line.split('\ncommand %s\n' % name, 1)[1].split('\nend %s' % name, 1)[0]
-            self.assertIn('dispatch "revSEColorizeField" to stack "revSEUtilities" with the long id of me', body)
+            self.assertIn('dispatch "oxtSEColorizeField" to stack "revSEUtilities" with the long id of me', body)
 
     def test_the_engine_test_exists(self):
         test = self.read('tests', 'lcs', 'messagebox', 'appearancecolours.livecodescript')
@@ -146,18 +146,18 @@ class MessageBoxColours(unittest.TestCase):
         box = self.read('ide', 'Toolset', 'palettes', 'message box', 'behaviors',
                         'revmessageboxbehavior.livecodescript')
         hilite = box.split('\nprivate command __UpdateMessageHilite\n', 1)[1].split('\nend __UpdateMessageHilite', 1)[0]
-        self.assertIn('dispatch "revSEGetPreference" to stack "revSEUtilities" with "editor,hilitecolor"', hilite)
+        self.assertIn('dispatch "oxtSEGetPreference" to stack "revSEUtilities" with "editor,hilitecolor"', hilite)
         self.assertIn('set the hiliteColor of field "message" of card "Single Line" of me to tColor', hilite)
         self.assertIn('set the hiliteColor of field "script" of card "Multiple Lines" of me to tColor', hilite)
         opened = box.split('\non openStack \n', 1)[1].split('\nend openStack', 1)[0]
         self.assertIn('\n   __UpdateMessageHilite\n', opened)
-        self.assertIn('revIDESubscribe "idePreferenceChanged:cScriptEditor,editor,hilitecolor"', opened)
+        self.assertIn('oxtIDESubscribe "idePreferenceChanged:cScriptEditor,editor,hilitecolor"', opened)
         changed = box.split('\non idePreferenceChanged pPreference, pValue\n', 1)[1].split('\nend idePreferenceChanged', 1)[0]
         self.assertIn('case "cScriptEditor,editor,hilitecolor"\n         __UpdateMessageHilite', changed)
         # the Script Editor answers the preference by that name
         se = self.read('ide', 'Toolset', 'palettes', 'script editor', 'behaviors',
                        'revseutilities.livecodescript')
-        self.assertIn('\ncommand revSEGetPreference pPreference\n', se)
+        self.assertIn('\ncommand oxtSEGetPreference pPreference\n', se)
         self.assertIn('editor,hilitecolor', se)
 
 
@@ -421,24 +421,24 @@ class HilitedNames(unittest.TestCase):
         return text.split('\n%s %s ' % (kind, name), 1)[1].split('\nend %s' % name, 1)[0]
 
     def test_white_on_the_web(self):
-        body = self.handler('function', 'revIDEHilitedTextColor')
-        self.assertIn('put revEnvironmentIsWeb() is true into pWeb', body)
+        body = self.handler('function', 'oxtIDEHilitedTextColor')
+        self.assertIn('put oxtEnvironmentIsWeb() is true into pWeb', body)
         # a colour given by name: white on the web, the desktops' as before
-        self.assertIn('if pWeb then return "255,255,255"\n      return revIDEColor("dataView_TextHiliteColor")', body)
+        self.assertIn('if pWeb then return "255,255,255"\n      return oxtIDEColor("dataView_TextHiliteColor")', body)
         # the web takes the rule of macOS and Windows, white on the blue
         # and black on a light hilite, never Linux's
         linux = body.index('if pPlatform is "Linux" and not pWeb then')
         self.assertIn('if tLuminance > 0.5 then return "0,0,0"\n   return "255,255,255"', body[linux:])
 
     def test_the_app_browser_on_the_web_only(self):
-        body = self.handler('command', 'revIDEAppBrowserHilitedNames')
-        self.assertIn('if not pWeb then\n      exit revIDEAppBrowserHilitedNames', body)
+        body = self.handler('command', 'oxtIDEAppBrowserHilitedNames')
+        self.assertIn('if not pWeb then\n      exit oxtIDEAppBrowserHilitedNames', body)
         self.assertIn('ends with "/App Browser.livecode"', body)
         self.assertIn('set the cSuspended of stack pStack to false', body)
         self.assertLess(body.index('lock messages'), body.index('set the cSuspended'))
-        opener = self.handler('on', 'revIDEOpenPlugin')
-        self.assertIn('revIDEAppBrowserHilitedNames tStackPath', opener)
-        self.assertLess(opener.index('revIDEAppBrowserHilitedNames tStackPath'), opener.index('go invisible stack'))
+        opener = self.handler('on', 'oxtIDEOpenPlugin')
+        self.assertIn('oxtIDEAppBrowserHilitedNames tStackPath', opener)
+        self.assertLess(opener.index('oxtIDEAppBrowserHilitedNames tStackPath'), opener.index('go invisible stack'))
 
     def test_the_web_tour_checks_both(self):
         tour = self.read('tools', 'ci', 'web-ide-tour.livecodescript')
@@ -524,7 +524,7 @@ class OwnLibrariesNotTheUsers(unittest.TestCase):
     def desktop_only(self):
         """The libraries home loads unless it is on the web."""
         home = self.read('ide', 'Toolset', 'home.livecodescript')
-        names = re.findall(r'if not revEnvironmentIsWeb\(\) then\n\s*put return & "(\w+)" after tLoadList\n', home)
+        names = re.findall(r'if not oxtEnvironmentIsWeb\(\) then\n\s*put return & "(\w+)" after tLoadList\n', home)
         self.assertEqual(names, ['ideAutoCompleteLibrary', 'oxtComponents'])
         return names
 
@@ -551,7 +551,7 @@ class OwnLibrariesNotTheUsers(unittest.TestCase):
             if name.lower() in [n.lower() for n in known]:
                 continue
             for path, line in asked:
-                self.assertIn('if not revEnvironmentIsWeb() and there is a stack', line, path)
+                self.assertIn('if not oxtEnvironmentIsWeb() and there is a stack', line, path)
 
     def test_the_web_tour_checks_the_lists(self):
         tour = self.read('tools', 'ci', 'web-ide-tour.livecodescript')

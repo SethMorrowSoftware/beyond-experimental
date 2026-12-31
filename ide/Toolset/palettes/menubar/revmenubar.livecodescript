@@ -13,6 +13,9 @@ local sMbAppearanceMsg, sMbAppearanceTries
 -- OXT-Beyond: what Help > Dictionary Online opens (mbOpenOnlineDict)
 constant kOnlineDictionaryURL = "https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/dictionary/"
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    if the cREVLaunching of stack "Home" is true then set the blendlevel of this stack to 99  --tp 24-1
    set the cantModify of me to false

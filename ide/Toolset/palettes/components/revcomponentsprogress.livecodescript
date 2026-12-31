@@ -46,6 +46,9 @@ local sShare
 # What the library calls
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Opens the window for an install of pCount components for the stack
 -- pFor (its name), or, pFeature true, for the part of the IDE pFor
 -- ("xTalk Chat")

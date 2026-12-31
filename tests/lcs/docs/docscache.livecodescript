@@ -32,12 +32,12 @@ on TestSetup
    create folder sCacheFolder
 
    -- The IDE's handlers the library calls, the folders from this test
-   put "function revIDESpecialFolderPath pKey" & return & \
+   put "function oxtIDESpecialFolderPath pKey" & return & \
          "if pKey is `API` then" & return & "return the cDistFolder of me" & return & \
          "else if pKey is `documentation cache` then" & return & "return the cCacheFolder of me" & return & \
-         "end if" & return & "return empty" & return & "end revIDESpecialFolderPath" & return & \
-         "function revEnvironmentIsInstalled" & return & "return true" & return & \
-         "end revEnvironmentIsInstalled" & return & \
+         "end if" & return & "return empty" & return & "end oxtIDESpecialFolderPath" & return & \
+         "function oxtEnvironmentIsInstalled" & return & "return true" & return & \
+         "end oxtEnvironmentIsInstalled" & return & \
          "on ideThrow pMessage, pDetail" & return & "throw pMessage & return & pDetail" & return & \
          "end ideThrow" & return into tStub
    replace "`" with quote in tStub
@@ -65,7 +65,7 @@ end TestTeardown
 -- the api.sqlite in pFolder, as the IDE writes them
 private command __AddDocs pFolder, pAPI, pLibrary, pEntries
    local tConnection, tLibraryA, tCount, tResult
-   revDocsOpenAPIDatabase pFolder
+   oxtDocsOpenAPIDatabase pFolder
    put the result into tConnection
    if tConnection is not a number then
       throw "unable to open" && pFolder & return & tConnection
@@ -83,7 +83,7 @@ private command __AddDocs pFolder, pAPI, pLibrary, pEntries
       end if
    end repeat
    revExecuteSQL tConnection, "BEGIN TRANSACTION"
-   revDocsUpdateDatabase tConnection, pAPI, tLibraryA
+   oxtDocsUpdateDatabase tConnection, pAPI, tLibraryA
    put the result into tResult
    revExecuteSQL tConnection, "COMMIT"
    revCloseDatabase tConnection
@@ -312,7 +312,7 @@ on TestBrokenDistributedFile
 end TestBrokenDistributedFile
 
 -- An uninstalled extension's entries leave the cache (ideDocsRemoveLibrary,
--- as revIDEExtensionUninstall calls it), and every other library's stay,
+-- as oxtIDEExtensionUninstall calls it), and every other library's stay,
 -- among them a library of the same name under another API
 on TestRemoveLibrary
    local tEntries
@@ -342,7 +342,7 @@ on TestRemoveLibraryOfADistributedName
    TestAssert "the distributed entry found", __FoundInAny("dgText") is 1
    __CloseCache
 
-   -- The extension's, as revIDEGetExtensionDocsData writes them
+   -- The extension's, as oxtIDEGetExtensionDocsData writes them
    __AddDocs sCacheFolder, "livecode_script", "Data Grid", "dgText,property" & return & "dgExtra,command"
    TestAssert "the extension's entry found", __FoundInAny("dgExtra") is 1
 

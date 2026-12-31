@@ -5162,9 +5162,9 @@ function tourSvgMenuCheck pWhat, pObjects, pEnabled, pItem
 end tourSvgMenuCheck
 
 -- Waits, at most 3 seconds, until the menu bar has no build of its menus
--- waiting, nor the IDE's message that asks for one. revMenubarBuildMenus
+-- waiting, nor the IDE's message that asks for one. oxtMenubarBuildMenus
 -- does nothing while a build of it waits ("if the pendingmessages
--- contains revMenubarBuildMenus then exit"), and on a Mac a selection
+-- contains oxtMenubarBuildMenus then exit"), and on a Mac a selection
 -- sends ideSelectedObjectChanged (ideMessageSend, in 0 ms), whose handler
 -- in the menu bar sends a build in 1 ms: on an Intel Mac runner (#478,
 -- a50a3a04) the tour's own build ran while that one still waited, built
@@ -5185,7 +5185,7 @@ end tourMenuBuildSettled
 function tourMenuBuildWaiting
    local tLine
    repeat for each line tLine in the pendingMessages
-      if item 3 of tLine is among the items of "revMenubarBuildMenus,ideMessageSend" then return true
+      if item 3 of tLine is among the items of "oxtMenubarBuildMenus,revMenubarBuildMenus,ideMessageSend" then return true
    end repeat
    return false
 end tourMenuBuildWaiting

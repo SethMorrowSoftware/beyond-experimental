@@ -13,6 +13,9 @@ local sShellStatus
 
 ################################################################################
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 command oxtSaveAsMobileStandalone pStack, pApkFile, pTarget, pSettings
    local tPath
    put the cMobileSupport["android.sdk"] of stack "revPreferences" into tPath

@@ -9,6 +9,9 @@ local sDisplayArray, sLongIDToRow, sObjectToParent
 -- stack file no stack in memory has (pbRebuildIfStale)
 local sRebuildingStale
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on arrowKey pDirection
    local tHilitedRow
    put the dvHilitedRows of group "objectList" of me into tHilitedRow

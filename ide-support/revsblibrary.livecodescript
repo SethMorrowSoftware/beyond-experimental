@@ -9,6 +9,9 @@
 #?author
 # Marcus van Houdt
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is me then
       insert the script of me into back

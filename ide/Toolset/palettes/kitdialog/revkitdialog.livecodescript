@@ -95,6 +95,9 @@ local sWidth, sExtra, sNatural, sBuilding
 # Opening and closing
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- Shows the dialog for pSpec (see the top) and returns what was chosen,
 -- or throws when it cannot open, which tells the caller to fall back
 command oxtKitDialogAsk pSpec

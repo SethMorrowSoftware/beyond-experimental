@@ -53,8 +53,8 @@ on TestSetup
    set the script of sFront to "on oxtPrintText pText" & return & \
          "   set the cPrinted of me to pText" & return & "end oxtPrintText" & return & \
          "on oxtShowPrintDialog" & return & "end oxtShowPrintDialog" & return & \
-         "function revIDEAppearanceIsDark" & return & \
-         "   return the cDark of me is true" & return & "end revIDEAppearanceIsDark"
+         "function oxtIDEAppearanceIsDark" & return & \
+         "   return the cDark of me is true" & return & "end oxtIDEAppearanceIsDark"
    insert the script of sFront into front
 
    -- The IDE opens the editor when it has time: half a second here, and on a

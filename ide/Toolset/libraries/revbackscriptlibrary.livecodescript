@@ -4,6 +4,9 @@
 -- Seth Morrow (2026) and Tom Perry (2025); its Git history and CHANGELOG.md
 -- say what changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is me then
       insert the script of me into back
@@ -1514,7 +1517,7 @@ function oxtScriptEditorTemplate
 end oxtScriptEditorTemplate
 
 function oxtScriptEditorMain
-   --return the long id of stack (oxtEnvironmentToolsetPath() & slash & "revscripteditor.rev")
+   --return the long id of stack (oxtEnvironmentToolsetPath() & slash & "oxtScriptEditor.rev")
    # OK-2008-11-04 : Cannot refer to the script editor by path because it has no path in Media.
    return the long id of stack "revNewScriptEditor"
 end oxtScriptEditorMain

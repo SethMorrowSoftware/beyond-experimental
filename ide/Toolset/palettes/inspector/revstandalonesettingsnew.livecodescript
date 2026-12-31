@@ -5,6 +5,9 @@
 
 local sSelectedStack
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on preOpenStack
    local tSelected
    put oxtIDESelectedObjects() into tSelected

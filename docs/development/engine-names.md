@@ -140,8 +140,7 @@ under the new word, and the old one is its synonym.
 The commands and functions that stacks use, and that the engine does not
 have itself, begin with `oxt` as well: `oxtCopyFile`, `oxtOpenDatabase`,
 `oxtXMLCreateTree`. They began with `rev`, and go on answering to those
-names. `tools/old-handler-names.txt` lists them by the old names. (The other
-handlers of the IDE, `revIDE…` and more, still have theirs.)
+names. `tools/old-handler-names.txt` lists them by the old names.
 
 - **A library of the IDE** (`ide/Toolset/libraries`) has its handlers
   written with the new names, and a line between them:
@@ -161,12 +160,12 @@ handlers of the IDE, `revIDE…` and more, still have theirs.)
 - **An external** (`revdb`, `revxml`, `revzip`, `revspeech`,
   `revvideograbber`, `revbrowser`) has both names in its table.
 - **A library in a standalone** gets the old names back, and the line
-  `alias "oxt*" for "rev*"` (`revSBStandaloneLibraryFile` in
+  `alias "oxt*" for "rev*"` (`oxtSBStandaloneLibraryFile` in
   `ide-support/revsblibrary.livecodescript`): the standalone's engine can be
   an earlier one that knows neither the line nor the new names, such as
   LiveCode Community 9.6.3's for Android. So in the script of such a
-  library no word but the name of a handler may begin with `oxt` and a
-  capital letter (`tools/ci/tests/test_engine_names.py`).
+  library no word but the old name of a handler, renamed, may begin with
+  `oxt` and a capital letter (`tools/ci/tests/test_engine_names.py`).
 - **A name in quotation marks stays the old one** in the IDE's scripts,
   `send "revUpdateGeometry" to tStack in 250 milliseconds`. It is what a
   stack's own script may handle, and what others look for in the
@@ -180,6 +179,42 @@ handlers of the IDE, `revIDE…` and more, still have theirs.)
   and in links.
 
 The script below renames in the IDE's scripts and the documentation too.
+
+## The IDE's own handlers
+
+The other handlers of the IDE begin with `oxt` as well, in its script files
+and in its stacks in the binary format, such as the App Browser:
+`revIDEGetPreference` is `oxtIDEGetPreference`, `revSBLibrary`'s
+`revSBUpdateSettingsForExtensions` is `oxtSBUpdateSettingsForExtensions`.
+`tools/old-ide-handler-names.txt` lists them by the old names. Each script
+that has some has the line `alias "rev*" for "oxt*"`, so a plugin that calls
+`revIDEGetPreference`, or sends a message by an old name to one of the IDE's
+stacks, does so as before.
+
+- **What a plugin gets keeps its name**: `revSelectedObjectChanged`,
+  `revSaveStackRequest` and the other messages that the plugin settings
+  offer. A plugin's own stack says by name which of them it wants, and has
+  handlers for them.
+- **In quotation marks** a name is renamed when it is what is sent
+  (`send "oxtMenubarBuildMenus" to me in 5 milliseconds`), but not when it is
+  the name of a stack too (`stack "revStandaloneSettings"`), nor when a stack
+  that somebody installed can be the one that takes it
+  (`OLD_TEXTS` in `tools/rename_engine_names.py`).
+- **These keep the old names**: `revInitialisationLibrary` and
+  `revhtml5urllibrary`, which go into standalones as they are; the examples,
+  which are programs; and four stacks in a file format that a save would
+  change (`OLD_STACKS` in the script). The IDE finds what those call by the
+  old names. The answer and the ask dialog go into standalones too, so they
+  call the libraries by the old names.
+- **The stacks in the binary format** got the names through the patches
+  `tools/oxt/ide-stack-patches/00-oxt-names-*.txt`. They come before the other
+  patches, which have the new names in what they look for and in what they
+  write. The script looks at the copies in text, `stack-scripts/`, to find a
+  name that is left: change the stack with a patch then, not the copy
+  ([tools/oxt/README.md](../../tools/oxt/README.md#binary-ide-stacks)).
+- **A new handler of the IDE** begins with `oxt`, or with `ide`, and one that
+  comes with a merge and begins with `rev` goes into the list; then run the
+  script. `tools/ci/tests/test_engine_names.py` fails until then.
 
 ## Merging source that has the old names
 
@@ -206,6 +241,7 @@ A branch of your own from before the change gets the new names first:
 ```sh
 git show origin/main:tools/rename_engine_names.py > ../rename.py
 git show origin/main:tools/old-handler-names.txt > ../old-handler-names.txt
+git show origin/main:tools/old-ide-handler-names.txt > ../old-ide-handler-names.txt
 python3 ../rename.py .
 git commit -am "Give the engine's names their new form"
 python3 ../rename.py --merge origin/main .

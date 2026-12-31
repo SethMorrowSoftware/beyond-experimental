@@ -19,6 +19,9 @@ local sLastFindObject
 
 constant kMinGutterWidth = 16
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 # Description
 #   Sent by the parent when the rect of this group may have changed. Resizes / positions all the controls in this group
 #   according to the group's current rect.

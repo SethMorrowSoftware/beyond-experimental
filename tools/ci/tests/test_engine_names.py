@@ -279,6 +279,34 @@ EXTERNALS = ('revbrowser/src/revbrowser.cpp', 'revdb/src/revdb.cpp', 'revspeech/
              'revvideograbber/src/revvideograbber.cpp', 'revxml/src/revxml.cpp', 'revzip/src/revzip.cpp')
 HANDLER = re.compile(r'^[ \t]*(private[ \t]+)?(?:on|command|function|getProp|setProp|before|after)[ \t]+(\w+)', re.I | re.M)
 
+COMMENT = re.compile(r'/\*.*?\*/', re.S)
+# What the plugin settings offer (ide/Toolset/palettes/revplugineditor.rev)
+PLUGIN_MESSAGES = {name.lower() for name in (
+    'revChangeWindowSize', 'revCloseStack', 'revEditScript', 'revIDChanged', 'revMouseMove', 'revMoveControl',
+    'revNameChanged', 'revNewTool', 'revPreOpenCard', 'revPreOpenStack', 'revResizeControl', 'revResizeStack',
+    'revResumeStack', 'revSaveStackRequest', 'revSelectedObjectChanged', 'revSelectionChanged', 'revShutdown')}
+
+
+def ide_scripts():
+    """The scripts of the IDE in which handlers have their new names."""
+    found = []
+    for folder in names.SCRIPTS:
+        for root, _, files in os.walk(os.path.join(REPO, *folder.split('/'))):
+            found += [os.path.relpath(os.path.join(root, name), REPO).replace(os.sep, '/') for name in files
+                      if name.endswith('.livecodescript')]
+    return sorted(path for path in found if not path.startswith(names.OLD_SCRIPTS))
+
+
+def stack_scripts():
+    """The scripts in the IDE's stacks in the binary format, as their copies
+    in text have them, in which handlers have their new names."""
+    found = []
+    for folder in names.STACK_SCRIPTS:
+        for root, _, files in os.walk(os.path.join(REPO, *folder.split('/'))):
+            found += [os.path.relpath(os.path.join(root, name), REPO).replace(os.sep, '/') for name in files
+                      if name.endswith('.livecodescript')]
+    return sorted(path for path in found if not path.startswith(names.OLD_STACKS))
+
 
 def row_names(path):
     """The rows of an external's table: command or function, name, and what is called."""
@@ -302,6 +330,49 @@ class HandlersTest(unittest.TestCase):
                 ('getProp revProfile', 'getProp oxtProfile')):
             self.assertEqual(names.rename_script(old, new), now)
 
+    def test_a_text_that_is_a_message_of_the_ide(self):
+        new = {name.lower(): 'oxt' + name[3:] for name in ('revSEUpdate', 'revScriptEditor', 'revCopyFile')}
+        for old, now in (
+                ('send "revSEUpdate" to me in 0 milliseconds', 'send "oxtSEUpdate" to me in 0 milliseconds'),
+                ('send " revSEUpdate pMode" to tEditor', 'send " oxtSEUpdate pMode" to tEditor'),
+                ('put "on menuPick;revSEUpdate;end menuPick"', 'put "on menuPick;oxtSEUpdate;end menuPick"'),
+                # words that say something, a stack, and a message of a program
+                ('put "see revSEUpdate"', 'put "see revSEUpdate"'),
+                ('go stack "revSEUpdate"', 'go stack "revSEUpdate"'),
+                ('send "revCopyFile" to me', 'send "revCopyFile" to me')):
+            self.assertEqual(names.rename_script(old, new, {'revseupdate'}), now)
+
+    def test_a_script_in_a_stack(self):
+        copy = 'stack-scripts/ide/Toolset/palettes/%s.bst/scripts/stack_X.livecodescript'
+        head = 'script "stack_X"\n-- Object: stack "revGoURL" > card (id 1002)\n\n'
+        script = 'on revCleanUpAnswerDialog\n   revGoURL tURL\nend revCleanUpAnswerDialog\n'
+        new = script.replace('revClean', 'oxtClean')
+        change = names.change_for(copy % 'revsearch.rev')
+        self.assertEqual(change(head + script), head + new.replace('revGoURL', 'oxtGoURL'))
+        # a dialog that a standalone has too, in which a library can have the old names alone
+        self.assertEqual(names.change_for(copy % 'revanswerdialog.rev')(head + script), head + new)
+        # and one that is left as it is
+        self.assertIsNone(names.change_for(copy % 'revpagesetup.rev'))
+
+    def test_a_patch_of_a_stack(self):
+        patch = ('# revGoURL opens the page\nfile: %s\nobject: button "revGoURL" of card 1\nreplace:\n'
+                 '|   go stack "revGoURL"|\nwith:\n|/* revGoURL|\n|*/ revGoURL tURL|\n')
+        change = names.change_for('tools/oxt/ide-stack-patches/x.txt')
+        new = 'Toolset/palettes/revsearch.rev'
+        self.assertEqual(change(patch % new), (patch % new).replace('# rev', '# oxt').replace('/* rev', '/* oxt')
+                         .replace('*/ rev', '*/ oxt'))
+        for old in ('Toolset/palettes/revpagesetup.rev', 'Resources/Examples/X.oxtstack'):
+            self.assertEqual(change(patch % old), patch % old)
+        self.assertIsNone(names.change_for('tools/oxt/ide-stack-patches/00-oxt-names-x.txt'))
+
+    def test_a_comment_with_the_name_of_a_stack(self):
+        new = {'revscripteditor': 'oxtScriptEditor'}
+        for old, now in (('-- revScriptEditor opens it', '-- oxtScriptEditor opens it'),
+                         ('-- of stack "revScriptEditor"', '-- of stack "revScriptEditor"'),
+                         ('-- the substack revScriptEditor', '-- the substack revScriptEditor'),
+                         ('-- "revScriptEditor" is open', '-- "revScriptEditor" is open')):
+            self.assertEqual(names.rename_script(old, new), now)
+
     def test_a_page_of_the_documentation(self):
         new = {'revcopyfile': 'oxtCopyFile'}
         self.assertEqual(names.rename_doc('Name: revCopyFile\n\nSynonyms: revCopyFile\n\n<revCopyFile> `revCopyFile`', new),
@@ -319,11 +390,12 @@ class HandlersTest(unittest.TestCase):
         for path in ('ide/Extensions/org.openxtalk.plugin.mcpbridge/mcpbridge.livecodescript',
                      'extensions/script-libraries/drawing/drawing.livecodescript',
                      'ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript',
+                     'ide/Toolset/libraries/revinitialisationlibrary.livecodescript',
                      'ide-support/revdocsparser.livecodescript', 'ide/tests/core/enginewords.livecodescript'):
             self.assertIsNone(names.change_for(path), path)
 
     def test_every_library_answers_to_the_names_from_before(self):
-        listed = names.handlers()
+        listed = names.NEW_HANDLERS
         for path in LIBRARIES:
             with self.subTest(path):
                 script = read(path)
@@ -335,16 +407,16 @@ class HandlersTest(unittest.TestCase):
                 self.assertEqual(new - set(listed.values()), set(), 'in tools/old-handler-names.txt by the old name')
 
     def test_a_library_can_have_the_old_names_back(self):
-        # revSBStandaloneLibraryFile makes rev of every oxt with a capital or db_ after it, for a standalone
+        # oxtSBStandaloneLibraryFile makes rev of every oxt with a capital or db_ after it, for a standalone
         back = re.compile(r'\boxt(?=[A-Z]|db_)')
-        listed = set(names.handlers().values())
+        listed = set(names.NEW_HANDLERS.values())
         self.assertIn(r'"\boxt(?=[A-Z]|db_)"', read('ide-support', 'revsblibrary.livecodescript'))
         for path in LIBRARIES:
             words = {word for word in re.findall(r'\w+', read(path)) if word.startswith('oxt')}
             self.assertEqual({word for word in words if back.match(word)}, words & listed, path)
 
     def test_every_external_has_both_names(self):
-        listed = names.handlers()
+        listed = names.handlers(names.HANDLERS)
         for path in EXTERNALS:
             with self.subTest(path):
                 rows = row_names(path)
@@ -363,9 +435,40 @@ class HandlersTest(unittest.TestCase):
         there |= {name.lower() for path in EXTERNALS for _, name, _ in row_names(path)}
         self.assertEqual({'oxt' + name[3:].lower() for name in listed} - there, set(), 'no handler of that name')
 
+    def test_the_ides_own_handlers(self):
+        listed, programs = names.handlers(names.IDE_HANDLERS), names.handlers(names.HANDLERS)
+        self.assertGreater(len(listed), 1300)
+        self.assertEqual(listed.keys() & programs.keys(), set())
+        self.assertEqual({name for name in names.OLD_TEXTS} - listed.keys(), set())
+        # (the parser of the documentation is called by the new names, and has the old ones written)
+        parser = read('ide-support', 'revdocsparser.livecodescript').replace('\r\n', '\n')
+        self.assertIn('\nalias "oxt*" for "rev*"\n', parser)
+        there = {'oxt' + name[3:] for _, name in HANDLER.findall(parser)}
+        for path in ide_scripts() + stack_scripts():
+            with self.subTest(path):
+                script = read(path).replace('\r\n', '\n')
+                handlers = HANDLER.findall(COMMENT.sub('', script))
+                there |= {name for _, name in handlers}
+                # a new one goes into tools/old-ide-handler-names.txt by its old name, and then
+                # tools/rename_engine_names.py is run
+                self.assertEqual([name for _, name in handlers if re.match('rev[A-Z_]', name)
+                                  and name.lower() not in PLUGIN_MESSAGES], [], 'begins with oxt or ide')
+                if any(not private and name in listed.values() for private, name in handlers):
+                    self.assertEqual(re.findall('^alias .*', script, re.M), ['alias "rev*" for "oxt*"'])
+        self.assertEqual(set(listed.values()) - there, set(), 'no handler of that name')
+
+    def test_what_plugins_get_keeps_its_name(self):
+        # as the plugin settings offer it, and a plugin's stack has it stored
+        self.assertEqual(PLUGIN_MESSAGES & names.NEW_IDE_HANDLERS.keys(), set())
+        scripts = ''.join(read(path) for path in ide_scripts())
+        self.assertGreater(len(stack_scripts()), 1000)
+        asked = {name.lower() for name in re.findall(r'gREVMessageDispatch\["(\w+)"\]', scripts)}
+        self.assertGreater(len(asked), 10)
+        self.assertEqual(asked - PLUGIN_MESSAGES, set())
+
     def test_the_dictionary_has_the_old_name_as_a_synonym(self):
         folder = os.path.join(REPO, 'docs', 'dictionary')
-        listed = {new: old for old, new in names.handlers().items()}
+        listed = {new: old for old, new in names.handlers(names.HANDLERS).items()}
         found = 0
         for kind in ('command', 'function', 'property'):
             for file in sorted(os.listdir(os.path.join(folder, kind))):

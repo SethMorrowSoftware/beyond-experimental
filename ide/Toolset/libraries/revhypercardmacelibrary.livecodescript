@@ -58,6 +58,9 @@ constant kSndType = "snd "
 constant kMACE3 = "MAC3"
 constant kMACE6 = "MAC6"
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is not me then
       pass extensionInitialize

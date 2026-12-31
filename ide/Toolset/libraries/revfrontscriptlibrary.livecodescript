@@ -4,6 +4,9 @@
 -- Seth Morrow (2026) and Tom Perry (2024-2025); its Git history and
 -- CHANGELOG.md say what changed.
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 on extensionInitialize
    if the target is not me then
       pass "extensionInitialize"

@@ -91,12 +91,12 @@ on startup
    -- (the output a timer puts after the run comes here: see runExample)
    create invisible stack "oxtLessonsHost"
    set the script of stack "oxtLessonsHost" to \
-         "on revAcademyOutput pText" & return & \
+         "on oxtAcademyOutput pText" & return & \
          "   dispatch " & quote & "lessonsLate" & quote & " to stack " & quote & "oxt_lessons_check" & quote & " with pText" & return & \
-         "end revAcademyOutput" & return & \
-         "on revAcademyError pError" & return & \
+         "end oxtAcademyOutput" & return & \
+         "on oxtAcademyError pError" & return & \
          "   dispatch " & quote & "lessonsLateError" & quote & " to stack " & quote & "oxt_lessons_check" & quote & " with pError" & return & \
-         "end revAcademyError"
+         "end oxtAcademyError"
    put the long id of stack "oxtLessonsHost" into sHost
    put files(tDir) into tFiles
    sort lines of tFiles

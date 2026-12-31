@@ -24,6 +24,9 @@ See the <oxtIDESubscribe> command for more details.
 References: oxtIDESubscribe (command)
 **/
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 /**
 Called when loading the IDE library
 **/

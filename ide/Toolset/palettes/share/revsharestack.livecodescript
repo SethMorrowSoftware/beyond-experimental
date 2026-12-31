@@ -67,6 +67,9 @@ local sBuilding
 # The rules, which a script can ask without the window
 #
 
+-- (older scripts call the handlers by names that begin with "rev")
+alias "rev*" for "oxt*"
+
 -- The licences an author can choose, a line each: the gallery's name for
 -- it (an SPDX identifier), what the menu says, and the short name the
 -- window shows once it is chosen. A community stack is GPL 3, as

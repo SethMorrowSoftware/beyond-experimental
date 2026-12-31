@@ -179,7 +179,7 @@ class Build(unittest.TestCase):
 
     def test_the_extensions(self):
         # the extensions' entries follow LiveCode's in their API, as the IDE
-        # adds those of the extensions it loads (revIDEGetDocsAPIData)
+        # adds those of the extensions it loads (oxtIDEGetDocsAPIData)
         make_viewer(self.viewer)
         add_extensions(self.viewer, bom=True)
         counts = build_dictionary.build(self.viewer, self.out)
