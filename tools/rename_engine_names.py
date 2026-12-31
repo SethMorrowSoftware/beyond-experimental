@@ -22,7 +22,10 @@
 The classes, functions, constants and macros of the engine began with "MC",
 for MetaCard, whose engine it was in the 1990s. They begin with "OXT" now:
 MCStack is OXTStack, kMCTrue is kOXTTrue, __MCString is __OXTString and
-MCscreen is OXTscreen. This script made that change, and makes it again in
+MCscreen is OXTscreen. So did some of its files (mcstring.h is oxtstring.h),
+and the Mac's Objective-C classes had names of both companies
+(com_runrev_livecode_MCWindow is OXTWindow). This script made that change, and
+makes it again in
 source that still has the old names: what comes from OXT-Beyond's main
 branch, a branch from before the change, or code taken from LiveCode or
 HyperXTalk. FOLDER is a working copy of the repository; without it, this one.
@@ -40,8 +43,8 @@ What keeps its old name, because something outside of this source knows it:
 
 - KEEP: what externals export, the names of windows' classes on Windows,
   environment variables, and names that scripts can see;
-- CLASSES: the Objective-C classes com_runrev_livecode_MC...: the
-  Info.plist of a Mac application names one of them;
+- com_runrev_livecode_nativeViewId and its like, with which the view that an
+  external puts in a window says who it is (engine/src/mac-window.mm);
 - FOREIGN: names of the system's and of libraries' own that begin so too;
 - text in quotation marks that is one of these names and nothing else, in
   C++: such text is what others look a function up by (dlsym, a compiled
@@ -69,8 +72,8 @@ MARK = 'an old name, kept'
 
 C_FAMILY = ('.c', '.cc', '.cpp', '.h', '.hpp', '.inc', '.m', '.mm', '.rc', '.stubs')
 # What the build makes C++ of, or is told names by, and what looks for names
-OTHER = ('.b', '.exports', '.g', '.gyp', '.gypi', '.in', '.java', '.js', '.l', '.link', '.order', '.pl', '.py',
-         '.r', '.sh', '.t', '.y')
+OTHER = ('.b', '.exports', '.g', '.gyp', '.gypi', '.in', '.java', '.js', '.l', '.link', '.order', '.pl', '.plist',
+         '.py', '.r', '.sh', '.t', '.y')
 ENGINE = ('config', 'engine', 'lcidlc', 'libbrowser', 'libcore', 'libcpptest', 'libexternal', 'libexternalv1',
           'libfoundation', 'libgraphics', 'libscript', 'revbrowser', 'revdb', 'revmobile', 'revpdfprinter',
           'revspeech', 'revvideograbber', 'revxml', 'revzip', 'toolchain', 'util')
@@ -96,7 +99,13 @@ KEEP = frozenset((
     # the mark of a drag inside of the program
     'MCRD', 'MCRDMSTK',
 ))
-CLASSES = re.compile(r'com_(runrev_livecode|livecode)_MC\w+$')
+# The Mac's Objective-C classes
+CLASSES = re.compile(r'com_(?:runrev_livecode_MC|livecode_MC|runrev_rrecapture_)(\w+)$')
+# The engine's files that began with mc, for MetaCard, or rev, for Revolution
+FILES = {'mc' + name: 'oxt' + name for name in (
+    'control', 'error', 'io', 'managedpthread', 'messagedigest', 'semaphore', 'ssl', 'string', 'theme', 'time64',
+    'tristate', 'utility')}
+FILES['revbuild'] = 'oxtbuild'
 FOREIGN = re.compile(
     # Windows' multimedia commands
     r'(MCI_\w+|MCIERROR|MCIDEVICEID|MCIWnd\w*'
@@ -116,6 +125,10 @@ RENAMED_TEXT = re.compile(
 NAME = re.compile(r'[A-Za-z_]\w*')
 # not in OXT_MCP_TIMEOUT_MS (the Model Context Protocol) or F_MCI_SEND_STRING
 INSIDE = re.compile(r'(?<![A-Z])MC(?=[A-Za-z_])(?!P[BS]?(?:_|\b)|I(?:_|SENDSTRING))')
+# The name of a file, as #include and gyp have it
+FILE = re.compile(r'(?<![A-Za-z0-9_])(%s)(?=\.(?:h|cpp)\b)' % '|'.join(sorted(FILES)))
+# What is left of "@compatibility_alias OXTWindow com_runrev_livecode_MCWindow;"
+ALIAS = re.compile(r'^@compatibility_alias[ \t]+(\w+)[ \t]+\1[ \t]*;[ \t]*\r?\n', re.M)
 # MC ## name, k ## MC and the like of a macro: a name in the making
 PASTED = re.compile(r'(?<![A-Za-z0-9_])(k?|__|__k|_k)MC(?=\s*##)')
 # The parts of C++: a comment, a character, a text, and the rest
@@ -125,17 +138,18 @@ COMMENT = re.compile(r'(/\*.*?\*/|^[ \t]*(?:--|#|//)[^\n]*|[ \t](?:--|//) [^"\n]
 
 def new_name(name):
     """The name that the engine has for it now: the same if it keeps it."""
+    if CLASSES.match(name):
+        return NEW + CLASSES.match(name).group(1)
     # (The Mac's linker is told _MCExternalInitialize)
-    if OLD not in name or name in KEEP or name[:1] == '_' and name[1:] in KEEP:
-        return name
-    if FOREIGN.match(name) or CLASSES.match(name):
+    if OLD not in name or name in KEEP or name[:1] == '_' and name[1:] in KEEP or FOREIGN.match(name):
         return name
     return INSIDE.sub(NEW, name)
 
 
 def rename(text):
     """The text with every name in it renamed."""
-    return PASTED.sub(lambda m: m.group(1) + NEW, NAME.sub(lambda m: new_name(m.group()), text))
+    text = PASTED.sub(lambda m: m.group(1) + NEW, NAME.sub(lambda m: new_name(m.group()), text))
+    return FILE.sub(lambda m: FILES[m.group(1)], text)
 
 
 def rename_c(text):
@@ -145,10 +159,11 @@ def rename_c(text):
         s = m.group()
         if s[0] == '"' and len(s) > 2:
             inner = s[1:-1]
-            if NAME.fullmatch(inner) and INSIDE.search(inner) and not RENAMED_TEXT.match(inner):
+            if (NAME.fullmatch(inner) and INSIDE.search(inner) and not RENAMED_TEXT.match(inner)
+                    and not CLASSES.match(inner)):
                 return s
         return rename(s)
-    return PARTS.sub(part, text)
+    return ALIAS.sub('', PARTS.sub(part, text))
 
 
 def by_line(change, text):
@@ -187,7 +202,7 @@ def change_for(path):
 def renamed_file(path, data):
     """The bytes of a file, renamed, or the same."""
     change = change_for(path)
-    if change is None or OLD.encode() not in data or b'\0' in data:
+    if change is None or b'\0' in data:
         return data
     # (a source may be in any encoding: the names are ASCII in all of them)
     return by_line(change, data.decode('latin-1')).encode('latin-1')
@@ -197,9 +212,10 @@ def renamed_path(path):
     """The path that the file has now."""
     folder, name = os.path.split(path)
     stem = name.split('.')[0]
-    if change_for(path) is None or not path.startswith(tuple(f + '/' for f in ENGINE)) or new_name(stem) == stem:
+    new = FILES.get(stem) or new_name(stem)
+    if change_for(path) is None or not path.startswith(tuple(f + '/' for f in ENGINE)) or new == stem:
         return path
-    return '/'.join(filter(None, (folder, new_name(stem) + name[len(stem):])))
+    return '/'.join(filter(None, (folder, new + name[len(stem):])))
 
 
 def git(folder, *arguments):
@@ -329,7 +345,7 @@ def main(argv=None):
             continue
         changed.append(path)
         if options.check:
-            print('%s has names that begin with %s' % (path, OLD))
+            print('%s has old names' % path)
             continue
         if after != before:
             with open(file, 'wb') as f:

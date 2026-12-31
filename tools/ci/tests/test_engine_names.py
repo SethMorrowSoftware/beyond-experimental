@@ -49,13 +49,15 @@ class ANameTest(unittest.TestCase):
         for old, new in (('MCStack', 'OXTStack'), ('MCscreen', 'OXTscreen'), ('kMCTrue', 'kOXTTrue'),
                          ('__MCString', '__OXTString'), ('MC_DLLEXPORT', 'OXT_DLLEXPORT'), ('MCS_open', 'OXTS_open'),
                          ('MCGContextRef', 'OXTGContextRef'), ('s_MCthing', 's_OXTthing'),
-                         ('MCCStringFree', 'OXTCStringFree')):
+                         ('MCCStringFree', 'OXTCStringFree'), ('com_runrev_livecode_MCWindow', 'OXTWindow'),
+                         ('com_livecode_MCObjcDelegate', 'OXTObjcDelegate')):
             self.assertEqual(names.new_name(old), new)
             self.assertEqual(names.new_name(new), new)
 
     def test_a_name_that_others_know_stays(self):
         for name in ('MCExternalInitialize', '_MCExternalInitialize', '_MCCustomPrinterCreate', 'MCPATH',
-                     'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN', 'MCUs_per_row',
+                     'MCWinClass', 'com_runrev_livecode_nativeViewId', 'com_livecode_canvas_Initialize',
+                     'MCI_OPEN', 'MCUs_per_row',
                      'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
                      'F_MCI_SEND_STRING', 'PE_MCISENDSTRING_BADPARAM'):
             self.assertEqual(names.new_name(name), name)
@@ -69,6 +71,22 @@ class ASourceTest(unittest.TestCase):
                          'OXTLog("OXTFind failed"); /* "OXTFind" */ x = \'"\'; OXTGo("MCStringCopy");')
         self.assertEqual(names.rename_c('#include "MCBlock.h"\n"MCSystemPickContact"'),
                          '#include "OXTBlock.h"\n"OXTSystemPickContact"')
+
+    def test_a_file_that_is_included(self):
+        self.assertEqual(names.rename_c('#include "mcstring.h"\n'
+                                        '#include "../src/mcio.h" // mcio.cpp, nomcio.h, mcio.hx\n'
+                                        '#include "revbuild.h"\n'),
+                         '#include "oxtstring.h"\n#include "../src/oxtio.h" // oxtio.cpp, nomcio.h, mcio.hx\n'
+                         '#include "oxtbuild.h"\n')
+
+    def test_a_class_of_the_mac(self):
+        # The new name was a shorter way to write the old one: that line goes
+        self.assertEqual(names.rename_c('@interface com_runrev_livecode_MCWindow: NSWindow\n'
+                                        '@end\n@compatibility_alias OXTWindow com_runrev_livecode_MCWindow;\n'
+                                        '@compatibility_alias Other com_runrev_livecode_MCOther;\n'
+                                        'x = @"com_runrev_livecode_MCMovingFrame";\n'),
+                         '@interface OXTWindow: NSWindow\n@end\n@compatibility_alias Other OXTOther;\n'
+                         'x = @"OXTMovingFrame";\n')
 
     def test_a_name_that_a_macro_makes(self):
         self.assertEqual(names.rename('#define N(x) kMC##x, MC ## x'), '#define N(x) kOXT##x, OXT ## x')
@@ -93,7 +111,10 @@ class ASourceTest(unittest.TestCase):
 
     def test_a_file_gets_the_new_name_too(self):
         self.assertEqual(names.renamed_path('engine/src/MCBlock.h'), 'engine/src/OXTBlock.h')
-        self.assertEqual(names.renamed_path('engine/src/mcstring.h'), 'engine/src/mcstring.h')
+        self.assertEqual(names.renamed_path('engine/src/mcstring.h'), 'engine/src/oxtstring.h')
+        self.assertEqual(names.renamed_path('engine/include/revbuild.h.in'), 'engine/include/oxtbuild.h.in')
+        for path in ('engine/src/oxtstring.h', 'engine/src/mcivideo.h', 'docs/development/mcstring.h'):
+            self.assertEqual(names.renamed_path(path), path)
 
     def test_no_source_has_an_old_name(self):
         """If this fails: python3 tools/rename_engine_names.py"""
