@@ -837,7 +837,20 @@ jobs:
         with:
           persist-credentials: false
 
+      # (a download stalled for 75 minutes once: a time limit, and one more
+      # try)
       - name: Download the package
+        id: download
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-linux-${{ matrix.arch }}-gtk3-unchecked
+          path: dist
+
+      - name: Download the package (second try)
+        if: steps.download.outcome != 'success'
+        timeout-minutes: 8
         uses: actions/download-artifact@v8
         with:
           name: OXT-Beyond-linux-${{ matrix.arch }}-gtk3-unchecked
