@@ -51,6 +51,7 @@ extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCEngineScriptObjectTypeInfo()
 { return kMCEngineScriptObjectTypeInfo; }
 
 MC_DLLEXPORT_DEF MCTypeInfoRef kMCEngineScriptObjectDoesNotExistErrorTypeInfo = nil;
+MC_DLLEXPORT_DEF MCTypeInfoRef kMCEngineScriptObjectNoContextErrorTypeInfo = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -161,6 +162,40 @@ bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_o
 	r_part_id = t_script_object_imp->part_id;
 	return true;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCEngineThrowNoScriptContextError(void)
+{
+    MCErrorCreateAndThrow(kMCEngineScriptObjectNoContextErrorTypeInfo, nil);
+    return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static uint32_t s_script_object_access_lock_count;
+
+bool MCEngineEnsureScriptObjectAccessIsAllowed(void)
+{
+    if (s_script_object_access_lock_count != 0)
+    {
+        return MCEngineThrowNoScriptContextError();
+    }
+    
+    return true;
+}
+
+void MCEngineScriptObjectPreventAccess(void)
+{
+    s_script_object_access_lock_count += 1;
+}
+
+void MCEngineScriptObjectAllowAccess(void)
+{
+    s_script_object_access_lock_count -= 1;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 extern "C" MC_DLLEXPORT_DEF void MCEngineEvalScriptObjectExists(MCScriptObjectRef p_object, bool& r_exists)
 {
@@ -482,6 +517,11 @@ extern "C" MC_DLLEXPORT_DEF MCArrayRef MCEngineExecDescribeScriptOfScriptObject(
 
 bool MCEngineScriptObjectInitialize(void)
 {
+	s_script_object_access_lock_count = 0;
+	
+	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.engine.ScriptObjectNoContextError"), MCNAME("engine"), MCSTR("script access not allowed"), kMCEngineScriptObjectNoContextErrorTypeInfo))
+		return false;
+	
 	if (!MCNamedErrorTypeInfoCreate(MCNAME("com.livecode.engine.ScriptObjectDoesNotExistError"), MCNAME("engine"), MCSTR("object does not exist"), kMCEngineScriptObjectDoesNotExistErrorTypeInfo))
 		return false;
 	
@@ -492,6 +532,7 @@ void MCEngineScriptObjectFinalize(void)
 {
 	MCValueRelease(kMCEngineScriptObjectTypeInfo);
 	MCValueRelease(kMCEngineScriptObjectDoesNotExistErrorTypeInfo);
+	MCValueRelease(kMCEngineScriptObjectNoContextErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

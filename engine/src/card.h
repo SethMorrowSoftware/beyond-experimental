@@ -45,7 +45,7 @@ protected:
 	MCObjptr *mfocused;
 	MCButton *defbutton;
 	MCButton *odefbutton;
-	Boolean mgrabbed;
+	Boolean mgrabbed = False;
 	MCCdata *savedata;
 
 	// The keyboard leaves the control that has it. False when a handler of what that

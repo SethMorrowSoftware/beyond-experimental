@@ -41,10 +41,10 @@ CLASSES = ('MCObject MCStack MCCard MCGroup MCControl MCButton MCField MCParagra
 OTHERS = {
     'objectprops.cpp': 'how a property is looked up',
     'objectpropsets.cpp': 'custom properties',
-    'mode_development.cpp': 'what a stack has in the IDE only',
-    'mode_installer.cpp': 'and in the installer',
-    'mode_server.cpp': 'in the server',
-    'mode_standalone.cpp': 'and in an application',
+    'mode_development_stack.cpp': 'what a stack has in the IDE only',
+    'mode_installer_stack.cpp': 'and in the installer',
+    'mode_server_stack.cpp': 'in the server',
+    'mode_standalone_stack.cpp': 'and in an application',
 }
 
 CLASS = r'\b(?:%s)' % '|'.join(CLASSES)

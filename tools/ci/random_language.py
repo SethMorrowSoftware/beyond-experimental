@@ -234,7 +234,8 @@ LOOPS = (
     (1, 'repeat until the length of tE > {small}\n{held back}\n{block}\n   if {truth} then next repeat\n'
         '   put "+" after tE\nend repeat'),
 )
-HELD_BACK = 'if turns(%s) > 200 then exit repeat' % ' & '.join(VARIABLES)
+# (Each variable on its own: what an array holds is not in a text that is made of them)
+HELD_BACK = 'if turns(%s) > 200 then exit repeat' % ', '.join(VARIABLES)
 
 # What goes into a program whose text is changed in one place
 ANY_WORD = '''( ) " [ ] { -- /* */ # \\ end of the each in to @ & --[[ , ; < = if repeat then else it me 1 $ ? . ..'''.split()
@@ -396,6 +397,12 @@ def program(seed, number):
     if chance.random() < DAMAGED:
         lines = maker.damaged(lines)
     return how, lines
+
+
+def every_loop_ends(lines):
+    """Whether each loop still has the line that ends it when it has gone on too long"""
+    lines = [line.strip() for line in lines] + ['']
+    return all(behind == HELD_BACK for line, behind in zip(lines, lines[1:]) if line.startswith('repeat '))
 
 
 def text_of(how, lines):

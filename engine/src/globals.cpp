@@ -69,11 +69,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hooks.h"
 #include "language-host.h"
 #include "object-host.h"
+#include "card-host.h"
+#include "stack-host.h"
 #include "control-host.h"
 #include "field-host.h"
 #include "image-host.h"
 #include "player-popups.h"
 #include "screen-host.h"
+#if defined(_MAC_DESKTOP) || defined(_WINDOWS_DESKTOP)
+#include "platform-host.h"
+#endif
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -154,12 +159,17 @@ void X_clear_globals(void)
 	MCEngineConnectLanguage();
 	MCEngineConnectObjects();
 	MCEngineConnectControls();
+	MCEngineConnectCards();
+	MCEngineConnectStacks();
 	MCEngineConnectFields();
 	MCEngineConnectImages();
 #ifdef FEATURE_PLATFORM_PLAYER
 	MCEngineConnectPlayerPopups();
 #endif
 	MCEngineConnectScreen();
+#if defined(_MAC_DESKTOP) || defined(_WINDOWS_DESKTOP)
+	MCEngineConnectPlatform();
+#endif
 	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
 	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);
 	MCStartupInitialize();

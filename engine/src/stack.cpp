@@ -29,7 +29,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dispatch.h"
 #include "stack.h"
+#include "stack-host.h"
 #include "stacklst.h"
+#include "stacksecurity.h"
 #include "cardlst.h"
 #include "sellst.h"
 #include "undolst.h"
@@ -49,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 #include "parentscript.h"
 #include "group.h"
-#include "eventqueue.h"
 #include "securemode.h"
 #include "osspec.h"
 #include "region.h"
@@ -86,6 +87,21 @@ static int4 s_last_stack_time = 0;
 static int4 s_last_stack_index = 0;
 
 uint2 MCStack::ibeam;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as stacks know it (stack-host.h)
+static MCStackHost *s_stack_host = nil;
+
+void MCStackSetHost(MCStackHost *p_host)
+{
+	s_stack_host = p_host;
+}
+
+MCStackHost *MCStackGetHost(void)
+{
+	return s_stack_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -508,10 +524,7 @@ MCStack::~MCStack()
 
 	unloadexternals();
 
-	// COCOA-TODO: Remove dependence on ifdef
-#if !defined(_MAC_DESKTOP)
-	MCEventQueueFlush(this);
-#endif
+	MCStackGetHost() -> ForgetEvents(this);
 	
 	// MW-2011-09-13: [[ Redraw ]] If there is snapshot, get rid of it.
 	MCGImageRelease(m_snapshot);
@@ -1190,8 +1203,6 @@ void MCStack::applyrect(const MCRectangle &nrect)
 	menuy = menuheight = 0;
 	if (opened && haswindow())
 	{
-		mode_constrain(rect);
-		
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.
 		if (m_is_menu && (mode == WM_PULLDOWN || mode == WM_OPTION))
@@ -1486,10 +1497,7 @@ void MCStack::removereferences()
 
     MCMessagePathStopUsing(this);
     
-    // COCOA-TODO: Remove dependence on ifdef
-#if !defined(_MAC_DESKTOP)
-    MCEventQueueFlush(this);
-#endif
+    MCStackGetHost() -> ForgetEvents(this);
     
     MCObject::removereferences();
 }
@@ -1786,12 +1794,6 @@ void MCStack::unloadexternals(void)
 	m_externals = NULL;
 }
 
-// (util.h)
-MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
-{
-	return sptr -> recttoroot(orect);
-}
-
 MCRectangle MCStack::rectfromroot(const MCRectangle& p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
@@ -1935,4 +1937,19 @@ void MCStack::startparsingscript(MCObject *p_object, MCDataRef& r_data)
 void MCStack::stopparsingscript(MCObject *p_object, MCDataRef p_data)
 {
     MCValueRelease(p_data);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (stacksecurity.h)
+bool MCStackSecurityCreateStack(MCStack *&r_stack)
+{
+	r_stack = new (nothrow) MCStack();
+	return r_stack != nil;
+}
+
+bool MCStackSecurityCopyStack(const MCStack *p_stack, MCStack *&r_copy)
+{
+	r_copy = new (nothrow) MCStack(*p_stack);
+	return r_copy != nil;
 }

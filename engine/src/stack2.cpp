@@ -29,11 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "stack.h"
-#include "tooltip.h"
 #include "dispatch.h"
 #include "aclip.h"
 #include "vclip.h"
 #include "card.h"
+#include "card-host.h"
 #include "objptr.h"
 #include "mccontrol.h"
 #include "image.h"
@@ -231,7 +231,7 @@ void MCStack::iconify()
 {
 	if (changestate(true, CS_ICONIC))
     {
-        MCTooltipClear();
+        MCCardGetHost() -> ClearToolTip();
 		MCOpenStacksTop(nil);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
@@ -479,8 +479,6 @@ Boolean MCStack::takewindow(MCStack *sptr)
     //   props to this stack.
     view_copy(*sptr);
     
-	mode_takewindow(sptr);
-	
 	if (MCInputGetMouseStack() == sptr)
 		MCInputSetMouseStack(this);
 	start_externals();
@@ -662,17 +660,6 @@ void MCStack::setmark()
 void MCStack::clearmark()
 {
 	state &= ~CS_MARKED;
-}
-
-// OXT-Beyond: only while cards are looked for (MCInterfaceEvalCardOfBackground...)
-void MCStack::setbackground(uint4 p_id)
-{
-	backgroundid = p_id;
-}
-
-void MCStack::clearbackground()
-{
-	backgroundid = 0;
 }
 
 void MCStack::ungroup(MCGroup *source)
@@ -932,50 +919,6 @@ void MCStack::stopedit()
 		MCSelectedObjectsAdd(t_edited);
 }
 
-void MCStack::leaveedit()
-{
-	stopedit();
-	if (editing != NULL)
-	{
-		MCMessagesLocked t_locked;
-		stopedit();
-	}
-}
-
-bool MCStack::iscardofediting(MCObject *p_card)
-{
-	return editing != NULL && p_card == curcard;
-}
-
-// Whether the editing of a group needs an object to go on, and to end
-static bool isineditof(MCGroup *p_edited, MCCard *p_shown_after, MCObject *p_object)
-{
-	if (p_object == p_shown_after)
-		return true;
-	MCObject *t_group = p_edited;
-	while (t_group != p_object && t_group->getparent() != nullptr && t_group->getparent()->gettype() == CT_GROUP)
-		t_group = t_group->getparent();
-	if (t_group == p_object)
-		return true;
-	// (A group that the cards share stays when one of them goes)
-	return p_object->gettype() == CT_CARD && !static_cast<MCGroup *>(t_group)->isshared()
-			&& static_cast<MCCard *>(p_object)->checkid(t_group->getid());
-}
-
-void MCStack::stopeditof(MCObject *p_object)
-{
-	if (editing == NULL || !isineditof(editing, savecard, p_object))
-		return;
-	stopedit();
-
-	// (A handler of what that sends may have started it again)
-	if (editing != NULL && !p_object->isdeleted() && isineditof(editing, savecard, p_object))
-	{
-		MCMessagesLocked t_locked;
-		stopedit();
-	}
-}
-
 void MCStack::updatemenubar()
 {
 	// tperry 19-09-2025 [menubar fix on MacOS]
@@ -1189,26 +1132,6 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			}
 		}
 	}
-}
-
-void MCStack::renumber(MCCard *card, uint4 newnumber)
-{
-	card->remove
-	(cards);
-	if (cards == NULL || newnumber-- <= 1)
-		card->insertto(cards);
-	else
-	{
-		MCCard *cptr = cards;
-		while (--newnumber)
-		{
-			cptr = cptr->next();
-			if (cptr->next() == cards)
-				break;
-		}
-		cptr->append(card);
-	}
-	dirtywindowname();
 }
 
 MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
@@ -1722,74 +1645,6 @@ MCGroup *MCStack::getbackgroundbyname(MCNameRef p_name)
     }
     while (cptr != startcptr);
     return nil;
-}
-
-void MCStack::addmnemonic(MCButton *button, KeySym p_key)
-{
-	MCU_realloc((char **)&mnemonics, nmnemonics,
-	            nmnemonics + 1, sizeof(Mnemonic));
-	mnemonics[nmnemonics].button = button;
-	
-	// Ensure that letter mnemonics are added case-insensitively
-	// (the shift state is handled by the button)
-	KeySym t_key;
-	t_key = MCKeySymToLower(p_key);
-	mnemonics[nmnemonics].key = t_key;
-	nmnemonics++;
-}
-
-void MCStack::deletemnemonic(MCButton *button)
-{
-	uint2 i;
-	for (i = 0 ; i < nmnemonics ; i++)
-		if (mnemonics[i].button == button)
-		{
-			while (++i < nmnemonics)
-				mnemonics[i - 1] = mnemonics[i];
-			nmnemonics--;
-			break;
-		}
-}
-
-void MCStack::addneed(MCButton *bptr)
-{
-	MCU_realloc((char **)&needs, nneeds, nneeds + 1, sizeof(MCButton *));
-	needs[nneeds++] = bptr;
-}
-
-void MCStack::removeneed(MCButton *bptr)
-{
-	uint2 i;
-	for (i = 0 ; i < nneeds ; i++)
-		if (needs[i] == bptr)
-		{
-			while (++i < nneeds)
-				needs[i - 1] = needs[i];
-			nneeds--;
-			break;
-		}
-}
-
-MCButton *MCStack::findmnemonic(KeySym p_key)
-{
-	uint2 i;
-	KeySym t_key;
-	t_key = MCKeySymToLower(p_key);
-	for (i = 0 ; i < nmnemonics ; i++)
-		if (mnemonics[i].key == t_key)
-			return mnemonics[i].button;
-	return NULL;
-}
-
-void MCStack::installaccels(MCStack *stack)
-{
-	curcard->installaccels(stack);
-
-}
-
-void MCStack::removeaccels(MCStack *stack)
-{
-	curcard->removeaccels(stack);
 }
 
 void MCStack::setwindowname()
@@ -2490,29 +2345,24 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 
 		if (mode == WM_MODAL || mode == WM_SHEET)
 		{
-			// If opening the dialog failed for some reason, this will return false.
-			if (mode_openasdialog())
+			while (opened &&
+                   (mode == WM_MODAL || mode == WM_SHEET) &&
+                   !MCEngineIsQuitting() &&
+                   !MCEngineAreScriptsAborted())
 			{
-				while (opened &&
-                       (mode == WM_MODAL || mode == WM_SHEET) &&
-                       !MCEngineIsQuitting() &&
-                       !MCEngineAreScriptsAborted())
-				{
-					MCU_resetprops(True);
-					// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
-					MCRedrawUpdateScreen();
-					MCscreen->siguser();
-					if (MCscreen->wait(REFRESH_INTERVAL, True, True))
-                    {
-                        MCeerror->add(EE_WAIT_ABORT, 0, 0);
-                        t_stat = ES_ERROR;
-                        break;
-                    }
-				}
-				mode_closeasdialog();
-				if (MCEngineIsQuitting())
-					MCEngineEndAbort();
+				MCU_resetprops(True);
+				// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
+				MCRedrawUpdateScreen();
+				MCscreen->siguser();
+				if (MCscreen->wait(REFRESH_INTERVAL, True, True))
+                {
+                    MCeerror->add(EE_WAIT_ABORT, 0, 0);
+                    t_stat = ES_ERROR;
+                    break;
+                }
 			}
+			if (MCEngineIsQuitting())
+				MCEngineEndAbort();
 
             // If there was no error, make sure the mode is reset to closed so
             // it can be reopened. Otherwise, do the equivalent of 'close this
@@ -2730,15 +2580,6 @@ void MCStack::loadwindowshape()
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCStack::dirtywindowname(void)
-{
-	state |= CS_TITLE_CHANGED;
-	MCValueAssign(titlestring, kMCEmptyString);
-
-	MCRedrawScheduleUpdateForStack(this);
-}
-
 
 // OpenGL stuff must be done on the system thread, so the iOS version of this handler
 // does it on a block.
@@ -3032,32 +2873,6 @@ MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 	t_height = MCMin(p_rect.height, maxheight);
 	
 	return MCRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCRectangle MCStack::getcardrect() const
-{
-	MCRectangle t_stackrect;
-	t_stackrect = MCRectangleMake(0, 0, rect.width, rect.height);
-	
-	MCRectangle t_cardrect;
-	t_cardrect = MCRectangleGetTransformedBounds(t_stackrect, MCGAffineTransformInvert(gettransform()));
-	
-	t_cardrect.x = t_cardrect.y = 0;
-	t_cardrect.height += getscroll();
-	
-	return t_cardrect;
-}
-
-void MCStack::updatecardsize()
-{
-	MCRectangle t_cardrect;
-	t_cardrect = getcardrect();
-	
-	// MW-2011-08-19: [[ Layers ]] Notify of change in size of canvas.
-	//   This call also calls MCCard::resize to update the rect.
-	curcard -> layer_setviewport(0, 0, t_cardrect.width, t_cardrect.height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -166,6 +166,12 @@ struct export_rtf_char_style_t
 	int32_t font_size;
 	int32_t text_color_index;
 	int32_t background_color_index;
+	// OXT-Beyond: what was last written for the characters of complex scripts, which have a
+	// font, a size and so on of their own in RTF
+	bool complex_italic_on : 1;
+	bool complex_bold_on : 1;
+	int32_t complex_font_index;
+	int32_t complex_font_size;
 	MCStringRef link_text;
 	MCStringRef metadata;
 };
@@ -376,6 +382,10 @@ static void export_rtf_clear_char_style(export_rtf_char_style_t& x_style)
 	x_style . font_size = -1;
 	x_style . text_color_index = -1;
 	x_style . background_color_index = -1;
+	x_style . complex_italic_on = false;
+	x_style . complex_bold_on = false;
+	x_style . complex_font_index = -1;
+	x_style . complex_font_size = -1;
 	x_style . link_text = nil;
 	x_style . metadata = nil;
 }
@@ -432,6 +442,90 @@ static void export_rtf_emit_char_style_changes(MCStringRef p_buffer, export_rtf_
 		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\cf%d ", p_new . text_color_index + 1);
 	if (p_new . background_color_index != p_old . background_color_index && p_new . background_color_index != -1)
 		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\cb%d\\chcbpat%d ", p_new . background_color_index + 1, p_new . background_color_index + 1);
+}
+
+// OXT-Beyond: whether RTF counts a character among those of a complex script: the scripts that
+// are written from right to left, those of India and South East Asia, Ethiopic and others. These
+// are the blocks that LibreOffice 24.2 takes for such, found out with a letter of each. A few
+// scripts among those above U+FFFF are not, but what is written for them does no harm.
+static bool export_rtf_is_complex(codepoint_t p_char)
+{
+	static const struct { codepoint_t first, last; } s_complex[] =
+	{
+		{ 0x0590, 0x109F },		// Hebrew to Myanmar (and then Georgian, which is none)
+		{ 0x1200, 0x139F },		// Ethiopic
+		{ 0x1700, 0x18AF },		// Tagalog to Mongolian
+		{ 0x1900, 0x1C7F },		// Limbu to Ol Chiki
+		{ 0x1CC0, 0x1CFF },		// Sundanese Supplement, Vedic Extensions
+		{ 0x2D30, 0x2DDF },		// Tifinagh, Ethiopic Extended
+		{ 0xA4D0, 0xA63F },		// Lisu, Vai
+		{ 0xA6A0, 0xA6FF },		// Bamum
+		{ 0xA800, 0xA95F },		// Syloti Nagri to Rejang
+		{ 0xA980, 0xAB2F },		// Javanese to Ethiopic Extended-A
+		{ 0xABC0, 0xABFF },		// Meetei Mayek
+		{ 0xFB1D, 0xFDFF },		// Hebrew and Arabic Presentation Forms
+		{ 0xFE70, 0xFEFE },		// Arabic Presentation Forms-B
+		{ 0x10000, 0x16FDF },	// Linear B to Miao, with Old South Arabian
+		{ 0x1E000, 0x1EFFF },	// Glagolitic Supplement to Arabic Mathematical Symbols
+	};
+
+	for(uindex_t i = 0; i < sizeof(s_complex) / sizeof(s_complex[0]); i++)
+		if (p_char >= s_complex[i] . first && p_char <= s_complex[i] . last)
+			return true;
+	return false;
+}
+
+static bool export_rtf_has_complex_text(MCStringRef p_text, MCRange p_range)
+{
+	if (MCStringIsNative(p_text))
+		return false;
+
+	uindex_t t_end = p_range . offset + p_range . length;
+	for(uindex_t i = p_range . offset; i < t_end; i++)
+	{
+		codepoint_t t_char = MCStringGetCharAtIndex(p_text, i);
+		if (MCUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
+		{
+			codepoint_t t_low = MCStringGetCharAtIndex(p_text, i + 1);
+			if (MCUnicodeCodepointIsLowSurrogate(t_low))
+			{
+				t_char = MCUnicodeSurrogatesToCodepoint(t_char, t_low);
+				i++;
+			}
+		}
+		if (export_rtf_is_complex(t_char))
+			return true;
+	}
+	return false;
+}
+
+// OXT-Beyond: \f, \fs, \b and \i are for the characters of other scripts only. Those of a complex
+// one have \af, \afs, \ab and \ai after \rtlch, and LibreOffice showed such text in the font and
+// the size that it has for text without any. (WordPad goes by the others for every character. The
+// \ltrch is there because \rtlch also says that the text goes from right to left.)
+static void export_rtf_emit_complex_style_changes(MCStringRef p_buffer, export_rtf_char_style_t& x_style)
+{
+	if (x_style . complex_italic_on == x_style . italic_on &&
+		x_style . complex_bold_on == x_style . bold_on &&
+		x_style . complex_font_index == x_style . font_index &&
+		x_style . complex_font_size == x_style . font_size)
+		return;
+
+	/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\rtlch");
+	if (x_style . complex_italic_on != x_style . italic_on)
+		/* UNCHECKED */ MCStringAppendFormat(p_buffer, x_style . italic_on ? "\\ai" : "\\ai0");
+	if (x_style . complex_bold_on != x_style . bold_on)
+		/* UNCHECKED */ MCStringAppendFormat(p_buffer, x_style . bold_on ? "\\ab" : "\\ab0");
+	if (x_style . complex_font_index != x_style . font_index)
+		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\af%d", x_style . font_index);
+	if (x_style . complex_font_size != x_style . font_size)
+		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\afs%d", x_style . font_size);
+	/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\ltrch ");
+
+	x_style . complex_italic_on = x_style . italic_on;
+	x_style . complex_bold_on = x_style . bold_on;
+	x_style . complex_font_index = x_style . font_index;
+	x_style . complex_font_size = x_style . font_size;
 }
 
 // Properly close any open style.
@@ -776,6 +870,12 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 
 		// Emit any style changes.
 		export_rtf_emit_char_style_changes(ctxt.m_text, ctxt . styles[ctxt . style_index], t_new_style);
+		t_new_style . complex_italic_on = ctxt . styles[ctxt . style_index] . complex_italic_on;
+		t_new_style . complex_bold_on = ctxt . styles[ctxt . style_index] . complex_bold_on;
+		t_new_style . complex_font_index = ctxt . styles[ctxt . style_index] . complex_font_index;
+		t_new_style . complex_font_size = ctxt . styles[ctxt . style_index] . complex_font_size;
+		if (export_rtf_has_complex_text(p_event_data . m_text, p_event_data . m_range))
+			export_rtf_emit_complex_style_changes(ctxt.m_text, t_new_style);
 		ctxt . styles[ctxt . style_index] = t_new_style;
 
 		// Now emit the text, if native its easy, otherwise we must process.

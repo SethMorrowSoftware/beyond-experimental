@@ -45,6 +45,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "globals.h"
 
+#include "foundation-bidi.h"
+
 #include <utility>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1551,6 +1553,93 @@ MCBlockMakeRectangle(double x, double y,
 	return p_result;
 }
 
+// OXT-Beyond: whether some of the characters go the other way than their block does. By
+// themselves they never do, as a block has text of one level only: they are between an override
+// (U+202D or U+202E) and its end. (A number goes from left to right in Hebrew text too.)
+static bool
+MCBlockTextIsOverridden(MCStringRef p_text, const MCRange& p_range, bool p_rtl)
+{
+	// No override is in native text
+	if (MCStringIsNative(p_text))
+		return false;
+
+	uindex_t t_end = p_range . offset + p_range . length;
+	for(uindex_t i = p_range . offset; i < t_end; i++)
+	{
+		codepoint_t t_char = MCStringGetCharAtIndex(p_text, i);
+		if (MCUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
+		{
+			codepoint_t t_low = MCStringGetCharAtIndex(p_text, i + 1);
+			if (MCUnicodeCodepointIsLowSurrogate(t_low))
+			{
+				t_char = MCUnicodeSurrogatesToCodepoint(t_char, t_low);
+				i++;
+			}
+		}
+
+		switch(MCUnicodeGetIntegerProperty(t_char, kMCUnicodePropertyBidiClass))
+		{
+			case kMCUnicodeDirectionLeftToRight:
+			case kMCUnicodeDirectionEuropeanNumber:
+			case kMCUnicodeDirectionArabicNumber:
+				if (p_rtl)
+					return true;
+				break;
+			case kMCUnicodeDirectionRightToLeft:
+			case kMCUnicodeDirectionRightToLeftArabic:
+				if (!p_rtl)
+					return true;
+				break;
+			default:
+				break;
+		}
+	}
+
+	return false;
+}
+
+// OXT-Beyond: the characters in an override of their own, which is the direction of the block.
+// What the text has of such controls is left out, as they are a part of what gave the block its
+// direction.
+static bool
+MCBlockCopyOverriddenText(MCStringRef p_text, const MCRange& p_range, bool p_rtl, MCStringRef& r_text)
+{
+	MCAutoStringRef t_text;
+	if (!MCStringCreateMutable(0, &t_text) ||
+		!MCStringAppendChar(*t_text, p_rtl ? kMCBidiRLO : kMCBidiLRO))
+		return false;
+
+	for(uindex_t i = 0; i < p_range . length; i++)
+	{
+		unichar_t t_char = MCStringGetCharAtIndex(p_text, p_range . offset + i);
+		if ((t_char >= kMCBidiLRE && t_char <= kMCBidiRLO) || (t_char >= kMCBidiLRI && t_char <= kMCBidiPDI))
+			continue;
+		if (!MCStringAppendChar(*t_text, t_char))
+			return false;
+	}
+
+	return MCStringAppendChar(*t_text, kMCBidiPDF) &&
+		MCStringCopy(*t_text, r_text);
+}
+
+// OXT-Beyond: a block hands on its characters and the direction that they go in, and whoever
+// draws or prints them takes that for the direction of a text that can have others in it: the
+// letters between U+202E and U+202C are drawn from left to right again, on the screen (Windows)
+// and on paper and in a PDF (every system). So they take an override with them.
+static void
+MCBlockDrawText(MCDC *dc, coord_t x, int2 y, MCStringRef p_text, const MCRange& p_range, MCFontRef p_font, bool p_image, bool p_rtl)
+{
+	MCDrawTextDirection t_direction = p_rtl ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR;
+
+	// (It can't break: the override would be around the first piece only.)
+	MCAutoStringRef t_overridden;
+	if (MCBlockTextIsOverridden(p_text, p_range, p_rtl) &&
+		MCBlockCopyOverriddenText(p_text, p_range, p_rtl, &t_overridden))
+		dc -> drawtext(x, y, *t_overridden, p_font, p_image, kMCDrawTextNoBreak, t_direction);
+	else
+		dc -> drawtext_substring(x, y, p_text, p_range, p_font, p_image, kMCDrawTextBreak, t_direction);
+}
+
 // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
 void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cell_right, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style)
 {
@@ -1612,7 +1701,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 			t_cell_clip . width = MCU_max(segment -> GetInnerWidth() - origin, 0.0f);
 
             dc -> cliprect(t_cell_clip);
-            dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+            MCBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
 
 			// Only draw the various boxes/lines if there is any content.
 			if (t_next_index - t_index > 0)
@@ -1722,7 +1811,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
         t_range = MCRangeMake(sptr, size);
         if (size > 0 && parent->GetCodepointAtIndex(sptr + size - 1) == '\t')
             t_range.length--;
-        dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+        MCBlockDrawText(dc, x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, is_rtl());
 
 		// Apply strike/underline.
 		if ((style & FA_UNDERLINE) != 0)

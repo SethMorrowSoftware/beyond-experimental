@@ -28,6 +28,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "messagepath.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -45,6 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menukeys.h"
 #include "menustate.h"
 #include "font.h"
+#include "graphics_util.h"
 
 #include "exec-interface.h"
 
@@ -1336,4 +1339,152 @@ void MCButton::SetHiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_
 void MCButton::SetUnhiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
 {
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_HILITE, !setting);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (exec.h) A line of the text of a button that has a menu, with the marks of the menu's items
+
+static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target, Properties p_prop, bool p_value)
+{
+	MCStringRef t_value;
+	p_target . object -> getstringprop(ctxt, p_target . part_id, P_TEXT, False, t_value);
+
+	/* UNCHECKED */ MCStringMutableCopyAndRelease(t_value, t_value);
+
+	int4 start;
+	start = p_target . mark . start;
+
+	// OXT-Beyond: (an item may be empty, and one that is not there is behind the
+	// last: there is no char to look at)
+	auto t_is = [&t_value](int4 p_index, char p_char)
+	{
+		return uindex_t(p_index) < MCStringGetLength(t_value)
+			&& MCStringGetNativeCharAtIndex(t_value, p_index) == char_t(p_char);
+	};
+
+	bool t_changed;
+	t_changed = false;
+	if (p_prop == P_DISABLED)
+		if (p_value)
+		{
+			if (!t_is(start, '('))
+		        /* UNCHECKED */ MCStringInsert(t_value, start, MCSTR("(")), t_changed = true;
+		}
+		else
+		{
+			 if (t_is(start, '('))
+		        /* UNCHECKED */ MCStringRemove(t_value, MCRangeMake(start, 1)), t_changed = true;
+		}
+	else
+	{
+		if (t_is(start, '('))
+			start++;
+		if (p_value)
+		{
+			if (t_is(start + 1, 'n'))
+		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("c")), t_changed = true;
+			else
+				if (t_is(start + 1, 'u'))
+					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("r")), t_changed = true;
+		}
+		else
+		{
+			if (t_is(start + 1, 'c'))
+		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("n")), t_changed = true;
+			else
+				if (t_is(start + 1, 'r'))
+					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("u")), t_changed = true;
+		}
+	}
+
+	if (t_changed)
+	{
+		p_target . object->setstringprop(ctxt, p_target . part_id, P_TEXT, False, t_value);    
+	}
+	MCValueRelease(t_value);
+}
+
+void MCInterfaceExecEnableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+{
+	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, false); 
+}
+
+void MCInterfaceExecDisableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+{
+	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, true);
+}
+
+void MCInterfaceExecHiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+{
+	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, true);
+}
+
+void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+{ 
+	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, false);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint *p_at)
+{
+	// OXT-Beyond: with the mouse over none of the program's stacks (a dialog
+	// has just closed under it, the script runs from a timer, the mouse is
+	// over another program) there is no mouse stack, and "popup button"
+	// ended in the error "subwindow: no such stack" (583), in LiveCode
+	// Community too (openxtalk.org, "popup after answer"). The menu now
+	// opens from the button's own stack: at the mouse, or at the point
+	// given, which is then in that stack. With a mouse stack nothing
+	// changes.
+	if (MCInputGetMouseStack() == nil)
+	{
+		MCStack *t_stack;
+		t_stack = p_target -> getstack();
+		if (t_stack == nil || t_stack -> getw() == nil)
+		{
+			ctxt . LegacyThrow(EE_SUBWINDOW_NOSTACK);
+			return;
+		}
+		
+		if (p_at == nil)
+		{
+			int16_t t_x, t_y;
+			MCscreen -> querymouse(t_x, t_y);
+			MCPoint t_loc;
+			t_loc = t_stack -> globaltostackloc(MCPointMake(t_x, t_y));
+			MCInputSetMouseLoc(t_loc . x, t_loc . y);
+		}
+		MCInputSetMouseStack(t_stack);
+	}
+    
+	if (p_at != nil)
+	{
+		MCInputSetMouseLoc(p_at -> x, p_at -> y);
+	}
+
+	// (A handler of mouseRelease may delete the button)
+	MCObjectKeeper t_keeper(p_target);
+	p_target->setmenumode(WM_POPUP);
+	if (p_target->findmenu())
+	{
+		// IM-2015-03-10: [[ Bug 14851 ]] Send mouseup release for each depressed button.
+		uint16_t t_state;
+		t_state = MCInputGetButtons();
+		
+		uint16_t t_which;
+		t_which = 1;
+		
+		while (t_state)
+		{
+			if ((t_state & 0x1) && MCMessagePathGetTarget())
+				MCMessagePathGetTarget() -> mup(t_which, true);
+			t_state >>= 1;
+			t_which += 1;
+		}
+		
+		p_target->openmenu(True);
+	}
 }
